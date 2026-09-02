@@ -1,6 +1,8 @@
 defmodule UdoWeb.Router do
   use UdoWeb, :router
 
+  import UdoWeb.UserAuth
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -8,6 +10,9 @@ defmodule UdoWeb.Router do
     plug :put_root_layout, html: {UdoWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    # plug :fetch_current_scope_for_user
+    # plug :fetch_current_user # <--- Make sure this plug is here
+    # plug UdoWeb.UserAuth, :fetch_current_user   # <- controller routes
   end
 
   pipeline :api do
@@ -17,7 +22,19 @@ defmodule UdoWeb.Router do
   scope "/", UdoWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    post "/session", SessionController, :create
+    delete "/session", SessionController, :delete
+
+
+    # get "/", PageController, :home
+    live "/", HomeLive, :index
+    live "/profile", ProfileLive, :index
+    live "/settings", SettingsLive, :index
+    live "/privacy", PrivacyLive, :index
+    live "/grocery", GroceryLive, :index
+
+
+
   end
 
   # Other scopes may use custom stacks.
@@ -41,4 +58,30 @@ defmodule UdoWeb.Router do
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
   end
+
+  ## Authentication routes
+
+  # scope "/", UdoWeb do
+  #   pipe_through [:browser, :redirect_if_user_is_authenticated]
+
+  #   get "/users/register", UserRegistrationController, :new
+  #   post "/users/register", UserRegistrationController, :create
+  # end
+
+  # scope "/", UdoWeb do
+  #   pipe_through [:browser, :require_authenticated_user]
+
+  #   get "/users/settings", UserSettingsController, :edit
+  #   put "/users/settings", UserSettingsController, :update
+  #   get "/users/settings/confirm-email/:token", UserSettingsController, :confirm_email
+  # end
+
+  # scope "/", UdoWeb do
+  #   pipe_through [:browser]
+
+  #   get "/users/log-in", UserSessionController, :new
+  #   get "/users/log-in/:token", UserSessionController, :confirm
+  #   post "/users/log-in", UserSessionController, :create
+  #   delete "/users/log-out", UserSessionController, :delete
+  # end
 end

@@ -4,10 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title default="Udo" suffix=" · Phoenix Framework" phx-no-format>{assigns[:page_title]}</.live_title>
+    <.live_title default="U-DO " suffix="-Let someone do it for you" phx-no-format>{assigns[:page_title]}</.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
+     <!-- ADD THE GOOGLE MAPS PLACES API SCRIPT HERE -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDTm4xeMjg5_GFa2YYUE6zsk2-vagqlAno&libraries=places" async defer></script>
+
     <script>
       (() => {
         const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";

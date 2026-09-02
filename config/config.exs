@@ -7,6 +7,18 @@
 # General application configuration
 import Config
 
+
+config :udo, :scopes,
+  user: [
+    default: true,
+    module: Udo.Accounts.Scope,
+    assign_key: :current_scope,
+    access_path: [:user, :id],
+    schema_key: :user_id,
+    schema_type: :id,
+    schema_table: :users
+  ]
+
 config :udo,
   ecto_repos: [Udo.Repo],
   generators: [timestamp_type: :utc_datetime]
@@ -21,6 +33,16 @@ config :udo, UdoWeb.Endpoint,
   ],
   pubsub_server: Udo.PubSub,
   live_view: [signing_salt: "5zezlB2j"]
+
+
+# Configure Supabase credentials
+config :udo, Udo.Supabase,
+  url: System.get_env("SUPABASE_URL") || "https://vpunfymjuwypwbrrkroa.supabase.co",
+  anon_key:
+    System.get_env("SUPABASE_ANON_KEY") ||
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZwdW5meW1qdXd5cHdicnJrcm9hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwOTc4MTEsImV4cCI6MjEwMjY3MzgxMX0.LzLWgOoyjDrZz4OL4zGiDZ4C130ymwTKg2swREapORk"
+
+
 
 # Configure LiveView
 config :phoenix_live_view,
@@ -37,14 +59,34 @@ config :phoenix_live_view,
 config :udo, Udo.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
+
+# config :esbuild,
+#   version: "0.25.4",
+#   udo: [
+#     args:
+#       ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
+#     cd: Path.expand("../assets", __DIR__),
+#     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+#   ]
+
+
+# Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",
   udo: [
     args:
       ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
-    env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+    env: %{
+      "NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()],
+      "VITE_API_AUTH_BASE_URL" =>
+        System.get_env("VITE_API_AUTH_BASE_URL") ||
+          System.get_env("API_AUTH_BASE_URL") ||
+          System.get_env("API_BASE_URL") ||
+          "https://tcdlm857gf.execute-api.us-east-1.amazonaws.com/dev/api/v1/"
+    }
   ]
+
 
 # Configure tailwind (the version is required)
 config :tailwind,

@@ -1,0 +1,15 @@
+<main>
+  <.live_component 
+    module={UdoWeb.HeaderComponent} 
+    id="global-header"
+    saved_addresses={assigns[:saved_addresses] || []}
+    current_user={assigns[:current_user]}
+    current_address={assigns[:current_address]}
+    cart_count={assigns[:cart_count] || 0}
+  />
+
+  <div class="mx-auto px-4 py-8 sm:px-6 lg:px-8">
+    <.flash_group flash={@flash} id="app-flash-group" />
+    {@inner_content}
+  </div>
+</main>
