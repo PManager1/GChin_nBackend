@@ -1,0 +1,16 @@
+Stop fixing these one-by-one with KeyError crashes. 
+
+Open grocery_item_modal.ex and wrap the assign lookups 
+(like :frequently_bought, :recommended, etc.) 
+in safe Map.get(assigns, key, default) calls across 
+the entire file so it never crashes on missing keys again.
+
+
+=======
+
+Instead of chasing these one-by-one, your developer needs to implement defensive schema enforcement inside Udo.CartItem and Udo.Cart itself. This way, whenever an item is added from MongoDB or the API, its price, quantity, and fields are automatically cast into the correct data types before they ever touch a template or a calculation.
+
+
+
+
+
