@@ -281,10 +281,10 @@ defmodule UdoWeb.AvailabilityLive do
           <%= if @loading do %>
             <div class="py-16 text-center text-gray-400">Loading saved availability…</div>
           <% else %>
-            <div class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
               <%= for {d, v_idx} <- Enum.with_index(Enum.slice(@dates, @start, @visible_count)) do %>
                 <% idx = @start + v_idx %>
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 w-full">
+                <div class="rounded-2xl border border-gray-200 bg-white p-6">
                   <div class="flex items-center justify-between mb-4">
                     <div>
                       <p class="text-lg font-bold text-gray-900">
@@ -305,7 +305,7 @@ defmodule UdoWeb.AvailabilityLive do
                           <span class="rounded bg-red-600 px-1.5 py-0.5 text-[10px] text-white">SALE</span>
                         <% end %>
                       </p>
-                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div class="space-y-3">
                         <%= for slot <- group.slots do %>
                           <% key = "#{idx}:#{slot.id}" %>
                           <% is_sel = MapSet.member?(@selected, key) %>
@@ -325,7 +325,7 @@ defmodule UdoWeb.AvailabilityLive do
                             >
                               <div class="flex-1 min-w-0">
                                 <p class={[
-                                  "text-sm font-medium truncate",
+                                  "text-xs font-medium truncate",
                                   if(is_sel, do: "text-orange-700", else: "text-gray-800")
                                 ]}>
                                   {slot.range}
