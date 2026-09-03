@@ -623,10 +623,6 @@ defmodule UdoWeb.HeaderComponent do
       {:noreply, assign(socket, show_schedule_modal: true)}
     end
 
-  # @impl true
-  # def handle_event("close_schedule_modal", _params, socket) do
-  #   {:noreply, assign(socket, show_schedule_modal: false)}
-  # end
 # SCHEDULE MODAL END
 
 # CART START

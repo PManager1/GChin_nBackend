@@ -25,12 +25,35 @@ defmodule UdoWeb.ScheduleModal do
       Map.get(socket.assigns, :schedule_status, :idle) == :idle
   end
 
+  # defp fetch_schedule_data(socket) do
+  #   dates = Udo.AvailabilityAPI.list_available_dates()
+
+  #   slots_by_date =
+  #     Enum.into(dates, %{}, fn date ->
+  #       {Date.to_string(date), Udo.AvailabilityAPI.get_slots_for_date(date)}
+  #     end)
+
+  #   assign(socket,
+  #     available_dates: dates,
+  #     slots_by_date: slots_by_date,
+  #     schedule_status: :loaded,
+  #     selected_date: nil,
+  #     selected_slot: nil
+  #   )
+  # end
+
   defp fetch_schedule_data(socket) do
     dates = Udo.AvailabilityAPI.list_available_dates()
 
     slots_by_date =
       Enum.into(dates, %{}, fn date ->
-        {Date.to_string(date), Udo.AvailabilityAPI.get_slots_for_date(date)}
+        slots = Udo.AvailabilityAPI.get_slots_for_date(date)
+
+        sorted_slots = Enum.sort_by(slots, fn slot ->
+          parse_time_to_minutes(slot.start_time)
+        end)
+
+        {Date.to_string(date), sorted_slots}
       end)
 
     assign(socket,
@@ -41,6 +64,30 @@ defmodule UdoWeb.ScheduleModal do
       selected_slot: nil
     )
   end
+
+  defp parse_time_to_minutes(time_str) do
+    case String.split(time_str, " ") do
+      [time_part, period] ->
+        case String.split(time_part, ":") do
+          [h_str, m_str] ->
+            hours = String.to_integer(h_str)
+            minutes = String.to_integer(m_str)
+
+            adjusted_hours =
+              cond do
+                period == "PM" and hours != 12 -> hours + 12
+                period == "AM" and hours == 12 -> 0
+                true -> hours
+              end
+
+            adjusted_hours * 60 + minutes
+          _ -> 0
+        end
+      _ -> 0
+    end
+  end
+
+
 
   @impl true
   def render(assigns) do
@@ -71,16 +118,20 @@ defmodule UdoWeb.ScheduleModal do
             </p>
 
             <div :if={@schedule_status == :loaded and @available_dates != []}>
-              <p class="text-sm font-bold text-gray-900 mb-2">Choose a date</p>
-              <div class="flex gap-2 overflow-x-auto pb-2 mb-4">
+              <p class="text-sm font-bold text-black-900 mb-2">Choose a date</p>
+              <div class="flex gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pb-2 mb-4 -mx-1 px-1">
                 <button :for={date <- @available_dates} type="button"
-                    phx-click="select_date" phx-value-date={Date.to_string(date)} phx-target={@myself}
-                    class={[
-                      "flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition",
-                      @selected_date == Date.to_string(date) && "bg-orange-500 text-white" || "bg-gray-100 text-gray-800 hover:bg-gray-200"
-                    ]}>
-                    {Calendar.strftime(date, "%a %b %-d")}
-                  </button>
+                  phx-click="select_date" phx-value-date={Date.to_string(date)} phx-target={@myself}
+                  class={["min-w-[88px] py-3 px-4 rounded-2xl border text-center transition flex-shrink-0 cursor-pointer",
+                    @selected_date == Date.to_string(date) && "border-2 border-black bg-white shadow-sm" || "border border-gray-200 hover:border-gray-400 bg-white"
+                  ]}>
+                  <p class={["text-sm font-semibold", @selected_date == Date.to_string(date) && "text-black" || "text-gray-900"]}>
+                    {Calendar.strftime(date, "%a")}
+                  </p>
+                  <p class="text-sm font-semibold text-black mt-0.5">
+                    {Calendar.strftime(date, "%b %-d")}
+                  </p>
+                </button>
               </div>
 
               <div :if={@selected_date}>
@@ -89,14 +140,14 @@ defmodule UdoWeb.ScheduleModal do
                   <button :for={slot <- Map.get(@slots_by_date, @selected_date, [])} type="button"
                     phx-click="select_slot" phx-value-slot-id={slot.slot_id} phx-target={@myself}
                     class={[
-                      "w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border transition text-left",
-                      @selected_slot == slot.slot_id && "border-orange-500 bg-orange-50/50 text-black-900 font-semibold" || "border-gray-200 text-gray-800 hover:border-gray-300 bg-white"
+                      "w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border transition text-left cursor-pointer",
+                      @selected_slot == slot.slot_id && "border-orange-500 bg-orange-50/50 text-gray-900 font-semibold" || "border-gray-200 text-gray-800 hover:border-gray-300 bg-white"
                     ]}>
-                    <span class="text-sm font-medium">{slot.start_time} – {slot.end_time}</span>
-                    <span class={["w-5 h-5 rounded-full border flex items-center justify-center",
-                      @selected_slot == slot.slot_id && "border-orange-500 bg-orange-500" || "border-gray-300 bg-white"
+                    <span class="text-sm font-semibold">{slot.start_time} – {slot.end_time}</span>
+                    <span class={["w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition",
+                      @selected_slot == slot.slot_id && "border-orange-500" || "border-gray-300"
                     ]}>
-                      <span :if={@selected_slot == slot.slot_id} class="w-2 h-2 rounded-full bg-white"></span>
+                      <span :if={@selected_slot == slot.slot_id} class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
                     </span>
                   </button>
                 </div>
@@ -108,7 +159,7 @@ defmodule UdoWeb.ScheduleModal do
             <button type="button" phx-click="confirm_schedule" phx-target={@myself}
               disabled={is_nil(@selected_date) or is_nil(@selected_slot)}
               class="w-full h-12 rounded-xl bg-[#B7410E] hover:bg-[#9A360B] text-white font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
-              Confirm Schedule
+              Confirm
             </button>
           </div>
         </div>
