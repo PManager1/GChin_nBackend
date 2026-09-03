@@ -126,10 +126,12 @@ defmodule UdoWeb.SettingsLive do
       |> assign(:available_slots, [])
 
     if user_token != "" && current_user do
-      {:ok, load_data(socket)}
+      # {:ok, load_data(socket)}
+      {:ok, load_data(socket), layout: {UdoWeb.Layouts, :app}}
     else
       socket = assign(socket, :profile_loading, false)
-      {:ok, socket}
+      # {:ok, socket}
+      {:ok, socket, layout: {UdoWeb.Layouts, :app}}
     end
   end
 
