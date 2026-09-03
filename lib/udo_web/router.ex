@@ -34,6 +34,14 @@ defmodule UdoWeb.Router do
     end
 end
 
+# Place this outside of the browser scope, right before the final `end` of the module
+  scope "/api", UdoWeb.Api do
+    pipe_through :api
+
+    post "/auth/send-otp", AuthControllerM, :send_otp
+    post "/auth/verify-otp", AuthControllerM, :verify_otp
+  end
+
 
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
