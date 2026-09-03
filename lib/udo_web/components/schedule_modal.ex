@@ -74,21 +74,30 @@ defmodule UdoWeb.ScheduleModal do
               <p class="text-sm font-bold text-gray-900 mb-2">Choose a date</p>
               <div class="flex gap-2 overflow-x-auto pb-2 mb-4">
                 <button :for={date <- @available_dates} type="button"
-                  phx-click="select_date" phx-value-date={Date.to_string(date)} phx-target={@myself}
-                  class={["flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition",
-                    @selected_date == Date.to_string(date) && "bg-orange-500 text-white" || "bg-gray-100 text-gray-800 hover:bg-gray-200"]}>
-                  {Calendar.strftime(date, "%a %b %-d")}
-                </button>
+                    phx-click="select_date" phx-value-date={Date.to_string(date)} phx-target={@myself}
+                    class={[
+                      "flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition",
+                      @selected_date == Date.to_string(date) && "bg-orange-500 text-white" || "bg-gray-100 text-gray-800 hover:bg-gray-200"
+                    ]}>
+                    {Calendar.strftime(date, "%a %b %-d")}
+                  </button>
               </div>
 
               <div :if={@selected_date}>
-                <p class="text-sm font-bold text-gray-900 mb-2">Choose a time</p>
-                <div class="grid grid-cols-2 gap-2">
+                <p class="text-sm font-bold text-black-900 mb-2">Choose a time</p>
+                <div class="space-y-2">
                   <button :for={slot <- Map.get(@slots_by_date, @selected_date, [])} type="button"
                     phx-click="select_slot" phx-value-slot-id={slot.slot_id} phx-target={@myself}
-                    class={["px-4 py-3 rounded-xl text-sm font-medium border transition",
-                      @selected_slot == slot.slot_id && "border-orange-500 bg-orange-50 text-orange-700" || "border-gray-200 text-gray-800 hover:border-gray-300"]}>
-                    {slot.start_time} – {slot.end_time}
+                    class={[
+                      "w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border transition text-left",
+                      @selected_slot == slot.slot_id && "border-orange-500 bg-orange-50/50 text-black-900 font-semibold" || "border-gray-200 text-gray-800 hover:border-gray-300 bg-white"
+                    ]}>
+                    <span class="text-sm font-medium">{slot.start_time} – {slot.end_time}</span>
+                    <span class={["w-5 h-5 rounded-full border flex items-center justify-center",
+                      @selected_slot == slot.slot_id && "border-orange-500 bg-orange-500" || "border-gray-300 bg-white"
+                    ]}>
+                      <span :if={@selected_slot == slot.slot_id} class="w-2 h-2 rounded-full bg-white"></span>
+                    </span>
                   </button>
                 </div>
               </div>
