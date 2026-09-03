@@ -170,7 +170,41 @@ defmodule Udo.SettingsAPI do
   # end
 
 
-  def save_profile(user_id, attrs) when is_binary(user_id) and user_id != "" do
+  # def save_profile(user_id, attrs) when is_binary(user_id) and user_id != "" do
+  #   url = "#{api_base()}/profiles"
+
+  #   headers = [
+  #     {"authorization", "Bearer #{supabase_apikey()}"},
+  #     {"apikey", supabase_apikey()},
+  #     {"prefer", "resolution=merge-duplicates,return=representation"}
+  #   ]
+
+  #   payload = Map.put(attrs, "id", user_id)
+
+  #   # ADD THIS LINE TO INSPECT THE HTTP RESPONSE
+  #   res = Req.post(url, json: payload, headers: headers)
+  #   IO.inspect(res, label: "SUPABASE SAVE RESPONSE")
+
+  #   case res do
+  #     {:ok, %{status: status, body: [profile | _]} = _resp} when status in 200..299 ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: status, body: profile} = _resp} when status in 200..299 and is_map(profile) ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: 204} = _resp} ->
+  #       {:ok, fetch_profile(user_id)}
+
+  #     {:ok, %{status: status, body: body}} ->
+  #       {:error, "Failed to save profile (status #{status}): #{inspect(body)}"}
+
+  #     {:error, reason} ->
+  #       {:error, inspect(reason)}
+  #   end
+  # end
+
+
+    def save_profile(user_id, attrs) when is_binary(user_id) and user_id != "" do
     url = "#{api_base()}/profiles"
 
     headers = [
@@ -179,9 +213,16 @@ defmodule Udo.SettingsAPI do
       {"prefer", "resolution=merge-duplicates,return=representation"}
     ]
 
-    payload = Map.put(attrs, "id", user_id)
+    payload = %{
+      "id" => user_id,
+      "first_name" => Map.get(attrs, :first_name) || Map.get(attrs, "first_name", ""),
+      "last_name" => Map.get(attrs, :last_name) || Map.get(attrs, "last_name", ""),
+      "email" => Map.get(attrs, :email) || Map.get(attrs, "email", ""),
+      "phone_number" => Map.get(attrs, :phone_number) || Map.get(attrs, "phone_number", ""),
+      "home_address" => Map.get(attrs, :home_address) || Map.get(attrs, "home_address", ""),
+      "profile_image" => Map.get(attrs, :profile_image) || Map.get(attrs, "profile_image", "")
+    }
 
-    # ADD THIS LINE TO INSPECT THE HTTP RESPONSE
     res = Req.post(url, json: payload, headers: headers)
     IO.inspect(res, label: "SUPABASE SAVE RESPONSE")
 

@@ -16,8 +16,6 @@ defmodule UdoWeb.SettingsLive do
   # end
 
 
-
-
   @default_sections %{
     account: true,
     security: true,
@@ -76,28 +74,12 @@ defmodule UdoWeb.SettingsLive do
 
 
 
-  # @impl true
-  # def mount(_params, session, socket) do
-  #   current_user = socket.assigns[:current_user]
-  #   # Check both atom and string keys for the user session token
-  #   user_token = session["user_token"] || session[:user_token] || ""
-
-
-
 
   @impl true
   def mount(_params, session, socket) do
     current_user = socket.assigns[:current_user]
     user_token = session["user_token"] || session[:user_token] || ""
 
-    # Fetch profile data safely depending on what's available
-    # profile =
-    #   cond do
-    #     current_user && Map.get(current_user, :id) -> SettingsAPI.fetch_profile(current_user[:id])
-    #     current_user && Map.get(current_user, "id") -> SettingsAPI.fetch_profile(current_user["id"])
-    #     user_token != "" -> SettingsAPI.fetch_profile(user_token)
-    #     true -> @default_profile
-    #   end
 
     profile =
       if current_user && current_user.id do
@@ -108,29 +90,6 @@ defmodule UdoWeb.SettingsLive do
 
 
   IO.inspect(session, label: "RAW SESSION IN SETTINGS MOUNT")
-
-
-
-  # @impl true
-  # def mount(_params, session, socket) do
-  #   current_user = socket.assigns[:current_user]
-  #   user_token = Map.get(session, "user_token", "")
-
-
-  # @impl true
-  # def mount(_params, session, socket) do
-  #   current_user = socket.assigns[:current_user]
-  #   # Fallback to check if token is nested in session or current_user
-  #   user_token = Map.get(session, "user_token") || socket.assigns[:user_token] || get_in(current_user || %{}, [:token])
-
-
-     # Availability data
-    # available_dates = AvailabilityAPI.list_available_dates()
-
-    # available_slots_by_date =
-    #   Enum.into(available_dates, %{}, fn date ->
-    #     {Date.to_string(date), AvailabilityAPI.get_slots_for_date(date)}
-    #   end)
 
 
 
@@ -185,30 +144,6 @@ defmodule UdoWeb.SettingsLive do
     {:noreply, assign(socket, :sections, Map.put(socket.assigns.sections, section, not current))}
   end
 
-  # def handle_event("save_account", params, socket) do
-  #   attrs =
-  #     Map.merge(socket.assigns.profile, %{
-  #       first_name: Map.get(params, "first_name", ""),
-  #       last_name: Map.get(params, "last_name", ""),
-  #       email: Map.get(params, "email", ""),
-  #       phone_number: clean_phone(Map.get(params, "phone_number", "")),
-  #       home_address: Map.get(params, "home_address", "")
-  #     })
-
-  #   case SettingsAPI.save_profile(socket.assigns.user_token, attrs) do
-  #     {:ok, profile} ->
-  #       socket =
-  #         socket
-  #         |> assign(:profile, Map.merge(socket.assigns.profile, profile))
-  #         |> toast_notification("Profile updated successfully!")
-
-  #       {:noreply, socket}
-
-  #     {:error, msg} ->
-  #       socket = toast_notification(socket, msg, "error")
-  #       {:noreply, socket}
-  #   end
-  # end
 
   @impl true
   def handle_event("save_account", params, socket) do
@@ -405,10 +340,10 @@ defmodule UdoWeb.SettingsLive do
           <p class="text-gray-600">Manage your account settings and preferences</p>
         </div>
 
-        <!-- Optional Debug View: Remove once verified -->
-        <pre class="bg-gray-800 text-green-400 p-4 mb-8 rounded text-xs overflow-auto">
-          <%= inspect(@profile, pretty: true) %>
-        </pre>
+        <!-- Optional Debug View: Remove once verified
+        # <pre class="bg-gray-800 text-green-400 p-4 mb-8 rounded text-xs overflow-auto">
+        #   <%= inspect(@profile, pretty: true) %>
+        # </pre> -->
 
         <div class="space-y-6">
           <!-- Account Information Card -->
