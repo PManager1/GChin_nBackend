@@ -30,12 +30,14 @@ defmodule Udo.Accounts do
   @doc "Fetches a user by ID or raises if not found."
   def get_user!(id), do: Repo.get!(User, id)
 
-  @doc "Generates a session token and stores it in the user_tokens table."
+
   def generate_user_session_token(user) do
+    # Ensure this uses Udo.Repo, not Udo.Repo
     {token, user_token} = Udo.Accounts.UserToken.build_session_token(user)
-    Repo.insert!(user_token)
+    Udo.Repo.insert!(user_token)
     token
   end
+
 
   @doc "Gets a user by their session token from the user_tokens table."
   def get_user_by_session_token(token) do

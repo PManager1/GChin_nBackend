@@ -59,12 +59,9 @@ end
 
 
 
-  def generate_user_session_token(user) do
-    # Ensure this uses Udo.Repo, not Udo.Repo
-    {token, user_token} = Udo.Accounts.UserToken.build_session_token(user)
-    Udo.Repo.insert!(user_token)
-    token
-  end
+  @doc "Generates a session token and stores it in the user_tokens table."
+  # def generate_user_session_token(user) do
+  # Moved to Accounts.ex file
 
 
 
