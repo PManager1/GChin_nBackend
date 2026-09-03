@@ -30,7 +30,7 @@ defmodule UdoWeb.Router do
       live "/settings", SettingsLive, :index
       live "/privacy", PrivacyLive, :index
       live "/grocery", GroceryLive, :index
-      # live "/availability", AvailabilityLive
+      live "/availability", AvailabilityLive
     end
 end
 
