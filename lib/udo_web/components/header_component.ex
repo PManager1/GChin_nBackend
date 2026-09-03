@@ -92,38 +92,38 @@ defmodule UdoWeb.HeaderComponent do
 
           <!-- Delivery Address -->
           <div class="inline-flex h-10 min-w-[280px] flex-shrink-0 items-center rounded-full bg-gray-100 p-1">
-  <button
-    type="button"
-    phx-click="open_address_modal"
-    phx-target={@myself}
-    class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-gray-200"
-  >
-    <svg class="h-4 w-4 flex-shrink-0 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-    </svg>
-    <span class="max-w-[140px] truncate text-black lg:max-w-[180px]">
-      {assigns[:current_address] || assigns[:delivery_address] || "Please input your address."}
-    </span>
-    <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-    </svg>
-  </button>
+              <button
+                type="button"
+                phx-click="open_address_modal"
+                phx-target={@myself}
+                class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-gray-200"
+              >
+                <svg class="h-4 w-4 flex-shrink-0 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span class="max-w-[140px] truncate text-black lg:max-w-[180px]">
+                  {assigns[:current_address] || assigns[:delivery_address] || "Please input your address."}
+                </span>
+                <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
 
-  <span class="pointer-events-none my-1 w-px flex-shrink-0 self-stretch bg-gray-200" aria-hidden="true"></span>
+              <span class="pointer-events-none my-1 w-px flex-shrink-0 self-stretch bg-gray-200" aria-hidden="true"></span>
 
-  <button
-    type="button"
-    phx-click="open_schedule_modal"
-    phx-target={@myself}
-    class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-[#B7410E] transition-colors duration-150 ease-in-out hover:bg-gray-200"
-  >
-    <span class="truncate">{assigns[:delivery_eta] || "Schedule Delivery"}</span>
-    <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-    </svg>
-  </button>
-</div>
+              <button
+                type="button"
+                phx-click="open_schedule_modal"
+                phx-target={@myself}
+                class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-[#B7410E] transition-colors duration-150 ease-in-out hover:bg-gray-200"
+              >
+                <span class="truncate">{assigns[:delivery_eta] || "Schedule Delivery"}</span>
+                <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
 
 
 
@@ -149,11 +149,7 @@ defmodule UdoWeb.HeaderComponent do
 
 
 
-
-
-
-
-              <!-- NEW TEST start -->
+              <!-- NEW  Logged in or dropdown start -->
              <div class="relative flex items-center gap-4">
               <%= if @current_user do %>
                 <!-- Native LiveView User Profile Dropdown -->
@@ -188,7 +184,7 @@ defmodule UdoWeb.HeaderComponent do
 
 
 
-              <!-- NEW TEST end -->
+              <!-- NEW Logged in or dropdown end -->
 
 
           </div>

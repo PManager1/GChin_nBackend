@@ -325,8 +325,8 @@ defmodule UdoWeb.AvailabilityLive do
                             >
                               <div class="flex-1 min-w-0">
                                 <p class={[
-                                  "text-xs font-medium truncate",
-                                  if(is_sel, do: "text-orange-700", else: "text-gray-800")
+                                  "text-sm font-medium truncate",
+                                  if(is_sel, do: "text-orange-700", else: "text-black")
                                 ]}>
                                   {slot.range}
                                 </p>
