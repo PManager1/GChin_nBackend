@@ -40,9 +40,9 @@ defmodule UdoWeb.HeaderComponent do
 
         <!-- Logo & Search Bar -->
           <div class="flex items-center gap-6 flex-1 max-w-xl">
-            <.link navigate={~p"/"} class="text-xl font-bold tracking-tight shrink-0">
-              <span class="text-orange-500">U-</span><span class="text-gray-800">DO</span>
-            </.link>
+            <.link navigate={~p"/"} class="text-lg font-bold tracking-normal shrink-0">
+                <span class="text-orange-500">U-</span><span class="text-gray-800">DO</span>
+              </.link>
 
             <!-- Search Bar -->
             <div class="flex-1 hidden sm:block">
@@ -91,31 +91,39 @@ defmodule UdoWeb.HeaderComponent do
               </div>
 
           <!-- Delivery Address -->
-          <div class="hidden md:flex items-center">
-            <button
-              type="button"
-              phx-click="open_address_modal"
-              phx-target={@myself}
-              class="flex items-center gap-2 text-sm opacity-80 bg-base-200 px-3 py-1.5 rounded-full cursor-pointer hover:bg-base-300 transition"
-            >
-              <.icon name="hero-map-pin" class="size-4 text-primary" />
-              <span class="font-medium">{assigns[:current_address] || "Set delivery location"}</span>
-              <.icon name="hero-chevron-down" class="size-3 opacity-60" />
-            </button>
-          </div>
+          <div class="inline-flex h-10 min-w-[280px] flex-shrink-0 items-center rounded-full bg-gray-100 p-1">
+  <button
+    type="button"
+    phx-click="open_address_modal"
+    phx-target={@myself}
+    class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-gray-200"
+  >
+    <svg class="h-4 w-4 flex-shrink-0 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+    <span class="max-w-[140px] truncate text-black lg:max-w-[180px]">
+      {assigns[:current_address] || assigns[:delivery_address] || "Please input your address."}
+    </span>
+    <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    </svg>
+  </button>
 
+  <span class="pointer-events-none my-1 w-px flex-shrink-0 self-stretch bg-gray-200" aria-hidden="true"></span>
 
-          <button
-            type="button"
-            phx-click="open_schedule_modal"
-            phx-target={@myself}
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-sm font-semibold text-gray-800 transition cursor-pointer"
-          >
-            <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>Schedule Delivery</span>
-          </button>
+  <button
+    type="button"
+    phx-click="open_schedule_modal"
+    phx-target={@myself}
+    class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-[#B7410E] transition-colors duration-150 ease-in-out hover:bg-gray-200"
+  >
+    <span class="truncate">{assigns[:delivery_eta] || "Schedule Delivery"}</span>
+    <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    </svg>
+  </button>
+</div>
 
 
 
