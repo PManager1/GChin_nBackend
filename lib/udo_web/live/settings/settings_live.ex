@@ -185,30 +185,66 @@ defmodule UdoWeb.SettingsLive do
     {:noreply, assign(socket, :sections, Map.put(socket.assigns.sections, section, not current))}
   end
 
+  # def handle_event("save_account", params, socket) do
+  #   attrs =
+  #     Map.merge(socket.assigns.profile, %{
+  #       first_name: Map.get(params, "first_name", ""),
+  #       last_name: Map.get(params, "last_name", ""),
+  #       email: Map.get(params, "email", ""),
+  #       phone_number: clean_phone(Map.get(params, "phone_number", "")),
+  #       home_address: Map.get(params, "home_address", "")
+  #     })
+
+  #   case SettingsAPI.save_profile(socket.assigns.user_token, attrs) do
+  #     {:ok, profile} ->
+  #       socket =
+  #         socket
+  #         |> assign(:profile, Map.merge(socket.assigns.profile, profile))
+  #         |> toast_notification("Profile updated successfully!")
+
+  #       {:noreply, socket}
+
+  #     {:error, msg} ->
+  #       socket = toast_notification(socket, msg, "error")
+  #       {:noreply, socket}
+  #   end
+  # end
+
+  @impl true
   def handle_event("save_account", params, socket) do
-    attrs =
-      Map.merge(socket.assigns.profile, %{
-        first_name: Map.get(params, "first_name", ""),
-        last_name: Map.get(params, "last_name", ""),
-        email: Map.get(params, "email", ""),
-        phone_number: clean_phone(Map.get(params, "phone_number", "")),
-        home_address: Map.get(params, "home_address", "")
-      })
+    user_id = socket.assigns.current_user && socket.assigns.current_user.id
+    current_profile = socket.assigns[:profile] || @default_profile
 
-    case SettingsAPI.save_profile(socket.assigns.user_token, attrs) do
-      {:ok, profile} ->
-        socket =
-          socket
-          |> assign(:profile, Map.merge(socket.assigns.profile, profile))
-          |> toast_notification("Profile updated successfully!")
+    case user_id do
+      nil ->
+        {:noreply, put_flash(socket, :error, "You must be logged in.") |> push_navigate(to: "/")}
 
-        {:noreply, socket}
+      _id ->
+        attrs =
+          Map.merge(current_profile, %{
+            first_name: Map.get(params, "first_name", ""),
+            last_name: Map.get(params, "last_name", ""),
+            email: Map.get(params, "email", ""),
+            phone_number: Map.get(params, "phone_number", ""),
+            home_address: Map.get(params, "home_address", "")
+          })
 
-      {:error, msg} ->
-        socket = toast_notification(socket, msg, "error")
-        {:noreply, socket}
+        case SettingsAPI.save_profile(user_id, attrs) do
+          {:ok, profile} ->
+            socket =
+              socket
+              |> assign(:profile, profile)
+              |> toast_notification("Profile updated successfully!")
+
+            {:noreply, socket}
+
+          {:error, msg} ->
+            {:noreply, toast_notification(socket, msg, "error")}
+        end
     end
   end
+
+
 
   def handle_event("save_security", _params, socket) do
     socket
@@ -455,7 +491,7 @@ defmodule UdoWeb.SettingsLive do
 
     profile =
       if user_id do
-        SettingsAPI.fetch_profile(user_id)
+        SettingsAPI.fetch_profile(user_id) || @default_profile
       else
         @default_profile
       end

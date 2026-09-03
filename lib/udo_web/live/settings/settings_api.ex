@@ -55,53 +55,154 @@ defmodule Udo.SettingsAPI do
   @doc """
   Saves account profile information to Supabase.
   """
-  def save_profile(token, params) do
-    IO.inspect(token, label: "SAVING PROFILE - TOKEN RECEIVED")
-    user_id = extract_user_id(token)
-    IO.inspect(user_id, label: "EXTRACTED USER ID")
 
-    user_id = extract_user_id(token)
-    url = "#{api_base()}/profiles?on_conflict=id"
 
-    # Only allow fields that exist in your Supabase profiles table
-    allowed_fields = ["first_name", "last_name", "email", "phone_number", "home_address"]
+  # def save_profile(token, params) do
+  #   IO.inspect(token, label: "SAVING PROFILE - TOKEN RECEIVED")
+  #   user_id = extract_user_id(token)
+  #   IO.inspect(user_id, label: "EXTRACTED USER ID")
 
-    body =
-      params
-      |> stringify_keys()
-      |> Map.take(allowed_fields)
-      |> Enum.reject(fn {_k, v} -> is_nil(v) end)
-      |> Map.new()
-      |> Map.put("id", user_id)
+  #   user_id = extract_user_id(token)
+  #   url = "#{api_base()}/profiles?on_conflict=id"
+
+  #   # Only allow fields that exist in your Supabase profiles table
+  #   allowed_fields = ["first_name", "last_name", "email", "phone_number", "home_address"]
+
+  #   body =
+  #     params
+  #     |> stringify_keys()
+  #     |> Map.take(allowed_fields)
+  #     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+  #     |> Map.new()
+  #     |> Map.put("id", user_id)
+
+  #   headers = [
+  #     {"authorization", "Bearer #{token}"},
+  #     {"apikey", supabase_apikey()},
+  #     {"content-type", "application/json"},
+  #     {"prefer", "resolution=merge-duplicates,return=representation"}
+  #   ]
+
+  #   case Req.post(url, headers: headers, json: body) do
+  #     {:ok, %{status: status, body: [profile | _]} = _resp} when status in 200..299 ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: status, body: profile} = _resp}
+  #     when status in 200..299 and is_map(profile) ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: status}} when status in 200..299 ->
+  #       {:ok, params}
+
+  #     {:ok, %{status: 401}} ->
+  #       {:error, "Session expired. Please log in again."}
+
+  #     {:ok, %{body: error_body}} ->
+  #       {:error, inspect(error_body)}
+
+  #     {:error, error} ->
+  #       {:error, inspect(error)}
+  #   end
+  # end
+
+
+
+  # def save_profile(user_id, attrs) when is_binary(user_id) and user_id != "" do
+  #   url = "#{api_base()}/profiles?id=eq.#{user_id}"
+
+  #   headers = [
+  #     {"authorization", "Bearer #{supabase_apikey()}"},
+  #     {"apikey", supabase_apikey()},
+  #     {"prefer", "return=representation"}
+  #   ]
+
+  #   # Use POST with upsert or PATCH depending on your Supabase setup, e.g.:
+  #   case Req.patch(url, json: attrs, headers: headers) do
+  #     {:ok, %{status: status, body: [profile | _]} = _resp} when status in 200..299 ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: status, body: profile} = _resp} when status in 200..299 and is_map(profile) ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: status, body: body}} ->
+  #       # If the row doesn't exist yet, insert it via POST
+  #       case Req.post("#{api_base()}/profiles", json: Map.put(attrs, "id", user_id), headers: headers) do
+  #         {:ok, %{status: s, body: [profile | _]}} when s in 200..299 -> {:ok, normalize_profile(profile)}
+  #         {:ok, %{status: s, body: profile}} when s in 200..299 and is_map(profile) -> {:ok, normalize_profile(profile)}
+  #         _ -> {:error, "Failed to save profile (status #{status}): #{inspect(body)}"}
+  #       end
+
+  #     {:error, reason} ->
+  #       {:error, inspect(reason)}
+  #   end
+  # end
+
+
+
+  # def save_profile(user_id, attrs) when is_binary(user_id) and user_id != "" do
+  #   url = "#{api_base()}/profiles"
+
+  #   headers = [
+  #     {"authorization", "Bearer #{supabase_apikey()}"},
+  #     {"apikey", supabase_apikey()},
+  #     {"prefer", "resolution=merge-duplicates,return=representation"}
+  #   ]
+
+  #   payload = Map.put(attrs, "id", user_id)
+
+  #   case Req.post(url, json: payload, headers: headers) do
+  #     {:ok, %{status: status, body: [profile | _]} = _resp} when status in 200..299 ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: status, body: profile} = _resp} when status in 200..299 and is_map(profile) ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: 204} = _resp} ->
+  #       # If it returns 204 No Content, fetch the updated profile back
+  #       {:ok, fetch_profile(user_id)}
+
+  #     {:ok, %{status: status, body: body}} ->
+  #       {:error, "Failed to save profile (status #{status}): #{inspect(body)}"}
+
+  #     {:error, reason} ->
+  #       {:error, inspect(reason)}
+  #   end
+  # end
+
+
+  def save_profile(user_id, attrs) when is_binary(user_id) and user_id != "" do
+    url = "#{api_base()}/profiles"
 
     headers = [
-      {"authorization", "Bearer #{token}"},
+      {"authorization", "Bearer #{supabase_apikey()}"},
       {"apikey", supabase_apikey()},
-      {"content-type", "application/json"},
       {"prefer", "resolution=merge-duplicates,return=representation"}
     ]
 
-    case Req.post(url, headers: headers, json: body) do
+    payload = Map.put(attrs, "id", user_id)
+
+    # ADD THIS LINE TO INSPECT THE HTTP RESPONSE
+    res = Req.post(url, json: payload, headers: headers)
+    IO.inspect(res, label: "SUPABASE SAVE RESPONSE")
+
+    case res do
       {:ok, %{status: status, body: [profile | _]} = _resp} when status in 200..299 ->
         {:ok, normalize_profile(profile)}
 
-      {:ok, %{status: status, body: profile} = _resp}
-      when status in 200..299 and is_map(profile) ->
+      {:ok, %{status: status, body: profile} = _resp} when status in 200..299 and is_map(profile) ->
         {:ok, normalize_profile(profile)}
 
-      {:ok, %{status: status}} when status in 200..299 ->
-        {:ok, params}
+      {:ok, %{status: 204} = _resp} ->
+        {:ok, fetch_profile(user_id)}
 
-      {:ok, %{status: 401}} ->
-        {:error, "Session expired. Please log in again."}
+      {:ok, %{status: status, body: body}} ->
+        {:error, "Failed to save profile (status #{status}): #{inspect(body)}"}
 
-      {:ok, %{body: error_body}} ->
-        {:error, inspect(error_body)}
-
-      {:error, error} ->
-        {:error, inspect(error)}
+      {:error, reason} ->
+        {:error, inspect(reason)}
     end
   end
+
 
 
 
