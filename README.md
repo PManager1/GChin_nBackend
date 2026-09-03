@@ -17,3 +17,8 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 * Forum: https://elixirforum.com/c/phoenix-forum
 * Source: https://github.com/phoenixframework/phoenix
 # UDO-Elixir-Sept-2-2026
+
+
+# Deploy compile cmd
+mix deps.get --only prod && MIX_ENV=prod mix compile && MIX_ENV=prod mix assets.deploy
+
