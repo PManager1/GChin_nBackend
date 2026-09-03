@@ -83,21 +83,31 @@ defmodule UdoWeb.SettingsLive do
   #   user_token = session["user_token"] || session[:user_token] || ""
 
 
-    @impl true
+
+
+  @impl true
   def mount(_params, session, socket) do
     current_user = socket.assigns[:current_user]
     user_token = session["user_token"] || session[:user_token] || ""
 
     # Fetch profile data safely depending on what's available
+    # profile =
+    #   cond do
+    #     current_user && Map.get(current_user, :id) -> SettingsAPI.fetch_profile(current_user[:id])
+    #     current_user && Map.get(current_user, "id") -> SettingsAPI.fetch_profile(current_user["id"])
+    #     user_token != "" -> SettingsAPI.fetch_profile(user_token)
+    #     true -> @default_profile
+    #   end
+
     profile =
-      cond do
-        current_user && Map.get(current_user, :id) -> SettingsAPI.fetch_profile(current_user[:id])
-        current_user && Map.get(current_user, "id") -> SettingsAPI.fetch_profile(current_user["id"])
-        user_token != "" -> SettingsAPI.fetch_profile(user_token)
-        true -> @default_profile
+      if current_user && current_user.id do
+        SettingsAPI.fetch_profile(current_user.id)
+      else
+        @default_profile
       end
 
 
+  IO.inspect(session, label: "RAW SESSION IN SETTINGS MOUNT")
 
 
 
@@ -427,12 +437,27 @@ defmodule UdoWeb.SettingsLive do
 
   # -- Internal helpers --
 
+  # defp load_data(socket) do
+  #   user_token = socket.assigns.user_token
+
+  #   profile =
+  #     case SettingsAPI.fetch_profile(user_token) do
+  #       {:ok, p} -> p
+  #     end
+
+  #   socket
+  #   |> assign(:profile, profile)
+  #   |> assign(:profile_loading, false)
+  # end
+
   defp load_data(socket) do
-    user_token = socket.assigns.user_token
+    user_id = socket.assigns.current_user && socket.assigns.current_user.id
 
     profile =
-      case SettingsAPI.fetch_profile(user_token) do
-        {:ok, p} -> p
+      if user_id do
+        SettingsAPI.fetch_profile(user_id)
+      else
+        @default_profile
       end
 
     socket

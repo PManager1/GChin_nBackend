@@ -9,26 +9,48 @@ defmodule Udo.SettingsAPI do
   @doc """
   Fetches the current user profile from Supabase.
   """
-  def fetch_profile(token) do
-    user_id = extract_user_id(token)
-    url = "#{api_base()}/profiles"
+  # def fetch_profile(token) do
+  #   user_id = extract_user_id(token)
+  #   url = "#{api_base()}/profiles"
+
+  def fetch_profile(user_id) when is_binary(user_id) and user_id != "" do
+    url = "#{api_base()}/profiles?id=eq.#{user_id}&select=*"
 
     headers = [
-      {"authorization", "Bearer #{token}"},
+      {"authorization", "Bearer #{supabase_apikey()}"},
       {"apikey", supabase_apikey()}
     ]
 
-    case Req.get(url, headers: headers, params: [id: "eq.#{user_id}"]) do
+    case Req.get(url, headers: headers) do
       {:ok, %{status: status, body: [profile | _]} = _resp} when status in 200..299 ->
-        {:ok, normalize_profile(profile)}
+        normalize_profile(profile)
 
-      {:ok, %{status: status, body: profile} = _resp} when status in 200..299 ->
-        if is_map(profile), do: {:ok, normalize_profile(profile)}, else: {:ok, default_profile()}
+      {:ok, %{status: status, body: profile} = _resp} when status in 200..299 and is_map(profile) ->
+        normalize_profile(profile)
 
       _ ->
-        {:ok, default_profile()}
+        @default_profile
     end
   end
+
+  def fetch_profile(_), do: @default_profile
+
+  #   headers = [
+  #     {"authorization", "Bearer #{token}"},
+  #     {"apikey", supabase_apikey()}
+  #   ]
+
+  #   case Req.get(url, headers: headers, params: [id: "eq.#{user_id}"]) do
+  #     {:ok, %{status: status, body: [profile | _]} = _resp} when status in 200..299 ->
+  #       {:ok, normalize_profile(profile)}
+
+  #     {:ok, %{status: status, body: profile} = _resp} when status in 200..299 ->
+  #       if is_map(profile), do: {:ok, normalize_profile(profile)}, else: {:ok, default_profile()}
+
+  #     _ ->
+  #       {:ok, default_profile()}
+  #   end
+  # end
 
   @doc """
   Saves account profile information to Supabase.
