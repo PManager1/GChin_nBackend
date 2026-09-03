@@ -122,10 +122,6 @@ defmodule UdoWeb.HeaderComponent do
 
           <!-- Right Side Nav Actions -->
           <div class="flex items-center gap-3">
-            <.link navigate={~p"/"} class="hidden lg:flex items-center gap-1.5 px-3 py-2 text-sm font-medium hover:bg-base-200 rounded-lg transition">
-              <.icon name="hero-clipboard-document-list" class="size-5 opacity-75" />
-              <span>Orders</span>
-            </.link>
 
             <div class="flex items-center gap-3">
               <button
