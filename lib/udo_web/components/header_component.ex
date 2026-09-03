@@ -113,16 +113,16 @@ defmodule UdoWeb.HeaderComponent do
               <span class="pointer-events-none my-1 w-px flex-shrink-0 self-stretch bg-gray-200" aria-hidden="true"></span>
 
               <button
-                type="button"
-                phx-click="open_schedule_modal"
-                phx-target={@myself}
-                class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-[#B7410E] transition-colors duration-150 ease-in-out hover:bg-gray-200"
-              >
-                <span class="truncate">{assigns[:delivery_eta] || "Schedule Delivery"}</span>
-                <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
+                  type="button"
+                  phx-click="open_schedule"
+                  phx-target={@myself}
+                  class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-[#B7410E] transition-colors duration-150 ease-in-out hover:bg-gray-200"
+                >
+                  <span class="truncate">{assigns[:delivery_eta] || "Schedule Delivery"}</span>
+                  <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
             </div>
 
 
@@ -229,40 +229,7 @@ defmodule UdoWeb.HeaderComponent do
           </div>
         </div>
 
-      <!-- (Schedule Delivery)  -->
-        <%= if @show_schedule_modal do %>
-          <div class="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <!-- Backdrop -->
-            <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" phx-click="close_schedule_modal"></div>
 
-            <div class="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
-              <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                <h3 class="text-xl font-extrabold text-black">Schedule Delivery</h3>
-                <button
-                  phx-click="close_schedule_modal"
-                  phx-target={@myself}
-                  class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition cursor-pointer"
-                >
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              <!-- Modal Body -->
-              <div class="px-6 py-8 text-center text-sm text-gray-500">
-                <p>Schedule selection interface goes here.</p>
-              </div>
-
-              <div class="px-6 py-4 border-t border-gray-100 bg-white">
-                <button
-                  phx-click="close_schedule_modal"
-                  class="w-full h-12 rounded-xl bg-[#B7410E] hover:bg-[#9A360B] text-white font-semibold text-sm transition cursor-pointer"
-                >Confirm Schedule</button>
-              </div>
-            </div>
-          </div>
-        <% end %>
 
 
       <!-- LEFT SIDE BAR OPEN CLOSE -->
@@ -454,6 +421,14 @@ defmodule UdoWeb.HeaderComponent do
 
 
 
+      <!-- Existing header HTML ends here -->
+
+    <.live_component
+      module={UdoWeb.ScheduleModal}
+      id="schedule-modal"
+      open={@show_schedule_modal}
+    />
+
 
       <!-- Address Modal -->
       <div :if={@show_address_modal} class="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -644,9 +619,14 @@ defmodule UdoWeb.HeaderComponent do
   end
 
   @impl true
-  def handle_event("close_schedule_modal", _params, socket) do
-    {:noreply, assign(socket, show_schedule_modal: false)}
-  end
+    def handle_event("open_schedule", _, socket) do
+      {:noreply, assign(socket, show_schedule_modal: true)}
+    end
+
+  # @impl true
+  # def handle_event("close_schedule_modal", _params, socket) do
+  #   {:noreply, assign(socket, show_schedule_modal: false)}
+  # end
 # SCHEDULE MODAL END
 
 # CART START
