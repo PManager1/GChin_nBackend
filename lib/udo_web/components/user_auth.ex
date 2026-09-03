@@ -7,6 +7,17 @@ defmodule UdoWeb.UserAuth do
   alias Udo.Accounts
   alias Udo.Accounts.Scope
 
+  def on_mount(:mount_current_user, _params, session, socket) do
+    current_user =
+      case session["user_token"] do
+        nil -> nil
+        token -> Udo.Auth.get_user_by_session_token(token)
+      end
+
+    {:cont, Phoenix.Component.assign(socket, :current_user, current_user)}
+  end
+
+
   # Make the remember me cookie valid for 14 days. This should match
   # the session validity setting in UserToken.
   @max_cookie_age_in_days 14

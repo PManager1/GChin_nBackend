@@ -1,8 +1,6 @@
 defmodule UdoWeb.Router do
   use UdoWeb, :router
 
-  import UdoWeb.UserAuth
-
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -25,22 +23,21 @@ defmodule UdoWeb.Router do
     post "/session", SessionController, :create
     delete "/session", SessionController, :delete
 
+  live_session :authenticated_access, on_mount: [{UdoWeb.UserAuth, :mount_current_user}] do
+      # get "/", PageController, :home
+      live "/", HomeLive, :index
+      live "/profile", ProfileLive, :index
+      live "/settings", SettingsLive, :index
+      live "/privacy", PrivacyLive, :index
+      live "/grocery", GroceryLive, :index
+      live "/browse", BrowseLive, :index
+      live "/retail", RetailLive, :index
+      live "/convenience", ConvenienceLive, :index
+      live "/users/log-in", UserLoginLive, :new
+    end
+end
 
-    # get "/", PageController, :home
-    live "/", HomeLive, :index
-    live "/profile", ProfileLive, :index
-    live "/settings", SettingsLive, :index
-    live "/privacy", PrivacyLive, :index
-    live "/grocery", GroceryLive, :index
 
-
-
-  end
-
-  # Other scopes may use custom stacks.
-  # scope "/api", UdoWeb do
-  #   pipe_through :api
-  # end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:udo, :dev_routes) do

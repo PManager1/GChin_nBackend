@@ -1,9 +1,12 @@
 <main>
+  <div class="bg-red-500 text-white p-2 text-center font-bold">
+    (in app.html.heex) DEBUG APP LAYOUT CURRENT USER: <%= inspect(@current_user) %>
+  </div>
   <.live_component 
     module={UdoWeb.HeaderComponent} 
     id="global-header"
     saved_addresses={assigns[:saved_addresses] || []}
-    current_user={assigns[:current_user]}
+    current_user={@current_user}
     current_address={assigns[:current_address]}
     cart_count={assigns[:cart_count] || 0}
   />

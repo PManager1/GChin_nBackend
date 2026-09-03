@@ -1,11 +1,8 @@
 defmodule Udo.Auth do
   import Ecto.Query
   alias Udo.Repo
-  alias Udo.Auth.{OtpCode, LoginToken}
+  alias Udo.Auth.LoginToken
 
-  @otp_ttl_seconds 300          # 5 minutes
-  @otp_resend_cooldown_seconds 30
-  @max_verify_attempts 5
   @login_token_ttl_seconds 60   # only needs to survive one redirect
 
 
@@ -71,39 +68,19 @@ end
 
 
 
-  # in Udo.Auth
-  def generate_session_token(user) do
-    token = Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
-    user |> Ecto.Changeset.change(session_token: token) |> Repo.update!()
-    token
+  def get_user_by_session_token(token) do
+    from(ut in Udo.Accounts.UserToken,
+      join: u in assoc(ut, :user),
+      where: ut.token == ^token,
+      select: u
+    )
+    |> Repo.one()
   end
 
-  def get_user_by_session_token(token), do: Repo.get_by(Udo.Accounts.User, session_token: token)
 
   def logout(user), do: user |> Ecto.Changeset.change(session_token: nil) |> Repo.update()
 
   # ---- internals ----
-
-  defp check_resend_cooldown(identifier, mode) do
-    recent =
-      OtpCode
-      |> where([o], o.identifier == ^identifier and o.mode == ^to_string(mode))
-      |> order_by([o], desc: o.inserted_at)
-      |> limit(1)
-      |> Repo.one()
-
-    cooldown_until =
-      recent && DateTime.add(recent.inserted_at, @otp_resend_cooldown_seconds, :second)
-
-    if recent && DateTime.compare(cooldown_until, DateTime.utc_now()) == :gt do
-      {:error, :rate_limited}
-    else
-      :ok
-    end
-  end
-
-  defp generate_code, do: Enum.random(100_000..999_999) |> Integer.to_string()
-  defp hash_code(code), do: :crypto.hash(:sha256, code) |> Base.encode16()
 
   defp normalize(:email, email), do: String.downcase(String.trim(email))
   defp normalize(:phone, phone), do: String.replace(phone, ~r/[^\d]/, "")
@@ -135,22 +112,8 @@ end
         %Udo.Accounts.User{}
         |> changeset_func.(%{mode => identifier})
         |> Udo.Repo.insert!()
-
       user ->
         user
     end
-  end
-
-
-  defp deliver(:phone, phone, code) do
-    # Stub: hook up to your SMS provider here (e.g., Twilio)
-    require Logger
-    Logger.info("Sending OTP #{code} to phone #{phone}")
-  end
-
-  defp deliver(:email, email, code) do
-    # Stub: hook up to Udo.Mailer here
-    require Logger
-    Logger.info("Sending OTP #{code} to email #{email}")
   end
 end

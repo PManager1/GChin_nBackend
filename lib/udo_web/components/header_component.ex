@@ -146,63 +146,38 @@ defmodule UdoWeb.HeaderComponent do
 
 
 
-            <!-- Sign In / Sign Up buttons -->
-            <div class="flex flex-shrink-0 items-center gap-2 ml-2">
-              <button type="button" phx-click="open_signin_modal" phx-target={@myself} class="text-sm font-semibold text-black transition hover:text-orange-500 px-3 py-2 cursor-pointer">
-                Sign In
-              </button>
-              <button type="button" phx-click="open_signup_modal" phx-target={@myself} class="rounded-full bg-orange-500 px-4 py-1.5 text-sm font-bold text-white transition hover:bg-orange-600 shadow-md cursor-pointer">
-                Sign Up
-              </button>
-            </div>
 
 
-            <!-- drop down links start -->
-             <div class="dropdown dropdown-end">
-              <div tabindex="0" role="button" class="flex items-center gap-2 p-1.5 hover:bg-base-200 rounded-full transition cursor-pointer">
-                <div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
-                  {String.at(assigns[:current_user] || "G", 0)}
-                </div>
-              </div>
-
-              <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow-lg bg-base-100 rounded-box w-52 border border-base-200 mt-2">
-                <li class="menu-title px-4 py-2 text-xs opacity-50 uppercase tracking-wider">Account</li>
-                <li><.link navigate={~p"/profile"} class="flex items-center gap-2"><.icon name="hero-user" class="size-4" /> Profile</.link></li>
-                <li><.link navigate={~p"/settings"} class="flex items-center gap-2"><.icon name="hero-ticket" class="size-4" /> Settings</.link></li>
-                <li><.link navigate={~p"/"} class="flex items-center gap-2"><.icon name="hero-trophy" class="size-4" /> Login / Logout</.link></li>
-                <div class="divider my-1"></div>
-                <li><button class="text-error flex items-center gap-2"><.icon name="hero-arrow-right-start-on-rectangle" class="size-4" /> Log out</button></li>
-              </ul>
-            </div>
-            <!-- drop down links end -->
 
               <!-- NEW TEST start -->
-              <div class="relative flex items-center gap-4">
-                  <%= if assigns[:current_user] do %>
-                    <!-- User Profile Dropdown -->
-                    <div class="relative" x-data="{ open: false }">
-                      <button @click="open = !open" class="flex items-center gap-2 text-sm font-medium focus:outline-none">
-                        <span><%= @current_user.phone || @current_user.email %></span>
-                        <.icon name="hero-chevron-down" class="w-4 h-4" />
-                      </button>
+             <div class="relative flex items-center gap-4">
+              <%= if @current_user do %>
+                <!-- Native LiveView User Profile Dropdown -->
+                <div class="relative">
+                  <button type="button" phx-click="toggle_user_dropdown" phx-target={@myself} class="flex items-center gap-2 text-sm font-medium focus:outline-none">
+                    <span><%= @current_user.phone || @current_user.email %></span>
+                    <.icon name="hero-chevron-down" class="w-4 h-4" />
+                  </button>
 
-                      <!-- Dropdown Menu items -->
-                      <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg py-1 z-50">
-                        <.link href={~p"/settings"} class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          Settings
-                        </.link>
-                        <.link href={~p"/logout"} method="delete" class="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
-                          Sign out
-                        </.link>
-                      </div>
+                  <!-- Dropdown Menu items (controlled by socket state) -->
+                  <%= if assigns[:show_user_dropdown] do %>
+                    <div class="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg py-1 z-50">
+                      <.link href={~p"/settings"} class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                        Settings
+                      </.link>
+                      <.link href={~p"/session"} method="delete" class="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
+                        Sign out
+                      </.link>
                     </div>
-                  <% else %>
-                    <!-- Fallback Sign In / Sign Up buttons -->
-                    <button phx-click="open_signin_modal" class="...">
-                      Sign In
-                    </button>
                   <% end %>
                 </div>
+              <% else %>
+                <!-- Fallback Sign In / Sign Up buttons -->
+                <button type="button" phx-click="open_signin_modal" phx-target={@myself} class="text-sm font-semibold text-black transition hover:text-orange-500 px-3 py-2 cursor-pointer">
+                  Sign In 2
+                </button>
+              <% end %>
+            </div>
 
 
 
@@ -568,6 +543,12 @@ defmodule UdoWeb.HeaderComponent do
   # SIGN IN start
 
   @impl true
+  def handle_event("toggle_user_dropdown", _params, socket) do
+    current = socket.assigns[:show_user_dropdown] || false
+    {:noreply, assign(socket, show_user_dropdown: !current)}
+  end
+
+  @impl true
   def handle_event("send_code", %{"phone" => phone}, socket) do
     case Udo.Auth.send_otp(:phone, phone) do
       {:ok, :sent} ->
@@ -647,7 +628,7 @@ defmodule UdoWeb.HeaderComponent do
 
   defp parse_stage("entry"), do: {:ok, :entry}
   defp parse_stage("otp"), do: {:ok, :otp}
-  defp parse_stage(_), do: {:ok, :entry}
+  defp parse_stage(_), do: {:error, :invalid}
 
 
 
@@ -677,19 +658,6 @@ defmodule UdoWeb.HeaderComponent do
   end
 
 #  cart end
-
-  @impl true
-  def handle_event("open_signin_modal", _params, socket) do
-    {:noreply, assign(socket, show_signin_modal: true)}
-  end
-
-  # @impl true
-  # def handle_event("close_signin_modal", _params, socket) do
-  #   {:noreply, assign(socket, show_signin_modal: false, auth_stage: :entry)}
-  # end
-
-
-
 
   @impl true
   def handle_event("set_delivery_mode", %{"mode" => mode}, socket) do

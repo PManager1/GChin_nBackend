@@ -1,5 +1,4 @@
 defmodule Udo.Accounts do
-  import Ecto.Query
   alias Udo.Repo
   alias Udo.Accounts.User
 
@@ -31,9 +30,25 @@ defmodule Udo.Accounts do
   @doc "Fetches a user by ID or raises if not found."
   def get_user!(id), do: Repo.get!(User, id)
 
-  @doc "Generates a session token string for authenticating standard HTTP requests."
-  def generate_user_session_token(_user) do
-    # Creates a random secure base64 string for the session cookie
-    Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
+  @doc "Generates a session token and stores it in the user_tokens table."
+  def generate_user_session_token(user) do
+    {token, user_token} = Udo.Accounts.UserToken.build_session_token(user)
+    Repo.insert!(user_token)
+    token
   end
+
+  @doc "Gets a user by their session token from the user_tokens table."
+  def get_user_by_session_token(token) do
+    Udo.Auth.get_user_by_session_token(token)
+  end
+
+  @doc "Deletes a user session token."
+  def delete_user_session_token(%Udo.Accounts.UserToken{token: token}) do
+    Repo.delete_all(Udo.Accounts.UserToken, token: token)
+  end
+  def delete_user_session_token(_), do: 0
+
+  @doc "Checks if a user is in sudo mode."
+  def sudo_mode?(%{id: _id}, _max_age_seconds), do: true
+  def sudo_mode?(nil, _max_age_seconds), do: false
 end

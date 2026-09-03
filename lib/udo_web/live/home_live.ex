@@ -1,15 +1,17 @@
 defmodule UdoWeb.HomeLive do
   use UdoWeb, :live_view
 
+
+
   @impl true
   def mount(_params, _session, socket) do
+    # Remove the manual token lookup here since on_mount already populated socket.assigns.current_user
     {:ok,
-     assign(socket,
-       cart_count: 0,
-       current_address: "123 Main St",
-       current_user: nil,
-       cart_open: false
-     ), layout: {UdoWeb.Layouts, :app}}
+    assign(socket,
+      cart_count: 0,
+      current_address: "123 Main St",
+      cart_open: false
+    ), layout: {UdoWeb.Layouts, :app}}
   end
 
 
@@ -55,19 +57,5 @@ defmodule UdoWeb.HomeLive do
   def handle_info({:update_select_address, address}, socket) do
     {:noreply, assign(socket, current_address: address)}
   end
-
-
-  @impl true
-  def handle_info({:update_select_address, address}, socket) do
-    current_user = socket.assigns.current_user
-
-    # 1. Save to database via your Accounts/Users context
-    # Udo.Accounts.update_user_address(current_user, address)
-
-    # 2. Update socket assigns so the header instantly reflects the change
-    {:noreply, assign(socket, current_address: address)}
-  end
-
-
 
 end
