@@ -1,14 +1,22 @@
 import Config
 
 # Configure your database
+# config :udo, Udo.Repo,
+#   username: "postgres",
+#   password: "postgres",
+#   hostname: "localhost",
+#   database: "udo_dev",
+#   stacktrace: true,
+#   show_sensitive_data_on_connection_error: true,
+#   pool_size: 10
+
 config :udo, Udo.Repo,
-  username: "postgres",
-  password: "postgres",
-  hostname: "localhost",
-  database: "udo_dev",
-  stacktrace: true,
-  show_sensitive_data_on_connection_error: true,
-  pool_size: 10
+  url:
+    "postgresql://postgres.vpunfymjuwypwbrrkroa:JalliSupa999777@aws-0-us-east-1.pooler.supabase.com:5432/postgres",
+  pool_size: 10,
+  ssl: [
+    verify: :verify_none
+  ]
 
 # For development, we disable any cache and enable
 # debugging and code reloading.
