@@ -162,6 +162,9 @@ defmodule UdoWeb.HeaderComponent do
                   <!-- Dropdown Menu items (controlled by socket state) -->
                   <%= if assigns[:show_user_dropdown] do %>
                     <div class="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg py-1 z-50">
+                      <.link href={~p"/profile"} class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                        Profile
+                      </.link>
                       <.link href={~p"/settings"} class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                         Settings
                       </.link>

@@ -1,10 +1,13 @@
 defmodule UdoWeb.SettingsLive do
   use UdoWeb, :live_view
 
+  on_mount {UdoWeb.UserAuth, :mount_current_user}
+
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, cart_count: 0, current_address: nil, current_user: nil), layout: {UdoWeb.Layouts, :app}}
+    {:ok, assign(socket, cart_count: 0, current_address: nil), layout: {UdoWeb.Layouts, :app}}
   end
+
 
 
   @impl true
