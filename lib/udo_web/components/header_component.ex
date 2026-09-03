@@ -177,7 +177,7 @@ defmodule UdoWeb.HeaderComponent do
               <% else %>
                 <!-- Fallback Sign In / Sign Up buttons -->
                 <button type="button" phx-click="open_signin_modal" phx-target={@myself} class="text-sm font-semibold text-black transition hover:text-orange-500 px-3 py-2 cursor-pointer">
-                  Sign In 2
+                  Sign In
                 </button>
               <% end %>
             </div>
