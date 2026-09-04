@@ -132,19 +132,16 @@ defmodule UdoWeb.HeaderComponent do
           <div class="flex items-center gap-3">
 
             <div class="flex items-center gap-3">
-              <button
-                type="button"
-                phx-click="toggle_cart"
-                phx-target={@myself}
-                class="relative p-2.5 hover:bg-gray-100 rounded-full transition cursor-pointer flex items-center justify-center"
-              >
+              <button type="button" phx-click="open_cart" phx-target={@myself} class="relative p-2.5 hover:bg-gray-100 rounded-full transition cursor-pointer">
                 <svg class="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
-                <span :if={Map.get(assigns, :cart_count, 0) > 0} class="absolute top-0 right-0 bg-[#B7410E] text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center font-bold">
+                <span :if={@cart_count > 0} class="absolute top-0 right-0 bg-[#B7410E] text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center font-bold">
                   {@cart_count}
                 </span>
               </button>
+
+              <.live_component module={UdoWeb.CartComponent} id="cart-sidebar" open={@cart_open} />
             </div>
 
 
@@ -627,14 +624,25 @@ defmodule UdoWeb.HeaderComponent do
 
 # CART START
   @impl true
-  def handle_event("toggle_cart", _params, socket) do
-    {:noreply, assign(socket, show_cart: !socket.assigns.show_cart)}
+  def handle_event("open_cart", _params, socket) do
+    {:noreply, assign(socket, :cart_open, true)}
   end
 
   @impl true
-  def handle_event("close_cart", _params, socket) do
-    {:noreply, assign(socket, show_cart: false)}
+  def handle_info({:cart_closed}, socket) do
+    {:noreply, assign(socket, :cart_open, false)}
   end
+
+# new ends
+  # @impl true
+  # def handle_event("toggle_cart", _params, socket) do
+  #   {:noreply, assign(socket, show_cart: !socket.assigns.show_cart)}
+  # end
+
+  # @impl true
+  # def handle_event("close_cart", _params, socket) do
+  #   {:noreply, assign(socket, show_cart: false)}
+  # end
 
 #  cart end
 
@@ -681,6 +689,7 @@ defmodule UdoWeb.HeaderComponent do
       |> assign_new(:message, fn -> nil end)
       |> assign_new(:trigger_submit, fn -> false end)
       |> assign_new(:pending_login_token, fn -> nil end)
+      |> assign_new(:cart_open, fn -> false end)
     }
   end
 
