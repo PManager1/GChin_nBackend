@@ -11,5 +11,7 @@ TRUNCATE TABLE
   public.reviews, 
   public.service_profiles, 
   public.transactions, 
-  public.trips 
+  public.trips, 
+  public.login_tokens, 
+  public.otp_codes, 
 RESTART IDENTITY CASCADE;
