@@ -129,7 +129,7 @@ defmodule UdoWeb.HeaderComponent do
 
 
           <!-- Right Side Nav Actions -->
-          <div class="flex items-center gap-3">
+
 
             <div class="flex items-center gap-3">
               <button type="button" phx-click="open_cart" phx-target={@myself} class="relative p-2.5 hover:bg-gray-100 rounded-full transition cursor-pointer">
@@ -141,8 +141,8 @@ defmodule UdoWeb.HeaderComponent do
                 </span>
               </button>
 
-              <.live_component module={UdoWeb.CartComponent} id="cart-sidebar" open={@cart_open} />
-            </div>
+              <.live_component module={UdoWeb.CartComponent} id="cart-sidebar" open={@cart_open}  cart_count={@cart_count} />
+              </div>
 
 
 
@@ -184,7 +184,6 @@ defmodule UdoWeb.HeaderComponent do
               <!-- NEW Logged in or dropdown end -->
 
 
-          </div>
         </div>
       </header>
 
@@ -209,23 +208,7 @@ defmodule UdoWeb.HeaderComponent do
               </svg>
             </button>
           </div>
-
-          <!-- Drawer Body -->
-          <div class="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
-            <div class="mb-4 text-5xl">🛒</div>
-            <h3 class="text-lg font-bold text-black mb-1">Your cart is empty</h3>
-            <p class="text-sm text-gray-500 mb-6">Add items from a store to get started</p>
-
-            <button
-              phx-click="close_cart"
-              phx-target={@myself}
-              class="px-6 py-3 rounded-xl bg-[#B7410E] hover:bg-[#9A360B] text-white font-semibold text-sm transition cursor-pointer shadow-sm"
-            >
-              Browse stores
-            </button>
-          </div>
         </div>
-
 
 
 

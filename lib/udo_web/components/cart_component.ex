@@ -15,7 +15,7 @@ defmodule UdoWeb.CartComponent do
     <div>
       <!-- Backdrop: only present/clickable while open -->
       <div :if={@open}
-        class="fixed inset-0 z-40 bg-black/20 backdrop-blur-xs transition-opacity"
+        class="fixed inset-0 z-40  transition-opacity"
         phx-click="close" phx-target={@myself}>
       </div>
 
@@ -37,17 +37,38 @@ defmodule UdoWeb.CartComponent do
           </button>
         </div>
 
+
         <div class="flex-1 overflow-y-auto px-6 py-4">
-          <p class="text-sm text-gray-500 text-center py-12">Cart contents go here — Step 2</p>
+          <div :if={@cart_count == 0} class="flex flex-col items-center justify-center h-full p-6 text-center">
+            <div class="mb-4 text-5xl">🛒</div>
+            <h3 class="font-semibold text-gray-900 text-lg">Your cart is empty</h3>
+            <p class="text-gray-500 text-sm mt-1 mb-6">Add items from a store to get started</p>
+            <.link navigate={~p"/stores"} class="bg-[#B7410E] text-white px-4 py-2 rounded-full font-medium transition cursor-pointer">
+              Browse stores
+            </.link>
+          </div>
+
+          <div :if={@cart_count > 0}>
+            <!-- Actual cart items will go here -->
+          </div>
         </div>
+
       </aside>
     </div>
     """
   end
 
+  # @impl true
+  # def handle_event("close", _params, socket) do
+  #   send(self(), {:cart_closed})
+  #   {:noreply, socket}
+  # end
+
   @impl true
   def handle_event("close", _params, socket) do
-    send(self(), {:cart_closed})
+    send_update(UdoWeb.HeaderComponent, id: "global-header", cart_open: false)
     {:noreply, socket}
   end
+
+
 end
