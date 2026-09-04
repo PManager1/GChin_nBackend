@@ -1,34 +1,333 @@
+
 defmodule UdoWeb.CheckoutLive do
+  @moduledoc """
+  Standalone checkout page mockup.
+  """
   use UdoWeb, :live_view
 
+  @delivery_fee 2.99
+  @service_fee 1.5
+  @tax_rate 0.08
 
-  on_mount {UdoWeb.UserAuth, :mount_current_user}
-
-  @impl true
+@impl true
   def mount(_params, _session, socket) do
+    subtotal = 25.00
+    tip = 3.75 # 15% default tip
+    total = Float.round(subtotal + @delivery_fee + @service_fee + (subtotal * @tax_rate) + tip, 2)
+
+    socket =
+      assign(socket,
+        store_name: "pick a store",
+        address: "123 Main St, Washington, DC 20001",
+        delivery_mode: "delivery",
+        speed: "standard",
+        tip_pct: 15,
+        custom_tip_amount: 5.0,
+        promo_open: false,
+        promo_code: "",
+        promo_applied: false,
+        share_consent: true,
+        placed: false,
+        subtotal: subtotal,
+        delivery_fee: @delivery_fee,
+        service_fee: @service_fee,
+        taxes: Float.round(subtotal * @tax_rate, 2),
+        tip: tip,
+        total: total,
+        item_count: 3
+      )
+
     {:ok, assign(socket, cart_count: 0, current_address: nil), layout: {UdoWeb.Layouts, :app}}
   end
 
+  @impl true
+  def handle_event("go_back", _, socket) do
+    {:noreply, socket}
+  end
 
+  def handle_event("toggle_delivery_mode", _, socket) do
+    new_mode = if socket.assigns.delivery_mode == "delivery", do: "pickup", else: "delivery"
+    fee = if new_mode == "pickup", do: 0.0, else: @delivery_fee
+    total = socket.assigns.subtotal + fee + socket.assigns.service_fee + socket.assigns.taxes + socket.assigns.tip
+
+    {:noreply, assign(socket, delivery_mode: new_mode, delivery_fee: fee, total: Float.round(total, 2))}
+  end
+
+  def handle_event("select_speed", %{"speed" => speed}, socket) do
+    {:noreply, assign(socket, :speed, speed)}
+  end
+
+  def handle_event("update_tip", %{"tip" => tip_val}, socket) do
+    tip_pct = case tip_val do
+      "custom" -> "custom"
+      "0" -> 0
+      val -> String.to_integer(val)
+    end
+
+    tip = case tip_pct do
+      "custom" -> socket.assigns.custom_tip_amount
+      0 -> 0.0
+      pct -> Float.round(socket.assigns.subtotal * (pct / 100), 2)
+    end
+
+    total = socket.assigns.subtotal + socket.assigns.delivery_fee + socket.assigns.service_fee + socket.assigns.taxes + tip
+
+    {:noreply, assign(socket, tip_pct: tip_pct, tip: tip, total: Float.round(total, 2))}
+  end
+
+  def handle_event("custom_tip_change", %{"custom_tip_amount" => val}, socket) do
+    parsed = case Float.parse(val) do
+      {f, _} -> f
+      :error -> 5.0
+    end
+
+    total = socket.assigns.subtotal + socket.assigns.delivery_fee + socket.assigns.service_fee + socket.assigns.taxes + parsed
+
+    {:noreply, assign(socket, custom_tip_amount: parsed, tip: parsed, total: Float.round(total, 2))}
+  end
+
+  def handle_event("toggle_promo", _, socket) do
+    {:noreply, assign(socket, :promo_open, not socket.assigns.promo_open)}
+  end
+
+  def handle_event("promo_change", %{"promo_code" => code}, socket) do
+    {:noreply, assign(socket, :promo_code, code)}
+  end
+
+  def handle_event("apply_promo", _, socket) do
+    {:noreply, assign(socket, promo_applied: true, promo_open: false, promo_code: "")}
+  end
+
+  def handle_event("toggle_consent", _, socket) do
+    {:noreply, assign(socket, :share_consent, not socket.assigns.share_consent)}
+  end
+
+  def handle_event("submit_order", _, socket) do
+    {:noreply, assign(socket, placed: true)}
+  end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-7xl mx-auto px-4 py-12">
-      <h1 class="text-3xl font-bold text-black">Welcome to your CheckoutLive </h1>
-      <p class="mt-2 text-gray-600">Your storefront and delivery marketplace is ready.</p>
+    <div class="min-h-screen bg-gray-50 py-8 px-4 sm:px-6">
+      <div class="mx-auto max-w-5xl">
+        <%= if @placed do %>
+          <div class="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center text-center">
+            <div class="mb-4 text-6xl">🎉</div>
+            <h1 class="text-2xl font-bold text-black">Order placed successfully!</h1>
+            <p class="mt-2 text-sm text-gray-600">Your mock order from {@store_name} has been received.</p>
+          </div>
+        <% else %>
+          <div class="mb-8 text-center">
+            <h1 class="text-3xl font-extrabold tracking-tight text-black">Checkout Mockup</h1>
+            <p class="mt-2 text-sm text-gray-600">Secure checkout • {@store_name}</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            <!-- Left Details -->
+            <div class="space-y-4 lg:col-span-2">
+              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+                <p class="text-sm font-semibold text-black">Deliver to</p>
+                <p class="mt-1 text-sm text-gray-700">{@address}</p>
+                <button phx-click="toggle_delivery_mode" class="mt-3 text-sm font-semibold text-orange-600 hover:text-orange-700">
+                  Switch to <%= if @delivery_mode == "delivery", do: "pickup", else: "delivery" %>
+                </button>
+              </div>
+
+              <!-- Delivery Speed Section -->
+              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+                <p class="mb-3 text-sm font-semibold text-black">Delivery speed</p>
+                <div class="space-y-2.5">
+                  <button
+                    phx-click="select_speed"
+                    phx-value-speed="standard"
+                    class={[
+                      "flex w-full cursor-pointer items-center justify-between rounded-xl border-2 px-4 py-3 transition",
+                      @speed == "standard" && "border-orange-400 bg-orange-50 ring-2 ring-orange-500/60",
+                      @speed != "standard" && "border-gray-200 bg-white hover:border-gray-300"
+                    ]}
+                  >
+                    <div class="flex items-center gap-3 text-left">
+                      <div>
+                        <p class="text-sm font-semibold text-black">Standard <span class="rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">Fast</span></p>
+                        <p class="text-xs text-gray-500">Delivered within 2 hours</p>
+                      </div>
+                    </div>
+                    <span class="text-sm font-semibold text-black">Free</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+                <p class="mb-3 text-sm font-semibold text-black">Payment Method</p>
+                <div class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-3">
+                  <span class="text-xs font-bold text-blue-600">VISA</span>
+                  <span class="text-sm text-gray-700">•••• 4242</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Summary -->
+            <div class="space-y-4">
+              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+                <h2 class="text-base font-bold text-black mb-4">Order Summary</h2>
+
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between text-gray-700">
+                    <span>Subtotal ({@item_count} items)</span>
+                    <span>${Float.round(@subtotal, 2)}</span>
+                  </div>
+                  <div class="flex justify-between text-gray-700">
+                    <span>Delivery fee</span>
+                    <span><%= if @delivery_fee == 0, do: "Free", else: "$#{Float.round(@delivery_fee, 2)}" %></span>
+                  </div>
+                  <div class="flex justify-between text-gray-700">
+                    <span>Service fee</span>
+                    <span>${Float.round(@service_fee, 2)}</span>
+                  </div>
+                  <div class="flex justify-between text-gray-700">
+                    <span>Estimated taxes</span>
+                    <span>${Float.round(@taxes, 2)}</span>
+                  </div>
+                </div>
+
+                <!-- Tip Your Shopper Section -->
+                <div class="mt-6 border-t border-gray-100 pt-4">
+                  <p class="text-sm font-bold text-black">Tip your shopper</p>
+                  <p class="mt-0.5 mb-3 text-xs text-gray-500">Goes 100% to your shopper.</p>
+
+                  <div class="grid grid-cols-5 gap-1.5">
+                    <%= for pct <- [15, 20, 30] do %>
+                      <button
+                        phx-click="update_tip"
+                        phx-value-tip={pct}
+                        class={[
+                          "flex cursor-pointer flex-col items-center justify-center rounded-xl border py-2.5 text-xs font-semibold transition",
+                          @tip_pct == pct && "border-orange-500 bg-orange-500 text-white",
+                          @tip_pct != pct && "border-gray-200 bg-white text-gray-700 hover:border-orange-400"
+                        ]}
+                      >
+                        <span>{pct}%</span>
+                        <span class={[
+                          "text-[10px]",
+                          @tip_pct == pct && "text-white/90",
+                          @tip_pct != pct && "text-gray-400"
+                        ]}>
+                          ${Float.round(@subtotal * (pct / 100), 2)}
+                        </span>
+                      </button>
+                    <% end %>
+
+                    <button
+                      phx-click="update_tip"
+                      phx-value-tip="custom"
+                      class={[
+                        "flex cursor-pointer flex-col items-center justify-center rounded-xl border py-2.5 text-xs font-semibold transition",
+                        @tip_pct == "custom" && "border-orange-500 bg-orange-500 text-white",
+                        @tip_pct != "custom" && "border-gray-200 bg-white text-gray-700 hover:border-orange-400"
+                      ]}
+                    >
+                      <span>Custom</span>
+                      <span class={[
+                        "text-[10px]",
+                        @tip_pct == "custom" && "text-white/90",
+                        @tip_pct != "custom" && "text-gray-400"
+                      ]}>
+                        ${Float.round(@custom_tip_amount, 2)}
+                      </span>
+                    </button>
+
+                    <button
+                      phx-click="update_tip"
+                      phx-value-tip="0"
+                      class={[
+                        "flex cursor-pointer flex-col items-center justify-center rounded-xl border py-2.5 text-xs font-semibold transition",
+                        @tip_pct == 0 && "border-orange-500 bg-orange-500 text-white",
+                        @tip_pct != 0 && "border-gray-200 bg-white text-gray-700 hover:border-orange-400"
+                      ]}
+                    >
+                      <span>No tip</span>
+                      <span class={[
+                        "text-[10px]",
+                        @tip_pct == 0 && "text-white/90",
+                        @tip_pct != 0 && "text-gray-400"
+                      ]}>
+                        $0.00
+                      </span>
+                    </button>
+                  </div>
+
+                  <%= if @tip_pct == "custom" do %>
+                    <div class="mt-3 flex items-center gap-2">
+                      <span class="text-sm font-semibold text-gray-600">$</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        phx-change="custom_tip_change"
+                        value={@custom_tip_amount}
+                        class="w-28 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                      />
+                    </div>
+                  <% end %>
+                </div>
+
+                <div class="mt-4 flex justify-between border-t border-gray-100 pt-4 text-base font-extrabold text-black">
+                  <span>Total</span>
+                  <span>${Float.round(@total, 2)}</span>
+                </div>
+
+                <button
+                  phx-click="submit_order"
+                  class="mt-6 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition"
+                >
+                  Place Order
+                </button>
+
+                <!-- Privacy & Consent Notice -->
+                <div class="mt-6 border-t border-gray-100 pt-4 text-xs text-gray-500 space-y-2">
+                  <label class="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="checkbox"
+                      phx-click="toggle_consent"
+                      checked={@share_consent}
+                      class="mt-0.5 h-4 w-4 rounded border-gray-300 text-orange-500 focus:ring-orange-500"
+                    />
+                    <span>
+                      Share your name, contact details, delivery address and order history with <span class="font-semibold">{@store_name}</span> to better tailor your shopping experience.
+                    </span>
+                  </label>
+                  <p class="text-[11px]">
+                    {@store_name} will use your information in accordance with {@store_name}'s Privacy Notice. Opt out of sharing your personal data with {@store_name} by unchecking the box.
+                  </p>
+
+                  <div class="max-h-48 space-y-2 overflow-y-auto pr-1 text-[11px] leading-relaxed text-gray-500 border-t border-gray-100 pt-3">
+                    <p>
+                      <span class="font-semibold text-gray-700">Promotions:</span> Promotions are estimates, not guaranteed, and may depend on item and promotion availability in store. You will be charged the in-store price for available items in your cart.
+                    </p>
+                    <p>
+                      <span class="font-semibold text-gray-700">Pricing transparency:</span> Prices may be lower in store. The Merchant determines prices in the app and in the Merchant's store. The prices you see in the app ("In-App Price") may be different from the prices in the Merchant's store ("In-Store Price"). You will only pay the In-App Price (displayed above).
+                    </p>
+                    <p>
+                      <span class="font-semibold text-gray-700">Delivery responsibility:</span> If you're not around when the delivery person arrives, they'll leave your order at the door. By placing your order, you agree to take full responsibility for it once it's delivered. Orders containing alcohol or other restricted items may not be eligible for leave at door and will be returned to the store if you are not available.
+                    </p>
+                    <p>
+                      <span class="font-semibold text-gray-700">Estimated pricing & substitutions:</span> We'll put a hold on your card for up to the order total to account for replacements or actual weight of items. Your shopper will send you replacement options and select an item of similar price and quality if you do not respond. You will see the final charge on your receipt.
+                    </p>
+                    <p>
+                      <span class="font-semibold text-gray-700">Replacement cost caps:</span> For a "Replace with any similar item" replacement, you'll pay for the cost of the substitute item selected by your shopper. The price difference is capped at the greater of either $5.00 or 30% above the original item's price. Adjust your replacement preferences anytime on the item's detail page.
+                    </p>
+                    <p>
+                      <span class="font-semibold text-gray-700">Fulfillment location:</span> Your order may be fulfilled by another location of the same brand. While fees or promotions may vary, the total basket price will always be the same or less.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
     </div>
     """
   end
-
-  # @impl true
-  # def handle_info({:select_address, address}, socket) do
-  #   {:noreply, assign(socket, current_address: address)}
-  # end
-
-  @impl true
-  def handle_info({:update_select_address, address}, socket) do
-    {:noreply, assign(socket, current_address: address)}
-  end
-
 end

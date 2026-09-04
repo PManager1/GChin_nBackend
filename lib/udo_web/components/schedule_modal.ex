@@ -134,8 +134,16 @@ defmodule UdoWeb.ScheduleModal do
                 </button>
               </div>
 
+              <p :if={is_nil(@selected_date)} class="text-sm font-semibold text-red-600 mb-2">
+                Please select a date to continue
+              </p>
+
               <div :if={@selected_date}>
-                <p class="text-sm font-bold text-black-900 mb-2">Choose a time</p>
+                <p class={["text-sm font-bold mb-2", is_nil(@selected_slot) && "text-red-600" || "text-black-900"]}>
+                  {if is_nil(@selected_slot), do: "Please select a time to continue", else: "Choose a time"}
+                </p>
+
+
                 <div class="space-y-2">
                   <button :for={slot <- Map.get(@slots_by_date, @selected_date, [])} type="button"
                     phx-click="select_slot" phx-value-slot-id={slot.slot_id} phx-target={@myself}
@@ -152,6 +160,8 @@ defmodule UdoWeb.ScheduleModal do
                   </button>
                 </div>
               </div>
+
+
             </div>
           </div>
 
