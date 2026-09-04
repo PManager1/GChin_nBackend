@@ -500,10 +500,7 @@ defmodule UdoWeb.HeaderComponent do
 
   # SIGN IN start
 
-  def handle_event("close", _params, socket) do
-  send_update(UdoWeb.HeaderComponent, id: "global-header", schedule_open: false)
-  {:noreply, socket}
-end
+
 
   @impl true
   def handle_event("toggle_user_dropdown", _params, socket) do

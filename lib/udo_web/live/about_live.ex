@@ -15,7 +15,7 @@ defmodule UdoWeb.AboutLive do
   def render(assigns) do
     ~H"""
     <div class="max-w-7xl mx-auto px-4 py-12">
-      <h1 class="text-3xl font-bold text-black">Welcome to your about us </h1>
+      <h1 class="text-3xl font-bold text-black">About us </h1>
       <p class="mt-2 text-gray-600">It’s all about putting control back into the hands of the people actually doing the work.</p>
     </div>
     """
