@@ -187,27 +187,32 @@ defmodule UdoWeb.ScheduleModal do
   #   {:noreply, assign(socket, show_schedule_modal: true)}
   # end
 
-  @impl true
-  def handle_event("open_schedule_modal", _params, socket) do
-    {:noreply, assign(socket, show_schedule_modal: true)}
-  end
+  # @impl true
+  # def handle_event("open_schedule_modal", _params, socket) do
+  #   {:noreply, assign(socket, show_schedule_modal: true)}
+  # end
 
   # @impl true
   #   def handle_event("open_schedule", _, socket) do
   #     {:noreply, assign(socket, show_schedule_modal: true)}
   #   end
 
-  @impl true
-  def handle_event("close_schedule_modal", _params, socket) do
-    {:noreply, assign(socket, show_schedule_modal: false)}
-  end
-# SCHEDULE MODAL END
+  # @impl true
+  # def handle_event("close_schedule_modal", _params, socket) do
+  #   {:noreply, assign(socket, show_schedule_modal: false)}
+  # end
 
-  @impl true
-  def handle_event("close", _params, socket) do
-    send(self(), {:schedule_modal_closed})
-    {:noreply, socket}
-  end
+  # def handle_event("close", _params, socket) do
+  #   send_update(UdoWeb.HeaderComponent, id: "global-header", schedule_open: false)
+  #   {:noreply, socket}
+  # end
+
+
+  # @impl true
+  # def handle_event("close", _params, socket) do
+  #   send(self(), {:schedule_modal_closed})
+  #   {:noreply, socket}
+  # end
 
   def handle_event("select_date", %{"date" => date}, socket) do
     {:noreply, assign(socket, selected_date: date, selected_slot: nil)}

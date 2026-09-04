@@ -500,6 +500,11 @@ defmodule UdoWeb.HeaderComponent do
 
   # SIGN IN start
 
+  def handle_event("close", _params, socket) do
+  send_update(UdoWeb.HeaderComponent, id: "global-header", schedule_open: false)
+  {:noreply, socket}
+end
+
   @impl true
   def handle_event("toggle_user_dropdown", _params, socket) do
     current = socket.assigns[:show_user_dropdown] || false
@@ -593,10 +598,13 @@ defmodule UdoWeb.HeaderComponent do
   # SIGN IN end
 
 # SCHEDULE MODAL START
-  @impl true
-  def handle_event("open_schedule_modal", _params, socket) do
-    {:noreply, assign(socket, show_schedule_modal: true)}
-  end
+
+
+
+  # @impl true
+  # def handle_event("open_schedule_modal", _params, socket) do
+  #   {:noreply, assign(socket, show_schedule_modal: true)}
+  # end
 
   @impl true
     def handle_event("open_schedule", _, socket) do
