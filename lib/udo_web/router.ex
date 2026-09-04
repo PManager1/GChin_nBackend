@@ -31,6 +31,14 @@ defmodule UdoWeb.Router do
       live "/privacy", PrivacyLive, :index
       live "/grocery", GroceryLive, :index
       live "/availability", AvailabilityLive
+
+      # live "/category/:slug", CategoryLive, :index
+      live "/orders", OrderLive, :index
+      live "/gstore/:id", GStoreLive, :index
+      # live "/gstore/:id/category/:category", GStore.CategoryLive, :index
+      # live "/category/:slug", CategoryLive, :index
+      live "/checkout", CheckoutLive, :index
+      live "/about", AboutLive, :index
     end
 end
 
