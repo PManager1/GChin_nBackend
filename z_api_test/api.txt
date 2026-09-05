@@ -28,7 +28,7 @@ curl -X POST http://localhost:4000/api/auth/send-otp \
 
   curl -X POST https://udo1.gigalixirapp.com/api/auth/verify-otp \
   -H "Content-Type: application/json" \
-  -d '{"mode": "phone", "identifier": "+12024910597", "code": "642542"}'
+  -d '{"mode": "phone", "identifier": "+12024910597", "code": "069252"}'
 
 
     ===== WORKED  END ========

@@ -1,4 +1,5 @@
 defmodule Udo.Accounts do
+  import Ecto.Query
   alias Udo.Repo
   alias Udo.Accounts.User
   alias Udo.Accounts.UserToken
@@ -41,9 +42,29 @@ end
 
 
   @doc "Gets a user by their session token from the user_tokens table."
-  def get_user_by_session_token(token) do
-    Udo.Auth.get_user_by_session_token(token)
+  # def get_user_by_session_token(token) do
+  #   Udo.Auth.get_user_by_session_token(token)
+  # end
+
+
+
+
+def get_user_by_session_token(encoded_token) do
+  case Base.url_decode64(encoded_token, padding: false) do
+    {:ok, decoded_token} ->
+      query =
+        from t in UserToken,
+          join: u in assoc(t, :user),
+          where: t.token == ^decoded_token,
+          select: u
+
+      Repo.one(query)
+
+    :error ->
+      nil
+    end
   end
+
 
   @doc "Deletes a user session token."
   def delete_user_session_token(%Udo.Accounts.UserToken{token: token}) do

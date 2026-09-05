@@ -54,6 +54,17 @@ end
     post "/auth/verify-otp", AuthControllerM, :verify_otp
   end
 
+
+  # Protected resource routes under /api (requires a valid Bearer token)
+  # Profile endpoint matching the /api/ convention
+  scope "/api", UdoWeb.Api do
+    pipe_through [:api, :api_auth]
+
+    get "/profile", ProfileController, :show
+  end
+
+
+
   # Protected routes (requires a valid Bearer token via api_auth plug)
   scope "/api/auth", UdoWeb.Api do
     pipe_through [:api, :api_auth]
@@ -78,6 +89,12 @@ end
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
   end
+
+end
+
+
+
+
 
   ## Authentication routes
 
@@ -104,4 +121,3 @@ end
   #   post "/users/log-in", UserSessionController, :create
   #   delete "/users/log-out", UserSessionController, :delete
   # end
-end
