@@ -158,16 +158,6 @@ defmodule UdoWeb.ProfileLive do
         {:noreply, put_flash(socket, :error, "You must be logged in.") |> push_navigate(to: "/")}
 
       _id ->
-
-        # attrs =
-        #   Map.merge(current_profile, %{
-        #     first_name: Map.get(params, "first_name", ""),
-        #     last_name: Map.get(params, "last_name", ""),
-        #     email: Map.get(params, "email", ""),
-        #     # phone_number: Map.get(params, "phone_number", ""),
-        #     home_address: Map.get(params, "home_address", "")
-        #   })
-
         attrs =
         current_profile
         |> Map.drop([:phone_number, "phone_number"])
@@ -349,7 +339,7 @@ defmodule UdoWeb.ProfileLive do
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-gray-50 py-8">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="mb-8">
           <h1 class="text-3xl font-bold text-gray-900 mb-2">Profile</h1>
           <p class="text-gray-600">Manage your account Profile and preferences</p>
@@ -362,25 +352,25 @@ defmodule UdoWeb.ProfileLive do
 
         <div class="space-y-6">
           <!-- Account Information Card -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <!-- Left Sidebar Profile Card with Profile Image -->
-          <div class="lg:col-span-1">
+          <div class="lg:col-span-4">
             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
               <!-- Top Banner Header -->
-              <div class="h-32 bg-gradient-to-r from-orange-500 to-amber-500 relative"></div>
+              <div class="h-20 bg-gradient-to-r from-orange-500 to-amber-500 relative"></div>
 
               <div class="px-6 pb-6 pt-0 relative">
                 <!-- Profile Image Avatar Container -->
                 <div class="flex justify-center">
-                  <div class="-mt-16 mb-4 relative group">
+                  <div class="-mt-10 mb-4 relative group">
                     <%= if avatar_url = (@profile[:avatar_url] || @profile["avatar_url"]) do %>
                       <img
                         src={avatar_url}
                         alt="Profile Image"
-                        class="w-28 h-28 rounded-full border-4 border-white object-cover shadow-md bg-white"
+                        class="w-24 h-24 rounded-full border-4 border-white object-cover shadow-md bg-white"
                       />
                     <% else %>
-                      <div class="w-28 h-28 rounded-full border-4 border-white bg-orange-100 flex items-center justify-center text-orange-600 shadow-md">
+                      <div class="w-24 h-24 rounded-full border-4 border-white bg-orange-100 flex items-center justify-center text-orange-600 shadow-md">
                         <svg class="w-14 h-14" fill="currentColor" viewBox="0 0 24 24">
                           <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                         </svg>
@@ -432,7 +422,7 @@ defmodule UdoWeb.ProfileLive do
           </div>
 
           <!-- Right Column Content (Your original Account Information Form) -->
-          <div class="lg:col-span-2 space-y-6">
+          <div class="lg:col-span-8 space-y-6">
             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
               <h2 class="text-xl font-bold text-gray-900 mb-4">Account Information</h2>
                  <form phx-submit="save_account" class="space-y-4">
