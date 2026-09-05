@@ -46,7 +46,10 @@ Plug :
 
 A plug acts as an HTTP middleware gatekeeper for your application
 
+Why use a plug?
+Reusability and DRY Code: If you build 30 different mobile API endpoints (favorites, cart, orders, profile updates), every single one of them needs to know who is making the request. The plug handles that check automatically.
 
+Security by Default: It acts as a bouncer. If a request doesn't have a valid, unexpired token, the plug stops it right there and returns a 401 Unauthorized response before your controller code ever runs.
 
 # ==================
 # ==================

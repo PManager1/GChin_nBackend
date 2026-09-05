@@ -32,24 +32,11 @@ defmodule Udo.Accounts do
   def get_user!(id), do: Repo.get!(User, id)
 
 
-  # def generate_user_session_token(user) do
-  #   # Ensure this uses Udo.Repo, not Udo.Repo
-  #   {token, user_token} = Udo.Accounts.UserToken.build_session_token(user)
-  #   Udo.Repo.insert!(user_token)
-  #   token
-  # end
 
-  def generate_user_session_token(user, context) do
-  token = :crypto.strong_rand_bytes(32)
-  %UserToken{
-    token: token,
-    context: context,
-    user_id: user.id,
-    expires_at: DateTime.add(DateTime.utc_now(), 30, :day)
-  }
-  |> Repo.insert!()
-
-  Base.url_encode64(token, padding: false)
+  def generate_user_session_token(user, context \\ "session") do
+  {token, user_token} = Udo.Accounts.UserToken.build_session_token(user, context)
+  Repo.insert!(user_token)
+  token
 end
 
 

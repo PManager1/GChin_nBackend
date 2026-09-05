@@ -59,11 +59,6 @@ end
 
 
 
-  @doc "Generates a session token and stores it in the user_tokens table."
-  # def generate_user_session_token(user) do
-  # Moved to Accounts.ex file
-
-
 
   def get_user_by_session_token(token) do
     from(ut in Udo.Accounts.UserToken,
