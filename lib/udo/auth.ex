@@ -6,14 +6,19 @@ defmodule Udo.Auth do
   @login_token_ttl_seconds 60   # only needs to survive one redirect
 
 
-  def send_otp(mode, identifier) when mode in [:phone, :email] do
-  normalized_id = normalize(mode, identifier)
+  def send_otp(mode, identifier) when mode in ["phone", "email"] do
+    send_otp(String.to_existing_atom(mode), identifier)
+  end
 
-  case Udo.Auth.SupabaseClient.send_otp(normalized_id) do
-    {:ok, _} -> {:ok, :sent}
-    {:error, reason} -> {:error, reason}
+  def send_otp(mode, identifier) when mode in [:phone, :email] do
+    normalized_id = normalize(mode, identifier)
+
+    case Udo.Auth.SupabaseClient.send_otp(normalized_id) do
+      {:ok, _} -> {:ok, :sent}
+      {:error, reason} -> {:error, reason}
     end
   end
+
 
 
   def verify_otp(mode, identifier, code) when mode in [:phone, :email] do
@@ -60,13 +65,23 @@ end
 
 
 
+  # def get_user_by_session_token(token) do
+  #   from(ut in Udo.Accounts.UserToken,
+  #     join: u in assoc(ut, :user),
+  #     where: ut.token == ^token,
+  #     select: u
+  #   )
+  #   |> Repo.one()
+  # end
+
   def get_user_by_session_token(token) do
-    from(ut in Udo.Accounts.UserToken,
-      join: u in assoc(ut, :user),
-      where: ut.token == ^token,
-      select: u
-    )
-    |> Repo.one()
+    query =
+      from t in UserToken,
+        join: u in assoc(t, :user),
+        where: t.token == ^token and t.expires_at > ^DateTime.utc_now(),
+        select: u
+
+    Repo.one(query)
   end
 
 

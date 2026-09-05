@@ -1,8 +1,7 @@
 defmodule UdoWeb.Api.AuthControllerM do
   use UdoWeb, :controller
 
-  def send_otp(conn, %{"mode" => mode, "identifier" => identifier}) do
-    mode = String.to_existing_atom(mode)
+  def send_otp(conn, %{"mode" => mode, "identifier" => identifier}) when mode in ["phone", "email"] do
 
     case Udo.Auth.send_otp(mode, identifier) do
       {:ok, :sent} ->
@@ -19,6 +18,22 @@ defmodule UdoWeb.Api.AuthControllerM do
         |> json(%{success: false, message: "Could not send code."})
     end
   end
+
+  # def send_otp(conn, %{"mode" => mode, "identifier" => identifier}) when mode in ["phone", "email"] do
+  #   case Udo.Auth.send_otp(mode, identifier) do
+  #     {:ok, :sent} ->
+  #       json(conn, %{success: true})
+  #     ...
+  #   end
+  # end
+
+def send_otp(conn, _params) do
+  conn
+  |> put_status(:unprocessable_entity)
+  |> json(%{success: false, message: "Invalid mode."})
+end
+
+
 
   def verify_otp(conn, %{"mode" => mode, "identifier" => identifier, "code" => code}) do
     mode = String.to_existing_atom(mode)

@@ -6,7 +6,7 @@ defmodule UdoWeb.Plugs.ApiAuth do
 
   def call(conn, _opts) do
     with ["Bearer " <> token] <- get_req_header(conn, "authorization"),
-         {:ok, user} <- Accounts.get_user_by_session_token(token) do
+        %Udo.Accounts.User{} = user <- Accounts.get_user_by_session_token(token) do
       assign(conn, :current_user, user)
     else
       _ ->

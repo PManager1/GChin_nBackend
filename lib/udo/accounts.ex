@@ -35,10 +35,11 @@ defmodule Udo.Accounts do
 
 
   def generate_user_session_token(user, context \\ "session") do
-  {token, user_token} = Udo.Accounts.UserToken.build_session_token(user, context)
-  Repo.insert!(user_token)
-  token
-end
+    {token, user_token} = Udo.Accounts.UserToken.build_session_token(user, context)
+    Repo.insert!(user_token)   # user_token.token is already the base64 string — insert as-is
+    token
+  end
+
 
 
   @doc "Gets a user by their session token from the user_tokens table."
@@ -48,22 +49,18 @@ end
 
 
 
+  def get_user_by_session_token(token) do
+    query =
+      from t in UserToken,
+        join: u in assoc(t, :user),
+        where: t.token == ^token and t.expires_at > ^DateTime.utc_now(),
+        select: u
 
-def get_user_by_session_token(encoded_token) do
-  case Base.url_decode64(encoded_token, padding: false) do
-    {:ok, decoded_token} ->
-      query =
-        from t in UserToken,
-          join: u in assoc(t, :user),
-          where: t.token == ^decoded_token,
-          select: u
-
-      Repo.one(query)
-
-    :error ->
-      nil
-    end
+    Repo.one(query)
   end
+
+
+
 
 
   @doc "Deletes a user session token."
