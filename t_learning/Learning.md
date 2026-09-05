@@ -37,7 +37,17 @@ assigns[:saved_addresses] checks for the key gracefully. If it doesn't exist, it
 
 # ==================
 
+Adding alias Udo.Accounts.UserToken tells the Elixir compiler:
+
+"Whenever I type UserToken in this file, automatically know I mean Udo.Accounts.UserToken."
+
 # ==================
+Plug : 
+
+A plug acts as an HTTP middleware gatekeeper for your application
+
+
+
 # ==================
 # ==================
 # ==================

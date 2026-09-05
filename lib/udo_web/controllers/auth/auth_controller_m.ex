@@ -38,4 +38,26 @@ defmodule UdoWeb.Api.AuthControllerM do
         conn |> put_status(:unprocessable_entity) |> json(%{success: false, message: "Invalid code."})
     end
   end
+
+
+
+  def logout(conn, _params) do
+    token = conn |> get_req_header("authorization") |> List.first()
+    case token do
+      "Bearer " <> t -> Udo.Accounts.delete_session_token(t)
+      _ -> :ok
+    end
+    json(conn, %{success: true})
+  end
+
+  def delete_session_token(token) do
+    # Finds the token in your database and deletes it
+    case Repo.get_by(Udo.Accounts.UserToken, token: token) do
+      %Udo.Accounts.UserToken{} = user_token -> Repo.delete(user_token)
+      nil -> {:error, :not_found}
+    end
+  end
+
+
+
 end

@@ -17,6 +17,10 @@ defmodule UdoWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :api_auth do
+    plug UdoWeb.Plugs.ApiAuth
+  end
+
   scope "/", UdoWeb do
     pipe_through :browser
 
@@ -48,6 +52,12 @@ end
 
     post "/auth/send-otp", AuthControllerM, :send_otp
     post "/auth/verify-otp", AuthControllerM, :verify_otp
+  end
+
+  # Protected routes (requires a valid Bearer token via api_auth plug)
+  scope "/api/auth", UdoWeb.Api do
+    pipe_through [:api, :api_auth]
+    post "/logout", AuthControllerM, :logout
   end
 
 
