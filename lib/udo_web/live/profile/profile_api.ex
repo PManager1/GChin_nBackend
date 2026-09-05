@@ -218,7 +218,6 @@ defmodule Udo.ProfileAPI do
       "first_name" => Map.get(attrs, :first_name) || Map.get(attrs, "first_name", ""),
       "last_name" => Map.get(attrs, :last_name) || Map.get(attrs, "last_name", ""),
       "email" => Map.get(attrs, :email) || Map.get(attrs, "email", ""),
-      "phone_number" => Map.get(attrs, :phone_number) || Map.get(attrs, "phone_number", ""),
       "home_address" => Map.get(attrs, :home_address) || Map.get(attrs, "home_address", ""),
       "profile_image" => Map.get(attrs, :profile_image) || Map.get(attrs, "profile_image", "")
     }

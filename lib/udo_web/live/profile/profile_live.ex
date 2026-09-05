@@ -147,40 +147,53 @@ defmodule UdoWeb.ProfileLive do
   end
 
 
+
   @impl true
   def handle_event("save_account", params, socket) do
     user_id = socket.assigns.current_user && socket.assigns.current_user.id
     current_profile = socket.assigns[:profile] || @default_profile
-
 
     case user_id do
       nil ->
         {:noreply, put_flash(socket, :error, "You must be logged in.") |> push_navigate(to: "/")}
 
       _id ->
-        attrs =
-        current_profile
-        |> Map.drop([:phone_number, "phone_number"])
-        |> Map.merge(%{
-          first_name: Map.get(params, "first_name", ""),
-          last_name: Map.get(params, "last_name", ""),
-          email: Map.get(params, "email", ""),
-          home_address: Map.get(params, "home_address", "")
-        })
+        profile_attrs =
+          current_profile
+          |> Map.drop([:phone_number, "phone_number"])
+          |> Map.merge(%{
+            first_name: Map.get(params, "first_name", ""),
+            last_name: Map.get(params, "last_name", ""),
+            email: Map.get(params, "email", ""),
+            home_address: Map.get(params, "home_address", "")
+          })
 
+        phone_number = Map.get(params, "phone_number")
 
-        case ProfileAPI.save_profile(user_id, attrs) do
-          {:ok, profile} ->
-            socket =
-              socket
-              |> assign(:profile, profile)
-              |> toast_notification("Profile updated successfully!")
+        with {:ok, profile} <- ProfileAPI.save_profile(user_id, profile_attrs),
+            {:ok, _user} <- maybe_save_phone(user_id, phone_number) do
+          socket =
+            socket
+            |> assign(:profile, profile)
+            |> toast_notification("Profile updated successfully!")
 
-            {:noreply, socket}
-
+          {:noreply, socket}
+        else
           {:error, msg} ->
             {:noreply, toast_notification(socket, msg, "error")}
         end
+    end
+  end
+
+  defp maybe_save_phone(_user_id, nil), do: {:ok, :skipped}
+  defp maybe_save_phone(_user_id, ""), do: {:ok, :skipped}
+
+  defp maybe_save_phone(user_id, phone_number) do
+    user = Udo.Accounts.get_user!(user_id)
+
+    case Udo.Accounts.update_user(user, %{phone: phone_number}) do
+      {:ok, updated_user} -> {:ok, updated_user}
+      {:error, changeset} -> {:error, "Could not update phone number."}
     end
   end
 

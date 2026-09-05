@@ -72,6 +72,12 @@ defmodule Udo.Accounts do
     |> Repo.insert(on_conflict: {:replace, [:profile_image_url]}, conflict_target: :user_id)
   end
 
+  def update_user(user, attrs) do
+    user
+    |> User.changeset(attrs)
+    |> Repo.update()
+  end
+
 
 
 

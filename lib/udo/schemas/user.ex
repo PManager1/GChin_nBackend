@@ -40,4 +40,11 @@ defmodule Udo.Accounts.User do
     |> validate_format(:profile_image_url, ~r/^https:\/\//, message: "must be a valid URL")
   end
 
+  def changeset(user, attrs) do
+    user
+    |> cast(attrs, [:phone, :email])
+    |> validate_required([:phone])
+    |> unique_constraint(:phone)
+  end
+
 end
