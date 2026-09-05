@@ -30,8 +30,8 @@ defmodule UdoWeb.Router do
   live_session :authenticated_access, on_mount: [{UdoWeb.UserAuth, :mount_current_user}] do
       # get "/", PageController, :home
       live "/", HomeLive, :index
-      live "/profile", ProfileLive, :index
       live "/settings", SettingsLive, :index
+      live "/profile", ProfileLive, :index
       live "/privacy", PrivacyLive, :index
       live "/grocery", GroceryLive, :index
       live "/availability", AvailabilityLive

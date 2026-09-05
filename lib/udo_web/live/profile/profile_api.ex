@@ -1,6 +1,6 @@
-defmodule Udo.SettingsAPI do
+defmodule Udo.ProfileAPI do
   @moduledoc """
-  HTTP client for settings-related API calls.
+  HTTP client for profile-related API calls.
 
   Uses `Req` (project guideline) to communicate with Supabase REST API.
   All data is stored in the profiles table.

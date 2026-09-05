@@ -1,4 +1,4 @@
-defmodule UdoWeb.ProfileLive do
+defmodule UdoWeb.SettingsLive do
   use UdoWeb, :live_view
 
 
@@ -15,7 +15,7 @@ defmodule UdoWeb.ProfileLive do
   def render(assigns) do
     ~H"""
     <div class="max-w-7xl mx-auto px-4 py-12">
-      <h1 class="text-3xl font-bold text-black">Welcome to your profile </h1>
+      <h1 class="text-3xl font-bold text-black">Welcome to your Settings </h1>
       <p class="mt-2 text-gray-600">Your storefront and delivery marketplace is ready.</p>
     </div>
     """

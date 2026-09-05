@@ -1,11 +1,11 @@
-defmodule UdoWeb.SettingsLive do
+defmodule UdoWeb.ProfileLive do
   use UdoWeb, :live_view
 
   # use UdoWeb.ScheduleModalHandler
   # use UdoWeb.AuthModalLive
   # use UdoWeb.SearchHandlers
 
-  alias Udo.SettingsAPI
+  alias Udo.ProfileAPI
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
@@ -83,13 +83,13 @@ defmodule UdoWeb.SettingsLive do
 
     profile =
       if current_user && current_user.id do
-        SettingsAPI.fetch_profile(current_user.id)
+        ProfileAPI.fetch_profile(current_user.id)
       else
         @default_profile
       end
 
 
-  IO.inspect(session, label: "RAW SESSION IN SETTINGS MOUNT")
+  IO.inspect(session, label: "RAW SESSION IN Profile MOUNT")
 
 
 
@@ -166,7 +166,7 @@ defmodule UdoWeb.SettingsLive do
             home_address: Map.get(params, "home_address", "")
           })
 
-        case SettingsAPI.save_profile(user_id, attrs) do
+        case ProfileAPI.save_profile(user_id, attrs) do
           {:ok, profile} ->
             socket =
               socket
@@ -196,10 +196,10 @@ defmodule UdoWeb.SettingsLive do
 
     profile_params = Map.put(socket.assigns.profile, "notifications", notifs)
 
-    case SettingsAPI.save_profile(socket.assigns.user_token, profile_params) do
+    case ProfileAPI.save_profile(socket.assigns.user_token, profile_params) do
       {:ok, profile} ->
         socket = assign(socket, :profile, Map.merge(socket.assigns.profile, profile))
-        socket = toast_notification(socket, "Settings saved successfully!")
+        socket = toast_notification(socket, "Profile saved successfully!")
         {:noreply, socket}
 
       {:error, msg} ->
@@ -216,10 +216,10 @@ defmodule UdoWeb.SettingsLive do
 
     profile_params = Map.put(socket.assigns.profile, "privacy", privacy)
 
-    case SettingsAPI.save_profile(socket.assigns.user_token, profile_params) do
+    case ProfileAPI.save_profile(socket.assigns.user_token, profile_params) do
       {:ok, profile} ->
         socket = assign(socket, :profile, Map.merge(socket.assigns.profile, profile))
-        socket = toast_notification(socket, "Settings saved successfully!")
+        socket = toast_notification(socket, "Profile saved successfully!")
         {:noreply, socket}
 
       {:error, msg} ->
@@ -241,10 +241,10 @@ defmodule UdoWeb.SettingsLive do
       |> Map.put("currency", Map.get(lang_attrs, :currency))
       |> Map.put("time_zone", Map.get(lang_attrs, :time_zone))
 
-    case SettingsAPI.save_profile(socket.assigns.user_token, profile_params) do
+    case ProfileAPI.save_profile(socket.assigns.user_token, profile_params) do
       {:ok, profile} ->
         socket = assign(socket, :profile, Map.merge(socket.assigns.profile, profile))
-        socket = toast_notification(socket, "Settings saved successfully!")
+        socket = toast_notification(socket, "Profile saved successfully!")
         {:noreply, socket}
 
       {:error, msg} ->
@@ -263,7 +263,7 @@ defmodule UdoWeb.SettingsLive do
 
   def handle_event("confirm_delete", _, socket) do
     if socket.assigns.delete_confirm == "DELETE" do
-      case SettingsAPI.delete_account(socket.assigns.user_token) do
+      case ProfileAPI.delete_account(socket.assigns.user_token) do
         {:ok, msg} ->
           socket =
             socket
@@ -338,8 +338,8 @@ defmodule UdoWeb.SettingsLive do
     <div class="min-h-screen bg-gray-50 py-8">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="mb-8">
-          <h1 class="text-3xl font-bold text-gray-900 mb-2">Settings</h1>
-          <p class="text-gray-600">Manage your account settings and preferences</p>
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">Profile</h1>
+          <p class="text-gray-600">Manage your account Profile and preferences</p>
         </div>
 
         <!-- Optional Debug View: Remove once verified
@@ -414,7 +414,7 @@ defmodule UdoWeb.SettingsLive do
   #   user_token = socket.assigns.user_token
 
   #   profile =
-  #     case SettingsAPI.fetch_profile(user_token) do
+  #     case ProfileAPI.fetch_profile(user_token) do
   #       {:ok, p} -> p
   #     end
 
@@ -428,7 +428,7 @@ defmodule UdoWeb.SettingsLive do
 
     profile =
       if user_id do
-        SettingsAPI.fetch_profile(user_id) || @default_profile
+        ProfileAPI.fetch_profile(user_id) || @default_profile
       else
         @default_profile
       end
