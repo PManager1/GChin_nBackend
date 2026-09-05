@@ -14,3 +14,8 @@ Tell your dev: drop phone (and probably email) from the generic PATCH /api/profi
 One important gap to flag to your dev: these Supabase RLS policies key off auth.uid() — Supabase's own auth session. But you've moved auth off Supabase's session system and onto your own Phoenix Bearer tokens. If the iOS app is uploading directly via the Supabase client SDK, it needs its own valid Supabase auth session (separate from your Phoenix session_token) for auth.uid() to resolve and these policies to work. Worth confirming with your dev: is the iOS app still maintaining a live Supabase client session alongside the Phoenix token, or did that get removed when you cut Supabase out of the auth flow? If it was removed, auth.uid() will be null and every upload will fail the policy check — you'd need to either restore a lightweight Supabase session solely for Storage auth, or move the upload through your own backend after all (defeating the "iOS uploads directly" goal you just chose).
 
 That last point is worth resolving before he builds the iOS upload code — it's the kind of thing that looks fine until the first real upload attempt 403s.
+
+
+**_so when i hit save it does save the phone but it doesnt show it right awaylike it does for other fields. but on refresh of page it shows the phone ,**
+
+

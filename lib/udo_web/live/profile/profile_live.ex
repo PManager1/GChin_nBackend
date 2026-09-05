@@ -171,17 +171,18 @@ defmodule UdoWeb.ProfileLive do
         phone_number = Map.get(params, "phone_number")
 
         with {:ok, profile} <- ProfileAPI.save_profile(user_id, profile_attrs),
-            {:ok, _user} <- maybe_save_phone(user_id, phone_number) do
-          socket =
-            socket
-            |> assign(:profile, profile)
-            |> toast_notification("Profile updated successfully!")
+              {:ok, phone_result} <- maybe_save_phone(user_id, phone_number) do
+            socket =
+              socket
+              |> assign(:profile, profile)
+              |> merge_updated_user(phone_result)
+              |> toast_notification("Profile updated successfully!")
 
-          {:noreply, socket}
-        else
-          {:error, msg} ->
-            {:noreply, toast_notification(socket, msg, "error")}
-        end
+            {:noreply, socket}
+          else
+            {:error, msg} ->
+              {:noreply, toast_notification(socket, msg, "error")}
+          end
     end
   end
 
@@ -196,6 +197,11 @@ defmodule UdoWeb.ProfileLive do
       {:error, changeset} -> {:error, "Could not update phone number."}
     end
   end
+
+
+  defp merge_updated_user(socket, :skipped), do: socket
+  defp merge_updated_user(socket, %Udo.Accounts.User{} = user), do: assign(socket, :current_user, user)
+
 
 
 
@@ -475,7 +481,7 @@ defmodule UdoWeb.ProfileLive do
                 <input
                   type="tel"
                   name="phone_number"
-                  value={@profile[:phone_number] || @profile["phone_number"] || ""}
+                  value={@current_user && @current_user.phone || ""}
                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
