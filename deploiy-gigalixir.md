@@ -12,7 +12,34 @@ gigalixir config:set -a udo1 DATABASE_URL="postgresql://postgres.vpunfymjuwypwbr
 
 
 
+<!-- TO DEPLOY  Latest code  -->
+
+git push gigalixir main
+
+
 <!-- LOGS -->
 
 gigalixir logs -a udo1
+
+<!-- RECENT DEPLOY -->
+
+ gigalixir ps -a udo1
+{
+  "cloud": "aws",
+  "pods": [
+    {
+      "lastState": {},
+      "name": "udo1-59d6968cd-zf86c",
+      "sha": "e9c55143dfb7d333292e471b0530cebc5f20ab82",
+      "status": "Healthy",
+      "version": "3"
+    }
+  ],
+  "region": "us-east-1",
+  "replicas_desired": 1,
+  "replicas_running": 1,
+  "size": 0.4,
+  "stack": "gigalixir-26",
+  "unique_name": "udo1"
+}
 
