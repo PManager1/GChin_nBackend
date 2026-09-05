@@ -26,10 +26,57 @@ import {hooks as colocatedHooks} from "phoenix-colocated/udo"
 import topbar from "../vendor/topbar"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
+
+
+
+
+// Define your custom hooks here
+let Hooks = {};
+
+Hooks.PhoneMask = {
+  mounted() {
+    this.el.addEventListener("input", (e) => {
+      let value = e.target.value.replace(/\D/g, "").substring(0, 10);
+      let formatted = "";
+
+      if (value.length > 6) {
+        formatted = `${value.slice(0, 3)}-${value.slice(3, 6)}-${value.slice(6)}`;
+      } else if (value.length > 3) {
+        formatted = `${value.slice(0, 3)}-${value.slice(3)}`;
+      } else {
+        formatted = value;
+      }
+
+      e.target.value = formatted;
+
+      const errorMsg = document.getElementById("phone-error-msg");
+      if (errorMsg) {
+        if (value.length > 0 && value.length < 10) {
+          errorMsg.classList.remove("hidden");
+          this.el.classList.add("border-orange-500");
+          this.el.classList.remove("border-gray-300");
+        } else {
+          errorMsg.classList.add("hidden");
+          this.el.classList.remove("border-orange-500");
+          this.el.classList.add("border-gray-300");
+        }
+      }
+    });
+  }
+};
+
+
+// Add an OTP Hooks.OtpMask.  hook alongside your phone mask
+
+
+
+
+
+
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks},
+  hooks: {...colocatedHooks, ...Hooks},
 })
 
 // Show progress bar on live navigation and form submits
