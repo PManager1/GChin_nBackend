@@ -9,3 +9,10 @@ gigalixir config:set -a udo1 DATABASE_URL="postgresql://postgres.vpunfymjuwypwbr
 <!-- Changing port. - RESOLVED THE ERROR   -->
 
 gigalixir config:set -a udo1 DATABASE_URL="postgresql://postgres.vpunfymjuwypwbrrkroa:JalliSupa999777@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
+
+
+
+<!-- LOGS -->
+
+gigalixir logs -a udo1
+

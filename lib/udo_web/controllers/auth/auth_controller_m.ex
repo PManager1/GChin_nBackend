@@ -25,7 +25,8 @@ defmodule UdoWeb.Api.AuthControllerM do
 
     with {:ok, login_token} <- Udo.Auth.verify_otp(mode, identifier, code),
          {:ok, user} <- Udo.Auth.exchange_login_token(login_token) do
-      session_token = Udo.Accounts.generate_user_session_token(user, "mobile")
+      # session_token = Udo.Accounts.generate_user_session_token(user, "mobile")
+      session_token = Udo.Accounts.generate_user_session_token(user)
       json(conn, %{success: true, session_token: session_token, user_id: user.id})
     else
       {:error, :rate_limited} ->
