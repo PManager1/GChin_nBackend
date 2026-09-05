@@ -37,8 +37,13 @@ curl -X POST http://localhost:4000/api/auth/send-otp \
 {"success":true,"user_id":"f8349520-ef80-4362-ae04-9daaf368573d","session_token":"8bg_5kxTbRkAZDtQLXPoBsjN9fYnt7Xd28SBYF-ADbE"}%
 
 
-    ===== WORKED  END ========
+    ===== WORKED  END. PROFILE  ========
 
+ curl -X GET http://localhost:4000/api/profile \
+  -H "Authorization: Bearer 8bg_5kxTbRkAZDtQLXPoBsjN9fYnt7Xd28SBYF-ADbE" \
+  -H "Accept: application/json"
+
+  ===== WORKED  END  ========
 
     ===== TRY ========
 

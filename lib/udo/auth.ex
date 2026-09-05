@@ -3,6 +3,8 @@ defmodule Udo.Auth do
   alias Udo.Repo
   alias Udo.Auth.LoginToken
 
+  alias Udo.Accounts.UserToken
+
   @login_token_ttl_seconds 60   # only needs to survive one redirect
 
 
