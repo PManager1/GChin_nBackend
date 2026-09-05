@@ -152,19 +152,32 @@ defmodule UdoWeb.ProfileLive do
     user_id = socket.assigns.current_user && socket.assigns.current_user.id
     current_profile = socket.assigns[:profile] || @default_profile
 
+
     case user_id do
       nil ->
         {:noreply, put_flash(socket, :error, "You must be logged in.") |> push_navigate(to: "/")}
 
       _id ->
+
+        # attrs =
+        #   Map.merge(current_profile, %{
+        #     first_name: Map.get(params, "first_name", ""),
+        #     last_name: Map.get(params, "last_name", ""),
+        #     email: Map.get(params, "email", ""),
+        #     # phone_number: Map.get(params, "phone_number", ""),
+        #     home_address: Map.get(params, "home_address", "")
+        #   })
+
         attrs =
-          Map.merge(current_profile, %{
-            first_name: Map.get(params, "first_name", ""),
-            last_name: Map.get(params, "last_name", ""),
-            email: Map.get(params, "email", ""),
-            phone_number: Map.get(params, "phone_number", ""),
-            home_address: Map.get(params, "home_address", "")
-          })
+        current_profile
+        |> Map.drop([:phone_number, "phone_number"])
+        |> Map.merge(%{
+          first_name: Map.get(params, "first_name", ""),
+          last_name: Map.get(params, "last_name", ""),
+          email: Map.get(params, "email", ""),
+          home_address: Map.get(params, "home_address", "")
+        })
+
 
         case ProfileAPI.save_profile(user_id, attrs) do
           {:ok, profile} ->
@@ -349,10 +362,80 @@ defmodule UdoWeb.ProfileLive do
 
         <div class="space-y-6">
           <!-- Account Information Card -->
-          <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-            <h2 class="text-xl font-bold text-gray-900 mb-4">Account Information</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Left Sidebar Profile Card with Profile Image -->
+          <div class="lg:col-span-1">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+              <!-- Top Banner Header -->
+              <div class="h-32 bg-gradient-to-r from-orange-500 to-amber-500 relative"></div>
 
-            <form phx-submit="save_account" class="space-y-4">
+              <div class="px-6 pb-6 pt-0 relative">
+                <!-- Profile Image Avatar Container -->
+                <div class="flex justify-center">
+                  <div class="-mt-16 mb-4 relative group">
+                    <%= if avatar_url = (@profile[:avatar_url] || @profile["avatar_url"]) do %>
+                      <img
+                        src={avatar_url}
+                        alt="Profile Image"
+                        class="w-28 h-28 rounded-full border-4 border-white object-cover shadow-md bg-white"
+                      />
+                    <% else %>
+                      <div class="w-28 h-28 rounded-full border-4 border-white bg-orange-100 flex items-center justify-center text-orange-600 shadow-md">
+                        <svg class="w-14 h-14" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
+                      </div>
+                    <% end %>
+
+                    <label class="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-xs font-medium">
+                      <span>Change Photo</span>
+                      <input type="file" name="avatar" class="hidden" phx-change="upload_avatar" />
+                    </label>
+                  </div>
+                </div>
+
+                <!-- User Metadata -->
+                <div class="text-center mb-6">
+                  <h3 class="text-xl font-bold text-gray-900">
+                    <%= " #{@profile[:first_name] || @profile["first_name"] || ""} #{@profile[:last_name] || @profile["last_name"] || ""} " |> String.trim() |> case do "" -> "User"; name -> name end %>
+                  </h3>
+                  <p class="text-sm text-gray-500 mt-1">
+                    <%= format_phone_display(@profile[:phone_number] || @profile["phone_number"] || "") %>
+                  </p>
+                </div>
+
+                <!-- Metrics / Stats Row -->
+                <div class="grid grid-cols-2 gap-4 py-4 border-t border-b border-gray-100 mb-6 text-center">
+                  <div>
+                    <span class="block text-lg font-bold text-gray-900"><%= @profile[:reviews_count] || @profile["reviews_count"] || 0 %></span>
+                    <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Reviews</span>
+                  </div>
+                  <div>
+                    <span class="block text-lg font-bold text-gray-900"><%= @profile[:verification_status] || @profile["verification_status"] || "Verified" %></span>
+                    <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Status</span>
+                  </div>
+                </div>
+
+                <!-- Log out Action Button -->
+                <button
+                  type="button"
+                  phx-click="logout"
+                  class="w-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold py-3 px-4 rounded-xl transition-colors flex items-center justify-center space-x-2"
+                >
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                  </svg>
+                  <span>Log out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column Content (Your original Account Information Form) -->
+          <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+              <h2 class="text-xl font-bold text-gray-900 mb-4">Account Information</h2>
+                 <form phx-submit="save_account" class="space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
@@ -401,7 +484,11 @@ defmodule UdoWeb.ProfileLive do
                 Save Changes
               </button>
             </form>
+            </div>
           </div>
+        </div>
+
+
         </div>
       </div>
     </div>
@@ -423,15 +510,36 @@ defmodule UdoWeb.ProfileLive do
   #   |> assign(:profile_loading, false)
   # end
 
+
+
+
+  # defp load_data(socket) do
+  #   user_id = socket.assigns.current_user && socket.assigns.current_user.id
+
+  #   profile =
+  #     if user_id do
+  #       ProfileAPI.fetch_profile(user_id) || @default_profile
+  #     else
+  #       @default_profile
+  #     end
+
+  #   socket
+  #   |> assign(:profile, profile)
+  #   |> assign(:profile_loading, false)
+  # end
+
+  # 1. Step 1 (Keep this in load_data/1)
   defp load_data(socket) do
     user_id = socket.assigns.current_user && socket.assigns.current_user.id
-
     profile =
       if user_id do
         ProfileAPI.fetch_profile(user_id) || @default_profile
       else
         @default_profile
       end
+
+    # Inject the phone directly from current_user
+    profile = Map.put(profile, :phone_number, (socket.assigns.current_user && socket.assigns.current_user.phone) || "")
 
     socket
     |> assign(:profile, profile)

@@ -61,6 +61,7 @@ end
     pipe_through [:api, :api_auth]
 
     get "/profile", ProfileController, :show
+    patch "/profile/image", ProfileController, :update_profile_image
   end
 
 

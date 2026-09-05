@@ -9,6 +9,9 @@ defmodule Udo.Accounts.User do
     field :email, :string
     field :hashed_password, :string
 
+    # in User schema
+    has_one :profile, Udo.Accounts.Profile
+
     timestamps(type: :utc_datetime)
   end
 
@@ -28,4 +31,13 @@ defmodule Udo.Accounts.User do
     |> validate_format(:email, ~r/^[^\s]+@[^\s]+$/, message: "must have the @ sign and no spaces")
     |> unique_constraint(:email)
   end
+
+
+  def profile_image_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:profile_image_url])
+    |> validate_required([:profile_image_url])
+    |> validate_format(:profile_image_url, ~r/^https:\/\//, message: "must be a valid URL")
+  end
+
 end

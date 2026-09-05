@@ -60,6 +60,19 @@ defmodule Udo.Accounts do
   end
 
 
+  def get_user_with_profile(user_id) do
+    User
+    |> Repo.get(user_id)
+    |> Repo.preload(:profile)
+  end
+
+  def upsert_profile_image(user_id, url) do
+    %Udo.Accounts.Profile{}
+    |> Udo.Accounts.Profile.changeset(%{user_id: user_id, profile_image_url: url})
+    |> Repo.insert(on_conflict: {:replace, [:profile_image_url]}, conflict_target: :user_id)
+  end
+
+
 
 
 
