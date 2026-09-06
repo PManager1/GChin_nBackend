@@ -4,7 +4,8 @@ defmodule UdoWeb.Api.ProfileController do
 
   def show(conn, _params) do
     user = Udo.Accounts.get_user_with_profile(conn.assigns.current_user.id)
-    profile = user.profile || %{}
+    # profile = user.profile || %{}
+    profile = user.profile || %Udo.Accounts.Profile{}
 
     json(conn, %{
       success: true,
@@ -15,7 +16,8 @@ defmodule UdoWeb.Api.ProfileController do
         inserted_at: user.inserted_at,
         first_name: profile.first_name || "",
         last_name: profile.last_name || "",
-        phone_number: profile.phone_number || "",
+        # phone_number: profile.phone_number || "",
+        phone_number: user.phone || Map.get(user, :phone_number) || "",
         profile_image_url: profile.profile_image_url || ""
       }
     })
@@ -29,7 +31,7 @@ defmodule UdoWeb.Api.ProfileController do
 
     profile_attrs =
       params
-      |> Map.take(["first_name", "last_name", "phone_number", "profile_image_url"])
+      |> Map.take(["first_name", "last_name", "profile_image_url"])
       |> Map.reject(fn {_, v} -> is_nil(v) or (is_binary(v) and String.trim(v) == "") end)
 
     profile =
@@ -51,7 +53,8 @@ defmodule UdoWeb.Api.ProfileController do
         phone: user.phone,
         first_name: profile.first_name || "",
         last_name: profile.last_name || "",
-        phone_number: profile.phone_number || "",
+        # phone_number: profile.phone_number || "",
+        phone_number: user.phone || Map.get(user, :phone_number) || "",
         profile_image_url: profile.profile_image_url || ""
       }
     })

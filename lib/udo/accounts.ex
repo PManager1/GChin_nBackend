@@ -72,16 +72,24 @@ defmodule Udo.Accounts do
     |> Repo.insert(on_conflict: {:replace, [:profile_image_url]}, conflict_target: :user_id)
   end
 
+
+
   def update_user(user, attrs) do
     user
     |> User.changeset(attrs)
     |> Repo.update()
   end
 
+  # def upsert_profile(user_id, attrs) do
+  #   %Udo.Accounts.Profile{}
+  #   |> Udo.Accounts.Profile.changeset(Map.put(attrs, :user_id, user_id))
+  #   |> Repo.insert(on_conflict: {:replace, [:profile_image_url]}, conflict_target: :user_id)
+  # end
+
   def upsert_profile(user_id, attrs) do
-    %Udo.Accounts.Profile{}
-    |> Udo.Accounts.Profile.changeset(Map.put(attrs, :user_id, user_id))
-    |> Repo.insert(on_conflict: {:replace, [:profile_image_url]}, conflict_target: :user_id)
+    %Udo.Accounts.Profile{id: user_id}
+    |> Udo.Accounts.Profile.changeset(attrs)
+    |> Repo.insert(on_conflict: {:replace, [:first_name, :last_name, :profile_image_url]}, conflict_target: :id)
   end
 
 

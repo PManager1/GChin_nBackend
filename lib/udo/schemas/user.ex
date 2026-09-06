@@ -10,7 +10,8 @@ defmodule Udo.Accounts.User do
     field :hashed_password, :string
 
     # in User schema
-    has_one :profile, Udo.Accounts.Profile
+    # has_one :profile, Udo.Accounts.Profile
+    has_one :profile, Udo.Accounts.Profile, foreign_key: :id, references: :id
 
     timestamps(type: :utc_datetime)
   end
