@@ -4,6 +4,9 @@ defmodule Udo.Accounts.Profile do
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
+  # Force timestamps to use UTC DateTime with timezone
+  @timestamps_opts [type: :utc_datetime]
+
   schema "profiles" do
     field :profile_image_url, :string
     field :first_name, :string
