@@ -267,11 +267,27 @@ defmodule Udo.Auth.SupabaseClient do
   @doc """
   Format a phone number to E.164 format (+1 + 10 digits).
   """
-  @spec format_phone(String.t()) :: String.t()
+  # @spec format_phone(String.t()) :: String.t()
+  # def format_phone(phone) do
+  #   digits = String.replace(phone, ~r/\D/, "")
+  #   last10 = String.slice(digits, -10, 10)
+  #   "+1#{last10}"
+  # end
+
   def format_phone(phone) do
-    digits = String.replace(phone, ~r/\D/, "")
-    last10 = String.slice(digits, -10, 10)
-    "+1#{last10}"
+    cleaned = String.trim(phone)
+
+    cond do
+      String.starts_with?(cleaned, "+") ->
+        # already has a country code — just strip non-digit junk except the leading +
+        "+" <> (cleaned |> String.replace(~r/\D/, ""))
+
+      true ->
+        # no country code provided — assume US as a fallback default
+        digits = String.replace(cleaned, ~r/\D/, "")
+        last10 = String.slice(digits, -10, 10)
+        "+1#{last10}"
+    end
   end
 
   defp parse_error(%{body: body}, status) when is_binary(body) do
@@ -287,12 +303,20 @@ defmodule Udo.Auth.SupabaseClient do
     _ -> "Request failed with status #{status}"
   end
 
+  # defp parse_error(%{body: body}, status) when is_map(body) do
+  #   case Map.get(body, "message") || Map.get(body, "error") || to_string(body) do
+  #     "" -> "Request failed with status #{status}"
+  #     msg -> msg
+  #   end
+  # end
+
   defp parse_error(%{body: body}, status) when is_map(body) do
-    case Map.get(body, "message") || Map.get(body, "error") || to_string(body) do
-      "" -> "Request failed with status #{status}"
-      msg -> msg
+      Map.get(body, "message") ||
+        Map.get(body, "msg") ||
+        Map.get(body, "error") ||
+        Map.get(body, "error_code") ||
+        "Request failed with status #{status}"
     end
-  end
 
   defp parse_error(_resp, status) do
     "Request failed with status #{status}"

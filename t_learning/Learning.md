@@ -1,5 +1,11 @@
 # ==================
 
+Capturing the patterns you landed on today: "phone is always normalized via format_phone/1, called once, at the boundary" / "shared-PK tables use define_field: false" / "
+
+
+
+# ==================
+
 
 @impl true
   def update(assigns, socket) do

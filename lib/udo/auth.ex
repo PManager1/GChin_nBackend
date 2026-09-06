@@ -23,14 +23,27 @@ defmodule Udo.Auth do
 
 
 
+  # def verify_otp(mode, identifier, code) when mode in [:phone, :email] do
+  #   normalized_id = normalize(mode, identifier)
+
+  #   case Udo.Auth.SupabaseClient.verify_otp(normalized_id, code) do
+  #     {:ok, %{access_token: _token, user: _supabase_user}} ->
+  #       # Call your existing 2-argument find_or_create_user
+  #       local_user = find_or_create_user(mode, normalized_id)
+
+  #       {:ok, issue_login_token(local_user)}
+
+  #     {:error, reason} ->
+  #       {:error, reason || :invalid_code}
+  #   end
+  # end
+
   def verify_otp(mode, identifier, code) when mode in [:phone, :email] do
     normalized_id = normalize(mode, identifier)
 
     case Udo.Auth.SupabaseClient.verify_otp(normalized_id, code) do
-      {:ok, %{access_token: _token, user: _supabase_user}} ->
-        # Call your existing 2-argument find_or_create_user
-        local_user = find_or_create_user(mode, normalized_id)
-
+      {:ok, %{access_token: _token, user: supabase_user}} ->
+        local_user = find_or_create_user(mode, normalized_id, supabase_user.id)
         {:ok, issue_login_token(local_user)}
 
       {:error, reason} ->
@@ -91,8 +104,9 @@ end
 
   # ---- internals ----
 
+
   defp normalize(:email, email), do: String.downcase(String.trim(email))
-  defp normalize(:phone, phone), do: String.replace(phone, ~r/[^\d]/, "")
+  defp normalize(:phone, phone), do: Udo.Auth.SupabaseClient.format_phone(phone)
 
   defp issue_login_token(user) do
     token = Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
@@ -110,19 +124,63 @@ end
 
 
 
-  def find_or_create_user(mode, identifier) do
-    case Udo.Repo.get_by(Udo.Accounts.User, [{mode, identifier}]) do
+# def find_or_create_user(:phone, identifier) do
+#     normalized = Udo.Auth.SupabaseClient.format_phone(identifier)
+
+#     case Udo.Repo.get_by(Udo.Accounts.User, phone: normalized) do
+#       nil ->
+#         %Udo.Accounts.User{}
+#         |> Udo.Accounts.User.phone_changeset(%{phone: normalized})
+#         |> Udo.Repo.insert!()
+
+#       user ->
+#         user
+#     end
+#   end
+
+#   def find_or_create_user(:phone, identifier, auth_user_id) do
+#     normalized = Udo.Auth.SupabaseClient.format_phone(identifier)
+
+#     case Udo.Repo.get_by(Udo.Accounts.User, phone: normalized) do
+#       nil ->
+#         %Udo.Accounts.User{id: auth_user_id}
+#         |> Udo.Accounts.User.phone_changeset(%{phone: normalized})
+#         |> Udo.Repo.insert!()
+
+#       user ->
+#         user
+#     end
+#   end
+
+# def find_or_create_user(:email, identifier) do
+#     case Udo.Repo.get_by(Udo.Accounts.User, email: identifier) do
+#       nil ->
+#         %Udo.Accounts.User{}
+#         |> Udo.Accounts.User.email_changeset(%{email: identifier})
+#         |> Udo.Repo.insert!()
+
+#       user ->
+#         user
+#     end
+#   end
+
+
+def find_or_create_user(mode, identifier, auth_user_id) do
+  case Udo.Repo.get_by(Udo.Accounts.User, [{mode, identifier}]) do
       nil ->
         changeset_func = case mode do
           :phone -> &Udo.Accounts.User.phone_changeset/2
           :email -> &Udo.Accounts.User.email_changeset/2
         end
 
-        %Udo.Accounts.User{}
+        %Udo.Accounts.User{id: auth_user_id}
         |> changeset_func.(%{mode => identifier})
         |> Udo.Repo.insert!()
+
       user ->
         user
     end
   end
+
+
 end
