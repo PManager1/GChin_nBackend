@@ -65,6 +65,10 @@ end
     get "/profile", ProfileController, :show
     patch "/profile", ProfileController, :update
     patch "/profile/image", ProfileController, :update_profile_image
+
+    # Habits API (Custom routes above resources!)
+    get "/habits/chart", HabitController, :show_chart
+    resources "/habits", HabitController, except: [:new, :edit]
   end
 
 
