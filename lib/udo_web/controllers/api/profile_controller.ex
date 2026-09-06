@@ -4,6 +4,7 @@ defmodule UdoWeb.Api.ProfileController do
 
   def show(conn, _params) do
     user = Udo.Accounts.get_user_with_profile(conn.assigns.current_user.id)
+    profile = user.profile || %{}
 
     json(conn, %{
       success: true,
@@ -12,7 +13,46 @@ defmodule UdoWeb.Api.ProfileController do
         email: user.email,
         phone: user.phone,
         inserted_at: user.inserted_at,
-        profile_image_url: user.profile && user.profile.profile_image_url
+        first_name: profile.first_name || "",
+        last_name: profile.last_name || "",
+        phone_number: profile.phone_number || "",
+        profile_image_url: profile.profile_image_url || ""
+      }
+    })
+  end
+
+  def update(conn, params) do
+    user = conn.assigns.current_user
+    user_id = user.id
+
+    _ = Udo.Accounts.update_user(user, params)
+
+    profile_attrs =
+      params
+      |> Map.take(["first_name", "last_name", "phone_number", "profile_image_url"])
+      |> Map.reject(fn {_, v} -> is_nil(v) or (is_binary(v) and String.trim(v) == "") end)
+
+    profile =
+      if profile_attrs != %{} do
+        {:ok, p} = Udo.Accounts.upsert_profile(user_id, profile_attrs)
+        p
+      else
+        Udo.Accounts.get_user_with_profile(user_id)
+        |> Map.get(:profile, %Udo.Accounts.Profile{})
+      end
+
+    user = Udo.Accounts.get_user_with_profile(user_id)
+
+    json(conn, %{
+      success: true,
+      data: %{
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        first_name: profile.first_name || "",
+        last_name: profile.last_name || "",
+        phone_number: profile.phone_number || "",
+        profile_image_url: profile.profile_image_url || ""
       }
     })
   end

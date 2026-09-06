@@ -60,7 +60,10 @@ end
   scope "/api", UdoWeb.Api do
     pipe_through [:api, :api_auth]
 
+    get "/me", ProfileController, :show
+
     get "/profile", ProfileController, :show
+    patch "/profile", ProfileController, :update
     patch "/profile/image", ProfileController, :update_profile_image
   end
 
