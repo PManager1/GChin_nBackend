@@ -47,6 +47,18 @@ curl -X POST http://localhost:4000/api/auth/send-otp \
 
     ===== TRY ========
 
+    
+
+curl -i -H "Authorization: Bearer 3j3TYE3c24juepKw2_aIBDrukNKqZIr_yKzMLJ8eVsw" https://udo1.gigalixirapp.com/api/profile
+
+
+========
+to download the json from Mongo - 
+
+mongoexport --uri="mongodb+srv://getabirdy_db_user:GPe3qmjK8UuIgjn9@cluster0.wruasss.mongodb.net/UDO" \
+            --collection=habits \
+            --out=habits_export.json \
+            --jsonArray
 
 
 
