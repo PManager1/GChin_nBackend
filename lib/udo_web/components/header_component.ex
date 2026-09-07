@@ -412,80 +412,13 @@ defmodule UdoWeb.HeaderComponent do
 
       <!-- Address Modal -->
       <div :if={@show_address_modal} class="fixed inset-0 z-[100] flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-black/50" phx-click="close_address_modal" phx-target={@myself}></div>
+        <.live_component
+            module={UdoWeb.AddressModal}
+            id="address-modal"
+            open={@show_address_modal}
+            saved_addresses={[]}
+          />
 
-        <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-          <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 flex-shrink-0">
-            <h3 class="text-lg font-bold text-gray-900">Select Address</h3>
-            <button
-              type="button"
-              phx-click="close_address_modal"
-              phx-target={@myself}
-              class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition cursor-pointer"
-            >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          <div class="p-5 flex-1 overflow-y-auto">
-            <div class="relative">
-              <.icon name="hero-magnifying-glass" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
-              <input
-                type="text"
-                name="address_query"
-                value={@address_query}
-                phx-keyup="search_address"
-                phx-debounce="300"
-                phx-target={@myself}
-                placeholder="Search or enter a new address..."
-                class="w-full bg-[#F3F4F6] border-none rounded-full pl-9 pr-8 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                autocomplete="off"
-                autofocus
-              />
-              <button :if={@address_query != ""} type="button" phx-click="clear_query" phx-target={@myself} class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-900 cursor-pointer">&times;</button>
-            </div>
-
-            <!-- Suggestions list -->
-            <div :if={length(@address_suggestions) > 0} class="mt-1 max-h-48 overflow-y-auto">
-              <button
-                :for={suggestion <- @address_suggestions}
-                type="button"
-                phx-click="update_select_address"
-                phx-value-address={suggestion}
-                phx-target={@myself}
-                class="w-full text-left px-3 py-2 text-sm text-gray-900 hover:bg-orange-50 rounded-lg flex items-center gap-2 cursor-pointer"
-              >
-                <.icon name="hero-map-pin" class="w-4 h-4 text-gray-900 flex-shrink-0" />
-                <span>{suggestion}</span>
-              </button>
-            </div>
-
-            <p class="text-md font-bold text-black mt-6 mb-2">Saved addresses</p>
-
-            <div :if={@saved_addresses == []} class="text-sm text-gray-900">No saved addresses yet.</div>
-
-            <div class="max-h-64 overflow-y-auto">
-              <div
-                :for={a <- @saved_addresses}
-                class={"flex items-center gap-2 py-3 border-b border-gray-100 #{if (a[:street] == assigns[:current_address]), do: "bg-gray-100 rounded-xl px-3 my-1", else: ""}"}
-              >
-                <button type="button" phx-click="select_saved_address" phx-value-address={a[:street]} phx-target={@myself} class="flex-1 min-w-0 text-left text-sm text-black hover:text-orange-600 cursor-pointer">
-                  <span class="flex items-start gap-2">
-                    <.icon name="hero-map-pin" class="w-4 h-4 text-black fill-current flex-shrink-0 mt-0.5" />
-                    <span class="min-w-0">
-                      <span :if={a[:label] && a[:label] != "none"} class="text-[10px] font-semibold uppercase tracking-wide bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded-full mr-1.5 align-middle">{a[:label]}</span>
-                      <span class="block text-sm font-semibold text-black break-words">{a[:street]}</span>
-                      <span :if={a[:city_state_zip]} class="block text-xs text-gray-500 truncate">{a[:city_state_zip]}</span>
-                      <span :if={a[:is_default]} class="block text-xs text-orange-600 font-medium">Default</span>
-                    </span>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
 
 
         </div>
