@@ -376,3 +376,12 @@ defmodule UdoWeb.AddressModal do
     ]
   end
 end
+
+
+# NOTE :
+# Every LiveView that renders HeaderComponent needs one new clause, same pattern as everything else in this thread:
+
+
+# def handle_info({:address_selected, address}, socket) do
+#   {:noreply, assign(socket, :current_address, address.display)}
+# end

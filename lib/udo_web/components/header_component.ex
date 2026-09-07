@@ -625,48 +625,37 @@ defmodule UdoWeb.HeaderComponent do
     {:noreply, assign(socket, show_address_modal: false, address_suggestions: [])}
   end
 
-  @impl true
-  def handle_event("clear_query", _, socket) do
-    {:noreply, assign(socket, address_query: "", address_suggestions: [])}
-  end
-
-  @impl true
-  def handle_event("search_address", %{"value" => query}, socket) do
-    suggestions =
-      if String.length(query) > 1 do
-        [
-          "#{query} - Washington, DC, USA",
-          "#{query} Avenue, Washington, DC",
-          "#{query} Street NW, Washington, DC"
-        ]
-      else
-        []
-      end
-
-    {:noreply, assign(socket, address_query: query, address_suggestions: suggestions)}
-  end
-
   # @impl true
-  # def handle_event("select_address", %{"address" => address}, socket) do
-  #   {:noreply, assign(socket, current_address: address, show_address_modal: false, address_query: "", address_suggestions: [])}
+  # def handle_event("clear_query", _, socket) do
+  #   {:noreply, assign(socket, address_query: "", address_suggestions: [])}
   # end
 
   # @impl true
-  # def handle_event("select_address", %{"address" => address}, socket) do
-  #   # Notify the parent LiveView to handle the database write and global sync
+  # def handle_event("search_address", %{"value" => query}, socket) do
+  #   suggestions =
+  #     if String.length(query) > 1 do
+  #       [
+  #         "#{query} - Washington, DC, USA",
+  #         "#{query} Avenue, Washington, DC",
+  #         "#{query} Street NW, Washington, DC"
+  #       ]
+  #     else
+  #       []
+  #     end
+
+  #   {:noreply, assign(socket, address_query: query, address_suggestions: suggestions)}
+  # end
+
+
+
+  # @impl true
+  # def handle_event("update_select_address", %{"address" => address}, socket) do
   #   send(self(), {:update_select_address, address})
   #   {:noreply, assign(socket, show_address_modal: false, address_query: "", address_suggestions: [])}
   # end
 
-
-  @impl true
-  def handle_event("update_select_address", %{"address" => address}, socket) do
-    send(self(), {:update_select_address, address})
-    {:noreply, assign(socket, show_address_modal: false, address_query: "", address_suggestions: [])}
-  end
-
-  @impl true
-  def handle_event("select_saved_address", %{"address" => address}, socket) do
-    {:noreply, assign(socket, current_address: address, show_address_modal: false, address_query: "", address_suggestions: [])}
-  end
+  # @impl true
+  # def handle_event("select_saved_address", %{"address" => address}, socket) do
+  #   {:noreply, assign(socket, current_address: address, show_address_modal: false, address_query: "", address_suggestions: [])}
+  # end
 end
