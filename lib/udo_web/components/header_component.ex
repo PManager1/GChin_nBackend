@@ -8,6 +8,7 @@ defmodule UdoWeb.HeaderComponent do
      assign(socket,
        show_address_modal: false,
        show_signin_modal: false,
+       show_signup_modal: false,
        auth_stage: :entry,
        auth_mode: :phone,
        phone: "",
@@ -157,7 +158,8 @@ def render(assigns) do
                 class="text-sm font-semibold text-black hover:text-orange-500 transition px-3 py-2 cursor-pointer">
                 Sign In
               </button>
-              <button type="button" phx-click="open_signin_modal" phx-target={@myself}
+
+              <button type="button" phx-click="open_signup_modal" phx-target={@myself}
                 class="rounded-full bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold px-4 py-1.5 transition cursor-pointer">
                 Sign Up
               </button>
@@ -192,6 +194,9 @@ def render(assigns) do
     <!-- SIGN IN MODAL start 192 & ends at 322  (unchanged logic, not shown here for brevity — keep exactly as-is) -->
 
     <.live_component module={UdoWeb.SigninModal} id="signin-modal" open={@show_signin_modal} />
+
+    <.live_component module={UdoWeb.SignupModal} id="signup-modal" open={@show_signup_modal} />
+
     <.live_component module={UdoWeb.CartComponent} id="cart-sidebar" open={@cart_open} cart_count={@cart_count} />
     <.live_component module={UdoWeb.ScheduleModal} id="schedule-modal" open={@show_schedule_modal} />
 
@@ -221,69 +226,16 @@ defp user_initials(_), do: "U"
     {:noreply, assign(socket, show_user_dropdown: !current)}
   end
 
-  # @impl true
-  # def handle_event("send_code", %{"phone" => phone}, socket) do
-  #   case Udo.Auth.send_otp(:phone, phone) do
-  #     {:ok, :sent} ->
-  #       {:noreply, assign(socket, phone: phone, auth_stage: :otp, message: nil)}
-  #     {:error, :rate_limited} ->
-  #       {:noreply, assign(socket, message: "Please wait a moment before requesting another code.")}
-  #     {:error, _reason} ->
-  #       {:noreply, assign(socket, message: "Couldn't send code. Check the number and try again.")}
-  #   end
-  # end
-
-  # @impl true
-  # def handle_event("send_code", %{"email" => email}, socket) do
-  #   case Udo.Auth.send_otp(:email, email) do
-  #     {:ok, :sent} ->
-  #       {:noreply, assign(socket, email: email, auth_stage: :otp, message: nil)}
-  #     {:error, :rate_limited} ->
-  #       {:noreply, assign(socket, message: "Please wait a moment before requesting another code.")}
-  #     {:error, _reason} ->
-  #       {:noreply, assign(socket, message: "Couldn't send code. Check the address and try again.")}
-  #   end
-  # end
-
-  # @impl true
-  # def handle_event("verify_otp", %{"otp" => code}, socket) do
-  #   identifier =
-  #     if socket.assigns.auth_mode == :phone,
-  #       do: socket.assigns.phone,
-  #       else: socket.assigns.email
-
-  #   case Udo.Auth.verify_otp(socket.assigns.auth_mode, identifier, code) do
-  #     {:ok, login_token} ->
-  #       {:noreply, assign(socket, trigger_submit: true, pending_login_token: login_token, message: nil)}
-  #     {:error, :rate_limited} ->
-  #       {:noreply, assign(socket, message: "Too many attempts. Please request a new code.")}
-  #     {:error, :expired} ->
-  #       {:noreply, assign(socket, message: "That code expired. Please request a new one.")}
-  #     {:error, _reason} ->
-  #       {:noreply, assign(socket, message: "That code didn't match. Try again.")}
-  #   end
-  # end
-
-  # @impl true
-  # def handle_event("switch_mode", %{"mode" => mode_str}, socket) do
-  #   case parse_mode(mode_str) do
-  #     {:ok, mode} -> {:noreply, assign(socket, auth_mode: mode, message: nil)}
-  #     {:error, _} -> {:noreply, socket}
-  #   end
-  # end
-
-  # @impl true
-  # def handle_event("set_stage", %{"stage" => stage_str}, socket) do
-  #   case parse_stage(stage_str) do
-  #     {:ok, stage} -> {:noreply, assign(socket, auth_stage: stage, message: nil)}
-  #     {:error, _} -> {:noreply, socket}
-  #   end
-  # end
 
   @impl true
   def handle_event("open_signin_modal", _params, socket) do
     {:noreply, assign(socket, show_signin_modal: true, auth_stage: :entry, message: nil)}
   end
+
+  @impl true
+  def handle_event("open_signup_modal", _params, socket) do
+      {:noreply, assign(socket, show_signup_modal: true, show_signin_modal: false)}
+   end
 
   # @impl true
   # def handle_event("close_signin_modal", _params, socket) do
