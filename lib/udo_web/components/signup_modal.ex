@@ -138,7 +138,7 @@ defmodule UdoWeb.SignupModal do
 
             <p class="text-center text-gray-600 mt-6">
               Already have an account?
-              <a href="/login/" phx-click="switch_to_signin" phx-target={@myself} class="text-orange-500 font-semibold hover:underline cursor-pointer">Sign in</a>
+              <button type="button" phx-click="switch_to_signin" phx-target={@myself} class="text-orange-500 font-semibold hover:underline cursor-pointer">Sign in</button>
             </p>
           </div>
         </div>

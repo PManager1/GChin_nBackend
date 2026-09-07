@@ -144,6 +144,13 @@ defmodule UdoWeb.SigninModal do
             <div class="mt-6 text-center">
               <p class="text-gray-500 text-sm leading-relaxed">By providing your details, you agree to receive a one-time verification message from U-DO. Message and data rates may apply. View our <a href="/privacy/" class="text-blue-600 font-medium hover:text-blue-800 transition">Privacy Policy</a>.</p>
             </div>
+
+            <%= if @auth_stage == :entry do %>
+              <p class="text-center text-gray-600 mt-4 text-sm">
+                Don't have an account?
+                <button type="button" phx-click="switch_to_signup" phx-target={@myself} class="text-orange-500 font-semibold hover:underline cursor-pointer">Sign up</button>
+              </p>
+            <% end %>
           </div>
         </div>
       <% end %>
@@ -154,6 +161,16 @@ defmodule UdoWeb.SigninModal do
   @impl true
   def handle_event("close", _params, socket) do
     send_update(UdoWeb.HeaderComponent, id: "global-header", show_signin_modal: false)
+    {:noreply, assign(socket, auth_stage: :entry, message: nil)}
+  end
+
+  def handle_event("switch_to_signup", _params, socket) do
+    send_update(UdoWeb.HeaderComponent,
+      id: "global-header",
+      show_signin_modal: false,
+      show_signup_modal: true
+    )
+
     {:noreply, assign(socket, auth_stage: :entry, message: nil)}
   end
 
