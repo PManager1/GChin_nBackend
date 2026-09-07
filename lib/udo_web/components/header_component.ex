@@ -189,10 +189,138 @@ def render(assigns) do
       </div>
     </div>
 
-    <!-- SIGN IN MODAL (unchanged logic, not shown here for brevity — keep exactly as-is) -->
+    <!-- SIGN IN MODAL start 192 & ends at 323  (unchanged logic, not shown here for brevity — keep exactly as-is) -->
     <%= if @show_signin_modal do %>
-      <!-- ... your existing sign-in modal markup, untouched ... -->
+    <div class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" phx-click="close_signin_modal" phx-target={@myself}></div>
+      <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl p-8 md:p-10 overflow-y-auto max-h-[90vh]">
+
+        <form id="login-form" action={~p"/session"} method="post" phx-trigger-action={@trigger_submit}>
+          <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
+          <input type="hidden" name="login_token" value={@pending_login_token} />
+        </form>
+
+        <%= if @message do %>
+          <div class="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm font-semibold text-red-600 text-center">
+            {@message}
+          </div>
+        <% end %>
+
+        <button type="button" phx-click="close_signin_modal" phx-target={@myself} class="absolute top-4 right-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition z-10 cursor-pointer" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+
+        <%= if @auth_stage == :otp do %>
+          <button type="button" phx-click="set_stage" phx-value-stage="entry" phx-target={@myself} class="absolute top-4 left-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition z-10 cursor-pointer" aria-label="Back">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+          </button>
+        <% end %>
+
+        <div class="text-center mb-6 mt-2 px-8">
+          <h1 class="text-4xl font-bold mb-2"><span class="text-orange-500">U-</span><span class="text-black">DO</span></h1>
+          <h2 class="text-2xl font-semibold text-gray-900">
+            <%= if @auth_stage == :otp do %>
+              Verify your {if @auth_mode == :phone, do: "phone", else: "email"}
+            <% else %>
+              Sign in with your {@auth_mode}
+            <% end %>
+          </h2>
+          <p class="text-gray-500 mt-2">We'll send you a verification code</p>
+        </div>
+
+        <%= if @auth_stage == :entry do %>
+          <%= if @auth_mode == :phone do %>
+            <.form for={%{}} phx-submit="send_code" phx-target={@myself}>
+              <div class="space-y-1">
+                <label class="block text-sm font-medium text-gray-700">Phone Number</label>
+                <input
+                  type="text"
+                  name="phone"
+                  id="phone-input"
+                  phx-hook="PhoneMask"
+                  maxlength="12"
+                  placeholder="202-334-3333"
+                  class={"w-full px-4 py-3 rounded-xl border outline-none transition " <> if(@phone_error, do: "border-orange-500 text-orange-600", else: "border-gray-300 focus:border-black")}
+                />
+                <p id="phone-error-msg" class="text-xs text-orange-500 mt-1 hidden">
+                  Phone number must be exactly 10 digits.
+                </p>
+              </div>
+
+              <button type="submit" class="mt-5 w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3.5 px-6 rounded-lg text-lg transition duration-300 shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                <span>Send me OTP</span>
+              </button>
+            </.form>
+
+            <button type="button" phx-click="demo_login" phx-target={@myself} class="mt-3 w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-3 px-6 rounded-lg text-base transition duration-300 shadow-md flex items-center justify-center gap-2 cursor-pointer">
+              Test/Demo login
+            </button>
+
+            <div class="mt-6 flex items-center gap-3">
+              <div class="flex-1 h-px bg-gray-200"></div>
+              <span class="text-gray-400 text-sm font-medium">OR</span>
+              <div class="flex-1 h-px bg-gray-200"></div>
+            </div>
+
+            <div class="mt-4 text-center">
+              <button type="button" phx-click="switch_mode" phx-value-mode="email" phx-target={@myself} class="inline-flex items-center gap-2 text-orange-500 hover:text-orange-600 font-semibold text-sm transition cursor-pointer">
+                <.icon name="hero-envelope" class="size-4" />
+                Lost your phone? Send login code to your email
+              </button>
+            </div>
+          <% else %>
+            <.form for={%{}} phx-submit="send_code" phx-target={@myself}>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                <input
+                  type="email"
+                  name="email"
+                  value={@email}
+                  autocomplete="email"
+                  placeholder="you@example.com"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                />
+              </div>
+
+              <button type="submit" class="mt-5 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg text-base transition duration-300 shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                <span>Send Code to Email</span>
+              </button>
+            </.form>
+
+            <div class="mt-4 text-center">
+              <button type="button" phx-click="switch_mode" phx-value-mode="phone" phx-target={@myself} class="inline-flex items-center gap-2 text-orange-500 hover:text-orange-600 font-semibold text-sm transition cursor-pointer">
+                Use phone instead
+              </button>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="text-center mb-1">
+            <p class="text-sm text-gray-700">Enter the 6-digit code we sent to</p>
+            <p class="text-xs font-semibold text-gray-900 mt-0.5">{if @auth_mode == :phone, do: @phone, else: @email}</p>
+          </div>
+
+          <.form for={%{}} phx-submit="verify_otp" phx-target={@myself}>
+            <div class="flex gap-2 justify-center my-5">
+              <input type="text" name="otp" maxlength="6" placeholder="123456" class="w-full text-center text-2xl tracking-widest font-bold border border-gray-300 rounded-lg py-3 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+
+            <button type="submit" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3.5 px-6 rounded-lg text-base transition duration-300 shadow-md cursor-pointer">
+              Verify & Login
+            </button>
+          </.form>
+
+          <div class="flex items-center justify-end mt-3 text-sm">
+            <button type="button" phx-click="send_code" phx-target={@myself} class="text-orange-500 hover:text-orange-600 font-semibold transition cursor-pointer">Resend code</button>
+          </div>
+        <% end %>
+
+        <div class="mt-6 text-center">
+          <p class="text-gray-500 text-sm leading-relaxed">By providing your details, you agree to receive a one-time verification message from U-DO. Message and data rates may apply. View our <a href="/privacy/" class="text-blue-600 font-medium hover:text-blue-800 transition">Privacy Policy</a>.</p>
+        </div>
+      </div>
+    </div>
     <% end %>
+
 
     <.live_component module={UdoWeb.ScheduleModal} id="schedule-modal" open={@show_schedule_modal} />
 
