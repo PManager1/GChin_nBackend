@@ -502,4 +502,18 @@ defmodule UdoWeb.CoreComponents do
   def translate_errors(errors, field) when is_list(errors) do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end
+
+
+  attr :title, :string, required: true
+attr :subtitle, :string, default: nil
+
+def page_header(assigns) do
+    ~H"""
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">{@title}</h1>
+      <p :if={@subtitle} class="text-gray-600">{@subtitle}</p>
+    </div>
+    """
+  end
+
 end

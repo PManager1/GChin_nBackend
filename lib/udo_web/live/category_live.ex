@@ -36,7 +36,7 @@ defmodule UdoWeb.GStore.CategoryLive do
 
       <h1 class="text-3xl font-bold text-gray-900 mb-4">{@category.label}</h1>
 
-      <.category_ribbon brand_id={@brand_id} active_slug={CategoryConfig.slugify(@category.label)} />
+        <.category_ribbon brand_id={@brand_id} active_slug={CategoryConfig.slugify(@category.label)} />
 
       <div class="flex flex-wrap gap-2 my-4">
         <span :for={sub <- @category.subcategories}
@@ -53,9 +53,7 @@ defmodule UdoWeb.GStore.CategoryLive do
     </div>
 
     <div :if={!@category}>
-      <div class="py-12 text-center">
-        <h1 class="text-2xl font-bold text-gray-900">Category not found</h1>
-      </div>
+      <.page_header title="Category not found" />
     </div>
     """
   end
@@ -63,4 +61,11 @@ end
 
 
 
+
+# on line 56
 # <.page_header title="Category not found" />
+
+
+# removed from line 39  -  after - <h1 class="text-3xl font-bold text-gray-900 mb-4">{@category.label}</h1>
+
+      # <.category_ribbon brand_id={@brand_id} active_slug={CategoryConfig.slugify(@category.label)} />
