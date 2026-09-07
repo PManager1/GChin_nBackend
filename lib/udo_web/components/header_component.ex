@@ -38,7 +38,7 @@ defmodule UdoWeb.HeaderComponent do
           </svg>
         </button>
 
-        <!-- Logo & Search Bar -->
+        <!-- Logo -->
           <div class="flex items-center gap-6 flex-1 max-w-xl">
             <.link navigate={~p"/"} class="text-lg font-bold tracking-normal shrink-0">
                 <span class="text-orange-500">U-</span><span class="text-gray-800">DO</span>
@@ -46,17 +46,10 @@ defmodule UdoWeb.HeaderComponent do
 
             <!-- Search Bar -->
             <div class="flex-1 hidden sm:block">
-              <div class="relative">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none opacity-50">
-                  <.icon name="hero-magnifying-glass" class="size-4" />
-                </span>
-                <input
-                  type="text"
-                  placeholder="Search grocery stores or items..."
-                  class="w-full pl-9 pr-4 py-2 text-sm bg-base-200 border border-transparent rounded-full focus:outline-none focus:border-primary focus:bg-base-100 transition shadow-inner"
-                />
-              </div>
+              <.live_component module={UdoWeb.SearchBar} id="search-bar" />
             </div>
+
+
           </div>
 
 
