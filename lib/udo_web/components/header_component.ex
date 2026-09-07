@@ -122,7 +122,7 @@ def render(assigns) do
               {@cart_count > 99 && "99+" || @cart_count}
             </span>
           </button>
-          <.live_component module={UdoWeb.CartComponent} id="cart-sidebar" open={@cart_open} cart_count={@cart_count} />
+
         </div>
 
         <!-- Account -->
@@ -189,7 +189,7 @@ def render(assigns) do
       </div>
     </div>
 
-    <!-- SIGN IN MODAL start 192 & ends at 323  (unchanged logic, not shown here for brevity — keep exactly as-is) -->
+    <!-- SIGN IN MODAL start 192 & ends at 322  (unchanged logic, not shown here for brevity — keep exactly as-is) -->
     <%= if @show_signin_modal do %>
     <div class="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" phx-click="close_signin_modal" phx-target={@myself}></div>
@@ -321,7 +321,7 @@ def render(assigns) do
     </div>
     <% end %>
 
-
+    <.live_component module={UdoWeb.CartComponent} id="cart-sidebar" open={@cart_open} cart_count={@cart_count} />
     <.live_component module={UdoWeb.ScheduleModal} id="schedule-modal" open={@show_schedule_modal} />
 
     <.live_component module={UdoWeb.AddressModal} id="address-modal" open={@show_address_modal} saved_addresses={[]} />
