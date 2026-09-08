@@ -13,7 +13,7 @@ import Config
 config :udo, Udo.Repo,
   url:
     "postgresql://postgres.vpunfymjuwypwbrrkroa:JalliSupa999777@aws-0-us-east-1.pooler.supabase.com:5432/postgres",
-  pool_size: 10,
+  pool_size: 5,
   ssl: [
     verify: :verify_none
   ]

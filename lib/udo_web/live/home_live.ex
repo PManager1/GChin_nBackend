@@ -58,4 +58,13 @@ defmodule UdoWeb.HomeLive do
     {:noreply, assign(socket, current_address: address)}
   end
 
+
+  @impl true
+    def handle_info({:address_selected, address}, socket) do
+      {:noreply,
+      socket
+      |> assign(:current_address, address.display)
+      |> assign(:show_address_modal, false)}
+    end
+
 end

@@ -19,6 +19,9 @@ defmodule UdoWeb.AddressModal do
           personal_label: "none",
           custom_label: "",
           is_gifting: false,
+          unit_number: "",
+          current_user_id: assigns[:current_user_id],
+          save_error: nil,
           initialized: true
         )
       else
@@ -34,6 +37,9 @@ defmodule UdoWeb.AddressModal do
         |> assign_new(:personal_label, fn -> "none" end)
         |> assign_new(:custom_label, fn -> "" end)
         |> assign_new(:is_gifting, fn -> false end)
+        |> assign_new(:unit_number, fn -> "" end)
+        |> assign_new(:current_user_id, fn -> assigns[:current_user_id] end)
+        |> assign_new(:save_error, fn -> nil end)
         |> assign_new(:initialized, fn -> false end)
       end
 
@@ -210,6 +216,12 @@ defmodule UdoWeb.AddressModal do
           <input type="text" name="address" value={@pending_address} placeholder="e.g. 1875 18th St NW"
             class="w-full border border-gray-300 rounded-2xl px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-400" />
 
+          <div :if={@selected_type == "apartment"} class="mt-3">
+            <p class="text-sm font-bold text-gray-900 mb-2">Apartment / Unit number</p>
+            <input type="text" name="unit_number" value={@unit_number} placeholder="e.g. Apt 4B"
+              class="w-full border border-gray-300 rounded-2xl px-3.5 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          </div>
+
           <p class="text-sm font-bold text-gray-900 mt-6 mb-2">Delivery preferences</p>
           <div class="space-y-2">
             <button type="button" phx-click="update_details" phx-value-delivery_preference="leave_at_door" phx-target={@myself}
@@ -265,6 +277,7 @@ defmodule UdoWeb.AddressModal do
         </form>
 
         <div class="p-4 border-t border-gray-100 flex-shrink-0">
+          <p :if={@save_error} class="text-sm text-red-600 mb-2 text-center">{@save_error}</p>
           <button type="button" phx-click="save_address" phx-target={@myself}
             class="w-full rounded-full py-3.5 text-base font-semibold text-white bg-orange-500 hover:bg-orange-600 active:scale-[0.98] transition-all shadow-lg shadow-orange-500/25">
             Save address
@@ -312,7 +325,14 @@ defmodule UdoWeb.AddressModal do
   end
 
   def handle_event("select_type", %{"type" => type}, socket) do
-    {:noreply, assign(socket, selected_type: type)}
+    socket =
+      if type != "apartment" do
+        assign(socket, selected_type: type, unit_number: "")
+      else
+        assign(socket, selected_type: type)
+      end
+
+    {:noreply, socket}
   end
 
   def handle_event("type_next", _params, socket) do
@@ -327,6 +347,7 @@ defmodule UdoWeb.AddressModal do
     socket =
       socket
       |> maybe_assign(:pending_address, params["address"])
+      |> maybe_assign(:unit_number, params["unit_number"])
       |> maybe_assign(:delivery_preference, params["delivery_preference"])
       |> maybe_assign(:delivery_instructions, params["delivery_instructions"])
       |> assign(:is_gifting, params["is_gifting"] == "true")
@@ -343,25 +364,59 @@ defmodule UdoWeb.AddressModal do
   end
 
   def handle_event("save_address", _params, socket) do
-    # TODO backend hookup: replace with Udo.AddressAPI.create/2, handle {:error, changeset}
     resolved_label =
       case socket.assigns.personal_label do
         "custom" -> if String.trim(socket.assigns.custom_label) == "", do: "custom", else: socket.assigns.custom_label
         other -> other
       end
 
-    result = %{
-      display: socket.assigns.pending_address,
-      address_type: socket.assigns.selected_type,
-      delivery_preference: socket.assigns.delivery_preference,
-      instructions: socket.assigns.delivery_instructions,
-      label: resolved_label,
-      is_gifting: socket.assigns.is_gifting
+    attrs = %{
+      "display" => socket.assigns.pending_address,
+      "address_type" => socket.assigns.selected_type,
+      "unit_number" => socket.assigns.unit_number,
+      "delivery_preference" => socket.assigns.delivery_preference,
+      "instructions" => socket.assigns.delivery_instructions,
+      "is_gifting" => socket.assigns.is_gifting
     }
 
-    send(self(), {:address_selected, result})
-    send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: false)
-    {:noreply, socket}
+    case socket.assigns.current_user_id do
+      nil ->
+        {:noreply, assign(socket, save_error: "You must be signed in to save an address.")}
+
+      user_id ->
+        case Udo.Addresses.create_address(user_id, attrs) do
+          {:ok, address} ->
+            result = %{
+              id: address.id,
+              display: address.display,
+              address_type: address.address_type,
+              unit_number: address.unit_number,
+              instructions: address.instructions,
+              delivery_preference: address.delivery_preference,
+              label: resolved_label,
+              is_gifting: address.is_gifting,
+              is_default: address.is_default
+            }
+
+            send(self(), {:address_selected, result})
+            send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: false)
+            {:noreply, assign(socket, save_error: nil)}
+
+          {:error, changeset} ->
+            {:noreply, assign(socket, save_error: friendly_error(changeset))}
+        end
+    end
+  end
+
+  defp friendly_error(%Ecto.Changeset{} = changeset) do
+    changeset
+    |> Ecto.Changeset.traverse_errors(fn {msg, opts} ->
+      Regex.replace(~r"%{(\w+)}", msg, fn _, key ->
+        to_string(Map.get(opts, String.to_existing_atom(key), key))
+      end)
+    end)
+    |> Enum.map(fn {field, msgs} -> "#{field} #{Enum.join(msgs, ", ")}" end)
+    |> Enum.join("; ")
   end
 
   defp maybe_assign(socket, _key, nil), do: socket
@@ -379,9 +434,19 @@ end
 
 
 # NOTE :
-# Every LiveView that renders HeaderComponent needs one new clause, same pattern as everything else in this thread:
-
-
+# Every LiveView that renders HeaderComponent needs one new clause, same pattern as everything else in this thread.
+# The modal now persists via Udo.Address.create_address/2 itself and only messages the
+# parent once the record is actually saved, so this clause is where you update
+# current_address AND flash the success message (the modal's own socket can't
+# flash into the root layout):
+#
 # def handle_info({:address_selected, address}, socket) do
-#   {:noreply, assign(socket, :current_address, address.display)}
+#   {:noreply,
+#    socket
+#    |> assign(:current_address, address.display)
+#    |> put_flash(:info, "Address saved!")}
 # end
+#
+# Also make sure every `<.live_component module={UdoWeb.AddressModal} .../>` call
+# passes `current_user_id={@current_user.id}` (or nil if logged out) — the modal
+# needs it to call Udo.Address.create_address/2.

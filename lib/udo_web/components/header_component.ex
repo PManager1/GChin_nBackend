@@ -200,7 +200,14 @@ def render(assigns) do
     <.live_component module={UdoWeb.CartComponent} id="cart-sidebar" open={@cart_open} cart_count={@cart_count} />
     <.live_component module={UdoWeb.ScheduleModal} id="schedule-modal" open={@show_schedule_modal} />
 
-    <.live_component module={UdoWeb.AddressModal} id="address-modal" open={@show_address_modal} saved_addresses={[]} />
+    <.live_component
+        module={UdoWeb.AddressModal}
+        id="address-modal"
+        open={@show_address_modal}
+        saved_addresses={@saved_addresses}
+        current_user_id={@current_user.id}
+      />
+
   </div>
   """
 end

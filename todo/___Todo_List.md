@@ -12,12 +12,21 @@
 > hook up the items being able to add to the cart component.
 
 
-> addresses api, 
+
 
 > Hook up other apis like profile in the ios.
 
 
 ===========
+
+=========== EASY BUT IMP  start ========
+> addresses api, 
+> Address data is now being saved on the web on the udo-3 app, so backend is all hooked up , so now i want you to make the chagnes on the IC app so that when the user selects teh address values, it gets saved in the DB. 
+
+
+
+=========== EASY BUT IMP  end ========
+
 
 > Once the brands / gstore page  data starts loading , make it work for the ios also. 
 
