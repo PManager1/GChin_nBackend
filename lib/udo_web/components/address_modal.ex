@@ -297,7 +297,7 @@ defmodule UdoWeb.AddressModal do
   end
 
   def handle_event("search_query", %{"value" => value}, socket) do
-    suggestions = if String.length(value) >= 3, do: mock_suggestions(value), else: []
+    suggestions = if String.length(value) >= 3, do: fetch_google_suggestions(value), else: []
     {:noreply, assign(socket, query: value, suggestions: suggestions)}
   end
 
@@ -376,7 +376,8 @@ defmodule UdoWeb.AddressModal do
       "unit_number" => socket.assigns.unit_number,
       "delivery_preference" => socket.assigns.delivery_preference,
       "instructions" => socket.assigns.delivery_instructions,
-      "is_gifting" => socket.assigns.is_gifting
+      "is_gifting" => socket.assigns.is_gifting,
+      "is_default" => true # <-- ONLY ADD THIS LINE
     }
 
     case socket.assigns.current_user_id do
@@ -422,31 +423,21 @@ defmodule UdoWeb.AddressModal do
   defp maybe_assign(socket, _key, nil), do: socket
   defp maybe_assign(socket, key, value), do: assign(socket, key, value)
 
-  # Placeholder until real autocomplete is wired up.
-  defp mock_suggestions(input) do
-    [
-      "#{input} Main St, New York, NY",
-      "#{input} Oak Ave, Brooklyn, NY",
-      "#{input} Elm St, Queens, NY"
-    ]
+
+  defp fetch_google_suggestions(input) do
+    api_key = System.get_env("GOOGLE_MAPS_API_KEY") || "AIzaSyDMv-wxsTMTEAgpYFpUwv1vA4KzXpZIV2E"
+    encoded_input = URI.encode_www_form(input)
+
+    # Biases toward US nationwide, favoring the DMV area
+    url = "https://maps.googleapis.com/maps/api/place/autocomplete/json?input=#{encoded_input}&components=country:us&locationbias=circle:100000@38.9072,-77.0369&key=#{api_key}"
+
+    case Req.get(url) do
+      {:ok, %{status: 200, body: %{"predictions" => predictions}}} ->
+        Enum.map(predictions, & &1["description"])
+
+      _other ->
+        []
+    end
   end
+
 end
-
-
-# NOTE :
-# Every LiveView that renders HeaderComponent needs one new clause, same pattern as everything else in this thread.
-# The modal now persists via Udo.Address.create_address/2 itself and only messages the
-# parent once the record is actually saved, so this clause is where you update
-# current_address AND flash the success message (the modal's own socket can't
-# flash into the root layout):
-#
-# def handle_info({:address_selected, address}, socket) do
-#   {:noreply,
-#    socket
-#    |> assign(:current_address, address.display)
-#    |> put_flash(:info, "Address saved!")}
-# end
-#
-# Also make sure every `<.live_component module={UdoWeb.AddressModal} .../>` call
-# passes `current_user_id={@current_user.id}` (or nil if logged out) — the modal
-# needs it to call Udo.Address.create_address/2.

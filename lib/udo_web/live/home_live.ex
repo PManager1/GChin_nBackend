@@ -3,16 +3,40 @@ defmodule UdoWeb.HomeLive do
 
 
 
+  # @impl true
+  # def mount(_params, _session, socket) do
+  #   # Remove the manual token lookup here since on_mount already populated socket.assigns.current_user
+  #   {:ok,
+  #   assign(socket,
+  #     cart_count: 0,
+  #     current_address: "123 Main St",
+  #     cart_open: false
+  #   ), layout: {UdoWeb.Layouts, :app}}
+  # end
+
   @impl true
   def mount(_params, _session, socket) do
-    # Remove the manual token lookup here since on_mount already populated socket.assigns.current_user
+    current_user = socket.assigns[:current_user]
+
+    current_address =
+      if current_user do
+        case Udo.Addresses.get_default_address(current_user.id) do
+          nil -> "Select Location"
+          address -> address.display
+        end
+      else
+        "Select Location"
+      end
+
     {:ok,
-    assign(socket,
-      cart_count: 0,
-      current_address: "123 Main St",
-      cart_open: false
-    ), layout: {UdoWeb.Layouts, :app}}
+     assign(socket,
+       cart_count: 0,
+       current_address: current_address,
+       cart_open: false
+     ), layout: {UdoWeb.Layouts, :app}}
   end
+
+
 
 
   # def on_mount(:default, _params, session, socket) do

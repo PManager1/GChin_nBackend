@@ -12,8 +12,6 @@
 > hook up the items being able to add to the cart component.
 
 
-
-
 > Hook up other apis like profile in the ios.
 
 
