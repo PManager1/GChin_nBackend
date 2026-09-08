@@ -51,13 +51,13 @@ defmodule UdoWeb.CartComponent do
         <div class="flex-1 overflow-y-auto">
           <%!-- Active Store Items --%>
           <div :if={@cart && @cart.items != []} class="divide-y border-b">
-            <div :for={item <- @cart.items} class="flex items-center gap-3 px-6 py-4">
+            <div :for={item <- @cart.items} class="flex items-center gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-100">
               <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-14 h-14 object-contain bg-gray-50 rounded-lg flex-shrink-0" />
 
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
                 <p class="text-xs text-gray-500">{item.description}</p>
-                <p class="text-sm font-bold text-gray-900 mt-1">${item.price}</p>
+                <p class="text-xs font-extrabold text-orange-600 mt-1">${item.price}</p>
               </div>
 
               <div class="flex items-center gap-2 bg-orange-500 text-white rounded-full px-3 py-1.5 flex-shrink-0">
