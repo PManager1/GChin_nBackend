@@ -80,6 +80,17 @@ defmodule UdoWeb.CartComponent do
           </div>
         </div>
 
+        <%!-- Checkout Footer (Only visible when items exist in current cart) --%>
+          <div :if={@cart && @cart.items != []} class="border-t border-gray-100 p-4 flex-shrink-0">
+            <button
+              type="button"
+              phx-click={Phoenix.LiveView.JS.navigate(~p"/checkout")}
+              class="w-full cursor-pointer rounded-xl bg-orange-700 py-3 text-sm font-bold text-white shadow-md transition hover:bg-orange-800 active:scale-[0.98]"
+            >
+              Go to Checkout
+            </button>
+          </div>
+
 
         <!-- OTher carts -->
         <div :if={@other_carts != []} class="border-t border-gray-100 p-4">

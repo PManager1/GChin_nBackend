@@ -330,10 +330,27 @@ defp user_initials(_), do: "U"
 # the parent view sends new data (assigns) down to this LiveComponent before it renders.
 
   @impl true
+  # def update(assigns, socket) do
+  #   {:ok,
+  #     socket
+  #     |> assign(assigns)
+  #     |> assign_new(:delivery_mode, fn -> :delivery end)
+  #     |> assign_new(:saved_addresses, fn -> [] end)
+  #     |> assign_new(:sidebar_open, fn -> false end)
+  #     |> assign_new(:show_cart, fn -> false end)
+  #     |> assign_new(:show_address_modal, fn -> false end)
+  #     |> assign_new(:show_schedule_modal, fn -> false end)
+  #     |> assign_new(:phone_error, fn -> false end)
+  #     |> assign_new(:cart_open, fn -> false end)
+  #   }
+  # end
   def update(assigns, socket) do
+    socket = assign(socket, assigns)
+    user_id = socket.assigns[:current_user] && socket.assigns[:current_user].id
+    cart_count = if user_id, do: Udo.Carts.total_count(user_id), else: 0
+
     {:ok,
       socket
-      |> assign(assigns)
       |> assign_new(:delivery_mode, fn -> :delivery end)
       |> assign_new(:saved_addresses, fn -> [] end)
       |> assign_new(:sidebar_open, fn -> false end)
@@ -341,16 +358,8 @@ defp user_initials(_), do: "U"
       |> assign_new(:show_address_modal, fn -> false end)
       |> assign_new(:show_schedule_modal, fn -> false end)
       |> assign_new(:phone_error, fn -> false end)
-    # ... keep your other assign_new lines here ...
-    # ... SIGN IN/ AUTH  ...
-      # |> assign_new(:auth_stage, fn -> :entry end)
-      # |> assign_new(:auth_mode, fn -> :phone end)
-      # |> assign_new(:phone, fn -> "" end)
-      # |> assign_new(:email, fn -> "" end)
-      # |> assign_new(:message, fn -> nil end)
-      # |> assign_new(:trigger_submit, fn -> false end)
-      # |> assign_new(:pending_login_token, fn -> nil end)
       |> assign_new(:cart_open, fn -> false end)
+      |> assign(cart_count: cart_count)
     }
   end
 
