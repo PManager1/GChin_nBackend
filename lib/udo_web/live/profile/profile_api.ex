@@ -1,4 +1,12 @@
 defmodule Udo.ProfileAPI do
+
+  # 1. Define the module attribute at the top of the file
+  @default_profile %{
+    "name" => "",
+    "avatar_url" => nil,
+    "preferences" => %{}
+  }
+
   @moduledoc """
   HTTP client for profile-related API calls.
 

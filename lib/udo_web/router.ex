@@ -27,6 +27,10 @@ defmodule UdoWeb.Router do
     post "/session", SessionController, :create
     delete "/session", SessionController, :delete
 
+    # Place the live route here
+    live "/gstore/:id", GStoreLive, :index
+    live "/gstore/:brand_id/category/:slug", GStore.CategoryLive, :index
+
   live_session :authenticated_access, on_mount: [{UdoWeb.UserAuth, :mount_current_user}] do
       # get "/", PageController, :home
       live "/", HomeLive, :index
