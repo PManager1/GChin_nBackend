@@ -1,0 +1,112 @@
+defmodule Udo.Carts do
+  @moduledoc """
+  Multi-store cart business logic. Pure Ecto/Repo, no LiveView/UI
+  knowledge — this same module backs the web app and the mobile REST API.
+  """
+
+  import Ecto.Query
+  alias Udo.Repo
+  alias Udo.Carts.{Cart, CartItem}
+
+  @doc "Deterministic product identity: real id if present, else SHA256 fallback."
+  def product_key(%{"id" => id}) when is_binary(id) and id != "", do: id
+  def product_key(%{id: id}) when is_binary(id) and id != "", do: id
+  def product_key(item) do
+    brand_id = fetch(item, :brand_id)
+    name = fetch(item, :name)
+    description = fetch(item, :description)
+
+    :crypto.hash(:sha256, brand_id <> "|" <> name <> "|" <> description)
+    |> Base.encode16(case: :lower)
+  end
+
+  defp fetch(item, key), do: Map.get(item, key) || Map.get(item, to_string(key)) || ""
+
+  @doc "Fetches (or lazily creates) a user's cart for a given brand."
+  def get_or_create_cart(user_id, brand_id, brand_name \\ nil, brand_logo_url \\ nil) do
+    case Repo.get_by(Cart, user_id: user_id, brand_id: brand_id) do
+      nil ->
+        %Cart{}
+        |> Cart.changeset(%{
+          user_id: user_id,
+          brand_id: brand_id,
+          brand_name: brand_name,
+          brand_logo_url: brand_logo_url
+        })
+        |> Repo.insert!()
+
+      cart -> cart
+    end
+  end
+
+  @doc """
+  Adds one unit of a product (or increments if already present).
+  product_attrs should include brand_id, name, description, price,
+  image_url, and brand_name/brand_logo_url (used only if the cart
+  doesn't exist yet).
+  """
+  def add_item(user_id, brand_id, product_attrs) do
+    cart = get_or_create_cart(user_id, brand_id, fetch(product_attrs, :brand_name), fetch(product_attrs, :brand_logo_url))
+    key = product_key(product_attrs)
+
+    case Repo.get_by(CartItem, cart_id: cart.id, product_key: key) do
+      nil ->
+        %CartItem{}
+        |> CartItem.changeset(%{
+          cart_id: cart.id,
+          product_key: key,
+          name: fetch(product_attrs, :name),
+          description: fetch(product_attrs, :description),
+          price: fetch(product_attrs, :price),
+          image_url: fetch(product_attrs, :image_url),
+          quantity: 1
+        })
+        |> Repo.insert()
+
+      item ->
+        item |> CartItem.changeset(%{quantity: item.quantity + 1}) |> Repo.update()
+    end
+  end
+
+  @doc "Sets a quantity directly (used by both + and - steppers). <= 0 deletes the row."
+  def set_quantity(user_id, brand_id, product_key, quantity) do
+    with %Cart{} = cart <- Repo.get_by(Cart, user_id: user_id, brand_id: brand_id),
+         %CartItem{} = item <- Repo.get_by(CartItem, cart_id: cart.id, product_key: product_key) do
+      if quantity <= 0 do
+        Repo.delete(item)
+      else
+        item |> CartItem.changeset(%{quantity: quantity}) |> Repo.update()
+      end
+    else
+      nil -> {:error, :not_found}
+    end
+  end
+
+  @doc "Cart with items preloaded, or nil."
+  def get_cart(user_id, brand_id) do
+    Cart
+    |> where([c], c.user_id == ^user_id and c.brand_id == ^brand_id)
+    |> preload(:items)
+    |> Repo.one()
+  end
+
+  @doc "Every non-empty cart, most-recently-updated first — for the drawer footer."
+  def list_active_carts(user_id) do
+    Cart
+    |> where([c], c.user_id == ^user_id)
+    |> join(:inner, [c], i in CartItem, on: i.cart_id == c.id)
+    |> group_by([c], c.id)
+    |> having([c, i], sum(i.quantity) > 0)
+    |> order_by([c], desc: c.updated_at)
+    |> select([c, i], %{
+      id: c.id, brand_id: c.brand_id, brand_name: c.brand_name,
+      brand_logo_url: c.brand_logo_url, item_count: sum(i.quantity)
+    })
+    |> Repo.all()
+  end
+
+  @doc "Sum of quantities across ALL of a user's active carts — the header badge."
+  def total_count(user_id) do
+    list_active_carts(user_id) |> Enum.reduce(0, &(&1.item_count + &2))
+  end
+end

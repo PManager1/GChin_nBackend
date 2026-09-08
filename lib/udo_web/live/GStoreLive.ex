@@ -22,10 +22,25 @@ defmodule UdoWeb.GStoreLive do
       {:error, _} -> []
     end
 
-    {:ok,
-     assign(socket, brand: brand, brand_id: id, aisles: aisles, cart_count: 0),
-     layout: {UdoWeb.Layouts, :app}}
+     quantities =
+      case socket.assigns[:current_user] do
+        %{id: uid} ->
+          case Udo.Carts.get_cart(uid, id) do
+            nil -> %{}
+            cart -> Map.new(cart.items, &{&1.product_key, &1.quantity})
+          end
+       _ -> %{}
+    end
+
+
+
+
+    {:ok, assign(socket, brand: brand, brand_id: id, aisles: aisles, quantities: quantities, cart_count: 0), layout: {UdoWeb.Layouts, :app}}
   end
+
+
+
+
 
   @impl true
   def render(assigns) do
@@ -50,11 +65,22 @@ defmodule UdoWeb.GStoreLive do
 
          <div :for={item <- aisle.items} class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 overflow-hidden relative shadow-sm hover:shadow-md transition">
             <%!-- Add button floating directly on top right of card container --%>
-            <button type="button" disabled
-              class="absolute top-2 right-2 z-10 bg-orange-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-md opacity-90 cursor-not-allowed"
-              title="Cart not wired up yet">
+
+            <% key = Udo.Carts.product_key(%{brand_id: @brand_id, name: item.name, description: item.description}) %>
+            <% qty = Map.get(@quantities, key, 0) %>
+
+            <button :if={qty == 0} type="button"
+              phx-click="add_item" phx-value-name={item.name} phx-value-description={item.description}
+              phx-value-price={item.price} phx-value-image_url={item.image_url}
+              class="absolute top-2 right-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold px-3 py-1.5 rounded-full cursor-pointer">
               + Add
             </button>
+
+            <div :if={qty > 0} class="absolute top-2 right-2 flex items-center gap-2 bg-orange-500 text-white rounded-full px-3 py-1.5">
+              <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty - 1} class="font-bold cursor-pointer">−</button>
+              <span class="text-sm font-bold">{qty} ct</span>
+              <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty + 1} class="font-bold cursor-pointer">+</button>
+            </div>
 
             <div class="w-full h-36 bg-gray-50 flex items-center justify-center overflow-hidden">
               <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-full h-full object-contain p-2" />
@@ -77,4 +103,64 @@ defmodule UdoWeb.GStoreLive do
     </div>
     """
   end
+
+
+
+ def handle_event("add_item", params, socket) do
+  case socket.assigns.current_user do
+    nil ->
+      send_update(UdoWeb.HeaderComponent, id: "global-header", show_signin_modal: true)
+      {:noreply, socket}
+
+    user ->
+      attrs = %{
+        brand_id: socket.assigns.brand_id,
+        brand_name: socket.assigns.brand["name"],
+        brand_logo_url: socket.assigns.brand["logoUrl"],
+        name: params["name"], description: params["description"],
+        price: params["price"], image_url: params["image_url"]
+      }
+      {:ok, item} = Udo.Carts.add_item(user.id, socket.assigns.brand_id, attrs)
+      send_update(UdoWeb.CartComponent,
+            id: "cart-sidebar",
+            active_brand_id: socket.assigns.brand_id,
+            current_user_id: socket.assigns.current_user.id,
+            open: true
+          )
+      {:noreply, assign(socket, :quantities, Map.put(socket.assigns.quantities, item.product_key, item.quantity))}
+  end
+end
+
+
+
+def handle_event("set_quantity", %{"key" => key, "qty" => qty}, socket) do
+  qty = String.to_integer(qty)
+  Udo.Carts.set_quantity(socket.assigns.current_user.id, socket.assigns.brand_id, key, qty)
+  send_update(UdoWeb.CartComponent,
+        id: "cart-sidebar",
+        active_brand_id: socket.assigns.brand_id,
+        current_user_id: socket.assigns.current_user.id
+      )
+  {:noreply, assign(socket, :quantities, Map.put(socket.assigns.quantities, key, qty))}
+end
+
+
+@impl true
+def handle_info({:cart_updated, _brand_id}, socket) do
+  quantities =
+    case socket.assigns[:current_user] do
+      %{id: uid} ->
+        case Udo.Carts.get_cart(uid, socket.assigns.brand_id) do
+          nil -> %{}
+          cart -> Map.new(cart.items, &{&1.product_key, &1.quantity})
+        end
+
+      _ ->
+        %{}
+    end
+
+  {:noreply, assign(socket, quantities: quantities)}
+end
+
+
 end

@@ -3,10 +3,20 @@ defmodule UdoWeb.CartComponent do
 
   @impl true
   def update(assigns, socket) do
-    {:ok,
-     socket
-     |> assign(assigns)
-     |> assign_new(:open, fn -> false end)}
+  socket = assign(socket, assigns)
+  user_id = socket.assigns[:current_user_id]
+  brand_id = socket.assigns[:active_brand_id]
+
+  socket =
+    if user_id do
+      cart = brand_id && Udo.Carts.get_cart(user_id, brand_id)
+      other_carts = Udo.Carts.list_active_carts(user_id) |> Enum.reject(&(&1.brand_id == brand_id))
+      assign(socket, cart: cart, other_carts: other_carts, total_count: Udo.Carts.total_count(user_id))
+    else
+      assign(socket, cart: nil, other_carts: [], total_count: 0)
+    end
+
+  {:ok, socket}
   end
 
   @impl true
@@ -27,31 +37,59 @@ defmodule UdoWeb.CartComponent do
           @open && "translate-x-0" || "translate-x-full"
         ]}
       >
+
         <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100 flex-shrink-0">
-          <h2 class="text-xl font-extrabold text-black">Your Cart</h2>
-          <button phx-click="close" phx-target={@myself}
-            class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <div class="flex items-center gap-3">
+            <img :if={@cart && @cart.brand_logo_url} src={@cart.brand_logo_url} alt="" class="w-8 h-8 rounded-lg object-cover" />
+            <h2 class="text-xl font-extrabold text-black">{(@cart && @cart.brand_name) || "Your Cart"}</h2>
+          </div>
+          <button phx-click="close" phx-target={@myself} class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
+        <div class="flex-1 overflow-y-auto">
+          <%!-- Active Store Items --%>
+          <div :if={@cart && @cart.items != []} class="divide-y border-b">
+            <div :for={item <- @cart.items} class="flex items-center gap-3 px-6 py-4">
+              <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-14 h-14 object-contain bg-gray-50 rounded-lg flex-shrink-0" />
 
-        <div class="flex-1 overflow-y-auto px-6 py-4">
-          <div :if={@cart_count == 0} class="flex flex-col items-center justify-center h-full p-6 text-center">
-            <div class="mb-4 text-5xl">🛒</div>
-            <h3 class="font-semibold text-gray-900 text-lg">Your cart is empty</h3>
-            <p class="text-gray-500 text-sm mt-1 mb-6">Add items from a store to get started</p>
-            <.link navigate={~p"/stores"} class="bg-[#B7410E] text-white px-4 py-2 rounded-full font-medium transition cursor-pointer">
-              Browse stores
-            </.link>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
+                <p class="text-xs text-gray-500">{item.description}</p>
+                <p class="text-sm font-bold text-gray-900 mt-1">${item.price}</p>
+              </div>
+
+              <div class="flex items-center gap-2 bg-orange-500 text-white rounded-full px-3 py-1.5 flex-shrink-0">
+                <button type="button" phx-click="set_quantity" phx-value-key={item.product_key} phx-value-qty={item.quantity - 1} phx-target={@myself} class="font-bold cursor-pointer">−</button>
+                <span class="text-sm font-bold">{item.quantity}</span>
+                <button type="button" phx-click="set_quantity" phx-value-key={item.product_key} phx-value-qty={item.quantity + 1} phx-target={@myself} class="font-bold cursor-pointer">+</button>
+              </div>
+
+              <button type="button" phx-click="remove_item" phx-value-key={item.product_key} phx-target={@myself}
+                class="text-gray-400 hover:text-red-500 flex-shrink-0 cursor-pointer" title="Remove">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
           </div>
 
-          <div :if={@cart_count > 0}>
-            <!-- Actual cart items will go here -->
+          <div :if={!@cart || @cart.items == []} class="py-8 text-center text-gray-400">
+            Your cart is empty.
           </div>
         </div>
+
+
+        <!-- OTher carts -->
+        <div :if={@other_carts != []} class="border-t border-gray-100 p-4">
+        <p class="text-xs font-semibold text-gray-500 mb-2">Other Active Carts</p>
+        <button :for={c <- @other_carts} type="button" phx-click={JS.navigate(~p"/gstore/#{c.brand_id}")}
+          class="w-full flex items-center justify-between py-2 text-sm text-gray-700 hover:text-orange-600">
+          <span>{c.brand_name}</span>
+          <span>{c.item_count} items</span>
+        </button>
+      </div>
 
       </aside>
     </div>
@@ -64,10 +102,40 @@ defmodule UdoWeb.CartComponent do
   #   {:noreply, socket}
   # end
 
+  # @impl true
+  # def handle_event("close", _params, socket) do
+  #   send_update(UdoWeb.HeaderComponent, id: "global-header", cart_open: false)
+  #   {:noreply, socket}
+  # end
+
   @impl true
   def handle_event("close", _params, socket) do
     send_update(UdoWeb.HeaderComponent, id: "global-header", cart_open: false)
-    {:noreply, socket}
+    {:noreply, assign(socket, open: false, cart_open: false)}
+  end
+
+
+  def handle_event("set_quantity", %{"key" => key, "qty" => qty}, socket) do
+    qty = String.to_integer(qty)
+    Udo.Carts.set_quantity(socket.assigns.current_user_id, socket.assigns.active_brand_id, key, qty)
+    {:noreply, refresh_cart(socket)}
+  end
+
+  def handle_event("remove_item", %{"key" => key}, socket) do
+    Udo.Carts.set_quantity(socket.assigns.current_user_id, socket.assigns.active_brand_id, key, 0)
+    {:noreply, refresh_cart(socket)}
+  end
+
+  defp refresh_cart(socket) do
+    user_id = socket.assigns.current_user_id
+    brand_id = socket.assigns.active_brand_id
+    cart = brand_id && Udo.Carts.get_cart(user_id, brand_id)
+    other_carts = Udo.Carts.list_active_carts(user_id) |> Enum.reject(&(&1.brand_id == brand_id))
+
+    # Send event to parent LiveView (GStoreLive) to refresh its product card steppers
+    send(self(), {:cart_updated, brand_id})
+
+    assign(socket, cart: cart, other_carts: other_carts, total_count: Udo.Carts.total_count(user_id))
   end
 
 
