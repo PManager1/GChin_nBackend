@@ -290,25 +290,47 @@ defmodule Udo.Auth.SupabaseClient do
     end
   end
 
-  defp parse_error(%{body: body}, status) when is_binary(body) do
-    case Jason.decode(body) do
-      {:ok, %{"message" => msg}} -> msg
-      {:ok, %{"error" => msg}} -> msg
-      {:ok, %{"code" => "otp_expired"}} -> "Invalid code. Please try again."
-      {:ok, %{"code" => "rate_limited"}} -> "Too many attempts. Please wait."
-      {:ok, %{"code" => code}} -> "Error #{code}: #{body}"
-      _ -> "Request failed with status #{status}: #{body}"
-    end
-  rescue
-    _ -> "Request failed with status #{status}"
-  end
-
-  # defp parse_error(%{body: body}, status) when is_map(body) do
-  #   case Map.get(body, "message") || Map.get(body, "error") || to_string(body) do
-  #     "" -> "Request failed with status #{status}"
-  #     msg -> msg
+  # defp parse_error(%{body: body}, status) when is_binary(body) do
+  #   case Jason.decode(body) do
+  #     {:ok, %{"message" => msg}} -> msg
+  #     {:ok, %{"error" => msg}} -> msg
+  #     {:ok, %{"code" => "otp_expired"}} -> "Invalid code. Please try again."
+  #     {:ok, %{"code" => "rate_limited"}} -> "Too many attempts. Please wait."
+  #     {:ok, %{"code" => code}} -> "Error #{code}: #{body}"
+  #     _ -> "Request failed with status #{status}: #{body}"
   #   end
+  # rescue
+  #   _ -> "Request failed with status #{status}"
   # end
+    defp parse_error(%{body: body}, status) when is_binary(body) do
+      case Jason.decode(body) do
+        {:ok, %{"error_code" => "otp_expired"}} ->
+          "Invalid or expired code. Please request a new one."
+
+        {:ok, %{"code" => "otp_expired"}} ->
+          "Invalid or expired code. Please request a new one."
+
+        {:ok, %{"msg" => msg}} when is_binary(msg) ->
+          msg
+
+        {:ok, %{"message" => msg}} when is_binary(msg) ->
+          msg
+
+        {:ok, %{"error" => msg}} when is_binary(msg) ->
+          msg
+
+        {:ok, %{"code" => "rate_limited"}} ->
+          "Too many attempts. Please wait."
+
+        {:ok, map} when is_map(map) ->
+          Map.get(map, "msg") || Map.get(map, "message") || "Request failed with status #{status}"
+
+        _ ->
+          "Request failed with status #{status}"
+      end
+    rescue
+      _ -> "Request failed with status #{status}"
+    end
 
   defp parse_error(%{body: body}, status) when is_map(body) do
       Map.get(body, "message") ||
