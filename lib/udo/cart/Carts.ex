@@ -83,12 +83,19 @@ defmodule Udo.Carts do
   end
 
   @doc "Cart with items preloaded, or nil."
+  # def get_cart(user_id, brand_id) do
+  #   Cart
+  #   |> where([c], c.user_id == ^user_id and c.brand_id == ^brand_id)
+  #   |> preload(:items)
+  #   |> Repo.one()
+  # end
+
   def get_cart(user_id, brand_id) do
     Cart
-    |> where([c], c.user_id == ^user_id and c.brand_id == ^brand_id)
-    |> preload(:items)
-    |> Repo.one()
-  end
+      |> where([c], c.user_id == ^user_id and c.brand_id == ^brand_id)
+      |> preload(items: ^from(i in CartItem, order_by: [asc: i.inserted_at]))
+      |> Repo.one()
+    end
 
   @doc "Every non-empty cart, most-recently-updated first — for the drawer footer."
   def list_active_carts(user_id) do
