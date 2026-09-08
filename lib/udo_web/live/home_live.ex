@@ -68,8 +68,21 @@ defmodule UdoWeb.HomeLive do
   end
 
   @impl true
+  # def handle_event("toggle_cart", _params, socket) do
+  #   {:noreply, assign(socket, cart_open: !socket.assigns.cart_open)}
+  # end
+
   def handle_event("toggle_cart", _params, socket) do
-    {:noreply, assign(socket, cart_open: !socket.assigns.cart_open)}
+    new_state = !socket.assigns[:cart_open]
+
+    send_update(UdoWeb.CartComponent,
+      id: "cart-sidebar",
+      open: new_state,
+      current_user_id: socket.assigns[:current_user] && socket.assigns.current_user.id,
+      active_brand_id: socket.assigns[:brand_id]
+    )
+
+    {:noreply, assign(socket, cart_open: new_state)}
   end
 
   @impl true

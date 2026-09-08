@@ -4,20 +4,50 @@ defmodule UdoWeb.CartComponent do
   @impl true
   def update(assigns, socket) do
   socket = assign(socket, assigns)
+
+
+  # user_id = socket.assigns[:current_user_id]
+  # brand_id = socket.assigns[:active_brand_id]
+
+  # socket =
+  #   if user_id do
+  #     cart = brand_id && Udo.Carts.get_cart(user_id, brand_id)
+  #     other_carts = Udo.Carts.list_active_carts(user_id) |> Enum.reject(&(&1.brand_id == brand_id))
+  #     assign(socket, cart: cart, other_carts: other_carts, total_count: Udo.Carts.total_count(user_id))
+  #   else
+  #     assign(socket, cart: nil, other_carts: [], total_count: 0)
+  #   end
+
+  # {:ok, socket}
+  # end
+
   user_id = socket.assigns[:current_user_id]
   brand_id = socket.assigns[:active_brand_id]
 
   socket =
     if user_id do
-      cart = brand_id && Udo.Carts.get_cart(user_id, brand_id)
-      other_carts = Udo.Carts.list_active_carts(user_id) |> Enum.reject(&(&1.brand_id == brand_id))
-      assign(socket, cart: cart, other_carts: other_carts, total_count: Udo.Carts.total_count(user_id))
+      active_carts = Udo.Carts.list_active_carts(user_id)
+
+      # 1. Use brand_id if provided (e.g. GStoreLive)
+      # 2. Otherwise fall back to the brand_id of the user's most recent active cart (e.g. HomeLive)
+      effective_brand_id = brand_id || (List.first(active_carts) && List.first(active_carts).brand_id)
+
+      cart = effective_brand_id && Udo.Carts.get_cart(user_id, effective_brand_id)
+      other_carts = Enum.reject(active_carts, &(&1.brand_id == effective_brand_id))
+
+      assign(socket,
+        active_brand_id: effective_brand_id, # <-- PERSIST EFFECTIVE BRAND ID
+        cart: cart,
+        other_carts: other_carts,
+        total_count: Udo.Carts.total_count(user_id)
+      )
     else
       assign(socket, cart: nil, other_carts: [], total_count: 0)
     end
 
-  {:ok, socket}
+    {:ok, socket}
   end
+
 
   @impl true
   def render(assigns) do
