@@ -116,4 +116,35 @@ defmodule Udo.Carts do
   def total_count(user_id) do
     list_active_carts(user_id) |> Enum.reduce(0, &(&1.item_count + &2))
   end
+
+  @doc """
+Calculates item count, subtotal, delivery fee, and grand total for a cart.
+"""
+def calculate_summary(nil), do: %{item_count: 0, subtotal: Decimal.new("0.00"), delivery_fee: Decimal.new("0.00"), total: Decimal.new("0.00")}
+
+def calculate_summary(%{items: items}) when is_list(items) do
+  item_count = Enum.reduce(items, 0, fn item, acc -> acc + item.quantity end)
+
+    subtotal =
+      Enum.reduce(items, Decimal.new("0.00"), fn item, acc ->
+        price = Decimal.new("#{item.price}")
+        qty = Decimal.new("#{item.quantity}")
+        Decimal.add(acc, Decimal.mult(price, qty))
+      end)
+
+    # Flat delivery fee ($5.00) when items are present
+    delivery_fee = if item_count > 0, do: Decimal.new("5.00"), else: Decimal.new("0.00")
+    total = Decimal.add(subtotal, delivery_fee)
+
+    %{
+      item_count: item_count,
+      subtotal: subtotal,
+      delivery_fee: delivery_fee,
+      total: total
+    }
+  end
+
+
+
+
 end

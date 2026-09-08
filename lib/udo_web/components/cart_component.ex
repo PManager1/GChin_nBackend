@@ -34,10 +34,12 @@ defmodule UdoWeb.CartComponent do
 
       cart = effective_brand_id && Udo.Carts.get_cart(user_id, effective_brand_id)
       other_carts = Enum.reject(active_carts, &(&1.brand_id == effective_brand_id))
+      summary = Udo.Carts.calculate_summary(cart)
 
       assign(socket,
         active_brand_id: effective_brand_id, # <-- PERSIST EFFECTIVE BRAND ID
         cart: cart,
+        summary: summary,
         other_carts: other_carts,
         total_count: Udo.Carts.total_count(user_id)
       )
@@ -110,12 +112,28 @@ defmodule UdoWeb.CartComponent do
           </div>
         </div>
 
-        <%!-- Checkout Footer (Only visible when items exist in current cart) --%>
-          <div :if={@cart && @cart.items != []} class="border-t border-gray-100 p-4 flex-shrink-0">
+        <%!-- Summary & Checkout Footer --%>
+          <div :if={@cart && @cart.items != []} class="border-t border-gray-100 p-5 bg-white space-y-2 flex-shrink-0">
+            <div class="flex justify-between text-xs text-gray-700 font-medium">
+              <span>Subtotal ({@summary.item_count} items)</span>
+              <span class="font-bold text-gray-900">${@summary.subtotal}</span>
+            </div>
+            <div class="flex justify-between text-xs text-gray-700 font-medium">
+              <span>Delivery fee</span>
+              <span class="font-semibold text-gray-900">${@summary.delivery_fee}</span>
+            </div>
+            <div class="flex justify-between items-center text-sm pt-2 font-bold text-gray-900">
+              <div class="flex items-center gap-2">
+                <span>Total</span>
+                <button type="button" phx-click="clear_cart" phx-target={@myself} class="text-xs font-semibold text-gray-400 hover:text-red-500 cursor-pointer underline">clear cart</button>
+              </div>
+              <span class="text-base font-extrabold">${@summary.total}</span>
+            </div>
+
             <button
               type="button"
-              phx-click={Phoenix.LiveView.JS.navigate(~p"/checkout")}
-              class="w-full cursor-pointer rounded-xl bg-orange-700 py-3 text-sm font-bold text-white shadow-md transition hover:bg-orange-800 active:scale-[0.98]"
+              phx-click={Phoenix.LiveView.JS.navigate(~p"/checkout?brand_id=#{@cart.brand_id}")}
+              class="w-full mt-3 cursor-pointer rounded-2xl bg-[#d93801] hover:bg-[#c23200] py-3.5 text-sm font-bold text-white shadow-md transition active:scale-[0.98]"
             >
               Go to Checkout
             </button>
@@ -167,16 +185,41 @@ defmodule UdoWeb.CartComponent do
     {:noreply, refresh_cart(socket)}
   end
 
+  # defp refresh_cart(socket) do
+  #   user_id = socket.assigns.current_user_id
+  #   brand_id = socket.assigns.active_brand_id
+  #   cart = brand_id && Udo.Carts.get_cart(user_id, brand_id)
+  #   other_carts = Udo.Carts.list_active_carts(user_id) |> Enum.reject(&(&1.brand_id == brand_id))
+
+  #   # Send event to parent LiveView (GStoreLive) to refresh its product card steppers
+  #   send(self(), {:cart_updated, brand_id})
+
+  #   assign(socket, cart: cart, other_carts: other_carts, total_count: Udo.Carts.total_count(user_id))
+  # end
+
   defp refresh_cart(socket) do
     user_id = socket.assigns.current_user_id
-    brand_id = socket.assigns.active_brand_id
+    active_carts = Udo.Carts.list_active_carts(user_id)
+
+    brand_id =
+      socket.assigns[:active_brand_id] ||
+        (socket.assigns[:cart] && socket.assigns.cart.brand_id) ||
+        (List.first(active_carts) && List.first(active_carts).brand_id)
+
     cart = brand_id && Udo.Carts.get_cart(user_id, brand_id)
-    other_carts = Udo.Carts.list_active_carts(user_id) |> Enum.reject(&(&1.brand_id == brand_id))
+    summary = Udo.Carts.calculate_summary(cart)
+    other_carts = Enum.reject(active_carts, &(&1.brand_id == brand_id))
 
-    # Send event to parent LiveView (GStoreLive) to refresh its product card steppers
     send(self(), {:cart_updated, brand_id})
+    send_update(UdoWeb.HeaderComponent, id: "global-header", refresh: true)
 
-    assign(socket, cart: cart, other_carts: other_carts, total_count: Udo.Carts.total_count(user_id))
+    assign(socket,
+      active_brand_id: brand_id,
+      cart: cart,
+      summary: summary,
+      other_carts: other_carts,
+      total_count: summary.item_count
+    )
   end
 
 
