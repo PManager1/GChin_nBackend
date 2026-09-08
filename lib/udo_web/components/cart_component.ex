@@ -50,7 +50,7 @@ defmodule UdoWeb.CartComponent do
 
         <div class="flex-1 overflow-y-auto">
           <%!-- Active Store Items --%>
-          <div :if={@cart && @cart.items != []} class="divide-y border-b">
+          <div :if={@cart && @cart.items != []} class="space-y-3">
             <div :for={item <- @cart.items} class="flex items-center gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-100">
               <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-14 h-14 object-contain bg-gray-50 rounded-lg flex-shrink-0" />
 
@@ -60,11 +60,11 @@ defmodule UdoWeb.CartComponent do
                 <p class="text-xs font-extrabold text-orange-600 mt-1">${item.price}</p>
               </div>
 
-              <div class="flex items-center gap-2 bg-orange-500 text-white rounded-full px-3 py-1.5 flex-shrink-0">
-                <button type="button" phx-click="set_quantity" phx-value-key={item.product_key} phx-value-qty={item.quantity - 1} phx-target={@myself} class="font-bold cursor-pointer">−</button>
-                <span class="text-sm font-bold">{item.quantity}</span>
-                <button type="button" phx-click="set_quantity" phx-value-key={item.product_key} phx-value-qty={item.quantity + 1} phx-target={@myself} class="font-bold cursor-pointer">+</button>
-              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                  <button type="button" phx-click="set_quantity" phx-value-key={item.product_key} phx-value-qty={item.quantity - 1} phx-target={@myself} class="w-7 h-7 rounded-full bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 flex items-center justify-center font-bold text-sm shadow-2xs cursor-pointer">−</button>
+                  <span class="text-xs font-bold text-gray-900 min-w-[12px] text-center">{item.quantity}</span>
+                  <button type="button" phx-click="set_quantity" phx-value-key={item.product_key} phx-value-qty={item.quantity + 1} phx-target={@myself} class="w-7 h-7 rounded-full bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 flex items-center justify-center font-bold text-sm shadow-2xs cursor-pointer">+</button>
+                </div>
 
               <button type="button" phx-click="remove_item" phx-value-key={item.product_key} phx-target={@myself}
                 class="text-gray-400 hover:text-red-500 flex-shrink-0 cursor-pointer" title="Remove">
