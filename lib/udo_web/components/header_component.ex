@@ -50,7 +50,7 @@ def render(assigns) do
         </div>
 
         <!-- Delivery / Pickup toggle -->
-        <div class="grid flex-shrink-0 cursor-pointer grid-cols-2 gap-0.5 rounded-full border border-gray-200 bg-gray-100 p-0.5 shadow-inner">
+        <div class="font-['Nunito'] grid flex-shrink-0 cursor-pointer grid-cols-2 gap-0.5 rounded-full border border-gray-200 bg-gray-100 p-0.5 shadow-inner">
           <button
             type="button"
             phx-click="set_delivery_mode"
