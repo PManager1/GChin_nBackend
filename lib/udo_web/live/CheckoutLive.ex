@@ -153,7 +153,7 @@ defmodule UdoWeb.CheckoutLive do
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-gray-50 py-8 px-4 sm:px-6">
-      <div class="mx-auto max-w-5xl">
+      <div class="mx-auto max-w-[1085px]">
         <%= if @placed do %>
           <div class="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center text-center">
             <div class="mb-4 text-6xl">🎉</div>
@@ -222,7 +222,17 @@ defmodule UdoWeb.CheckoutLive do
             <!-- Right Summary -->
             <div class="space-y-4">
               <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
-                <h2 class="text-base font-bold text-black mb-4">Order Summary</h2>
+
+               <button
+                  phx-click="submit_order"
+                  class="mt-0 mt-0 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer"
+                >
+                  Place Order
+                </button>
+
+                <h2 class="text-base font-bold text-black mb-4 pt-4">Order Summary</h2>
+
+
 
                 <div class="space-y-2 text-sm">
                   <div class="flex justify-between text-gray-700">
@@ -329,12 +339,7 @@ defmodule UdoWeb.CheckoutLive do
                   <span>${Float.round(@total, 2)}</span>
                 </div>
 
-                <button
-                  phx-click="submit_order"
-                  class="mt-6 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer"
-                >
-                  Place Order
-                </button>
+
 
                 <!-- Privacy & Consent Notice -->
                 <div class="mt-6 border-t border-gray-100 pt-4 text-xs text-gray-500 space-y-2">

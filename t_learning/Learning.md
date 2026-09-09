@@ -1,4 +1,24 @@
 # ==================
+# ==================
+# ==================
+# ==================
+
+
+# ======== on_mount vs PubSub ==========
+
+
+You hit the nail on the head—on_mount only sets initial state when a LiveView first loads, but Phoenix.PubSub is the exact Elixir superpower you are looking for to handle instant, real-time state sync across tabs and pages.
+
+on_mount and PubSub are actually complementary tools that solve two distinct problems.
+
+on_mount vs PubSub
+
+on_mount (Initial State on Navigation): Reads data from the database or session when a page mounts. It ensures @current_address exists the moment a user lands on /gstore/1 or /checkout. However, if the address changes in Tab A, Tab B will not know about it via on_mount alone until Tab B is refreshed or navigated.
+
+PubSub (Instant Real-Time Sync): Pushes updates instantly across Elixir processes. If a user updates their address in a modal, PubSub broadcasts that new address to every open tab, component, and LiveView listening on that user's channel without requiring a page reload.
+
+
+# ==================
 
 Capturing the patterns you landed on today: "phone is always normalized via format_phone/1, called once, at the boundary" / "shared-PK tables use define_field: false" / "
 
