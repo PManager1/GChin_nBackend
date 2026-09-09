@@ -32,10 +32,7 @@ defmodule UdoWeb.GStoreLive do
        _ -> %{}
     end
 
-
-
-
-    {:ok, assign(socket, brand: brand, brand_id: id, aisles: aisles, quantities: quantities, cart_count: 0), layout: {UdoWeb.Layouts, :app}}
+    {:ok, assign(socket, brand: brand, brand_id: id, aisles: aisles, quantities: quantities, cart_count: 0, selected_item: nil ), layout: {UdoWeb.Layouts, :app}}
   end
 
 
@@ -63,7 +60,8 @@ defmodule UdoWeb.GStoreLive do
         <h2 class="text-xl font-bold text-gray-900 mb-3">{aisle.category}</h2>
         <div class="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
 
-         <div :for={item <- aisle.items} class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition">
+
+         <div :for={item <- aisle.items} phx-click="open_item" class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition">
             <%!-- Add button floating directly on top right of card container --%>
 
             <% key = Udo.Carts.product_key(%{brand_id: @brand_id, name: item.name, description: item.description}) %>
@@ -90,16 +88,21 @@ defmodule UdoWeb.GStoreLive do
               <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-full h-full object-contain p-2" />
             </div>
 
-
-
             <div class="p-3">
               <p :if={item.price} class="font-bold text-gray-900">${:erlang.float_to_binary(item.price * 1.0, decimals: 2)}</p>
               <p class="text-sm text-gray-800 truncate">{item.name}</p>
               <p class="text-xs text-gray-500">{item.description}</p>
             </div>
+
           </div>
+
+
         </div>
       </div>
+
+      <.live_component module={UdoWeb.GItemModal} id="item-modal" item={@selected_item}recommended={@aisles |> Enum.flat_map(& &1.items) |> Enum.take(8)} />
+
+
     </div>
 
     <div :if={!@brand}>
@@ -148,6 +151,12 @@ def handle_event("set_quantity", %{"key" => key, "qty" => qty}, socket) do
   {:noreply, assign(socket, :quantities, Map.put(socket.assigns.quantities, key, qty))}
 end
 
+def handle_event("open_item", params, socket) do
+  item = %{name: params["name"], description: params["description"], price: params["price"], image_url: params["image_url"]}
+  {:noreply, assign(socket, :selected_item, item)}
+end
+
+
 
 @impl true
 def handle_info({:cart_updated, _brand_id}, socket) do
@@ -166,5 +175,12 @@ def handle_info({:cart_updated, _brand_id}, socket) do
   {:noreply, assign(socket, quantities: quantities)}
 end
 
+
+def handle_info({:item_modal_closed}, socket), do: {:noreply, assign(socket, :selected_item, nil)}
+
+def handle_info({:item_added_to_cart, item, qty}, socket) do
+  # calls Udo.Carts.add_item qty times, or extend add_item/set_quantity to accept a qty directly — your call
+  {:noreply, assign(socket, :selected_item, nil)}
+end
 
 end

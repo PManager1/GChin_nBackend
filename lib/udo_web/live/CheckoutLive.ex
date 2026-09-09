@@ -331,7 +331,7 @@ defmodule UdoWeb.CheckoutLive do
 
                 <button
                   phx-click="submit_order"
-                  class="mt-6 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition"
+                  class="mt-6 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer"
                 >
                   Place Order
                 </button>
