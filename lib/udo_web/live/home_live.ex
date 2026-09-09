@@ -104,4 +104,16 @@ defmodule UdoWeb.HomeLive do
       |> assign(:show_address_modal, false)}
     end
 
+
+    @impl true
+    def handle_info({:cart_updated, _brand_id}, socket) do
+      user_id = socket.assigns.current_user && socket.assigns.current_user.id
+      cart_count = (user_id && Udo.Carts.total_count(user_id)) || 0
+
+      # Tell header to refresh its badge count
+      send_update(UdoWeb.HeaderComponent, id: "global-header", refresh: true)
+
+      {:noreply, assign(socket, cart_count: cart_count)}
+    end
+
 end

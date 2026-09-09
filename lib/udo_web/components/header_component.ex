@@ -347,7 +347,9 @@ defp user_initials(_), do: "U"
   def update(assigns, socket) do
     socket = assign(socket, assigns)
     user_id = socket.assigns[:current_user] && socket.assigns[:current_user].id
-    cart_count = if user_id, do: Udo.Carts.total_count(user_id), else: 0
+    # cart_count = if user_id, do: Udo.Carts.total_count(user_id), else: 0
+    brand_id = socket.assigns[:active_brand_id]
+    cart_count = user_id && Udo.Carts.count_for_brand(user_id, brand_id)
 
     {:ok,
       socket

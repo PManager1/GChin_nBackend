@@ -222,5 +222,17 @@ defmodule UdoWeb.CartComponent do
     )
   end
 
+  @impl true
+  def handle_event("clear_cart", _params, socket) do
+    user_id = socket.assigns.current_user_id
+    brand_id = socket.assigns.active_brand_id
+
+    if user_id && brand_id do
+      Udo.Carts.clear_cart(user_id, brand_id)
+    end
+
+    {:noreply, refresh_cart(socket)}
+  end
+
 
 end

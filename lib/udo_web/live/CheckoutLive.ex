@@ -161,10 +161,19 @@ defmodule UdoWeb.CheckoutLive do
             <p class="mt-2 text-sm text-gray-600">Your mock order from {@store_name} has been received.</p>
           </div>
         <% else %>
-          <div class="mb-8 text-center">
-            <h1 class="text-3xl font-extrabold tracking-tight text-black">Checkout Mockup</h1>
-            <p class="mt-2 text-sm text-gray-600">Secure checkout • {@store_name}</p>
-          </div>
+
+        <%!-- Checkout Header with Store Info --%>
+
+          <%!-- Header --%>
+            <div class="flex items-center gap-3 mb-6">
+              <div :if={@cart && @cart.brand_logo_url} class="w-12 h-12 rounded-2xl border border-gray-100 p-1.5 flex items-center justify-center bg-white shadow-xs flex-shrink-0">
+                <img src={@cart.brand_logo_url} alt={@store_name} class="w-full h-full object-contain rounded-xl" />
+              </div>
+              <div>
+                <h1 class="text-2xl font-black text-gray-900 leading-tight">Checkout</h1>
+                <p class="text-xs font-bold text-gray-500 mt-0.5">Ordering from <span class="text-orange-600 font-extrabold">{@store_name}</span></p>
+              </div>
+            </div>
 
           <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
             <!-- Left Details -->

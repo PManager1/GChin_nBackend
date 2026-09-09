@@ -8,6 +8,36 @@ defmodule Udo.Carts do
   alias Udo.Repo
   alias Udo.Carts.{Cart, CartItem}
 
+
+  def count_for_brand(user_id, nil), do: total_count(user_id)
+  def count_for_brand(user_id, brand_id) do
+    case get_cart(user_id, brand_id) do
+      nil -> 0
+      cart -> calculate_summary(cart).item_count
+    end
+  end
+
+  def clear_cart(user_id, brand_id) do
+    case get_cart(user_id, brand_id) do
+      nil ->
+        {:ok, nil}
+
+      cart ->
+        # If cart items are in a separate table:
+        Repo.delete_all(from i in Udo.Carts.CartItem, where: i.cart_id == ^cart.id)
+
+        # OR if stored as a JSON/embedded array:
+        # cart
+        # |> Ecto.Changeset.change(items: [])
+        # |> Repo.update()
+    end
+
+  end
+
+
+
+
+
   @doc "Deterministic product identity: real id if present, else SHA256 fallback."
   def product_key(%{"id" => id}) when is_binary(id) and id != "", do: id
   def product_key(%{id: id}) when is_binary(id) and id != "", do: id
