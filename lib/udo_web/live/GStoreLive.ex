@@ -61,7 +61,7 @@ defmodule UdoWeb.GStoreLive do
         <div class="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
 
 
-         <div :for={item <- aisle.items} phx-click="open_item" class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition">
+         <div :for={item <- aisle.items} phx-click="open_item" class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition cursor-pointer">
             <%!-- Add button floating directly on top right of card container --%>
 
             <% key = Udo.Carts.product_key(%{brand_id: @brand_id, name: item.name, description: item.description}) %>

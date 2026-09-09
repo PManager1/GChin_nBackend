@@ -152,7 +152,6 @@ defmodule UdoWeb.CheckoutLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="min-h-screen bg-gray-50 py-8 px-4 sm:px-6">
       <div class="mx-auto max-w-[1085px]">
         <%= if @placed do %>
           <div class="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center text-center">
@@ -205,7 +204,7 @@ defmodule UdoWeb.CheckoutLive do
                     <div class="flex items-center gap-3 text-left">
                       <div>
                         <p class="text-sm font-semibold text-black">Standard <span class="rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">Fast</span></p>
-                        <p class="text-xs text-gray-500">Delivered within 2 hours</p>
+                        <p class="text-xs text-gray-500">Delivered within few hours</p>
                       </div>
                     </div>
                     <span class="text-sm font-semibold text-black">Free</span>
@@ -387,7 +386,6 @@ defmodule UdoWeb.CheckoutLive do
           </div>
         <% end %>
       </div>
-    </div>
     """
   end
 end
