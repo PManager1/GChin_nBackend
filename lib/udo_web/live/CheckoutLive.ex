@@ -164,16 +164,19 @@ defmodule UdoWeb.CheckoutLive do
 
         <%!-- Checkout Header with Store Info --%>
 
-          <%!-- Header --%>
-            <div class="flex items-center gap-3 mb-6">
-              <div :if={@cart && @cart.brand_logo_url} class="w-12 h-12 rounded-2xl border border-gray-100 p-1.5 flex items-center justify-center bg-white shadow-xs flex-shrink-0">
-                <img src={@cart.brand_logo_url} alt={@store_name} class="w-full h-full object-contain rounded-xl" />
+
+
+            <%!-- Header (Centered with exact reference font sizes) --%>
+          <div class="mb-8 text-center">
+            <div class="flex items-center justify-center gap-3">
+              <div :if={@cart && @cart.brand_logo_url} class="w-10 h-10 rounded-xl border border-gray-100 p-1 flex items-center justify-center bg-white shadow-xs flex-shrink-0">
+                <img src={@cart.brand_logo_url} alt={@store_name} class="w-full h-full object-contain rounded-lg" />
               </div>
-              <div>
-                <h1 class="text-2xl font-black text-gray-900 leading-tight">Checkout</h1>
-                <p class="text-xs font-bold text-gray-500 mt-0.5">Ordering from <span class="text-orange-600 font-extrabold">{@store_name}</span></p>
-              </div>
+              <h1 class="text-3xl font-extrabold tracking-tight text-black">Checkout</h1>
             </div>
+            <div class="mx-auto mt-2 h-1 w-12 rounded-full bg-gradient-to-r from-orange-400 to-orange-600"></div>
+            <p class="mt-2 text-sm text-gray-600">Ordering from <span class="font-semibold text-orange-600">{@store_name}</span></p>
+          </div>
 
           <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
             <!-- Left Details -->
