@@ -85,7 +85,8 @@ defmodule UdoWeb.GStoreLive do
               <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty + 1} class="font-bold cursor-pointer">+</button>
             </div>
 
-            <div class="w-full h-36 bg-gray-50 flex items-center justify-center overflow-hidden rounded-t-2xl">
+
+            <div class="w-full h-36 bg-white flex items-center justify-center overflow-hidden rounded-t-2xl">
               <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-full h-full object-contain p-2" />
             </div>
 
