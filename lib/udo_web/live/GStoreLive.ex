@@ -40,6 +40,7 @@ defmodule UdoWeb.GStoreLive do
 
 
   @impl true
+  @spec render(any()) :: Phoenix.LiveView.Rendered.t()
   def render(assigns) do
     ~H"""
     <div :if={@brand}>
@@ -61,7 +62,13 @@ defmodule UdoWeb.GStoreLive do
         <div class="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
 
 
-         <div :for={item <- aisle.items} phx-click="open_item" class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition cursor-pointer">
+         <div :for={item <- aisle.items}
+           phx-click="open_item"
+           phx-value-name={item.name}
+            phx-value-description={item.description}
+            phx-value-price={item.price}
+            phx-value-image_url={item.image_url}
+           class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition cursor-pointer">
             <%!-- Add button floating directly on top right of card container --%>
 
             <% key = Udo.Carts.product_key(%{brand_id: @brand_id, name: item.name, description: item.description}) %>
@@ -113,6 +120,99 @@ defmodule UdoWeb.GStoreLive do
 
 
 
+  @impl true
+  def handle_info(:close_item_modal, socket) do
+    {:noreply, assign(socket, selected_item: nil)}
+  end
+
+  @impl true
+  def handle_info({:open_item_modal, item}, socket) do
+    {:noreply, assign(socket, selected_item: item)}
+  end
+
+
+
+@impl true
+def handle_info({:item_added_to_cart, item, qty}, socket) do
+  case socket.assigns[:current_user] do
+    nil ->
+      send_update(UdoWeb.HeaderComponent, id: "global-header", show_signin_modal: true)
+      {:noreply, assign(socket, selected_item: nil)}
+
+    user ->
+      attrs = %{
+        brand_id: socket.assigns.brand_id,
+        brand_name: socket.assigns.brand["name"],
+        brand_logo_url: socket.assigns.brand["logoUrl"],
+        name: item.name,
+        description: item.description,
+        price: item.price,
+        image_url: item.image_url
+      }
+
+      {:ok, cart_item} = Udo.Carts.add_item(user.id, socket.assigns.brand_id, attrs)
+      key = cart_item.product_key
+
+      if qty > 1 do
+        Udo.Carts.set_quantity(user.id, socket.assigns.brand_id, key, qty)
+      end
+
+      send_update(UdoWeb.CartComponent,
+        id: "cart-sidebar",
+        active_brand_id: socket.assigns.brand_id,
+        current_user_id: user.id,
+        open: true
+      )
+
+      quantities = Map.put(socket.assigns.quantities, key, qty)
+
+      {:noreply, assign(socket, selected_item: nil, quantities: quantities)}
+  end
+end
+
+
+@impl true
+def handle_info({:cart_updated, _brand_id}, socket) do
+  quantities =
+    case socket.assigns[:current_user] do
+      %{id: uid} ->
+        case Udo.Carts.get_cart(uid, socket.assigns.brand_id) do
+          nil -> %{}
+          cart -> Map.new(cart.items, &{&1.product_key, &1.quantity})
+        end
+
+      _ ->
+        %{}
+    end
+
+  {:noreply, assign(socket, quantities: quantities)}
+end
+
+
+@impl true
+  def handle_info({:address_selected, address}, socket) do
+    # Extract display string from address map or use directly
+    address_text =
+      case address do
+        %{display: display} -> display
+        %{"display" => display} -> display
+        str when is_binary(str) -> str
+        _ -> "Please input your address."
+      end
+
+    {:noreply, assign(socket, current_address: address_text)}
+  end
+
+
+
+  @impl true
+  def handle_info(_other, socket), do: {:noreply, socket}
+
+
+
+
+
+
  def handle_event("add_item", params, socket) do
   case socket.assigns.current_user do
     nil ->
@@ -158,44 +258,8 @@ end
 
 
 
-@impl true
-def handle_info({:cart_updated, _brand_id}, socket) do
-  quantities =
-    case socket.assigns[:current_user] do
-      %{id: uid} ->
-        case Udo.Carts.get_cart(uid, socket.assigns.brand_id) do
-          nil -> %{}
-          cart -> Map.new(cart.items, &{&1.product_key, &1.quantity})
-        end
-
-      _ ->
-        %{}
-    end
-
-  {:noreply, assign(socket, quantities: quantities)}
-end
-
-
-@impl true
-  def handle_info({:address_selected, address}, socket) do
-    # Extract display string from address map or use directly
-    address_text =
-      case address do
-        %{display: display} -> display
-        %{"display" => display} -> display
-        str when is_binary(str) -> str
-        _ -> "Please input your address."
-      end
-
-    {:noreply, assign(socket, current_address: address_text)}
-  end
-
 
 def handle_info({:item_modal_closed}, socket), do: {:noreply, assign(socket, :selected_item, nil)}
 
-def handle_info({:item_added_to_cart, item, qty}, socket) do
-  # calls Udo.Carts.add_item qty times, or extend add_item/set_quantity to accept a qty directly — your call
-  {:noreply, assign(socket, :selected_item, nil)}
-end
 
 end
