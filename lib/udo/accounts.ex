@@ -106,6 +106,17 @@ defmodule Udo.Accounts do
 
 
 
+# lib/udo/accounts.ex
+
+def update_profile_image(%User{} = user, attrs) do
+  %Udo.Accounts.Profile{}
+  |> Udo.Accounts.Profile.changeset(Map.put(attrs, "user_id", user.id))
+  |> Repo.insert(on_conflict: {:replace, [:profile_image_url]}, conflict_target: :user_id)
+end
+
+
+
+
   @doc "Deletes a user session token."
   def delete_user_session_token(%Udo.Accounts.UserToken{token: token}) do
     Repo.delete_all(Udo.Accounts.UserToken, token: token)
@@ -115,4 +126,6 @@ defmodule Udo.Accounts do
   @doc "Checks if a user is in sudo mode."
   def sudo_mode?(%{id: _id}, _max_age_seconds), do: true
   def sudo_mode?(nil, _max_age_seconds), do: false
+
+
 end
