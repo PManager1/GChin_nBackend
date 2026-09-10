@@ -146,8 +146,71 @@ defmodule UdoWeb.CheckoutLive do
   end
 
   def handle_event("submit_order", _, socket) do
-    {:noreply, assign(socket, placed: true)}
+    user = socket.assigns.current_user
+
+    # 1. Convert cart items into snapshot maps
+    cart_items =
+      case socket.assigns.cart do
+        %{items: items} when is_list(items) -> items
+        %{line_items: items} when is_list(items) -> items
+        _ -> []
+      end
+
+    items_snapshot =
+    Enum.map(cart_items, fn item ->
+      raw_price = Map.get(item, :price) || Map.get(item, "price") || 0.00
+
+      price_float =
+        case raw_price do
+          %Decimal{} = d -> Decimal.to_float(d)
+          f when is_float(f) -> f
+          i when is_integer(i) -> i * 1.0
+          s when is_binary(s) ->
+            case Float.parse(s) do
+              {parsed, _} -> parsed
+              :error -> 0.0
+            end
+          _ -> 0.0
+        end
+
+      %{
+        "name" => Map.get(item, :name) || Map.get(item, "name") || "Item",
+        "price" => price_float,
+        "qty" => Map.get(item, :quantity) || Map.get(item, :qty) || Map.get(item, "quantity") || 1,
+        "image_url" => Map.get(item, :image_url) || Map.get(item, "image_url") || "",
+        "note" => Map.get(item, :note) || Map.get(item, "note") || ""
+      }
+    end)
+
+    # 2. Build explicit order attributes
+    order_attrs = %{
+      "brand_id" => to_string(socket.assigns.brand_id || "store"),
+      "subtotal" => socket.assigns.subtotal,
+      "delivery_fee" => socket.assigns.delivery_fee,
+      "service_fee" => socket.assigns.service_fee,
+      "tax" => socket.assigns.taxes,
+      "tip" => socket.assigns.tip,
+      "total_amount" => socket.assigns.total,
+      "item_count" => socket.assigns.item_count,
+      "delivery_address" => %{"street" => socket.assigns.address},
+      "items_snapshot" => items_snapshot,
+      "status" => "pending",
+      "payment_status" => "paid"
+    }
+
+    # 3. Save to database
+    case Udo.Orders.create_order(user, order_attrs) do
+      {:ok, _order} ->
+        {:noreply, assign(socket, placed: true)}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Could not place order. Please try again.")}
+    end
   end
+
+
+
+
 
   @impl true
   def render(assigns) do

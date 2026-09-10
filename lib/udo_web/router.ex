@@ -79,6 +79,9 @@ end
     post "/carts/:brand_id/items", CartController, :add_item
     put  "/carts/:brand_id/items/:product_key", CartController, :update_quantity
 
+
+    live "/orders", OrdersLive, :index
+
   end
 
 
