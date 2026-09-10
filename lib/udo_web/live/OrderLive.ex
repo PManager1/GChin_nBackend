@@ -1,34 +1,395 @@
 defmodule UdoWeb.OrderLive do
   use UdoWeb, :live_view
-
-
-  on_mount {UdoWeb.UserAuth, :mount_current_user}
+  alias Udo.Orders
+  alias Decimal
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, cart_count: 0, current_address: nil), layout: {UdoWeb.Layouts, :app}}
+    user = socket.assigns.current_user
+
+    if connected?(socket) && user do
+      orders = Orders.list_user_orders(user.id)
+
+      {:ok,
+       assign(socket,
+         page_title: "Orders · U-DO",
+         orders: orders,
+         filtered_orders: orders,
+         search_query: "",
+         loading: false,
+         loading_more: false,
+         has_more: false,
+         error: nil
+       )}
+    else
+      {:ok,
+       assign(socket,
+         page_title: "Orders · U-DO",
+         orders: [],
+         filtered_orders: [],
+         search_query: "",
+         loading: true,
+         loading_more: false,
+         has_more: false,
+         error: nil
+       )}
+    end
   end
-
-
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-7xl mx-auto px-4 py-12">
-      <h1 class="text-3xl font-bold text-black">Welcome to your OrderLive </h1>
-      <p class="mt-2 text-gray-600">Your storefront and delivery marketplace is ready.</p>
+    <div class="min-h-screen bg-gray-50">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="mb-8">
+          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Your Orders</h1>
+          <p class="text-sm text-gray-500 mt-1">Your complete order history</p>
+
+          <div class="mt-5 max-w-md">
+            <form phx-change="search" phx-submit="search" class="relative">
+              <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                name="search_query"
+                value={@search_query}
+                phx-debounce="300"
+                placeholder="Search your past orders"
+                class="w-full pl-10 pr-10 py-3 bg-gray-100 rounded-xl border-0 focus:outline-none focus:ring-2 focus:ring-orange-400 text-sm"
+              />
+              <%= if @search_query != "" do %>
+                <button
+                  type="button"
+                  phx-click="clear_search"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-gray-400 hover:text-gray-600 rounded-full bg-white"
+                  aria-label="Clear search"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              <% end %>
+            </form>
+          </div>
+        </div>
+
+        <%= if @loading do %>
+          <div class="flex items-center justify-center min-h-[400px]">
+            <div class="animate-spin rounded-full h-12 w-12 border-4 border-orange-500 border-t-transparent"></div>
+          </div>
+        <% else %>
+          <%= if @error do %>
+            <div class="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
+              <p class="text-red-700 font-medium"><%= @error %></p>
+            </div>
+          <% else %>
+            <div class="space-y-4">
+              <%= if Enum.empty?(@filtered_orders) && String.trim(@search_query) == "" do %>
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-12 text-center">
+                  <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                  </svg>
+                  <p class="text-gray-500 text-lg font-medium">No orders yet</p>
+                  <p class="text-gray-400 text-sm mt-2">Your order history will appear here</p>
+                </div>
+              <% else %>
+                <%= if String.trim(@search_query) != "" && Enum.empty?(@filtered_orders) do %>
+                  <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-12 text-center">
+                    <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <p class="text-gray-500 text-lg font-medium"><%= String.trim(@search_query) %></p>
+                    <p class="text-gray-400 text-sm mt-2">No past purchases match your search</p>
+                  </div>
+                <% else %>
+                  <%= for order <- @filtered_orders do %>
+                    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 hover:shadow-lg transition-shadow">
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                        <div class="flex items-center gap-3">
+                          <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <p class="font-semibold text-gray-900"><%= order.order_number %></p>
+                            <p class="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+                              <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 9h18M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />
+                              </svg>
+                              <%= format_date(order.inserted_at) %>
+                            </p>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
+                            Delivery
+                          </span>
+                          <span class={["px-3 py-1 rounded-full text-xs font-semibold", status_color(order.status)]}>
+                            <%= format_status(order.status) %>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center gap-3 mb-4 pb-4 border-b border-gray-100">
+                        <.link navigate={~p"/store/#{order.brand_id}"} class="flex items-center gap-3 group" title="Visit Store">
+                          <div class="w-10 h-10 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 group-hover:ring-2 group-hover:ring-orange-400 group-hover:ring-offset-1 transition">
+                            <span class="text-xs font-bold text-gray-600">
+                              <%= String.slice(order.brand_id || "S", 0, 1) |> String.upcase() %>
+                            </span>
+                          </div>
+                          <p class="font-medium text-gray-900 group-hover:text-orange-600 transition">
+                            Store #<%= String.slice(order.brand_id || "", 0, 8) %>
+                          </p>
+                        </.link>
+                      </div>
+
+                      <div class="mb-4">
+                        <div class="flex items-center gap-2 mb-2">
+                          <p class="text-sm text-black">
+                            <%= length(order.items_snapshot || []) %> <%= if length(order.items_snapshot || []) == 1, do: "item", else: "items" %>
+                          </p>
+                        </div>
+                        <div class="space-y-2">
+                          <%= for item <- (order.items_snapshot || []) do %>
+                            <%
+                              image_url = item["image_url"] || item[:image_url] || item["image"] || item[:image]
+                              name = item["name"] || item[:name] || "Item"
+                              note = item["note"] || item[:note]
+                              qty = item["qty"] || item[:qty] || 1
+                              replacements = item["replacements"] || item[:replacements] || []
+                            %>
+                            <div class="rounded-xl border border-gray-100 bg-gray-50/60">
+                              <div class="flex items-center gap-3 p-3 transition rounded-xl">
+                                <div class="w-11 h-11 rounded-xl overflow-hidden bg-white flex-shrink-0">
+                                  <%= if image_url && image_url != "" do %>
+                                    <img src={image_url} alt={name} class="w-full h-full object-contain" />
+                                  <% else %>
+                                    <div class="w-full h-full flex items-center justify-center text-gray-300">📦</div>
+                                  <% end %>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                  <p class="text-sm font-semibold text-gray-900 truncate"><%= name %></p>
+                                  <%= if note && note != "" do %>
+                                    <p class="text-xs text-gray-400 truncate">📝 <%= note %></p>
+                                  <% end %>
+                                </div>
+                                <div class="text-right flex-shrink-0">
+                                  <p class="text-sm font-medium text-gray-600"><%= qty %> ×</p>
+                                  <p class="text-sm font-bold text-orange-500">$<%= item_subtotal(item) %></p>
+                                </div>
+                              </div>
+
+                              <%= if length(replacements) > 0 do %>
+                                <div class="mx-3 mb-3 border-l-2 border-dashed border-orange-200 pl-3">
+                                  <div class="flex items-center gap-1.5 mb-2 mt-1">
+                                    <svg class="w-3.5 h-3.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-orange-600">Backup choice</span>
+                                    <span class="text-[10px] text-gray-400">· Substitute if out of stock</span>
+                                  </div>
+                                  <%= for r <- replacements do %>
+                                    <%
+                                      r_image = r["image"] || r[:image] || r["image_url"]
+                                      r_name = r["name"] || r[:name] || "Backup item"
+                                      r_price = r["price"] || r[:price] || "0.00"
+                                    %>
+                                    <div class="flex items-center gap-2 bg-white/70 border border-gray-100 rounded-lg px-2.5 py-2 mb-1.5 last:mb-0">
+                                      <div class="w-8 h-8 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+                                        <%= if r_image && r_image != "" do %>
+                                          <img src={r_image} alt={r_name} class="w-full h-full object-contain" />
+                                        <% else %>
+                                          <div class="w-full h-full flex items-center justify-center text-gray-300 text-sm">📦</div>
+                                        <% end %>
+                                      </div>
+                                      <div class="flex-1 min-w-0">
+                                        <p class="text-xs font-medium text-gray-800 truncate"><%= r_name %></p>
+                                        <p class="text-[11px] text-gray-500">Charged only if substituted: $<%= to_money(r_price) %></p>
+                                      </div>
+                                    </div>
+                                  <% end %>
+                                </div>
+                              <% end %>
+                            </div>
+                          <% end %>
+                        </div>
+                      </div>
+
+                      <%= if String.trim(@search_query) == "" do %>
+                        <div class="space-y-1 text-sm text-black pt-4 border-t border-gray-100">
+                          <div class="flex items-center justify-between">
+                            <span>Subtotal</span>
+                            <span class="text-gray-900">$<%= to_money(order.subtotal) %></span>
+                          </div>
+                          <%= if Decimal.gt?(order.delivery_fee || Decimal.new("0"), Decimal.new("0")) do %>
+                            <div class="flex items-center justify-between">
+                              <span>Delivery Fee</span>
+                              <span class="text-gray-900">$<%= to_money(order.delivery_fee) %></span>
+                            </div>
+                          <% end %>
+                          <%= if Decimal.gt?(order.service_fee || Decimal.new("0"), Decimal.new("0")) do %>
+                            <div class="flex items-center justify-between">
+                              <span>Service Fee</span>
+                              <span class="text-gray-900">$<%= to_money(order.service_fee) %></span>
+                            </div>
+                          <% end %>
+                          <%= if Decimal.gt?(order.tax || Decimal.new("0"), Decimal.new("0")) do %>
+                            <div class="flex items-center justify-between">
+                              <span>Tax</span>
+                              <span class="text-gray-900">$<%= to_money(order.tax) %></span>
+                            </div>
+                          <% end %>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-4 border-t border-gray-100">
+                          <span class="text-sm text-black-500">Total</span>
+                          <span class="text-xl font-bold text-gray-900">$<%= to_money(order.total_amount) %></span>
+                        </div>
+                      <% end %>
+                    </div>
+                  <% end %>
+
+                  <%= if @has_more do %>
+                    <div class="pt-2 flex justify-center">
+                      <button
+                        phx-click="load_more"
+                        disabled={@loading_more}
+                        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:border-orange-400 hover:text-orange-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <%= if @loading_more do %>
+                          <div class="animate-spin rounded-full h-4 w-4 border-2 border-orange-500 border-t-transparent"></div>
+                        <% else %>
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                          </svg>
+                        <% end %>
+                        <%= if @loading_more, do: "Loading…", else: "Load more orders" %>
+                      </button>
+                    </div>
+                  <% end %>
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
     </div>
     """
   end
 
-  # @impl true
-  # def handle_info({:select_address, address}, socket) do
-  #   {:noreply, assign(socket, current_address: address)}
-  # end
-
   @impl true
-  def handle_info({:update_select_address, address}, socket) do
-    {:noreply, assign(socket, current_address: address)}
+  def handle_event("search", %{"search_query" => query}, socket) do
+    query_trimmed = String.trim(query)
+
+    filtered =
+      if query_trimmed == "" do
+        socket.assigns.orders
+      else
+        Enum.filter(socket.assigns.orders, fn order ->
+          matches_number = String.contains?(String.downcase(order.order_number || ""), String.downcase(query_trimmed))
+          matches_items = Enum.any?(order.items_snapshot || [], fn item ->
+            name = item["name"] || item[:name] || ""
+            String.contains?(String.downcase(name), String.downcase(query_trimmed))
+          end)
+
+          matches_number || matches_items
+        end)
+      end
+
+    {:noreply, assign(socket, search_query: query, filtered_orders: filtered)}
   end
 
+  @impl true
+  def handle_event("clear_search", _params, socket) do
+    {:noreply, assign(socket, search_query: "", filtered_orders: socket.assigns.orders)}
+  end
+
+  @impl true
+  def handle_event("load_more", _params, socket) do
+    {:noreply, assign(socket, loading_more: false, has_more: false)}
+  end
+
+  # Helpers
+  defp status_color(status) do
+    case String.downcase(to_string(status || "pending")) do
+      "completed" -> "bg-green-100 text-green-700"
+      "in_transit" -> "bg-blue-100 text-blue-700"
+      "accepted" -> "bg-amber-100 text-amber-700"
+      "cancelled" -> "bg-red-100 text-red-700"
+      _ -> "bg-gray-100 text-gray-700"
+    end
+  end
+
+  defp format_status(status) do
+    status
+    |> to_string()
+    |> String.replace("_", " ")
+    |> String.capitalize()
+  end
+
+  defp to_money(nil), do: "0.00"
+  defp to_money(%Decimal{} = val), do: :erlang.float_to_binary(Decimal.to_float(val), decimals: 2)
+  defp to_money(val) when is_float(val), do: :erlang.float_to_binary(val, decimals: 2)
+  defp to_money(val) when is_integer(val), do: :erlang.float_to_binary(val * 1.0, decimals: 2)
+  defp to_money(val) when is_binary(val) do
+    case Float.parse(val) do
+      {float_val, _} -> :erlang.float_to_binary(float_val, decimals: 2)
+      :error -> "0.00"
+    end
+  end
+
+  defp item_subtotal(item) do
+    qty = Map.get(item, "qty") || Map.get(item, :qty) || 1
+    price = Map.get(item, "price") || Map.get(item, :price) || "0.00"
+
+    qty_dec = Decimal.new(to_string(qty))
+    price_dec = Decimal.new(to_string(price))
+
+    Decimal.mult(qty_dec, price_dec) |> to_money()
+  end
+
+  defp format_date(nil), do: ""
+  defp format_date(datetime) do
+    Calendar.strftime(datetime, "%b %d, %Y · %I:%M %p")
+  end
 end
+
+
+
+
+# defmodule UdoWeb.OrderLive do
+#   use UdoWeb, :live_view
+
+
+#   on_mount {UdoWeb.UserAuth, :mount_current_user}
+
+#   @impl true
+#   def mount(_params, _session, socket) do
+#     {:ok, assign(socket, cart_count: 0, current_address: nil), layout: {UdoWeb.Layouts, :app}}
+#   end
+
+
+
+#   @impl true
+#   def render(assigns) do
+#     ~H"""
+#     <div class="max-w-7xl mx-auto px-4 py-12">
+#       <h1 class="text-3xl font-bold text-black">Welcome to your OrderLive </h1>
+#       <p class="mt-2 text-gray-600">Your storefront and delivery marketplace is ready.</p>
+#     </div>
+#     """
+#   end
+
+#   # @impl true
+#   # def handle_info({:select_address, address}, socket) do
+#   #   {:noreply, assign(socket, current_address: address)}
+#   # end
+
+#   @impl true
+#   def handle_info({:update_select_address, address}, socket) do
+#     {:noreply, assign(socket, current_address: address)}
+#   end
+
+# end
