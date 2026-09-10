@@ -94,6 +94,16 @@ defmodule Udo.Accounts do
 
 
 
+  def get_default_address(user_id) when is_binary(user_id) do
+
+    Udo.Address
+    |> where([a], a.user_id == ^user_id and a.is_default == true)
+    |> limit(1)
+    |> Udo.Repo.one()
+  end
+
+  def get_default_address(_), do: nil
+
 
 
   @doc "Deletes a user session token."

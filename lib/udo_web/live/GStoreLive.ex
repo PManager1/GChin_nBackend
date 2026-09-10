@@ -176,6 +176,21 @@ def handle_info({:cart_updated, _brand_id}, socket) do
 end
 
 
+@impl true
+  def handle_info({:address_selected, address}, socket) do
+    # Extract display string from address map or use directly
+    address_text =
+      case address do
+        %{display: display} -> display
+        %{"display" => display} -> display
+        str when is_binary(str) -> str
+        _ -> "Please input your address."
+      end
+
+    {:noreply, assign(socket, current_address: address_text)}
+  end
+
+
 def handle_info({:item_modal_closed}, socket), do: {:noreply, assign(socket, :selected_item, nil)}
 
 def handle_info({:item_added_to_cart, item, qty}, socket) do

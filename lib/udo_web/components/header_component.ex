@@ -2,22 +2,60 @@ defmodule UdoWeb.HeaderComponent do
   use UdoWeb, :live_component
 
 
-  @impl true
-  def mount(socket) do
-    {:ok,
-     assign(socket,
-       show_address_modal: false,
-       show_signin_modal: false,
-       show_signup_modal: false,
-       auth_stage: :entry,
-       auth_mode: :phone,
-       phone: "",
-       email: "",
-       otp: ["", "", "", "", "", ""],
-       loading: false,
-       message: nil
-     )}
-  end
+  # @impl true
+  # def mount(socket) do
+  #   {:ok,
+  #    assign(socket,
+  #      show_address_modal: false,
+  #      show_signin_modal: false,
+  #      show_signup_modal: false,
+  #      auth_stage: :entry,
+  #      auth_mode: :phone,
+  #      phone: "",
+  #      email: "",
+  #      otp: ["", "", "", "", "", ""],
+  #      loading: false,
+  #      message: nil
+  #    )}
+  # end
+
+
+@impl true
+def update(assigns, socket) do
+  socket = assign(socket, assigns)
+  user = socket.assigns[:current_user]
+
+  default_addr = user && Udo.Addresses.get_default_address(user.id)
+
+  current_address =
+    socket.assigns[:current_address] ||
+      (default_addr && default_addr.display) ||
+      "Please input your address."
+
+  {:ok,
+   socket
+   # Auth & Modal State Defaults
+   |> assign_new(:show_signin_modal, fn -> false end)
+   |> assign_new(:show_signup_modal, fn -> false end)
+   |> assign_new(:show_address_modal, fn -> false end)
+   |> assign_new(:show_schedule_modal, fn -> false end)
+   |> assign_new(:show_cart, fn -> false end)
+   |> assign_new(:cart_open, fn -> false end)
+   |> assign_new(:sidebar_open, fn -> false end)
+   |> assign_new(:delivery_mode, fn -> :delivery end)
+   |> assign_new(:saved_addresses, fn -> [] end)
+   |> assign_new(:phone_error, fn -> false end)
+   |> assign_new(:auth_stage, fn -> :entry end)
+   |> assign_new(:auth_mode, fn -> :phone end)
+   |> assign_new(:phone, fn -> "" end)
+   |> assign_new(:email, fn -> "" end)
+   |> assign_new(:otp, fn -> ["", "", "", "", "", ""] end)
+   |> assign_new(:loading, fn -> false end)
+   |> assign_new(:message, fn -> nil end)
+   |> assign_new(:cart_count, fn -> 0 end)
+   # Active Address
+   |> assign(current_address: current_address)}
+end
 
 
  @impl true
@@ -206,7 +244,7 @@ def render(assigns) do
         id="address-modal"
         open={@show_address_modal}
         saved_addresses={@saved_addresses}
-        current_user_id={@current_user.id}
+        current_user_id={@current_user && @current_user.id}
       />
 
   </div>
@@ -346,10 +384,44 @@ defp user_initials(_), do: "U"
   # end
   def update(assigns, socket) do
     socket = assign(socket, assigns)
-    user_id = socket.assigns[:current_user] && socket.assigns[:current_user].id
+    # user_id = socket.assigns[:current_user] && socket.assigns[:current_user].id
+    user = socket.assigns[:current_user]
+    user_id = user && user.id
+
     # cart_count = if user_id, do: Udo.Carts.total_count(user_id), else: 0
+
+
     brand_id = socket.assigns[:active_brand_id]
-    cart_count = user_id && Udo.Carts.count_for_brand(user_id, brand_id)
+    # cart_count = user_id && Udo.Carts.count_for_brand(user_id, brand_id)
+    # 1. Guarantee cart_count is an integer (0) instead of nil when logged out or missing brand_id
+    # Calculate count based on whether a specific brand is set or fallback to total count
+    cart_count =
+      cond do
+        is_nil(user_id) ->
+          0
+
+        not is_nil(brand_id) ->
+          Udo.Carts.count_for_brand(user_id, brand_id) || 0
+
+        true ->
+          Udo.Carts.total_count(user_id) || 0
+      end
+
+    # 2. Fallback lookup for current_address
+    # current_address =
+    #   socket.assigns[:current_address] ||
+    #     socket.assigns[:delivery_address] ||
+    #     (user && user.profile && user.profile.address) ||
+    #     "Please input your address."
+
+    # Replace your current_address assignment with this:
+    current_address =
+      socket.assigns[:current_address] ||
+        socket.assigns[:delivery_address] ||
+        (user && Ecto.assoc_loaded?(user.profile) && user.profile && user.profile.address) ||
+        "Please input your address."
+
+
 
     {:ok,
       socket
@@ -361,7 +433,8 @@ defp user_initials(_), do: "U"
       |> assign_new(:show_schedule_modal, fn -> false end)
       |> assign_new(:phone_error, fn -> false end)
       |> assign_new(:cart_open, fn -> false end)
-      |> assign(cart_count: cart_count)
+      # |> assign(cart_count: cart_count)
+      |> assign(cart_count: cart_count, current_address: current_address)
     }
   end
 
