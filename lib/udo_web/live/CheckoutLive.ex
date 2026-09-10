@@ -220,7 +220,14 @@ defmodule UdoWeb.CheckoutLive do
           <div class="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center text-center">
             <div class="mb-4 text-6xl">🎉</div>
             <h1 class="text-2xl font-bold text-black">Order placed successfully!</h1>
-            <p class="mt-2 text-sm text-gray-600">Your mock order from {@store_name} has been received.</p>
+            <p class="mt-2 text-sm text-gray-600">Your order from {@store_name} has been received.</p>
+
+            <.link
+              navigate={~p"/orders"}
+              class="mt-6 inline-flex items-center justify-center rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-white shadow-md hover:bg-orange-600 transition"
+            >
+              View Your Orders
+            </.link>
           </div>
         <% else %>
 
