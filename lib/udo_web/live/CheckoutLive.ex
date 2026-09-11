@@ -185,6 +185,7 @@ defmodule UdoWeb.CheckoutLive do
     # 2. Build explicit order attributes
     order_attrs = %{
       "brand_id" => to_string(socket.assigns.brand_id || "store"),
+      "brand_name" => socket.assigns.store_name, # <-- Passes store name
       "subtotal" => socket.assigns.subtotal,
       "delivery_fee" => socket.assigns.delivery_fee,
       "service_fee" => socket.assigns.service_fee,

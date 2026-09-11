@@ -15,8 +15,6 @@ But if they increae the tiems by too much then thats a problem.
 
 > SHow them frequently purchased items. 
 
-
-
 > BUGS -   
 > On teh order page  we want to shos the store name not just the id. 
 > also show the address of the store later. 
@@ -24,6 +22,21 @@ But if they increae the tiems by too much then thats a problem.
 
 
 **_Orders end _**
+
+
+**_GModal _**
+
+Inside the modal when user clicks other item it doesnt open that item in teh modal. 
+
+**_GModal end _**
+
+
+**_Backend  _**
+
+
+**_Backend end _**
+
+
 
 
 

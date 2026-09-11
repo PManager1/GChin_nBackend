@@ -8,6 +8,8 @@ defmodule Udo.Orders.Order do
   schema "orders" do
     field :order_number, :string
     field :brand_id, :string
+    field :brand_name, :string       # <-- Add this
+    field :brand_logo_url, :string   # <-- Add this (optional for logos)
     field :status, :string, default: "pending"
     field :payment_status, :string, default: "unpaid"
 
@@ -35,6 +37,8 @@ defmodule Udo.Orders.Order do
     |> cast(attrs, [
       :user_id,
       :brand_id,
+      :brand_name,        # <-- Add here
+      :brand_logo_url,    # <-- Add here
       :status,
       :payment_status,
       :subtotal,
@@ -51,6 +55,7 @@ defmodule Udo.Orders.Order do
     |> validate_required([
       :user_id,
       :brand_id,
+      :brand_name,        # <-- Add here
       :subtotal,
       :delivery_fee,
       :service_fee,

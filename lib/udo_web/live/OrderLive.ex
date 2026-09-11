@@ -132,18 +132,22 @@ defmodule UdoWeb.OrderLive do
                         </div>
                       </div>
 
-                      <div class="flex items-center gap-3 mb-4 pb-4 border-b border-gray-100">
-                        <.link navigate={~p"/store/#{order.brand_id}"} class="flex items-center gap-3 group" title="Visit Store">
-                          <div class="w-10 h-10 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 group-hover:ring-2 group-hover:ring-orange-400 group-hover:ring-offset-1 transition">
-                            <span class="text-xs font-bold text-gray-600">
-                              <%= String.slice(order.brand_id || "S", 0, 1) |> String.upcase() %>
-                            </span>
-                          </div>
-                          <p class="font-medium text-gray-900 group-hover:text-orange-600 transition">
-                            Store #<%= String.slice(order.brand_id || "", 0, 8) %>
-                          </p>
-                        </.link>
-                      </div>
+                       <div class="flex items-center gap-3 mb-4 pb-4 border-b border-gray-100">
+                          <.link navigate={~p"/store/#{order.brand_id}"} class="flex items-center gap-3 group" title={"Visit #{order.brand_name || "Store"}"}>
+                            <div class="w-10 h-10 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 group-hover:ring-2 group-hover:ring-orange-400 group-hover:ring-offset-1 transition">
+                              <%= if order.brand_logo_url && order.brand_logo_url != "" do %>
+                                <img src={order.brand_logo_url} alt={order.brand_name} class="w-full h-full object-cover" />
+                              <% else %>
+                                <span class="text-xs font-bold text-gray-600">
+                                  <%= String.slice(order.brand_name || "S", 0, 1) |> String.upcase() %>
+                                </span>
+                              <% end %>
+                            </div>
+                            <p class="font-medium text-gray-900 group-hover:text-orange-600 transition">
+                              <%= order.brand_name || "Store" %>
+                            </p>
+                          </.link>
+                        </div>
 
                       <div class="mb-4">
                         <div class="flex items-center gap-2 mb-2">
