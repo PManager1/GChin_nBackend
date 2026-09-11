@@ -31,8 +31,10 @@ Inside the modal when user clicks other item it doesnt open that item in teh mod
 **_GModal end _**
 
 
-**_Backend  _**
+**_Email me a login link   _**
+?? think if we need it 
 
+**_Backend  _**
 
 **_Backend end _**
 
