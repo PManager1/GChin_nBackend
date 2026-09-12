@@ -1,0 +1,5 @@
+{"_id":{"$oid":"6a3af80e9324fe0d86843fb7"},"email":"test@test.com","zipCode":"90210","latitude":0.0,"longitude":0.0,"createdAt":{"$date":"2026-06-23T21:18:06.56Z"}}
+{"_id":{"$oid":"6a3af8149324fe0d86843fb8"},"email":"test2@test.com","zipCode":"20001","latitude":0.0,"longitude":0.0,"createdAt":{"$date":"2026-06-23T21:18:12.463Z"}}
+{"_id":{"$oid":"6a3afebf7b7cf981278e9afc"},"email":"curl-test@test.com","zipCode":"22202","latitude":38.8977,"longitude":-77.0365,"createdAt":{"$date":"2026-06-23T21:46:39.551Z"}}
+{"_id":{"$oid":"6a3b003475e7199989c359bd"},"email":"roma@poma.com","zipCode":"22201","latitude":38.8835935,"longitude":-77.10176779999999,"createdAt":{"$date":"2026-06-23T21:52:52.876Z"}}
+{"_id":{"$oid":"6a3b00fc633b8a73a7c20dcb"},"email":"ando@gmail.com","zipCode":"22201","latitude":38.8835935,"longitude":-77.10176779999999,"createdAt":{"$date":"2026-06-23T21:56:12.725Z"}}

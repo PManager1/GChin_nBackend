@@ -1,0 +1,97 @@
+-- 1. Global taxonomy
+CREATE TABLE categories (
+  id text PRIMARY KEY,
+  name varchar NOT NULL,
+  parent_id text REFERENCES categories(id) ON DELETE SET NULL,
+  inserted_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+-- 2. Master products catalog
+CREATE TABLE products (
+  id text PRIMARY KEY,
+  name varchar NOT NULL,
+  category_id text REFERENCES categories(id) ON DELETE SET NULL,
+  upc_barcode varchar UNIQUE,
+  brand_name varchar,                  -- Manufacturer (e.g., 'PurAqua', 'Coca-Cola')
+  description text,                    -- CRITICAL: Raw string fallback (e.g. "24 x 16.9 fl oz")
+  pack_count integer,                  -- Optional parsed field
+  unit_size numeric(10,2),             -- Optional parsed field
+  unit_of_measure varchar,             -- Optional parsed field
+  image_url text,
+  discontinued_at timestamp,
+  inserted_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+-- Fast fuzzy search on product names
+CREATE INDEX IF NOT EXISTS products_name_trgm_idx ON products USING gin (name gin_trgm_ops);
+
+-- 3. Retailer-specific display aisles
+CREATE TABLE brand_aisles (
+  id text PRIMARY KEY,
+  brand_id text NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+  category_id text REFERENCES categories(id) ON DELETE SET NULL,
+  name varchar NOT NULL,                -- e.g., 'Beverages'
+  inserted_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+-- 4. Store inventory & pricing bridge
+CREATE TABLE brand_products (
+  id text PRIMARY KEY,
+  product_id text NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  brand_id text NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+  brand_aisle_id text REFERENCES brand_aisles(id) ON DELETE SET NULL,
+  price numeric(10,2) NOT NULL CHECK (price >= 0),
+  sale_price numeric(10,2) CHECK (sale_price >= 0),
+  sale_starts_at timestamp,
+  sale_ends_at timestamp,
+  is_available boolean NOT NULL DEFAULT true,
+  store_sku varchar,
+  inserted_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (product_id, brand_id)
+);
+
+CREATE INDEX IF NOT EXISTS brand_products_brand_aisle_idx ON brand_products (brand_id, brand_aisle_id);
+
+-- 5. Automated price history tracking
+CREATE TABLE brand_product_price_history (
+  id bigserial PRIMARY KEY,
+  brand_product_id text NOT NULL REFERENCES brand_products(id) ON DELETE CASCADE,
+  price numeric(10,2) NOT NULL,
+  recorded_at timestamp NOT NULL DEFAULT now()
+);
+
+
+
+/// LATER on 
+
+
+DROP TABLE IF EXISTS brand_aisles CASCADE;
+
+-- 2. Recreate brand_aisles with text PK
+CREATE TABLE brand_aisles (
+  id text PRIMARY KEY,                   -- Must be text (e.g., 'aisle_aldi_deli')
+  brand_id text NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+  category_id text REFERENCES categories(id) ON DELETE SET NULL,
+  name varchar NOT NULL,
+  inserted_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+-- 3. Create brand_products with matching text FK
+CREATE TABLE brand_products (
+  id text PRIMARY KEY,                   -- text (e.g., 'aldi_prod_123')
+  product_id text NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  brand_id text NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+  brand_aisle_id text REFERENCES brand_aisles(id) ON DELETE SET NULL, -- Matches brand_aisles.id (text)
+  price numeric(10,2) NOT NULL CHECK (price >= 0),
+  sale_price numeric(10,2) CHECK (sale_price >= 0),
+  is_available boolean NOT NULL DEFAULT true,
+  store_sku varchar,
+  inserted_at timestamp NOT NULL DEFAULT now(),
+  updated_at timestamp NOT NULL DEFAULT now(),
+  UNIQUE (product_id, brand_id)
+);

@@ -59,6 +59,32 @@ end
   end
 
 
+
+  scope "/api/v1/admin", UdoWeb.Admin do
+    pipe_through :api
+
+
+    get "/brands/:brand_id/products", ProductController, :index
+    post "/brands/:brand_id/upload_products", ProductController, :upload_products
+  end
+
+
+  # Svelte Admin API routes (matching /api/v1 under UdoWeb)
+  scope "/api/v1", UdoWeb do
+    pipe_through :api
+
+    get "/admin/brands", BrandController, :index
+    get "/admin/personalize", BrandController, :personalize
+    get "/brands/:id/menuOnline", BrandController, :menu_online
+
+
+    # Add these two routes for individual brand views:
+    get "/brands/:id", BrandController, :show
+    post "/admin/brands/:id/open", BrandController, :open
+
+  end
+
+
   # Protected resource routes under /api (requires a valid Bearer token)
   # Profile endpoint matching the /api/ convention
   scope "/api", UdoWeb.Api do
@@ -80,7 +106,7 @@ end
     put  "/carts/:brand_id/items/:product_key", CartController, :update_quantity
 
 
-    live "/orders", OrdersLive, :index
+
 
   end
 

@@ -43,6 +43,13 @@ defmodule UdoWeb.Endpoint do
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
+  # Enables cross-origin requests from SvelteKit on ports 5000 and 5173
+  plug CORSPlug,
+    origin: ["http://localhost:5000", "http://localhost:5173"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    headers: ["*"]
+
+
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],

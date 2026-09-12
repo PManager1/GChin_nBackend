@@ -1,0 +1,46 @@
+erDiagram
+    categories ||--o{ products : "1 to N"
+    categories ||--o{ brand_aisles : "1 to N"
+    brands ||--o{ brand_aisles : "1 to N"
+    brands ||--o{ brand_products : "1 to N"
+    products ||--o{ brand_products : "1 to N"
+    brand_aisles ||--o{ brand_products : "1 to N"
+    brand_products ||--o{ brand_product_price_history : "1 to N"
+
+    categories {
+        string id PK
+        string name
+    }
+
+    products {
+        string id PK
+        string name
+        string category_id FK
+    }
+
+    brands {
+        string id PK
+        string name
+    }
+
+    brand_aisles {
+        string id PK
+        string brand_id FK
+        string category_id FK
+        string name
+    }
+
+    brand_products {
+        string id PK
+        string product_id FK
+        string brand_id FK
+        string brand_aisle_id FK
+        decimal price
+    }
+
+    brand_product_price_history {
+        bigint id PK
+        string brand_product_id FK
+        decimal price
+        timestamp recorded_at
+    }

@@ -1,0 +1,24 @@
+defmodule Udo.Products.Product do
+  use Ecto.Schema
+  import Ecto.Changeset
+
+  @primary_key {:id, :string, []}
+  @foreign_key_type :string
+
+  schema "products" do
+    field :name, :string
+    field :description, :string
+    field :image_url, :string
+    field :upc_barcode, :string
+    field :brand_name, :string
+    field :category_id, :string
+    field :pack_count, :integer
+    field :unit_size, :decimal
+    field :unit_of_measure, :string
+    field :discontinued_at, :naive_datetime
+
+    has_many :brand_products, Udo.Brands.BrandProduct, foreign_key: :product_id
+
+    timestamps()
+  end
+end
