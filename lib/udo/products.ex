@@ -1,11 +1,13 @@
 defmodule Udo.Products do
-  import Ecto.Query # Required for running Ecto queries
+  import Ecto.Query
+
   alias Udo.Repo
   alias Udo.Products.Product
   alias Udo.Brands.{BrandAisle, BrandProduct}
 
-
-
+  @doc """
+  Fetches all products for a specific brand alongside master details, aisle name, and custom fields.
+  """
   def list_brand_products(brand_id) do
     from(bp in BrandProduct,
       where: bp.brand_id == ^brand_id,
@@ -16,16 +18,21 @@ defmodule Udo.Products do
         name: p.name,
         description: p.description,
         image_url: p.image_url,
+        tags: p.tags,
+        images: p.images,
         price: bp.price,
         is_available: bp.is_available,
+        store_images: bp.store_images,
+        admin_note: bp.admin_note,
         aisle_name: ba.name
       }
     )
     |> Repo.all()
   end
 
-
-
+  @doc """
+  Imports uploaded product JSON array into `products`, `brand_aisles`, and `brand_products` tables.
+  """
   def import_products(%{"aisles" => aisles}, brand_id) when is_list(aisles) do
     Repo.transaction(fn ->
       now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
@@ -62,10 +69,13 @@ defmodule Udo.Products do
                 pack_count: parse_integer(item["pack_count"]),
                 unit_size: parse_decimal(item["unit_size"]),
                 unit_of_measure: item["unit_of_measure"] || item["uom"],
+                tags: item["tags"] || [],
+                images: item["images"] || [],
                 inserted_at: now,
                 updated_at: now
               },
               on_conflict: {:replace, [
+                :name,
                 :description,
                 :image_url,
                 :upc_barcode,
@@ -74,6 +84,8 @@ defmodule Udo.Products do
                 :pack_count,
                 :unit_size,
                 :unit_of_measure,
+                :tags,
+                :images,
                 :updated_at
               ]},
               conflict_target: :id
@@ -88,10 +100,19 @@ defmodule Udo.Products do
                 brand_aisle_id: aisle.id,
                 price: parse_decimal(item["price"]),
                 is_available: Map.get(item, "available", true),
+                store_images: item["storeImages"] || [],
+                admin_note: item["adminNote"] || "",
                 inserted_at: now,
                 updated_at: now
               },
-              on_conflict: {:replace, [:price, :is_available, :brand_aisle_id, :updated_at]},
+              on_conflict: {:replace, [
+                :price,
+                :is_available,
+                :brand_aisle_id,
+                :store_images,
+                :admin_note,
+                :updated_at
+              ]},
               conflict_target: [:product_id, :brand_id]
             )
           end)
@@ -99,7 +120,7 @@ defmodule Udo.Products do
           count_acc + length(items)
         end)
 
-      total_items
+      {:ok, total_items}
     end)
   end
 

@@ -1,11 +1,24 @@
 defmodule UdoWeb.Admin.ProductJSON do
   @doc """
-  Renders a list of brand products.
+  Renders products in the nested aisles structure expected by SvelteKit.
   """
-  def index(%{products: products}) do
+  def index(%{products: products} = assigns) do
+    brand_id = Map.get(assigns, :brand_id, "")
+
+    aisles =
+      products
+      |> Enum.group_by(fn p -> p.aisle_name || "Uncategorized" end)
+      |> Enum.map(fn {category, items} ->
+        %{
+          category: category,
+          items: Enum.map(items, &data/1)
+        }
+      end)
+
     %{
-      success: true,
-      data: for(product <- products, do: data(product))
+      brandId: brand_id,
+      store: nil,
+      aisles: aisles
     }
   end
 
@@ -13,11 +26,15 @@ defmodule UdoWeb.Admin.ProductJSON do
     %{
       id: product.id,
       name: product.name,
-      description: product.description,
-      image_url: product.image_url,
+      description: product.description || "",
+      raw_image_url: product.image_url || "",
       price: parse_price(product.price),
-      is_available: product.is_available,
-      aisle_name: product.aisle_name
+      available: if(is_nil(product.is_available), do: true, else: product.is_available),
+      category: product.aisle_name || "",
+      tags: product.tags || [],
+      images: product.images || [],
+      storeImages: product.store_images || [],
+      adminNote: product.admin_note || ""
     }
   end
 

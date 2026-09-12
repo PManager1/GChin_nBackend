@@ -16,6 +16,8 @@ defmodule Udo.Products.Product do
     field :unit_size, :decimal
     field :unit_of_measure, :string
     field :discontinued_at, :naive_datetime
+    field :tags, {:array, :string}, default: []
+    field :images, {:array, :map}, default: []
 
     has_many :brand_products, Udo.Brands.BrandProduct, foreign_key: :product_id
 

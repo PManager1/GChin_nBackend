@@ -1,9 +1,10 @@
 defmodule UdoWeb.Admin.ProductController do
   use UdoWeb, :controller
 
+
   def index(conn, %{"brand_id" => brand_id}) do
     products = Udo.Products.list_brand_products(brand_id)
-    render(conn, :index, products: products)
+    render(conn, :index, brand_id: brand_id, products: products)
   end
 
   def upload_products(conn, %{"brand_id" => brand_id} = params) do
