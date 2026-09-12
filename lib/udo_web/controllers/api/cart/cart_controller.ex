@@ -1,4 +1,4 @@
-defmodule UdoWeb.API.CartController do
+defmodule UdoWeb.Api.CartController do
   use UdoWeb, :controller
   alias Udo.Carts
 

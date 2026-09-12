@@ -66,6 +66,7 @@ end
 
     get "/brands/:brand_id/products", ProductController, :index
     post "/brands/:brand_id/upload_products", ProductController, :upload_products
+    patch "/brands/:brand_id/products/:id", ProductController, :update
   end
 
 

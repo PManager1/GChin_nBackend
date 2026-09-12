@@ -11,7 +11,7 @@ defmodule Udo.Brands.BrandProduct do
     field :brand_aisle_id, :string
     field :price, :decimal
     field :is_available, :boolean, default: true
-    field :tags, {:array, :string}, default: []       # Stores item tags
+    # field :tags, {:array, :string}, default: []       # Stores item tags
     field :store_images, {:array, :map}, default: []  # Stores storeImages array
     field :admin_note, :string                        # Stores adminNote
 

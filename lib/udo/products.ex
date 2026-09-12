@@ -30,6 +30,64 @@ defmodule Udo.Products do
     |> Repo.all()
   end
 
+
+
+
+# def update_brand_product(brand_id, product_id, params) do
+#   bp = Repo.get_by!(BrandProduct, brand_id: brand_id, product_id: product_id)
+#   p = Repo.get!(Product, product_id)
+
+#   Repo.transaction(fn ->
+#     # 1. Update Master Product (name, description, image)
+#       product_changes = %{}
+#       product_changes = if params["name"], do: Map.put(product_changes, :name, params["name"]), else: product_changes
+#       product_changes = if params["description"], do: Map.put(product_changes, :description, params["description"]), else: product_changes
+#       product_changes = if params["image_url"] || params["raw_image_url"], do: Map.put(product_changes, :image_url, params["image_url"] || params["raw_image_url"]), else: product_changes
+
+#       if map_size(product_changes) > 0 do
+#         p |> Ecto.Changeset.change(product_changes) |> Repo.update!()
+#       end
+
+#       # 2. Update Store Inventory (price, available, note)
+#       bp_changes = %{}
+#       bp_changes = if params["price"] != nil, do: Map.put(bp_changes, :price, parse_decimal(params["price"])), else: bp_changes
+#       bp_changes = if params["available"] != nil, do: Map.put(bp_changes, :is_available, params["available"]), else: bp_changes
+#       bp_changes = if params["adminNote"], do: Map.put(bp_changes, :admin_note, params["adminNote"]), else: bp_changes
+
+#       if map_size(bp_changes) > 0 do
+#         bp |> Ecto.Changeset.change(bp_changes) |> Repo.update!()
+#       end
+#     end)
+#   end
+
+def update_brand_product(brand_id, product_id, params) do
+    bp = Repo.get_by(BrandProduct, brand_id: brand_id, product_id: product_id)
+    p = Repo.get(Product, product_id)
+
+    cond do
+      is_nil(p) ->
+        {:error, "Product #{product_id} not found"}
+
+      is_nil(bp) ->
+        {:error, "BrandProduct for brand #{brand_id} not found"}
+
+      true ->
+        Repo.transaction(fn ->
+          # Update product name & details if present
+          if params["name"] do
+            p |> Ecto.Changeset.change(%{name: params["name"]}) |> Repo.update!()
+          end
+
+          # Update brand_product inventory details
+          if params["price"] do
+            bp |> Ecto.Changeset.change(%{price: parse_decimal(params["price"])}) |> Repo.update!()
+          end
+        end)
+    end
+  end
+
+
+
   @doc """
   Imports uploaded product JSON array into `products`, `brand_aisles`, and `brand_products` tables.
   """
