@@ -15,7 +15,7 @@ defmodule UdoWeb.BrandLocationController do
   end
 
   def create(conn, %{"query" => query} = params) do
-    brand_id = params["id"]
+    brand_id = params["id"] || params["brand_id"]
     case BrandLocations.fetch_google_places(brand_id, query) do
       {:ok, results} ->
         json(conn, %{results: results})
@@ -28,7 +28,19 @@ defmodule UdoWeb.BrandLocationController do
   end
 
   def create(conn, params) do
-    case BrandLocations.create_brand_location(params) do
+    brand_id = params["brand_id"] || params["id"]
+    allowed_keys = [
+      "name", "address", "city", "state", "zip_code", "country",
+      "latitude", "longitude", "store_number", "brand_type",
+      "hours", "delivery_radius", "delivery_enabled", "pickup_enabled",
+      "is_active", "phone", "email", "zone", "blacklisted_item_ids"
+    ]
+    attrs = params
+    |> Map.new()
+    |> Map.take(allowed_keys)
+    |> Map.put("brand_id", brand_id)
+
+    case BrandLocations.create_brand_location(attrs) do
       {:ok, brand_location} ->
         conn
         |> put_status(:created)

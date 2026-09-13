@@ -22,6 +22,8 @@ end
 
 config :udo, UdoWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+config :udo, :google_places, api_key: System.get_env("GOOGLE_PLACES_API_KEY", "AIzaSyDMv-wxsTMTEAgpYFpUwv1vA4KzXpZIV2E")
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :udo, UdoWeb.Endpoint,

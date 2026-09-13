@@ -35,57 +35,44 @@ defmodule Udo.BrandLocations do
   end
 
   def fetch_google_places(_brand_id, query) when byte_size(query) > 0 do
-    api_key = System.fetch_env("GOOGLE_PLACES_API_KEY")
+    api_key = Application.fetch_env!(:udo, :google_places) |> Keyword.fetch!(:api_key)
+    url =
+      "https://maps.googleapis.com/maps/api/place/textsearch/json?query=#{URI.encode(query)}&key=#{api_key}"
 
-    case api_key do
-      {:ok, key} ->
-        url =
-          "https://maps.googleapis.com/maps/api/place/textsearch/json?query=#{URI.encode(query)}&key=#{key}"
+    case Req.get(url) do
+      {:ok, %{status: 200, body: %{"results" => results}}} ->
+        {:ok, results}
 
-        case Req.get(url) do
-          {:ok, %{status: 200, body: %{"results" => results}}} ->
-            {:ok, results}
+      {:ok, %{status: status}} when status != 200 ->
+        {:error, "Google API returned status #{status}"}
 
-          {:ok, %{status: status}} when status != 200 ->
-            {:error, "Google API returned status #{status}"}
+      {:error, reason} ->
+        {:error, "Request failed: #{inspect(reason)}"}
 
-          {:error, reason} ->
-            {:error, "Request failed: #{inspect(reason)}"}
-
-          _ ->
-            {:error, "Invalid response from Google Places API"}
-        end
-
-      :error ->
-        {:error, "GOOGLE_PLACES_API_KEY not set"}
+      _ ->
+        {:error, "Invalid response from Google Places API"}
     end
   end
 
   def fetch_google_places(_brand_id, _query), do: {:error, "Query parameter required"}
 
   def address_autocomplete(query) when byte_size(query) > 0 do
-    api_key = System.fetch_env("GOOGLE_PLACES_API_KEY")
+    api_key = Application.fetch_env!(:udo, :google_places) |> Keyword.fetch!(:api_key)
 
-    case api_key do
-      {:ok, key} ->
-        url =
-          "https://maps.googleapis.com/maps/api/place/autocomplete/json?input=#{URI.encode(query)}&key=#{key}"
+    url =
+      "https://maps.googleapis.com/maps/api/place/autocomplete/json?input=#{URI.encode(query)}&key=#{api_key}"
 
-        case Req.get(url) do
-          {:ok, %{status: 200, body: %{"predictions" => predictions}}} ->
-            {:ok, predictions}
+    case Req.get(url) do
+      {:ok, %{status: 200, body: %{"predictions" => predictions}}} ->
+        {:ok, predictions}
 
-          {:ok, %{status: status}} when status != 200 ->
-            {:ok, []}
+      {:ok, %{status: status}} when status != 200 ->
+        {:ok, []}
 
-          {:error, _reason} ->
-            {:ok, []}
+      {:error, _reason} ->
+        {:ok, []}
 
-          _ ->
-            {:ok, []}
-        end
-
-      :error ->
+      _ ->
         {:ok, []}
     end
   end

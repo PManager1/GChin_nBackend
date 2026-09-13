@@ -63,11 +63,15 @@ end
   scope "/api/v1/admin", UdoWeb.Admin do
     pipe_through :api
 
-
     get "/brands/:brand_id/products", ProductController, :index
     post "/brands/:brand_id/upload_products", ProductController, :upload_products
     patch "/brands/:brand_id/products/:id", ProductController, :update
 
+    # Brand locations (admin-prefixed routes for SU frontend)
+    post "/brands/:brand_id/locations", UdoWeb.BrandLocationController, :create
+    delete "/brands/:brand_id/locations", UdoWeb.BrandLocationController, :delete_all
+    put "/locations/:id", UdoWeb.BrandLocationController, :update
+    delete "/locations/:id", UdoWeb.BrandLocationController, :delete
   end
 
 
@@ -79,15 +83,20 @@ end
     get "/admin/personalize", BrandController, :personalize
     get "/brands/:id/menuOnline", BrandController, :menu_online
 
-
     # Add these two routes for individual brand views:
     get "/brands/:id", BrandController, :show
     post "/admin/brands/:id/open", BrandController, :open
 
     # Brand locations
     get "/brands/:id/locations", BrandLocationController, :index
-    get "/brands/:brand_id/locations", BrandLocationController, :index
-    put "/personalize", BrandLocationController, :personalize_stub
+    post "/brands/:id/locations", BrandLocationController, :create
+    post "/brands/:id/locations/fetch-google", BrandLocationController, :fetch_google
+    put "/admin/locations/:id", BrandLocationController, :update
+    delete "/admin/locations/:id", BrandLocationController, :delete
+    delete "/brands/:id/locations", BrandLocationController, :delete_all
+
+    # Address autocomplete
+    get "/autocomplete", BrandLocationController, :autocomplete
 
   end
 
