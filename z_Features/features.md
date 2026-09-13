@@ -27,7 +27,11 @@ But if they increae the tiems by too much then thats a problem.
 
 
 
-**_Orders end _**
+**_Payment Methods _**
+> on web save the credit or debit card info on the system 
+> Also he has to be lgoged in first. 
+
+
 
 
 **_GModal _**

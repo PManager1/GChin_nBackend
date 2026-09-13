@@ -77,11 +77,19 @@ defmodule UdoWeb.CheckoutLive do
         taxes: taxes,
         tip: tip,
         total: total,
-        item_count: summary.item_count
+        item_count: summary.item_count,
+        show_payment_modal: false,
+        selected_payment_method: "VISA •••• 4242"
       )
 
     {:ok, assign(socket, cart_count: summary.item_count, current_address: nil), layout: {UdoWeb.Layouts, :app}}
   end
+
+
+  @impl true
+    def handle_event("open_payment_modal", _params, socket) do
+      {:noreply, assign(socket, show_payment_modal: true)}
+    end
 
   @impl true
   def handle_event("go_back", _, socket) do
@@ -226,6 +234,24 @@ defmodule UdoWeb.CheckoutLive do
     end
 
 
+      # Handles clicking the close button or backdrop in PaymentModal
+  @impl true
+  def handle_info(:close_payment_modal, socket) do
+      {:noreply, assign(socket, show_payment_modal: false)}
+    end
+
+  # Handles selecting a payment method in PaymentModal
+  @impl true
+  def handle_info({:payment_method_selected, label}, socket) do
+      {:noreply,
+      socket
+      |> assign(
+        selected_payment_method: label,
+        show_payment_modal: false
+      )}
+    end
+
+
 
 
   @impl true
@@ -305,14 +331,31 @@ defmodule UdoWeb.CheckoutLive do
                 </div>
               </div>
 
-              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
-                <p class="mb-3 text-sm font-semibold text-black">Payment Method</p>
-                <div class="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-3">
-                  <span class="text-xs font-bold text-blue-600">VISA</span>
-                  <span class="text-sm text-gray-700">•••• 4242</span>
-                </div>
-              </div>
 
+
+
+
+              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+                      <p class="mb-3 text-sm font-semibold text-black">Payment Method</p>
+                      <button
+                        type="button"
+                        phx-click="open_payment_modal"
+                        class="flex w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 py-3 transition hover:border-gray-300 hover:bg-gray-50/50 focus:outline-none"
+                      >
+                        <div class="flex items-center gap-3">
+                          <span class="text-sm font-medium text-gray-800">{@selected_payment_method}</span>
+                        </div>
+                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    <.live_component
+                            module={UdoWeb.PaymentModal}
+                            id="payment-modal"
+                            open={@show_payment_modal}
+                          />
 
             </div>
 
