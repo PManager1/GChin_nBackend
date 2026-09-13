@@ -2,9 +2,16 @@ defmodule UdoWeb.BrandLocationController do
   use UdoWeb, :controller
   alias Udo.BrandLocations
 
-  def index(conn, %{"id" => brand_id}) do
+  # def index(conn, %{"id" => brand_id}) do
+  #   brand_locations = BrandLocations.list_brand_locations(%{"brand_id" => brand_id})
+  #   json(conn, %{data: brand_locations})
+  # end
+
+  def index(conn, params) do
+    brand_id = params["brand_id"] || params["brandId"] || params["id"]
     brand_locations = BrandLocations.list_brand_locations(%{"brand_id" => brand_id})
-    json(conn, %{data: brand_locations})
+
+    render(conn, :index, brand_locations: brand_locations)
   end
 
   def create(conn, %{"query" => query} = params) do

@@ -9,27 +9,30 @@ defmodule UdoWeb.BrandLocationJSON do
     %{data: data(brand_location)}
   end
 
-  defp data(%BrandLocation{} = brand_location) do
+  defp data(%BrandLocation{} = loc) do
     %{
-      id: brand_location.id,
-      brandId: brand_location.brand_id,
-      brandType: brand_location.brand_type,
-      storeNumber: brand_location.store_number,
-      name: brand_location.name,
-      address: brand_location.address,
-      city: brand_location.city,
-      state: brand_location.state,
-      zipCode: brand_location.zip_code,
-      country: brand_location.country,
-      latitude: brand_location.latitude,
-      longitude: brand_location.longitude,
-      hours: brand_location.hours || %{},
-      deliveryRadius: brand_location.delivery_radius,
-      deliveryEnabled: brand_location.delivery_enabled,
-      pickupEnabled: brand_location.pickup_enabled,
-      isActive: brand_location.is_active,
-      createdAt: brand_location.inserted_at,
-      updatedAt: brand_location.updated_at
+      id: loc.id,
+      brandId: loc.brand_id,
+      brandType: loc.brand_type,
+      storeNumber: loc.store_number,
+      name: loc.name,
+      address: loc.address,
+      city: loc.city,
+      state: loc.state,
+      zipCode: loc.zip_code,
+      country: loc.country,
+      # Include both naming conventions for map components
+      lat: loc.latitude,
+      lng: loc.longitude,
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      hours: loc.hours || %{},
+      deliveryRadius: loc.delivery_radius,
+      deliveryEnabled: loc.delivery_enabled,
+      pickupEnabled: loc.pickup_enabled,
+      isActive: loc.is_active,
+      createdAt: loc.inserted_at,
+      updatedAt: loc.updated_at
     }
   end
 end
