@@ -3,6 +3,27 @@ defmodule Udo.Brands.BrandLocation do
   import Ecto.Changeset
 
   @primary_key {:id, :string, []}
+  @derive {Jason.Encoder, only: [
+    :id,
+    :brand_id,
+    :brand_type,
+    :store_number,
+    :name,
+    :address,
+    :city,
+    :state,
+    :zip_code,
+    :country,
+    :latitude,
+    :longitude,
+    :hours,
+    :delivery_radius,
+    :delivery_enabled,
+    :pickup_enabled,
+    :is_active,
+    :inserted_at,
+    :updated_at
+  ]}
   schema "brand_locations" do
     field :brand_id, :string
     field :brand_type, :string
@@ -22,5 +43,30 @@ defmodule Udo.Brands.BrandLocation do
     field :is_active, :boolean, default: true
 
     timestamps(type: :utc_datetime)
+  end
+
+  @doc false
+  def changeset(brand_location, attrs) do
+    brand_location
+    |> cast(attrs, [
+      :id,
+      :brand_id,
+      :brand_type,
+      :store_number,
+      :name,
+      :address,
+      :city,
+      :state,
+      :zip_code,
+      :country,
+      :latitude,
+      :longitude,
+      :hours,
+      :delivery_radius,
+      :delivery_enabled,
+      :pickup_enabled,
+      :is_active
+    ])
+    |> validate_required([:brand_id, :name, :address])
   end
 end

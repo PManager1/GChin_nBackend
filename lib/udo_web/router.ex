@@ -67,6 +67,7 @@ end
     get "/brands/:brand_id/products", ProductController, :index
     post "/brands/:brand_id/upload_products", ProductController, :upload_products
     patch "/brands/:brand_id/products/:id", ProductController, :update
+
   end
 
 
@@ -82,6 +83,11 @@ end
     # Add these two routes for individual brand views:
     get "/brands/:id", BrandController, :show
     post "/admin/brands/:id/open", BrandController, :open
+
+    # Brand locations
+    get "/brands/:id/locations", BrandLocationController, :index
+    get "/brands/:brand_id/locations", BrandLocationController, :index
+    put "/personalize", BrandLocationController, :personalize_stub
 
   end
 

@@ -1,0 +1,97 @@
+defmodule Udo.BrandLocations do
+  import Ecto.Query, warn: false
+  alias Udo.Repo
+  alias Udo.Brands.BrandLocation
+
+  def list_brand_locations(params \\ %{}) do
+    BrandLocation
+    |> filter_by_brand(params["brand_id"])
+    |> order_by([l], asc: l.name)
+    |> Repo.all()
+  end
+
+  def get_brand_location!(id), do: Repo.get!(BrandLocation, id)
+
+  def create_brand_location(attrs) do
+    %BrandLocation{}
+    |> BrandLocation.changeset(attrs)
+    |> Repo.insert()
+  end
+
+  def update_brand_location(%BrandLocation{} = brand_location, attrs) do
+    brand_location
+    |> BrandLocation.changeset(attrs)
+    |> Repo.update()
+  end
+
+  def delete_brand_location(%BrandLocation{} = brand_location) do
+    Repo.delete(brand_location)
+  end
+
+  def delete_all_for_brand(brand_id) do
+    BrandLocation
+    |> where([l], l.brand_id == ^brand_id)
+    |> Repo.delete_all()
+  end
+
+  def fetch_google_places(_brand_id, query) when byte_size(query) > 0 do
+    api_key = System.fetch_env("GOOGLE_PLACES_API_KEY")
+
+    case api_key do
+      {:ok, key} ->
+        url =
+          "https://maps.googleapis.com/maps/api/place/textsearch/json?query=#{URI.encode(query)}&key=#{key}"
+
+        case Req.get(url) do
+          {:ok, %{status: 200, body: %{"results" => results}}} ->
+            {:ok, results}
+
+          {:ok, %{status: status}} when status != 200 ->
+            {:error, "Google API returned status #{status}"}
+
+          {:error, reason} ->
+            {:error, "Request failed: #{inspect(reason)}"}
+
+          _ ->
+            {:error, "Invalid response from Google Places API"}
+        end
+
+      :error ->
+        {:error, "GOOGLE_PLACES_API_KEY not set"}
+    end
+  end
+
+  def fetch_google_places(_brand_id, _query), do: {:error, "Query parameter required"}
+
+  def address_autocomplete(query) when byte_size(query) > 0 do
+    api_key = System.fetch_env("GOOGLE_PLACES_API_KEY")
+
+    case api_key do
+      {:ok, key} ->
+        url =
+          "https://maps.googleapis.com/maps/api/place/autocomplete/json?input=#{URI.encode(query)}&key=#{key}"
+
+        case Req.get(url) do
+          {:ok, %{status: 200, body: %{"predictions" => predictions}}} ->
+            {:ok, predictions}
+
+          {:ok, %{status: status}} when status != 200 ->
+            {:ok, []}
+
+          {:error, _reason} ->
+            {:ok, []}
+
+          _ ->
+            {:ok, []}
+        end
+
+      :error ->
+        {:ok, []}
+    end
+  end
+
+  def address_autocomplete(_query), do: {:ok, []}
+
+  defp filter_by_brand(query, nil), do: query
+  defp filter_by_brand(query, brand_id), do: where(query, [l], l.brand_id == ^brand_id)
+end
