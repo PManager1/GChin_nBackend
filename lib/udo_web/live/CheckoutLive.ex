@@ -210,6 +210,21 @@ defmodule UdoWeb.CheckoutLive do
   end
 
 
+  # def handle_event("open_delivery_speed_modal", _params, socket) do
+  #   # Target the existing ScheduleModal mounted in the header by its ID
+  #   send_update(UdoWeb.ScheduleModal, id: "schedule-modal", open: true)
+  #   {:noreply, socket}
+  # end
+
+  def handle_event("open_delivery_speed_modal", _params, socket) do
+      IO.inspect("--- DELIVERY SPEED CLICKED ---")
+
+      # Target HeaderComponent (the single source of truth for the modal state)
+      send_update(UdoWeb.HeaderComponent, id: "global-header", show_schedule_modal: true)
+
+      {:noreply, socket}
+    end
+
 
 
 
@@ -261,25 +276,32 @@ defmodule UdoWeb.CheckoutLive do
 
               <!-- Delivery Speed Section -->
               <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
-                <p class="mb-3 text-sm font-semibold text-black">Delivery speed</p>
+               <p class="mb-3 text-sm font-semibold text-black">Delivery speed</p>
+
                 <div class="space-y-2.5">
                   <button
-                    phx-click="select_speed"
-                    phx-value-speed="standard"
-                    class={[
-                      "flex w-full cursor-pointer items-center justify-between rounded-xl border-2 px-4 py-3 transition",
-                      @speed == "standard" && "border-orange-400 bg-orange-50 ring-2 ring-orange-500/60",
-                      @speed != "standard" && "border-gray-200 bg-white hover:border-gray-300"
-                    ]}
-                  >
-                    <div class="flex items-center gap-3 text-left">
-                      <div>
-                        <p class="text-sm font-semibold text-black">Standard <span class="rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">Fast</span></p>
-                        <p class="text-xs text-gray-500">Delivered within few hours</p>
-                      </div>
-                    </div>
-                    <span class="text-sm font-semibold text-black">Free</span>
-                  </button>
+                        type="button"
+                        phx-click="open_delivery_speed_modal"
+                        phx-value-speed="standard"
+                        class={[
+                          "flex w-full cursor-pointer items-center justify-between rounded-xl border-2 px-4 py-3 transition text-left focus:outline-none",
+                          @speed == "standard" && "border-orange-500 bg-orange-50/60 ring-2 ring-orange-500/20",
+                          @speed != "standard" && "border-gray-200 bg-white hover:border-gray-300"
+                        ]}
+                      >
+                        <div class="flex items-center gap-3">
+                          <div>
+                            <div class="flex items-center gap-2">
+                              <span class="text-sm font-semibold text-black">Standard</span>
+                              <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
+                                Fast
+                              </span>
+                            </div>
+                            <p class="mt-0.5 text-xs text-gray-500">Delivered within few hours</p>
+                          </div>
+                        </div>
+                        <span class="text-sm font-semibold text-black">Free</span>
+                      </button>
                 </div>
               </div>
 
