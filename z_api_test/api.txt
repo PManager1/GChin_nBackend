@@ -61,4 +61,10 @@ mongoexport --uri="mongodb+srv://getabirdy_db_user:GPe3qmjK8UuIgjn9@cluster0.wru
             --jsonArray
 
 
+mongoexport --uri="mongodb+srv://getabirdy_db_user:GPe3qmjK8UuIgjn9@cluster0.wruasss.mongodb.net/UDO" \
+            --collection=brandLocations \
+            --out=brandLocations_export.json \
+            --jsonArray            
+
+
 
