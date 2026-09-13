@@ -1,5 +1,11 @@
 **_FEATURES _**
 
+**_Checkout page _**
+
+Copy the "Payment Method" from teh checkout page to the 
+http://localhost:4000/profile page 
+
+
 
 **_Orders start _**
 Orders page  ( web) 
