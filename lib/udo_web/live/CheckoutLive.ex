@@ -312,6 +312,8 @@ defmodule UdoWeb.CheckoutLive do
                   <span class="text-sm text-gray-700">•••• 4242</span>
                 </div>
               </div>
+
+
             </div>
 
             <!-- Right Summary -->
