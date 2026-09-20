@@ -36,7 +36,9 @@ defmodule UdoWeb.AvailabilityLive do
   def mount(_params, _session, socket) do
     current_user = socket.assigns[:current_user]
     user_id = if current_user, do: current_user.id || current_user["id"], else: nil
-    dates = for i <- 0..6, do: Date.add(Date.utc_today(), i)
+    # dates = for i <- 0..6, do: Date.add(Date.utc_today(), i)
+    # TO THIS (90 days in advance):
+    dates = for i <- 0..89, do: Date.add(Date.utc_today(), i)
     auth_error = if is_nil(user_id) or user_id == "", do: "Not authenticated", else: ""
 
     # Fetch existing availability for this user if logged in
@@ -231,7 +233,7 @@ defmodule UdoWeb.AvailabilityLive do
     ~H"""
     <div class="min-h-screen bg-gray-50">
       <header class="sticky top-0 z-10 border-b border-gray-200 bg-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div class="mx-auto flex max-w-[1536px] items-center justify-between px-6 py-4">
           <div>
             <div class="flex items-center gap-3">
               <h1 class="text-2xl font-bold text-gray-900">Delivery Availability</h1>
@@ -268,11 +270,11 @@ defmodule UdoWeb.AvailabilityLive do
           </div>
         </div>
         <%= if @saved_msg != "" do %>
-          <div class="mx-auto max-w-6xl px-6 pb-3 text-sm text-emerald-600">{@saved_msg}</div>
+          <div class="mx-auto max-w-[1536px] px-6 pb-3 text-sm text-emerald-600">{@saved_msg}</div>
         <% end %>
       </header>
 
-      <main class="mx-auto max-w-6xl px-6 py-8">
+      <main class="mx-auto max-w-[1536px] px-6 py-8">
         <%= if @error != "" do %>
           <div class="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
             <p class="text-red-700 font-medium">{@error}</p>
@@ -281,7 +283,7 @@ defmodule UdoWeb.AvailabilityLive do
           <%= if @loading do %>
             <div class="py-16 text-center text-gray-400">Loading saved availability…</div>
           <% else %>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <%= for {d, v_idx} <- Enum.with_index(Enum.slice(@dates, @start, @visible_count)) do %>
                 <% idx = @start + v_idx %>
                 <div class="rounded-2xl border border-gray-200 bg-white p-6">
