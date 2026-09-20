@@ -24,10 +24,8 @@ defmodule UdoWeb.HeaderComponent do
 def update(assigns, socket) do
   socket = assign(socket, assigns)
   user = socket.assigns[:current_user]
-
   user_id = user && user.id
 
-  # default_addr = user && Udo.Addresses.get_default_address(user.id)
   default_addr = user_id && Udo.Addresses.get_default_address(user_id)
 
   current_address =

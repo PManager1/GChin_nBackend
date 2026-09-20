@@ -111,8 +111,10 @@ defmodule UdoWeb.AddressModal do
 
           <div :if={@saved_addresses != []} class="max-h-64 overflow-y-auto">
             <div :for={a <- @saved_addresses} class="flex items-center gap-2 py-3 border-b border-gray-100">
-              <button type="button" phx-click="select_saved_address" phx-value-address={a.display} phx-target={@myself}
-                class="flex-1 min-w-0 text-left text-sm text-black hover:text-orange-600 cursor-pointer">
+
+              <button type="button" phx-click="select_saved_address" phx-value-id={a.id} phx-target={@myself}
+                  class="flex-1 min-w-0 text-left text-sm text-black hover:text-orange-600 cursor-pointer">
+
                 <span class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-black fill-current flex-shrink-0 mt-0.5" viewBox="0 0 24 24"><path d="M12 2a8 8 0 00-8 8c0 5.4 7 11.5 7.3 11.8a1 1 0 001.4 0C13 21.5 20 15.4 20 10a8 8 0 00-8-8zm0 11a3 3 0 110-6 3 3 0 010 6z" /></svg>
                   <span class="min-w-0">
@@ -319,10 +321,27 @@ defmodule UdoWeb.AddressModal do
     {:noreply, assign(socket, step: :type, pending_address: address, query: "", suggestions: [])}
   end
 
-  def handle_event("select_saved_address", %{"address" => address}, socket) do
-    send(self(), {:address_selected, %{display: address}})
-    send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: false)
-    {:noreply, socket}
+  # def handle_event("select_saved_address", %{"address" => address}, socket) do
+  #   send(self(), {:address_selected, %{display: address}})
+  #   send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: false)
+  #   {:noreply, socket}
+  # end
+
+  def handle_event("select_saved_address", %{"id" => address_id}, socket) do
+    address = Enum.find(socket.assigns.saved_addresses, &(&1.id == address_id))
+
+    case address && Udo.Addresses.set_default_address(socket.assigns.current_user_id, address_id) do
+      nil ->
+        {:noreply, socket}
+
+      {:ok, _} ->
+        send(self(), {:address_selected, %{display: address.display}})
+        send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: false)
+        {:noreply, socket}
+
+      {:error, _reason} ->
+        {:noreply, assign(socket, save_error: "Could not set default address. Please try again.")}
+    end
   end
 
   def handle_event("edit_address", %{"id" => _id}, socket) do
