@@ -16,6 +16,9 @@ and then show that on the orders page.
 
 **_Gstore i.e  _**
 
+when i add items on gstore page, i dont see the number showing up on the cart icon. 
+
+
 Finish the Gstore ie when we upload multiple other categories like produce
 beverage etc, they should load also and 
 user shoudl be able to click and work on /categories etc. 

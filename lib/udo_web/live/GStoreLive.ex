@@ -100,25 +100,28 @@ defmodule UdoWeb.GStoreLive do
             <% key = Udo.Carts.product_key(%{brand_id: @brand_id, name: item.name, description: item.description}) %>
             <% qty = Map.get(@quantities, key, 0) %>
 
+           <%!-- Add button --%>
             <button :if={qty == 0} type="button"
               phx-click="add_item"
               phx-value-name={item.name}
               phx-value-description={item.description}
               phx-value-price={item.price}
               phx-value-image_url={item.image_url}
-              class="absolute top-2 right-2 z-10 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold px-4 py-2 rounded-full shadow cursor-pointer select-none">
-              + Add
+              class="absolute top-2 right-2 z-20 bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm px-4 py-1.5 rounded-full shadow-md cursor-pointer select-none flex items-center gap-1.5 transition-transform active:scale-95">
+              <span class="text-base font-bold leading-none">+</span>
+              <span>Add</span>
             </button>
 
-            <div :if={qty > 0} class="absolute top-2 right-2 flex items-center gap-2 bg-orange-500 text-white rounded-full px-3 py-1.5">
-              <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty - 1} class="font-bold cursor-pointer">−</button>
-              <span class="text-sm font-bold">{qty} ct</span>
-              <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty + 1} class="font-bold cursor-pointer">+</button>
+            <%!-- Quantity Stepper --%>
+            <div :if={qty > 0} class="absolute top-2.5 right-2.5 z-20 flex items-center gap-2 bg-orange-500 text-white font-bold text-sm px-3 py-1.5 rounded-full shadow-md select-none">
+              <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty - 1} class="hover:opacity-80 cursor-pointer text-base leading-none">−</button>
+              <span class="text-xs font-extrabold">{qty} ct</span>
+              <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty + 1} class="hover:opacity-80 cursor-pointer text-base leading-none">+</button>
             </div>
 
 
-            <div class="w-full h-36 bg-white flex items-center justify-center overflow-hidden rounded-t-2xl">
-              <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-full h-full object-contain p-2" />
+            <div class="w-full h-40 bg-white flex items-center justify-center overflow-hidden rounded-t-2xl p-2">
+              <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-full h-full object-contain" />
             </div>
 
             <div class="p-3">
