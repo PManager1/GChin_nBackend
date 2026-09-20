@@ -430,7 +430,15 @@ defmodule UdoWeb.OrderLive do
       Enum.map(socket.assigns.orders, fn order ->
         if to_string(order.id) == to_string(order_id) do
           updated_items = List.delete_at(order.items_snapshot || [], idx)
-          %{order | items_snapshot: updated_items}
+
+          # 1. Update in DB
+          case Orders.update_order(order, %{items_snapshot: updated_items}) do
+            {:ok, updated_order} ->
+              updated_order
+
+            {:error, _changeset} ->
+              order
+          end
         else
           order
         end
@@ -458,7 +466,14 @@ defmodule UdoWeb.OrderLive do
               end
             end)
 
-          %{order | items_snapshot: updated_items}
+          # 1. Update in DB
+          case Orders.update_order(order, %{items_snapshot: updated_items}) do
+            {:ok, updated_order} ->
+              updated_order
+
+            {:error, _changeset} ->
+              order
+          end
         else
           order
         end

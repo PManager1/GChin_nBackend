@@ -21,4 +21,10 @@ defmodule Udo.Orders do
     |> Order.changeset(Map.put(attrs, "user_id", user.id))
     |> Repo.insert()
   end
+
+  def update_order(%Order{} = order, attrs) do
+    order
+    |> Order.changeset(attrs)
+    |> Repo.update()
+  end
 end

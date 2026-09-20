@@ -6,6 +6,14 @@ Copy the "Payment Method" from teh checkout page to the
 http://localhost:4000/profile page 
 
 
+
+Before the order is placed and the user is on the checkout pgae, we need to USE  the 
+"order time selected"
+and obviuosly save the time wiht that order / cart a
+and then show that on the orders page. 
+
+
+
 **_Gstore i.e  _**
 
 Finish the Gstore ie when we upload multiple other categories like produce
