@@ -7,14 +7,21 @@ defmodule UdoWeb.ScheduleModal do
 
     socket =
       if just_opened?(socket) do
-        fetch_schedule_data(socket)
+        socket
+        |> fetch_schedule_data()
+        |> auto_select_first_date()
       else
         socket
         |> assign_new(:available_dates, fn -> [] end)
         |> assign_new(:slots_by_date, fn -> %{} end)
         |> assign_new(:schedule_status, fn -> :idle end)
-        |> assign_new(:selected_date, fn -> nil end)
         |> assign_new(:selected_slot, fn -> nil end)
+        |> assign_new(:selected_date, fn ->
+          case socket.assigns[:available_dates] do
+            [first_date | _] -> Date.to_string(first_date)
+            _ -> nil
+          end
+        end)
       end
 
     {:ok, socket}
@@ -24,23 +31,6 @@ defmodule UdoWeb.ScheduleModal do
     Map.get(socket.assigns, :open, false) == true and
       Map.get(socket.assigns, :schedule_status, :idle) == :idle
   end
-
-  # defp fetch_schedule_data(socket) do
-  #   dates = Udo.AvailabilityAPI.list_available_dates()
-
-  #   slots_by_date =
-  #     Enum.into(dates, %{}, fn date ->
-  #       {Date.to_string(date), Udo.AvailabilityAPI.get_slots_for_date(date)}
-  #     end)
-
-  #   assign(socket,
-  #     available_dates: dates,
-  #     slots_by_date: slots_by_date,
-  #     schedule_status: :loaded,
-  #     selected_date: nil,
-  #     selected_slot: nil
-  #   )
-  # end
 
   defp fetch_schedule_data(socket) do
     dates = Udo.AvailabilityAPI.list_available_dates()
@@ -56,11 +46,16 @@ defmodule UdoWeb.ScheduleModal do
         {Date.to_string(date), sorted_slots}
       end)
 
+      first_date_str = case dates do
+      [first_date | _] -> Date.to_string(first_date)
+      _ -> nil
+    end
+
     assign(socket,
       available_dates: dates,
       slots_by_date: slots_by_date,
       schedule_status: :loaded,
-      selected_date: nil,
+      selected_date: first_date_str,
       selected_slot: nil
     )
   end
@@ -118,7 +113,7 @@ defmodule UdoWeb.ScheduleModal do
             </p>
 
             <div :if={@schedule_status == :loaded and @available_dates != []}>
-              <p class="text-sm font-bold text-black-900 mb-2">Choose a date</p>
+              <p class="text-sm font-bold text-gray-900 mb-2">Choose a date</p>
               <div class="flex gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pb-2 mb-4 -mx-1 px-1">
                 <button :for={date <- @available_dates} type="button"
                   phx-click="select_date" phx-value-date={Date.to_string(date)} phx-target={@myself}
@@ -134,14 +129,11 @@ defmodule UdoWeb.ScheduleModal do
                 </button>
               </div>
 
-              <p :if={is_nil(@selected_date)} class="text-sm font-semibold text-red-600 mb-2">
-                Please select a date to continue
-              </p>
 
-              <div :if={@selected_date}>
-                <p class={["text-sm font-bold mb-2", is_nil(@selected_slot) && "text-red-600" || "text-black-900"]}>
-                  {if is_nil(@selected_slot), do: "Please select a time to continue", else: "Choose a time"}
-                </p>
+                <div :if={@selected_date}>
+                  <p class="text-sm font-bold text-gray-900 mb-2">
+                    Choose a time
+                  </p>
 
 
                 <div class="space-y-2">
@@ -165,13 +157,18 @@ defmodule UdoWeb.ScheduleModal do
             </div>
           </div>
 
-          <div class="px-6 py-4 border-t border-gray-100 bg-white">
-            <button type="button" phx-click="confirm_schedule" phx-target={@myself}
-              disabled={is_nil(@selected_date) or is_nil(@selected_slot)}
-              class="w-full h-12 rounded-xl bg-[#B7410E] hover:bg-[#9A360B] text-white font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
-              Confirm
-            </button>
-          </div>
+          <div class="px-6 pt-2 pb-4 bg-white">
+              <p :if={is_nil(@selected_slot)} class="text-xs font-medium text-[#B7410E] text-center mb-2">
+                Please select a time window to continue
+              </p>
+              <button type="button" phx-click="confirm_schedule" phx-target={@myself}
+                disabled={is_nil(@selected_date) or is_nil(@selected_slot)}
+                class="w-full h-12 rounded-xl bg-[#B7410E] hover:bg-[#9A360B] text-white font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                Confirm
+              </button>
+            </div>
+
+
         </div>
       </div>
     </div>
@@ -201,6 +198,17 @@ defmodule UdoWeb.ScheduleModal do
   def handle_event("confirm_schedule", _params, socket) do
     send(self(), {:schedule_selected, %{date: socket.assigns.selected_date, slot_id: socket.assigns.selected_slot}})
     {:noreply, socket}
+  end
+
+
+  defp auto_select_first_date(socket) do
+    case socket.assigns.available_dates do
+      [first_date | _] ->
+        assign(socket, :selected_date, Date.to_string(first_date))
+
+      _ ->
+        assign(socket, :selected_date, nil)
+    end
   end
 
 
