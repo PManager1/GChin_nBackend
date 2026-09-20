@@ -4,35 +4,61 @@ defmodule UdoWeb.GStoreLive do
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
+  # @impl true
+  # def mount(%{"id" => id}, _session, socket) do
+  #   brand_result = Udo.BrandSearchAPI.get_brand(id)
+  #   IO.inspect(brand_result, label: ">>> BRAND SEARCH RESULT")
+
+  #   aisles_result = Udo.BrandSearchAPI.get_aisles(id)
+  #   IO.inspect(aisles_result, label: ">>> AISLES RESULT")
+
+  #   brand = case brand_result do
+  #     {:ok, data} -> data
+  #     {:error, _} -> nil
+  #   end
+
+  #   aisles = case aisles_result do
+  #     {:ok, data} -> data
+  #     {:error, _} -> []
+  #   end
+
+  #    quantities =
+  #     case socket.assigns[:current_user] do
+  #       %{id: uid} ->
+  #         case Udo.Carts.get_cart(uid, id) do
+  #           nil -> %{}
+  #           cart -> Map.new(cart.items, &{&1.product_key, &1.quantity})
+  #         end
+  #      _ -> %{}
+  #   end
+
+  #   {:ok, assign(socket, brand: brand, brand_id: id, aisles: aisles, quantities: quantities, cart_count: 0, selected_item: nil ), layout: {UdoWeb.Layouts, :app}}
+  # end
+
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     brand_result = Udo.BrandSearchAPI.get_brand(id)
-    IO.inspect(brand_result, label: ">>> BRAND SEARCH RESULT")
-
-    aisles_result = Udo.BrandSearchAPI.get_aisles(id)
-    IO.inspect(aisles_result, label: ">>> AISLES RESULT")
 
     brand = case brand_result do
       {:ok, data} -> data
       {:error, _} -> nil
     end
 
-    aisles = case aisles_result do
-      {:ok, data} -> data
-      {:error, _} -> []
-    end
+    aisles = Udo.Products.list_store_items_by_aisle(id)
 
-     quantities =
+    quantities =
       case socket.assigns[:current_user] do
         %{id: uid} ->
           case Udo.Carts.get_cart(uid, id) do
             nil -> %{}
             cart -> Map.new(cart.items, &{&1.product_key, &1.quantity})
           end
-       _ -> %{}
-    end
+        _ -> %{}
+      end
 
-    {:ok, assign(socket, brand: brand, brand_id: id, aisles: aisles, quantities: quantities, cart_count: 0, selected_item: nil ), layout: {UdoWeb.Layouts, :app}}
+    {:ok,
+    assign(socket, brand: brand, brand_id: id, aisles: aisles, quantities: quantities, cart_count: 0, selected_item: nil),
+    layout: {UdoWeb.Layouts, :app}}
   end
 
 

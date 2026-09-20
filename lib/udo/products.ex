@@ -5,6 +5,34 @@ defmodule Udo.Products do
   alias Udo.Products.Product
   alias Udo.Brands.{BrandAisle, BrandProduct}
 
+
+
+   def list_store_items_by_aisle(brand_id) do
+    from(bp in BrandProduct,
+      join: p in Product, on: p.id == bp.product_id,
+      where: bp.brand_id == ^brand_id,
+      where: bp.is_available == true,
+      where: is_nil(p.discontinued_at),
+      select: %{
+        category: p.category_id,
+        name: p.name,
+        description: p.description,
+        price: bp.price,
+        image_url: p.image_url
+      }
+    )
+    |> Repo.all()
+    |> Enum.map(fn item ->
+      %{item | price: item.price && Decimal.to_float(item.price)}
+    end)
+    |> Enum.group_by(& &1.category)
+    |> Enum.map(fn {category, items} ->
+      %{category: category || "Other", items: Enum.map(items, &Map.delete(&1, :category))}
+    end)
+  end
+
+
+
   @doc """
   Fetches all products for a specific brand alongside master details, aisle name, and custom fields.
   """

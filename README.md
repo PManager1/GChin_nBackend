@@ -22,3 +22,5 @@ Ready to run in production? Please [check our deployment guides](https://phoenix
 # Deploy compile cmd
 mix deps.get --only prod && MIX_ENV=prod mix compile && MIX_ENV=prod mix assets.deploy
 
+
+

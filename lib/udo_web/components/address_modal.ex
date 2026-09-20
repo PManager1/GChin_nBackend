@@ -7,11 +7,22 @@ defmodule UdoWeb.AddressModal do
 
     socket =
       if just_opened?(socket) do
+          user_id = assigns[:current_user_id]
+
+          saved_addresses =
+            case user_id do
+              nil -> []
+              id -> Udo.Addresses.list_user_addresses(id)
+            end
+
+
+
         assign(socket,
           step: :select,
           query: "",
           suggestions: [],
-          saved_addresses: assigns[:saved_addresses] || [],
+          # saved_addresses: assigns[:saved_addresses] || [],
+          saved_addresses: saved_addresses,
           pending_address: nil,
           selected_type: "house",
           delivery_preference: "leave_at_door",
@@ -105,10 +116,9 @@ defmodule UdoWeb.AddressModal do
                 <span class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-black fill-current flex-shrink-0 mt-0.5" viewBox="0 0 24 24"><path d="M12 2a8 8 0 00-8 8c0 5.4 7 11.5 7.3 11.8a1 1 0 001.4 0C13 21.5 20 15.4 20 10a8 8 0 00-8-8zm0 11a3 3 0 110-6 3 3 0 010 6z" /></svg>
                   <span class="min-w-0">
-                    <span :if={Map.get(a, :label) not in [nil, "", "none"]} class="text-[10px] font-semibold uppercase tracking-wide bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded-full mr-1.5 align-middle">{a.label}</span>
-                    <span class="block text-sm font-semibold text-black break-words">{a.street}</span>
-                    <span :if={Map.get(a, :city_state_zip)} class="block text-xs text-gray-500 truncate">{a.city_state_zip}</span>
-                    <span :if={Map.get(a, :is_default)} class="block text-xs text-orange-600 font-medium">Default</span>
+                    <span :if={a.address_type not in [nil, ""]} class="text-[10px] font-semibold uppercase tracking-wide bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded-full mr-1.5 align-middle">{a.address_type}</span>
+                    <span class="block text-sm font-semibold text-black break-words">{a.display}</span>
+                    <span :if={a.is_default} class="block text-xs text-orange-600 font-medium">Default</span>
                   </span>
                 </span>
               </button>

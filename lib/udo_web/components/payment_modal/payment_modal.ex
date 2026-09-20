@@ -69,7 +69,7 @@ defmodule UdoWeb.PaymentModal do
                 <% end %>
                 <h3 class="text-xl font-bold text-gray-900">{title(@stage)}</h3>
               </div>
-              <button type="button" phx-click="close" phx-target={@myself} class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition">
+              <button type="button" phx-click="close" phx-target={@myself} class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition cursor-pointer">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>

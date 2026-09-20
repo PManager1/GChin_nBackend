@@ -25,7 +25,10 @@ def update(assigns, socket) do
   socket = assign(socket, assigns)
   user = socket.assigns[:current_user]
 
-  default_addr = user && Udo.Addresses.get_default_address(user.id)
+  user_id = user && user.id
+
+  # default_addr = user && Udo.Addresses.get_default_address(user.id)
+  default_addr = user_id && Udo.Addresses.get_default_address(user_id)
 
   current_address =
     socket.assigns[:current_address] ||
@@ -54,7 +57,8 @@ def update(assigns, socket) do
    |> assign_new(:message, fn -> nil end)
    |> assign_new(:cart_count, fn -> 0 end)
    # Active Address
-   |> assign(current_address: current_address)}
+  #  |> assign(current_address: current_address)}
+    |> assign(current_address: current_address, current_user_id: user_id)}
 end
 
 
@@ -244,8 +248,9 @@ def render(assigns) do
         id="address-modal"
         open={@show_address_modal}
         saved_addresses={@saved_addresses}
-        current_user_id={@current_user && @current_user.id}
+        current_user_id={@current_user_id}
       />
+
 
   </div>
   """
@@ -283,19 +288,7 @@ defp user_initials(_), do: "U"
       {:noreply, assign(socket, show_signup_modal: true, show_signin_modal: false)}
    end
 
-  # @impl true
-  # def handle_event("close_signin_modal", _params, socket) do
-  #   {:noreply, assign(socket, show_signin_modal: false, message: nil)}
-  # end
 
-  # @impl true
-  # def handle_event("close_signin_modal", _params, socket) do
-  #   {:noreply, assign(socket, show_signin_modal: false, message: nil, auth_stage: :entry)}
-  # end
-
-  # defp parse_mode("phone"), do: {:ok, :phone}
-  # defp parse_mode("email"), do: {:ok, :email}
-  # defp parse_mode(_), do: {:error, :invalid}
 
   defp parse_stage("entry"), do: {:ok, :entry}
   defp parse_stage("otp"), do: {:ok, :otp}
@@ -332,18 +325,7 @@ defp user_initials(_), do: "U"
     {:noreply, assign(socket, :cart_open, false)}
   end
 
-# new ends
-  # @impl true
-  # def handle_event("toggle_cart", _params, socket) do
-  #   {:noreply, assign(socket, show_cart: !socket.assigns.show_cart)}
-  # end
 
-  # @impl true
-  # def handle_event("close_cart", _params, socket) do
-  #   {:noreply, assign(socket, show_cart: false)}
-  # end
-
-#  cart end
 
   @impl true
   def handle_event("set_delivery_mode", %{"mode" => mode}, socket) do
@@ -367,77 +349,6 @@ defp user_initials(_), do: "U"
 # def update(assigns, socket): This is the mandatory callback function invoked whenever
 # the parent view sends new data (assigns) down to this LiveComponent before it renders.
 
-  @impl true
-  # def update(assigns, socket) do
-  #   {:ok,
-  #     socket
-  #     |> assign(assigns)
-  #     |> assign_new(:delivery_mode, fn -> :delivery end)
-  #     |> assign_new(:saved_addresses, fn -> [] end)
-  #     |> assign_new(:sidebar_open, fn -> false end)
-  #     |> assign_new(:show_cart, fn -> false end)
-  #     |> assign_new(:show_address_modal, fn -> false end)
-  #     |> assign_new(:show_schedule_modal, fn -> false end)
-  #     |> assign_new(:phone_error, fn -> false end)
-  #     |> assign_new(:cart_open, fn -> false end)
-  #   }
-  # end
-  def update(assigns, socket) do
-    socket = assign(socket, assigns)
-    # user_id = socket.assigns[:current_user] && socket.assigns[:current_user].id
-    user = socket.assigns[:current_user]
-    user_id = user && user.id
-
-    # cart_count = if user_id, do: Udo.Carts.total_count(user_id), else: 0
-
-
-    brand_id = socket.assigns[:active_brand_id]
-    # cart_count = user_id && Udo.Carts.count_for_brand(user_id, brand_id)
-    # 1. Guarantee cart_count is an integer (0) instead of nil when logged out or missing brand_id
-    # Calculate count based on whether a specific brand is set or fallback to total count
-    cart_count =
-      cond do
-        is_nil(user_id) ->
-          0
-
-        not is_nil(brand_id) ->
-          Udo.Carts.count_for_brand(user_id, brand_id) || 0
-
-        true ->
-          Udo.Carts.total_count(user_id) || 0
-      end
-
-    # 2. Fallback lookup for current_address
-    # current_address =
-    #   socket.assigns[:current_address] ||
-    #     socket.assigns[:delivery_address] ||
-    #     (user && user.profile && user.profile.address) ||
-    #     "Please input your address."
-
-    # Replace your current_address assignment with this:
-    current_address =
-      socket.assigns[:current_address] ||
-        socket.assigns[:delivery_address] ||
-        (user && Ecto.assoc_loaded?(user.profile) && user.profile && user.profile.address) ||
-        "Please input your address."
-
-
-
-    {:ok,
-      socket
-      |> assign_new(:delivery_mode, fn -> :delivery end)
-      |> assign_new(:saved_addresses, fn -> [] end)
-      |> assign_new(:sidebar_open, fn -> false end)
-      |> assign_new(:show_cart, fn -> false end)
-      |> assign_new(:show_address_modal, fn -> false end)
-      |> assign_new(:show_schedule_modal, fn -> false end)
-      |> assign_new(:phone_error, fn -> false end)
-      |> assign_new(:cart_open, fn -> false end)
-      # |> assign(cart_count: cart_count)
-      |> assign(cart_count: cart_count, current_address: current_address)
-    }
-  end
-
 
   @impl true
   def handle_event("open_address_modal", _, socket) do
@@ -449,37 +360,4 @@ defp user_initials(_), do: "U"
     {:noreply, assign(socket, show_address_modal: false, address_suggestions: [])}
   end
 
-  # @impl true
-  # def handle_event("clear_query", _, socket) do
-  #   {:noreply, assign(socket, address_query: "", address_suggestions: [])}
-  # end
-
-  # @impl true
-  # def handle_event("search_address", %{"value" => query}, socket) do
-  #   suggestions =
-  #     if String.length(query) > 1 do
-  #       [
-  #         "#{query} - Washington, DC, USA",
-  #         "#{query} Avenue, Washington, DC",
-  #         "#{query} Street NW, Washington, DC"
-  #       ]
-  #     else
-  #       []
-  #     end
-
-  #   {:noreply, assign(socket, address_query: query, address_suggestions: suggestions)}
-  # end
-
-
-
-  # @impl true
-  # def handle_event("update_select_address", %{"address" => address}, socket) do
-  #   send(self(), {:update_select_address, address})
-  #   {:noreply, assign(socket, show_address_modal: false, address_query: "", address_suggestions: [])}
-  # end
-
-  # @impl true
-  # def handle_event("select_saved_address", %{"address" => address}, socket) do
-  #   {:noreply, assign(socket, current_address: address, show_address_modal: false, address_query: "", address_suggestions: [])}
-  # end
 end
