@@ -20,7 +20,7 @@ Orders page  ( web)
 Once the user creates the order, maybe dont let them create the duplicate order ?
 
 > ????? Let them update the orders once the order is placed ?????  like withing 15 minutes of the time ?
-But if they increae the tiems by too much then thats a problem. 
+But if they increase the tiems by too much then thats a problem. 
 
 
 >  Let user to search for the item they purchased in teh past so they can easily place the same order again. 

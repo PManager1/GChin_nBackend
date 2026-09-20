@@ -132,8 +132,8 @@ defmodule UdoWeb.OrderLive do
                         </div>
                       </div>
 
-                       <div class="flex items-center gap-3 mb-4 pb-4 border-b border-gray-100">
-                          <.link navigate={~p"/store/#{order.brand_id}"} class="flex items-center gap-3 group" title={"Visit #{order.brand_name || "Store"}"}>
+                       <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-100">
+                          <.link navigate={~p"/gstore/#{order.brand_id}"} class="flex items-center gap-3 group" title={"Visit #{order.brand_name || "Store"}"}>
                             <div class="w-10 h-10 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 group-hover:ring-2 group-hover:ring-orange-400 group-hover:ring-offset-1 transition">
                               <%= if order.brand_logo_url && order.brand_logo_url != "" do %>
                                 <img src={order.brand_logo_url} alt={order.brand_name} class="w-full h-full object-cover" />
@@ -147,6 +147,18 @@ defmodule UdoWeb.OrderLive do
                               <%= order.brand_name || "Store" %>
                             </p>
                           </.link>
+
+                          <%= if editable?(order.status) do %>
+                            <.link
+                              navigate={~p"/gstore/#{order.brand_id}"}
+                              class="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-lg transition"
+                            >
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                              </svg>
+                              Edit items in store
+                            </.link>
+                          <% end %>
                         </div>
 
                       <div class="mb-4">
@@ -155,8 +167,8 @@ defmodule UdoWeb.OrderLive do
                             <%= length(order.items_snapshot || []) %> <%= if length(order.items_snapshot || []) == 1, do: "item", else: "items" %>
                           </p>
                         </div>
-                        <div class="space-y-2">
-                          <%= for item <- (order.items_snapshot || []) do %>
+                         <div class="space-y-2">
+                          <%= for {item, item_idx} <- Enum.with_index(order.items_snapshot || []) do %>
                             <%
                               image_url = item["image_url"] || item[:image_url] || item["image"] || item[:image]
                               name = item["name"] || item[:name] || "Item"
@@ -179,11 +191,58 @@ defmodule UdoWeb.OrderLive do
                                     <p class="text-xs text-gray-400 truncate">📝 <%= note %></p>
                                   <% end %>
                                 </div>
-                                <div class="text-right flex-shrink-0">
-                                  <p class="text-sm font-medium text-gray-600"><%= qty %> ×</p>
-                                  <p class="text-sm font-bold text-orange-500">$<%= item_subtotal(item) %></p>
+
+                                <div class="text-right flex-shrink-0 flex items-center gap-3">
+                                  <%= if editable?(order.status) do %>
+                                    <!-- Item Quantity Stepper -->
+                                    <div class="flex items-center border border-gray-200 bg-white rounded-lg p-0.5">
+                                      <button
+                                        type="button"
+                                        phx-click="update_item_qty"
+                                        phx-value-order-id={order.id}
+                                        phx-value-item-index={item_idx}
+                                        phx-value-action="dec"
+                                        disabled={qty <= 1}
+                                        class="w-6 h-6 flex items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                      >
+                                        -
+                                      </button>
+                                      <span class="px-2 text-xs font-semibold text-gray-800"><%= qty %></span>
+                                      <button
+                                        type="button"
+                                        phx-click="update_item_qty"
+                                        phx-value-order-id={order.id}
+                                        phx-value-item-index={item_idx}
+                                        phx-value-action="inc"
+                                        class="w-6 h-6 flex items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 cursor-pointer"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+
+                                    <!-- Delete Item Button -->
+                                    <button
+                                      type="button"
+                                      phx-click="delete_item"
+                                      phx-value-order-id={order.id}
+                                      phx-value-item-index={item_idx}
+                                      class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                                      title="Remove item"
+                                    >
+                                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                      </svg>
+                                    </button>
+                                  <% else %>
+                                    <div>
+                                      <p class="text-sm font-medium text-gray-600"><%= qty %> ×</p>
+                                      <p class="text-sm font-bold text-orange-500">$<%= item_subtotal(item) %></p>
+                                    </div>
+                                  <% end %>
                                 </div>
                               </div>
+
+
 
                               <%= if length(replacements) > 0 do %>
                                 <div class="mx-3 mb-3 border-l-2 border-dashed border-orange-200 pl-3">
@@ -315,6 +374,9 @@ defmodule UdoWeb.OrderLive do
     {:noreply, assign(socket, loading_more: false, has_more: false)}
   end
 
+
+
+
   # Helpers
   defp status_color(status) do
     case String.downcase(to_string(status || "pending")) do
@@ -358,6 +420,61 @@ defmodule UdoWeb.OrderLive do
   defp format_date(datetime) do
     Calendar.strftime(datetime, "%b %d, %Y · %I:%M %p")
   end
+
+
+  @impl true
+  def handle_event("delete_item", %{"order-id" => order_id, "item-index" => idx_str}, socket) do
+    idx = String.to_integer(idx_str)
+
+    orders =
+      Enum.map(socket.assigns.orders, fn order ->
+        if to_string(order.id) == to_string(order_id) do
+          updated_items = List.delete_at(order.items_snapshot || [], idx)
+          %{order | items_snapshot: updated_items}
+        else
+          order
+        end
+      end)
+
+    {:noreply, assign(socket, orders: orders, filtered_orders: orders)}
+  end
+
+  @impl true
+  def handle_event("update_item_qty", %{"order-id" => order_id, "item-index" => idx_str, "action" => action}, socket) do
+    idx = String.to_integer(idx_str)
+
+    orders =
+      Enum.map(socket.assigns.orders, fn order ->
+        if to_string(order.id) == to_string(order_id) do
+          updated_items =
+            List.update_at(order.items_snapshot || [], idx, fn item ->
+              current_qty = Map.get(item, "qty") || Map.get(item, :qty) || 1
+              new_qty = if action == "inc", do: current_qty + 1, else: max(1, current_qty - 1)
+
+              if is_map(item) && Map.has_key?(item, "qty") do
+                Map.put(item, "qty", new_qty)
+              else
+                Map.put(item, :qty, new_qty)
+              end
+            end)
+
+          %{order | items_snapshot: updated_items}
+        else
+          order
+        end
+      end)
+
+    {:noreply, assign(socket, orders: orders, filtered_orders: orders)}
+  end
+
+
+  defp editable?(status) do
+    status_str = status |> to_string() |> String.downcase()
+    status_str in ["pending", "placed", "confirmed"]
+  end
+
+
+
 end
 
 
