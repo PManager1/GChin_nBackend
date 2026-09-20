@@ -219,6 +219,36 @@ defmodule UdoWeb.AvailabilityLive do
     |> Enum.join("; ")
   end
 
+  defp format_selected_slot(key, dates, day_names, months, slot_groups) do
+    case String.split(key, ":") do
+      [idx_str, slot_id] ->
+        idx = String.to_integer(idx_str)
+        date = Enum.at(dates, idx)
+
+        date_label =
+          if date do
+            "#{Enum.at(day_names, Date.day_of_week(date) - 1)}, #{Enum.at(months, date.month - 1)} #{date.day}"
+          else
+            ""
+          end
+
+        slot_label =
+          Enum.find_value(slot_groups, "", fn group ->
+            Enum.find_value(group.slots, fn s ->
+              if s.id == slot_id, do: s.range, else: nil
+            end)
+          end)
+
+        "#{date_label} · #{slot_label}"
+
+      _ ->
+        ""
+    end
+  end
+
+
+
+
   defp slot_count_for_day(idx, selected, slot_groups) do
     Enum.reduce(slot_groups, 0, fn group, count ->
       Enum.reduce(group.slots, count, fn slot, acc ->
@@ -283,6 +313,33 @@ defmodule UdoWeb.AvailabilityLive do
           <%= if @loading do %>
             <div class="py-16 text-center text-gray-400">Loading saved availability…</div>
           <% else %>
+
+          <%!-- ADD THIS SELECTED SLOTS SUMMARY CARD: --%>
+            <%= if MapSet.size(@selected) > 0 do %>
+              <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <p class="text-sm font-bold text-gray-900 mb-3">
+                  Selected slots ({MapSet.size(@selected)})
+                </p>
+                <div class="flex flex-wrap gap-2">
+                  <%= for key <- MapSet.to_list(@selected) do %>
+                    <div class="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-semibold text-orange-800">
+                      <span>{format_selected_slot(key, @dates, @day_names, @months, @slot_groups)}</span>
+                      <button
+                        type="button"
+                        phx-click="toggle_slot"
+                        phx-value-idx={String.split(key, ":") |> Enum.at(0)}
+                        phx-value-slot={String.split(key, ":") |> Enum.at(1)}
+                        class="text-orange-400 hover:text-orange-700 font-bold ml-1 cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+
+
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <%= for {d, v_idx} <- Enum.with_index(Enum.slice(@dates, @start, @visible_count)) do %>
                 <% idx = @start + v_idx %>
