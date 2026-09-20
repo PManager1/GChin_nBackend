@@ -82,6 +82,13 @@ defmodule UdoWeb.ScheduleModal do
     end
   end
 
+  defp group_slots_by_window_type(slots) do
+    three_hour = Enum.filter(slots, &String.starts_with?(&1.slot_id, "3h"))
+    one_hour = Enum.filter(slots, &String.starts_with?(&1.slot_id, "1h"))
+
+    %{three_hour: three_hour, one_hour: one_hour}
+  end
+
 
 
   @impl true
@@ -130,26 +137,62 @@ defmodule UdoWeb.ScheduleModal do
               </div>
 
 
-                <div :if={@selected_date}>
-                  <p class="text-sm font-bold text-gray-900 mb-2">
-                    Choose a time
+               <div :if={@selected_date} class="space-y-5">
+                <% day_slots = Map.get(@slots_by_date, @selected_date, []) %>
+                <% grouped = group_slots_by_window_type(day_slots) %>
+
+                <!-- 3-Hour Windows Section -->
+                <div :if={grouped.three_hour != []}>
+                  <p class="text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
+                    3-hour windows
                   </p>
+                  <div class="space-y-2">
+                    <button :for={slot <- grouped.three_hour} type="button"
+                      phx-click="select_slot" phx-value-slot-id={slot.slot_id} phx-target={@myself}
+                      class={[
+                        "w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border transition text-left cursor-pointer",
+                        @selected_slot == slot.slot_id && "border-orange-500 bg-orange-50/50 text-gray-900 font-semibold" || "border-gray-200 text-gray-800 hover:border-gray-300 bg-white"
+                      ]}>
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-semibold">{slot.start_time} – {slot.end_time}</span>
+                        <span :if={Map.get(slot, :max_capacity)} class="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                          {slot.max_capacity} left
+                        </span>
+                      </div>
+                      <span class={["w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition",
+                        @selected_slot == slot.slot_id && "border-orange-500" || "border-gray-300"
+                      ]}>
+                        <span :if={@selected_slot == slot.slot_id} class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
 
-
-                <div class="space-y-2">
-                  <button :for={slot <- Map.get(@slots_by_date, @selected_date, [])} type="button"
-                    phx-click="select_slot" phx-value-slot-id={slot.slot_id} phx-target={@myself}
-                    class={[
-                      "w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border transition text-left cursor-pointer",
-                      @selected_slot == slot.slot_id && "border-orange-500 bg-orange-50/50 text-gray-900 font-semibold" || "border-gray-200 text-gray-800 hover:border-gray-300 bg-white"
-                    ]}>
-                    <span class="text-sm font-semibold">{slot.start_time} – {slot.end_time}</span>
-                    <span class={["w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition",
-                      @selected_slot == slot.slot_id && "border-orange-500" || "border-gray-300"
-                    ]}>
-                      <span :if={@selected_slot == slot.slot_id} class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
-                    </span>
-                  </button>
+                <!-- 1-Hour Windows Section -->
+                <div :if={grouped.one_hour != []}>
+                  <p class="text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
+                    1-hour windows
+                  </p>
+                  <div class="space-y-2">
+                    <button :for={slot <- grouped.one_hour} type="button"
+                      phx-click="select_slot" phx-value-slot-id={slot.slot_id} phx-target={@myself}
+                      class={[
+                        "w-full flex items-center justify-between px-4 py-3.5 rounded-2xl border transition text-left cursor-pointer",
+                        @selected_slot == slot.slot_id && "border-orange-500 bg-orange-50/50 text-gray-900 font-semibold" || "border-gray-200 text-gray-800 hover:border-gray-300 bg-white"
+                      ]}>
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-semibold">{slot.start_time} – {slot.end_time}</span>
+                        <span :if={Map.get(slot, :max_capacity)} class="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                          {slot.max_capacity} left
+                        </span>
+                      </div>
+                      <span class={["w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition",
+                        @selected_slot == slot.slot_id && "border-orange-500" || "border-gray-300"
+                      ]}>
+                        <span :if={@selected_slot == slot.slot_id} class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
