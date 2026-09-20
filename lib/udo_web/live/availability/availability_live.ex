@@ -20,10 +20,21 @@ defmodule UdoWeb.AvailabilityLive do
       title: "1-hour windows",
       discount: true,
       slots: [
-        %{id: "1h-1", range: "5:00 PM – 6:00 PM", price: 2.99, discount: 2.0},
-        %{id: "1h-2", range: "6:00 PM – 7:00 PM", price: 2.99, discount: 2.0},
-        %{id: "1h-3", range: "7:00 PM – 8:00 PM", price: 2.99, discount: 2.0},
-        %{id: "1h-4", range: "8:00 PM – 9:00 PM", price: 2.99, discount: 2.0}
+        %{id: "1h-1", range: "7:00 AM – 8:00 AM", price: 2.99, discount: 2.0},
+        %{id: "1h-2", range: "8:00 AM – 9:00 AM", price: 2.99, discount: 2.0},
+        %{id: "1h-3", range: "9:00 AM – 10:00 AM", price: 2.99, discount: 2.0},
+        %{id: "1h-4", range: "10:00 AM – 11:00 AM", price: 2.99, discount: 2.0},
+        %{id: "1h-5", range: "11:00 AM – 12:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-6", range: "12:00 PM – 1:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-7", range: "1:00 PM – 2:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-8", range: "2:00 PM – 3:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-9", range: "3:00 PM – 4:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-10", range: "4:00 PM – 5:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-11", range: "5:00 PM – 6:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-12", range: "6:00 PM – 7:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-13", range: "7:00 PM – 8:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-14", range: "8:00 PM – 9:00 PM", price: 2.99, discount: 2.0},
+        %{id: "1h-15", range: "9:00 PM – 10:00 PM", price: 2.99, discount: 2.0}
       ]
     }
   ]

@@ -6,6 +6,14 @@ Copy the "Payment Method" from teh checkout page to the
 http://localhost:4000/profile page 
 
 
+**_Gstore i.e  _**
+
+Finish the Gstore ie when we upload multiple other categories like produce
+beverage etc, they should load also and 
+user shoudl be able to click and work on /categories etc. 
+
+
+
 
 **_Orders start _**
 Orders page  ( web) 
@@ -47,7 +55,6 @@ Inside the modal when user clicks other item it doesnt open that item in teh mod
 **_Backend  _**
 
 **_Backend end _**
-
 
 
 Feature-wise, you are roughly 70% of the way there, but operational-wise for handling real people's money, you are a solid 2 to 3 weeks of focused effort away from a live pilot launch.
