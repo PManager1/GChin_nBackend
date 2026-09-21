@@ -116,6 +116,40 @@ def update_brand_product(brand_id, product_id, params) do
 
 
 
+
+def list_items_by_category(brand_id, category_label, subcategory \\ nil) do
+  base =
+    from(bp in BrandProduct,
+      join: p in Product, on: p.id == bp.product_id,
+      where: bp.brand_id == ^brand_id,
+      where: bp.is_available == true,
+      where: is_nil(p.discontinued_at),
+      where: fragment("lower(?) = lower(?)", p.category_id, ^category_label)
+    )
+
+  query =
+    case subcategory do
+      sub when is_binary(sub) and sub != "" ->
+        like = "%#{sub}%"
+
+        from [bp, p] in base,
+          where:
+            fragment("? ILIKE ?", p.description, ^like) or
+              fragment("EXISTS (SELECT 1 FROM unnest(?) AS t WHERE t ILIKE ?)", p.tags, ^like)
+
+      _ ->
+        base
+    end
+
+  query
+  |> select([bp, p], %{name: p.name, description: p.description, price: bp.price, image_url: p.image_url})
+  |> Repo.all()
+  |> Enum.map(fn item -> %{item | price: item.price && Decimal.to_float(item.price)} end)
+end
+
+
+
+
   @doc """
   Imports uploaded product JSON array into `products`, `brand_aisles`, and `brand_products` tables.
   """
