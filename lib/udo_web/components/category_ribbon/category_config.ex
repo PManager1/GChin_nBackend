@@ -97,7 +97,7 @@ defmodule UdoWeb.CategoryConfig do
         rounded: true,
         fit: nil,
         subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
-        api_key: "sea-food"
+        api_key: "meat"
       },
       # %{
       #   label: "Frozen",
@@ -118,13 +118,13 @@ defmodule UdoWeb.CategoryConfig do
         api_key: "frozenFoods"
       },
       %{
-        label: "Pantry Essentials",
+        label: "Pantry-Essentials",
         img: "/images/ribbon-images/c5_card.jpg",
         keywords: ["Canned"],
         rounded: true,
         fit: nil,
         subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
-        api_key: "pantry-essentials"
+        api_key: "pantryEssentials"
       },
       %{
         label: "Candy",

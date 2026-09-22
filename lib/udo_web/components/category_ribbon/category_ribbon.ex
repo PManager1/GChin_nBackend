@@ -24,13 +24,13 @@ defmodule UdoWeb.CategoryRibbon do
           <div class={[
             "w-16 h-16 flex items-center justify-center overflow-hidden",
             c.rounded && "rounded-full" || "rounded-lg",
-            CategoryConfig.category_key(c) == @active && "ring-2 ring-orange-500 bg-orange-50" || "bg-gray-50"
+            active?(c, @active) && "ring-2 ring-orange-500 bg-orange-50" || "bg-gray-50"
           ]}>
             <img src={c.img} alt={c.label} class={["w-full h-full", c.fit || "object-cover"]} />
           </div>
           <span class={[
             "text-sm font-semibold text-center leading-tight",
-            CategoryConfig.category_key(c) == @active && "text-orange-600 underline" || "text-gray-900"
+            active?(c, @active) && "text-orange-600 underline" || "text-gray-900"
           ]}>
             {c.label}
           </span>
@@ -47,4 +47,12 @@ defmodule UdoWeb.CategoryRibbon do
     </div>
     """
   end
+
+  defp active?(c, active) when is_binary(active) do
+  a = String.downcase(active)
+  a == String.downcase(CategoryConfig.category_key(c)) or a == CategoryConfig.slugify(c.label)
+end
+
+  defp active?(_c, _active), do: false
+
 end
