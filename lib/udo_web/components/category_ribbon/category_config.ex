@@ -41,7 +41,7 @@ defmodule UdoWeb.CategoryConfig do
           "Flavored Milk",
           "Cottage Cheese"
         ],
-        api_key: "dairy--eggs"
+        api_key: "dairy-eggs"
       },
       %{
         label: "Bakery",
@@ -59,7 +59,7 @@ defmodule UdoWeb.CategoryConfig do
           "English Muffins",
           "Break & Bake"
         ],
-        api_key: "bakery-bread"
+        api_key: "bakery"
       },
       %{
         label: "Deli",
@@ -88,7 +88,7 @@ defmodule UdoWeb.CategoryConfig do
         rounded: true,
         fit: nil,
         subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
-        api_key: "meat-seafood"
+        api_key: "meat"
       },
       %{
         label: "Sea Food",
@@ -109,16 +109,16 @@ defmodule UdoWeb.CategoryConfig do
       #   api_key: "frozen-foods"
       # },
        %{
-        label: "Frozenfoods",
+        label: "Frozen",
         img: "/images/ribbon-images/frozenVegi_card.jpg",
         keywords: ["frozen"],
         rounded: true,
         fit: nil,
         subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
-        api_key: "frozen-foods"
+        api_key: "frozenFoods"
       },
       %{
-        label: "Canned",
+        label: "Pantry Essentials",
         img: "/images/ribbon-images/c5_card.jpg",
         keywords: ["Canned"],
         rounded: true,
@@ -264,11 +264,11 @@ defmodule UdoWeb.CategoryConfig do
     ]
   end
 
-  @spec get_category(String.t()) :: map() | nil
+
+    @spec get_category(String.t()) :: map() | nil
   def get_category(label) do
     Enum.find(categories(), fn c -> c.label == label end)
   end
-
 
   @spec slugify(String.t()) :: String.t()
   def slugify(label) do
@@ -278,11 +278,15 @@ defmodule UdoWeb.CategoryConfig do
     |> String.trim("-")
   end
 
+  @doc "Returns the API identifier/slug for a given category map."
+  @spec category_key(category()) :: String.t()
+  def category_key(%{api_key: key}) when is_binary(key) and key != "", do: key
+  def category_key(%{label: label}), do: slugify(label)
 
-  @doc "Looks up a category by its URL slug (derived from label)."
-  @spec get_category_by_slug(String.t()) :: map() | nil
-  def get_category_by_slug(slug) do
-    Enum.find(categories(), fn c -> slugify(c.label) == slug end)
+  @doc "Looks up a category struct by its backend api_key or slug."
+  @spec get_category_by_key(String.t()) :: category() | nil
+  def get_category_by_key(key) do
+    Enum.find(categories(), fn c -> category_key(c) == key end)
   end
 
 end

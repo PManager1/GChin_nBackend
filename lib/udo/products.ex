@@ -127,14 +127,15 @@ def update_brand_product(brand_id, product_id, params) do
 
 
 
-def list_items_by_category(brand_id, category_label, subcategory \\ nil) do
+# def list_items_by_category(brand_id, category_label, subcategory \\ nil) do
+def list_items_by_category(brand_id, category_key, subcategory \\ nil) do
   base =
     from(bp in BrandProduct,
       join: p in Product, on: p.id == bp.product_id,
       where: bp.brand_id == ^brand_id,
       where: bp.is_available == true,
       where: is_nil(p.discontinued_at),
-      where: fragment("lower(?) = lower(?)", p.category_id, ^category_label)
+      where: fragment("lower(?) = lower(?)", p.category_id, ^category_key)
     )
 
   query =

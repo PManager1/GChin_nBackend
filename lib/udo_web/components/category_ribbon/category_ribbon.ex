@@ -8,7 +8,8 @@ defmodule UdoWeb.CategoryRibbon do
 
   def category_ribbon(assigns) do
     categories = CategoryConfig.categories()
-    active = assigns.active_slug || CategoryConfig.slugify(hd(categories).label)
+    # active = assigns.active_slug || CategoryConfig.slugify(hd(categories).label)
+    active = assigns.active_slug || CategoryConfig.category_key(hd(categories))
 
     assigns = assign(assigns, categories: categories, active: active)
 
@@ -17,19 +18,19 @@ defmodule UdoWeb.CategoryRibbon do
       <div id="category-ribbon-scroll" class="flex gap-6 overflow-x-auto px-4 py-4 sm:px-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <.link
           :for={c <- @categories}
-          navigate={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.slugify(c.label)}"}
+          navigate={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.category_key(c)}"}
           class="flex flex-shrink-0 flex-col items-center gap-2 w-24"
         >
           <div class={[
             "w-16 h-16 flex items-center justify-center overflow-hidden",
             c.rounded && "rounded-full" || "rounded-lg",
-            CategoryConfig.slugify(c.label) == @active && "ring-2 ring-orange-500 bg-orange-50" || "bg-gray-50"
+            CategoryConfig.category_key(c) == @active && "ring-2 ring-orange-500 bg-orange-50" || "bg-gray-50"
           ]}>
             <img src={c.img} alt={c.label} class={["w-full h-full", c.fit || "object-cover"]} />
           </div>
           <span class={[
             "text-sm font-semibold text-center leading-tight",
-            CategoryConfig.slugify(c.label) == @active && "text-orange-600 underline" || "text-gray-900"
+            CategoryConfig.category_key(c) == @active && "text-orange-600 underline" || "text-gray-900"
           ]}>
             {c.label}
           </span>
