@@ -99,8 +99,17 @@ defmodule UdoWeb.CategoryConfig do
         subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
         api_key: "sea-food"
       },
-      %{
-        label: "Frozen",
+      # %{
+      #   label: "Frozen",
+      #   img: "/images/ribbon-images/frozenVegi_card.jpg",
+      #   keywords: ["frozen"],
+      #   rounded: true,
+      #   fit: nil,
+      #   subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+      #   api_key: "frozen-foods"
+      # },
+       %{
+        label: "Frozenfoods",
         img: "/images/ribbon-images/frozenVegi_card.jpg",
         keywords: ["frozen"],
         rounded: true,
@@ -269,10 +278,6 @@ defmodule UdoWeb.CategoryConfig do
     |> String.trim("-")
   end
 
-  @spec get_category(String.t()) :: map() | nil
-  def get_category(label) do
-    Enum.find(categories(), fn c -> c.label == label end)
-  end
 
   @doc "Looks up a category by its URL slug (derived from label)."
   @spec get_category_by_slug(String.t()) :: map() | nil

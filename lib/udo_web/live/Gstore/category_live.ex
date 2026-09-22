@@ -85,7 +85,9 @@ defmodule UdoWeb.GStore.CategoryLive do
         No items found for "{@category.label}"<span :if={@subcategory}> / {@subcategory}</span>.
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
         <.item_card :for={item <- @items} item={item} brand_id={@brand_id} quantities={@quantities} />
       </div>
 
