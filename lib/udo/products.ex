@@ -6,6 +6,14 @@ defmodule Udo.Products do
   alias Udo.Brands.{BrandAisle, BrandProduct}
 
 
+  alias Udo.Products.Category
+
+  def list_categories do
+    from(c in Category, order_by: [asc: c.name])
+    |> Repo.all()
+  end
+
+
 
    def list_store_items_by_aisle(brand_id) do
     from(bp in BrandProduct,
@@ -160,8 +168,20 @@ end
       total_items =
         Enum.reduce(aisles, 0, fn aisle_data, count_acc ->
           category_name = aisle_data["category"] || aisle_data["name"] || "General"
+          category_id = aisle_data["category_id"]
           items = aisle_data["items"] || []
           aisle_id = "aisle_#{brand_id}_#{slugify(category_name)}"
+
+          cond do
+            is_nil(category_id) or category_id == "" ->
+              Repo.rollback({:missing_category, category_name})
+
+            is_nil(Repo.get(Category, category_id)) ->
+              Repo.rollback({:invalid_category, category_id})
+
+            true ->
+              :ok
+          end
 
           # 1. Upsert store aisle
           aisle =
@@ -185,7 +205,8 @@ end
                 image_url: image_url,
                 upc_barcode: item["upc_barcode"] || item["upc"] || item["barcode"],
                 brand_name: item["brand_name"] || item["manufacturer"] || item["brand"],
-                category_id: item["category_id"],
+                # category_id: item["category_id"],
+                category_id: category_id, # <-- CHANGED HERE (drops item["..."])
                 pack_count: parse_integer(item["pack_count"]),
                 unit_size: parse_decimal(item["unit_size"]),
                 unit_of_measure: item["unit_of_measure"] || item["uom"],
@@ -240,7 +261,8 @@ end
           count_acc + length(items)
         end)
 
-      {:ok, total_items}
+      # {:ok, total_items}
+      total_items
     end)
   end
 

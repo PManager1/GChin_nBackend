@@ -95,6 +95,8 @@ end
     delete "/admin/locations/:id", BrandLocationController, :delete
     delete "/brands/:id/locations", BrandLocationController, :delete_all
 
+    get "/admin/categories", Admin.CategoryController, :index
+
     # Address autocomplete
     get "/autocomplete", BrandLocationController, :autocomplete
 
