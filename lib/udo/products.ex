@@ -18,11 +18,13 @@ defmodule Udo.Products do
    def list_store_items_by_aisle(brand_id) do
     from(bp in BrandProduct,
       join: p in Product, on: p.id == bp.product_id,
+      left_join: c in Udo.Products.Category, on: c.id == p.category_id,
       where: bp.brand_id == ^brand_id,
       where: bp.is_available == true,
       where: is_nil(p.discontinued_at),
       select: %{
-        category: p.category_id,
+        # category: p.category_id,
+        category: coalesce(c.name, p.category_id),
         name: p.name,
         description: p.description,
         price: bp.price,
