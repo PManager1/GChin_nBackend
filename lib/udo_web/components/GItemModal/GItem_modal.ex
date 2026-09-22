@@ -45,12 +45,13 @@ defmodule UdoWeb.GItemModal do
 def render(assigns) do
   ~H"""
   <div>
-    <div :if={@item} class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
-         phx-window-keydown="close" phx-key="escape" phx-target={@myself} phx-click="close">
+    <div :if={@item} class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+     phx-window-keydown="close" phx-key="escape" phx-target={@myself}>
 
+  <%!-- Backdrop: only clicks directly on this close the modal --%>
+  <div class="absolute inset-0 bg-black/50" phx-click="close" phx-target={@myself}></div>
 
-
-      <div class="relative bg-white w-full max-w-4xl max-h-[100dvh] sm:h-auto sm:max-h-[850px] sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden z-10">
+  <div class="relative bg-white w-full max-w-4xl max-h-[100dvh] sm:h-auto sm:max-h-[850px] sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden z-10">
 
         <%!-- Header --%>
         <div class="sticky top-0 z-20 flex items-center justify-between px-4 pt-6 pb-3 min-h-[56px] bg-white/95 backdrop-blur-md border-b border-gray-100">

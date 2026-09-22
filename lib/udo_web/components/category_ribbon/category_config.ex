@@ -169,7 +169,7 @@ defmodule UdoWeb.CategoryConfig do
         rounded: true,
         fit: nil,
         subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
-        api_key: "beverages"
+        api_key: "alcohal"
       },
       %{
         label: "Beauty",
@@ -196,7 +196,7 @@ defmodule UdoWeb.CategoryConfig do
         rounded: true,
         fit: nil,
         subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
-        api_key: "baby-items"
+        api_key: "baby"
       },
       %{
         label: "Personal care",
