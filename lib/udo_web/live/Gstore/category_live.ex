@@ -3,6 +3,7 @@ defmodule UdoWeb.GStore.CategoryLive do
   use UdoWeb.GStoreCartHandlers
   import UdoWeb.CategoryRibbon
   import UdoWeb.ItemCard
+  import UdoWeb.GrocerySearch, only: [store_search: 1]
   alias UdoWeb.CategoryConfig
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
@@ -22,12 +23,30 @@ defmodule UdoWeb.GStore.CategoryLive do
             nil -> %{}
             cart -> Map.new(cart.items, &{&1.product_key, &1.quantity})
           end
-        _ -> %{}
+
+        _ ->
+          %{}
       end
 
-    {:ok,
-     assign(socket, brand: brand, brand_id: brand_id, quantities: quantities, cart_count: 0, selected_item: nil),
-     layout: {UdoWeb.Layouts, :app}}
+    # The search bar searches the whole store, not just this category.
+    # Only load the full catalog once the socket is connected, so the
+    # initial (dead) HTTP render doesn't run the query twice.
+    store_aisles =
+      if connected?(socket), do: Udo.Products.list_store_items_by_aisle(brand_id), else: []
+
+    socket =
+      socket
+      |> assign(
+        brand: brand,
+        brand_id: brand_id,
+        quantities: quantities,
+        cart_count: 0,
+        selected_item: nil,
+        store_aisles: store_aisles
+      )
+      |> UdoWeb.GrocerySearch.attach(store_aisles)
+
+    {:ok, socket, layout: {UdoWeb.Layouts, :app}}
   end
 
   @impl true
@@ -37,12 +56,20 @@ defmodule UdoWeb.GStore.CategoryLive do
 
     items =
       if category do
-        Udo.Products.list_items_by_category(socket.assigns.brand_id, CategoryConfig.category_key(category), subcategory)
+        Udo.Products.list_items_by_category(
+          socket.assigns.brand_id,
+          CategoryConfig.category_key(category),
+          subcategory
+        )
       else
         []
       end
 
-    {:noreply, assign(socket, category: category, subcategory: subcategory, items: items)}
+    {:noreply,
+     socket
+     |> assign(category: category, subcategory: subcategory, items: items)
+     # Picking a subcategory / category exits any active search
+     |> assign(search_query: "", search_term: "", search_results: [], search_open: false)}
   end
 
   @impl true
@@ -55,43 +82,85 @@ defmodule UdoWeb.GStore.CategoryLive do
         <span>{@category.label}</span>
       </div>
 
-      <h1 class="text-3xl font-bold text-gray-900 mb-4">{@category.label}</h1>
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+        <h1 class="text-3xl font-bold text-gray-900">{@category.label}</h1>
+
+        <.store_search
+          :if={@brand}
+          store_name={@brand["name"]}
+          query={@search_query}
+          open={@search_open}
+          index={@search_index}
+          aisles={@store_aisles}
+        />
+      </div>
 
       <.category_ribbon brand_id={@brand_id} active_slug={CategoryConfig.slugify(@category.label)} />
 
-      <div class="flex flex-wrap gap-2 my-4">
-        <.link
-          patch={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.category_key(@category)}"}
-          class={[
-            "px-4 py-2 rounded-full text-sm font-medium",
-            is_nil(@subcategory) && "bg-orange-500 text-white" || "bg-gray-100 text-gray-700 hover:bg-gray-200"
-          ]}
-        >
-          All
-        </.link>
-        <.link
-          :for={sub <- @category.subcategories}
-          patch={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.category_key(@category)}?subcategory=#{sub}"}
-          class={[
-            "px-4 py-2 rounded-full text-sm font-medium",
-            @subcategory == sub && "bg-orange-500 text-white" || "bg-gray-100 text-gray-700 hover:bg-gray-200"
-          ]}
-        >
-          {sub}
-        </.link>
+      <%!-- Search results (store-wide) --%>
+      <div :if={@search_term != ""} class="mt-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl font-bold text-gray-900">
+            Results for "{@search_term}"
+            <span class="ml-1 text-base font-medium text-gray-400">({length(@search_results)})</span>
+          </h2>
+          <button
+            type="button"
+            phx-click="search_clear"
+            class="cursor-pointer text-sm font-semibold text-orange-600 hover:text-orange-700"
+          >
+            Back to {@category.label}
+          </button>
+        </div>
+
+        <div :if={@search_results == []} class="py-16 text-center text-gray-400">
+          Nothing in {@brand && @brand["name"]} matches "{@search_term}".
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
+          <.item_card :for={item <- @search_results} item={item} brand_id={@brand_id} quantities={@quantities} />
+        </div>
       </div>
 
-      <div :if={@items == []} class="py-16 text-center text-gray-400">
-        No items found for "{@category.label}"<span :if={@subcategory}> / {@subcategory}</span>.
+      <%!-- Normal category view --%>
+      <div :if={@search_term == ""}>
+        <div class="flex flex-wrap gap-2 my-4">
+          <.link
+            patch={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.category_key(@category)}"}
+            class={[
+              "px-4 py-2 rounded-full text-sm font-medium",
+              (is_nil(@subcategory) && "bg-orange-500 text-white") || "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            ]}
+          >
+            All
+          </.link>
+          <.link
+            :for={sub <- @category.subcategories}
+            patch={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.category_key(@category)}?subcategory=#{sub}"}
+            class={[
+              "px-4 py-2 rounded-full text-sm font-medium",
+              (@subcategory == sub && "bg-orange-500 text-white") || "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            ]}
+          >
+            {sub}
+          </.link>
+        </div>
+
+        <div :if={@items == []} class="py-16 text-center text-gray-400">
+          No items found for "{@category.label}"<span :if={@subcategory}> / {@subcategory}</span>.
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
+          <.item_card :for={item <- @items} item={item} brand_id={@brand_id} quantities={@quantities} />
+        </div>
       </div>
 
-
-
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
-        <.item_card :for={item <- @items} item={item} brand_id={@brand_id} quantities={@quantities} />
-      </div>
-
-      <.live_component module={UdoWeb.GItemModal} id="item-modal" item={@selected_item} recommended={Enum.take(@items, 8)} />
+      <.live_component
+        module={UdoWeb.GItemModal}
+        id="item-modal"
+        item={@selected_item}
+        recommended={Enum.take(@items, 8)}
+      />
     </div>
 
     <div :if={!@category}>
@@ -100,13 +169,3 @@ defmodule UdoWeb.GStore.CategoryLive do
     """
   end
 end
-
-
-
-# on line 56
-# <.page_header title="Category not found" />
-
-
-# removed from line 39  -  after - <h1 class="text-3xl font-bold text-gray-900 mb-4">{@category.label}</h1>
-
-      # <.category_ribbon brand_id={@brand_id} active_slug={CategoryConfig.slugify(@category.label)} />
