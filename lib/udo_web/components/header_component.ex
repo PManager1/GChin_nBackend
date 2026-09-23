@@ -28,6 +28,8 @@ def update(assigns, socket) do
 
   default_addr = user_id && Udo.Addresses.get_default_address(user_id)
 
+  cart_count = if user_id, do: Udo.Carts.total_count(user_id), else: 0
+
   current_address =
     socket.assigns[:current_address] ||
       (default_addr && default_addr.display) ||
@@ -53,10 +55,14 @@ def update(assigns, socket) do
    |> assign_new(:otp, fn -> ["", "", "", "", "", ""] end)
    |> assign_new(:loading, fn -> false end)
    |> assign_new(:message, fn -> nil end)
-   |> assign_new(:cart_count, fn -> 0 end)
+  #  |> assign_new(:cart_count, fn -> 0 end)
+
+  # Compute the total items across all carts for the logged-in user
+
+
    # Active Address
   #  |> assign(current_address: current_address)}
-    |> assign(current_address: current_address, current_user_id: user_id)}
+    |> assign(current_address: current_address, current_user_id: user_id, cart_count: cart_count)}
 end
 
 
