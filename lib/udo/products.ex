@@ -128,7 +128,42 @@ def update_brand_product(brand_id, product_id, params) do
 
 
 # def list_items_by_category(brand_id, category_label, subcategory \\ nil) do
-def list_items_by_category(brand_id, category_key, subcategory \\ nil) do
+# def list_items_by_category(brand_id, category_key, subcategory \\ nil) do
+#   base =
+#     from(bp in BrandProduct,
+#       join: p in Product, on: p.id == bp.product_id,
+#       where: bp.brand_id == ^brand_id,
+#       where: bp.is_available == true,
+#       where: is_nil(p.discontinued_at),
+#       where: fragment("lower(?) = lower(?)", p.category_id, ^category_key)
+#     )
+
+#   query =
+#     case subcategory do
+#       sub when is_binary(sub) and sub != "" ->
+#         like = "%#{sub}%"
+
+#         from [bp, p] in base,
+#           where:
+#             fragment("? ILIKE ?", p.description, ^like) or
+#               fragment("EXISTS (SELECT 1 FROM unnest(?) AS t WHERE t ILIKE ?)", p.tags, ^like)
+
+#       _ ->
+#         base
+#     end
+
+#   query
+#   |> select([bp, p], %{name: p.name, description: p.description, price: bp.price, image_url: p.image_url})
+#   |> Repo.all()
+#   |> Enum.map(fn item -> %{item | price: item.price && Decimal.to_float(item.price)} end)
+# end
+
+
+# Replace list_items_by_category/3 in lib/udo/products.ex with this.
+# Third arg is now a list of search terms (a single string still works).
+# Matches product NAME, description, or tags against ANY of the terms.
+
+def list_items_by_category(brand_id, category_key, terms \\ []) do
   base =
     from(bp in BrandProduct,
       join: p in Product, on: p.id == bp.product_id,
@@ -138,18 +173,29 @@ def list_items_by_category(brand_id, category_key, subcategory \\ nil) do
       where: fragment("lower(?) = lower(?)", p.category_id, ^category_key)
     )
 
+  terms =
+    terms
+    |> List.wrap()
+    |> Enum.map(&String.trim(to_string(&1)))
+    |> Enum.reject(&(&1 == ""))
+
   query =
-    case subcategory do
-      sub when is_binary(sub) and sub != "" ->
-        like = "%#{sub}%"
+    case terms do
+      [] ->
+        base
+
+      terms ->
+        likes = Enum.map(terms, &"%#{&1}%")
 
         from [bp, p] in base,
           where:
-            fragment("? ILIKE ?", p.description, ^like) or
-              fragment("EXISTS (SELECT 1 FROM unnest(?) AS t WHERE t ILIKE ?)", p.tags, ^like)
-
-      _ ->
-        base
+            fragment("? ILIKE ANY(?)", p.name, type(^likes, {:array, :string})) or
+              fragment("? ILIKE ANY(?)", p.description, type(^likes, {:array, :string})) or
+              fragment(
+                "EXISTS (SELECT 1 FROM unnest(?) AS t WHERE t ILIKE ANY(?))",
+                p.tags,
+                type(^likes, {:array, :string})
+              )
     end
 
   query

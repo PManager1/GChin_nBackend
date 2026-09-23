@@ -59,7 +59,7 @@ defmodule UdoWeb.GStore.CategoryLive do
         Udo.Products.list_items_by_category(
           socket.assigns.brand_id,
           CategoryConfig.category_key(category),
-          subcategory
+          CategoryConfig.subcategory_terms(category, subcategory)
         )
       else
         []
@@ -124,9 +124,9 @@ defmodule UdoWeb.GStore.CategoryLive do
 
       <%!-- Normal category view --%>
       <div :if={@search_term == ""}>
-        <div class="flex flex-wrap gap-2 my-4">
+        <div :if={@category.subcategories != []} class="flex flex-wrap gap-2 my-4">
           <.link
-            patch={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.category_key(@category)}"}
+            patch={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.url_key(@category)}"}
             class={[
               "px-4 py-2 rounded-full text-sm font-medium",
               (is_nil(@subcategory) && "bg-orange-500 text-white") || "bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -135,14 +135,14 @@ defmodule UdoWeb.GStore.CategoryLive do
             All
           </.link>
           <.link
-            :for={sub <- @category.subcategories}
-            patch={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.category_key(@category)}?subcategory=#{sub}"}
+            :for={label <- Enum.map(@category.subcategories, &CategoryConfig.sub_label/1)}
+            patch={~p"/gstore/#{@brand_id}/category/#{CategoryConfig.url_key(@category)}?subcategory=#{label}"}
             class={[
               "px-4 py-2 rounded-full text-sm font-medium",
-              (@subcategory == sub && "bg-orange-500 text-white") || "bg-gray-100 text-gray-700 hover:bg-gray-200"
+              (@subcategory == label && "bg-orange-500 text-white") || "bg-gray-100 text-gray-700 hover:bg-gray-200"
             ]}
           >
-            {sub}
+            {label}
           </.link>
         </div>
 

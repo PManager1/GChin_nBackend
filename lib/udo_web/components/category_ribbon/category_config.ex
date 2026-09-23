@@ -5,7 +5,7 @@ defmodule UdoWeb.CategoryConfig do
           keywords: [String.t()],
           rounded: boolean(),
           fit: String.t() | nil,
-          subcategories: [String.t()],
+          subcategories: [String.t() | %{label: String.t(), terms: [String.t()]}],
           api_key: String.t() | nil
         }
 
@@ -18,7 +18,13 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["produce", "veg", "fruit"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Fruit", terms: ["apple", "banana", "orange", "berr", "grape", "lemon", "lime", "pear", "peach", "mango", "pineapple", "melon", "avocado", "cherr", "kiwi", "plum"]},
+          %{label: "Vegetables", terms: ["tomato", "potato", "onion", "carrot", "pepper", "broccoli", "cucumber", "celery", "zucchini", "squash", "corn", "mushroom", "garlic", "cauliflower", "bean"]},
+          %{label: "Leaf Greens", terms: ["spinach", "kale", "arugula", "chard", "collard", "cabbage", "bok choy"]},
+          %{label: "Herbs", terms: ["basil", "cilantro", "parsley", "mint", "dill", "thyme", "rosemary", "ginger"]},
+          %{label: "Lettuce Mix", terms: ["lettuce", "romaine", "salad", "spring mix", "iceberg"]}
+        ],
         api_key: "produce"
       },
       %{
@@ -35,10 +41,10 @@ defmodule UdoWeb.CategoryConfig do
           "Butter",
           "Cream Cheese",
           "Creamer",
-          "Milk Alternatives",
-          "Whipping Cream",
+          %{label: "Milk Alternatives", terms: ["almond milk", "oat milk", "soy milk", "coconut milk"]},
+          %{label: "Whipping Cream", terms: ["whipping", "whipped", "heavy cream"]},
           "Sour Cream",
-          "Flavored Milk",
+          %{label: "Flavored Milk", terms: ["chocolate milk", "strawberry milk"]},
           "Cottage Cheese"
         ],
         api_key: "dairy-eggs"
@@ -51,9 +57,9 @@ defmodule UdoWeb.CategoryConfig do
         fit: nil,
         subcategories: [
           "Bread",
-          "Desserts",
+          %{label: "Desserts", terms: ["cake", "cookie", "pie", "brownie", "muffin", "donut", "cupcake"]},
           "Buns",
-          "Tortillas & Wraps",
+          %{label: "Tortillas & Wraps", terms: ["tortilla", "wrap", "pita", "naan"]},
           "Bagels",
           "Rolls",
           "English Muffins",
@@ -76,8 +82,7 @@ defmodule UdoWeb.CategoryConfig do
           "Chicken",
           "Pepperoni",
           "Bologna",
-          "Proscuitto",
-          "Other"
+          %{label: "Prosciutto", terms: ["prosciutto"]}
         ],
         api_key: "deli"
       },
@@ -87,7 +92,13 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["meat", "poultry", "deli"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          "Chicken",
+          %{label: "Beef", terms: ["beef", "steak", "ground chuck", "sirloin"]},
+          %{label: "Pork", terms: ["pork", "bacon", "sausage", "ham"]},
+          "Turkey",
+          "Lamb"
+        ],
         api_key: "meat"
       },
       %{
@@ -96,7 +107,13 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Sea Food", "meat", "sea food"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          "Salmon",
+          "Shrimp",
+          "Tuna",
+          %{label: "White Fish", terms: ["tilapia", "cod", "pollock", "haddock", "swai", "catfish"]},
+          %{label: "Shellfish", terms: ["crab", "lobster", "scallop", "clam", "mussel", "oyster"]}
+        ],
         api_key: "meat"
       },
       # %{
@@ -114,7 +131,14 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["frozen"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Vegetables", terms: ["vegetable", "peas", "corn", "broccoli", "spinach", "green bean", "stir fry"]},
+          %{label: "Fruit", terms: ["fruit", "berr", "mango", "peach", "cherr", "pineapple"]},
+          "Pizza",
+          %{label: "Meals", terms: ["meal", "dinner", "entree", "bowl", "lasagna", "burrito"]},
+          %{label: "Ice Cream", terms: ["ice cream", "gelato", "frozen yogurt", "popsicle", "sorbet"]},
+          %{label: "Breakfast", terms: ["waffle", "pancake", "breakfast", "french toast"]}
+        ],
         api_key: "frozenFoods"
       },
       %{
@@ -123,7 +147,16 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Canned"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Canned Goods", terms: ["canned", "can ", "soup", "chili", "tuna"]},
+          %{label: "Pasta & Rice", terms: ["pasta", "spaghetti", "penne", "macaroni", "noodle", "rice", "quinoa"]},
+          %{label: "Baking", terms: ["flour", "sugar", "baking", "yeast", "cake mix", "brownie mix", "vanilla"]},
+          %{label: "Oils & Vinegar", terms: ["oil", "vinegar", "cooking spray"]},
+          %{label: "Spices & Seasonings", terms: ["spice", "seasoning", "salt", "pepper", "cinnamon", "paprika", "garlic powder"]},
+          %{label: "Breakfast & Cereal", terms: ["cereal", "oat", "granola", "pancake mix", "syrup"]},
+          %{label: "Spreads", terms: ["peanut butter", "almond butter", "hazelnut", "jam", "jelly", "honey", "preserves"]},
+          %{label: "Beans & Grains", terms: ["bean", "lentil", "chickpea", "barley"]}
+        ],
         api_key: "pantryEssentials"
       },
       %{
@@ -132,7 +165,14 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Candy"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Chocolate", terms: ["chocolate", "cocoa", "truffle"]},
+          %{label: "Gummies", terms: ["gummy", "gummies", "gummi"]},
+          %{label: "Hard Candy", terms: ["hard candy", "lollipop", "mint", "drops"]},
+          %{label: "Sour Candy", terms: ["sour"]},
+          %{label: "Gum", terms: ["gum"]},
+          %{label: "Licorice", terms: ["licorice", "twizzler"]}
+        ],
         api_key: "candy"
       },
       %{
@@ -141,7 +181,16 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Snacks"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Chips", terms: ["chip", "crisps", "tortilla chip"]},
+          "Crackers",
+          %{label: "Cookies", terms: ["cookie", "biscuit", "wafer"]},
+          %{label: "Nuts & Seeds", terms: ["nut", "almond", "cashew", "peanut", "pistachio", "seed", "trail mix"]},
+          "Popcorn",
+          %{label: "Pretzels", terms: ["pretzel"]},
+          %{label: "Snack Bars", terms: ["bar", "granola bar", "protein bar"]},
+          %{label: "Dried Fruit", terms: ["dried", "raisin", "fruit snack"]}
+        ],
         api_key: "Snacks"
       },
       %{
@@ -150,7 +199,17 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Snacks", "sauces"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          "Ketchup",
+          "Mustard",
+          %{label: "Mayo", terms: ["mayo", "mayonnaise", "aioli"]},
+          %{label: "Salad Dressing", terms: ["dressing", "vinaigrette", "ranch"]},
+          %{label: "Hot Sauce", terms: ["hot sauce", "sriracha", "chili sauce"]},
+          %{label: "BBQ & Marinades", terms: ["bbq", "barbecue", "marinade", "teriyaki", "soy sauce"]},
+          %{label: "Pasta Sauce", terms: ["pasta sauce", "marinara", "alfredo", "pesto", "tomato sauce"]},
+          %{label: "Salsa & Dips", terms: ["salsa", "dip", "hummus", "queso", "guacamole"]},
+          %{label: "Pickles & Olives", terms: ["pickle", "olive", "relish"]}
+        ],
         api_key: "Condiments"
       },
       %{
@@ -159,7 +218,15 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["drink", "beverage", "soda"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Water", terms: ["water", "sparkling", "seltzer"]},
+          %{label: "Soda", terms: ["soda", "cola", "pop", "ginger ale"]},
+          %{label: "Juice", terms: ["juice", "lemonade", "cider"]},
+          "Coffee",
+          "Tea",
+          %{label: "Sports & Energy", terms: ["sports drink", "energy", "electrolyte", "gatorade"]},
+          %{label: "Drink Mixes", terms: ["drink mix", "powder", "concentrate"]}
+        ],
         api_key: "beverages"
       },
       %{
@@ -168,7 +235,13 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["alcohal", "Alcohal", "soda"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Beer", terms: ["beer", "lager", "ale", "ipa", "stout", "pilsner"]},
+          %{label: "Wine", terms: ["wine", "cabernet", "merlot", "chardonnay", "pinot", "sauvignon", "rosé", "rose", "prosecco", "champagne"]},
+          %{label: "Spirits", terms: ["vodka", "whiskey", "whisky", "bourbon", "rum", "tequila", "gin", "brandy"]},
+          %{label: "Hard Seltzer & Cider", terms: ["hard seltzer", "hard cider", "cider"]},
+          %{label: "Mixers", terms: ["mixer", "tonic", "margarita mix", "bitters"]}
+        ],
         api_key: "alcohal"
       },
       %{
@@ -177,7 +250,12 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Beauty"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Makeup", terms: ["lipstick", "mascara", "foundation", "eyeliner", "blush", "makeup", "concealer", "lip gloss"]},
+          %{label: "Skin Care", terms: ["moisturizer", "lotion", "cleanser", "serum", "face wash", "sunscreen"]},
+          %{label: "Nails", terms: ["nail", "polish"]},
+          %{label: "Fragrance", terms: ["perfume", "fragrance", "cologne", "body spray"]}
+        ],
         api_key: "personal-care"
       },
       %{
@@ -186,7 +264,14 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["frozenHouse hold items"],
         rounded: false,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Laundry", terms: ["laundry", "detergent", "fabric softener", "dryer sheet", "bleach"]},
+          %{label: "Cleaning", terms: ["cleaner", "disinfect", "wipes", "spray", "sponge", "scrub"]},
+          %{label: "Paper Goods", terms: ["paper towel", "toilet paper", "tissue", "napkin", "bath tissue"]},
+          %{label: "Dish Care", terms: ["dish", "dishwasher"]},
+          %{label: "Trash & Storage", terms: ["trash bag", "garbage", "foil", "plastic wrap", "zip", "storage bag"]},
+          %{label: "Batteries & Bulbs", terms: ["battery", "batteries", "light bulb", "bulb"]}
+        ],
         api_key: "household-essentials"
       },
       %{
@@ -195,7 +280,12 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Child Care"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Diapers & Wipes", terms: ["diaper", "wipes", "pull-ups", "training pants"]},
+          %{label: "Baby Food", terms: ["baby food", "puree", "puffs", "pouch", "teether"]},
+          %{label: "Formula", terms: ["formula", "infant"]},
+          %{label: "Baby Care", terms: ["baby wash", "baby lotion", "baby shampoo", "rash", "baby powder"]}
+        ],
         api_key: "baby"
       },
       %{
@@ -204,7 +294,14 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Personal care"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Hair Care", terms: ["shampoo", "conditioner", "hair", "brush", "comb"]},
+          %{label: "Oral Care", terms: ["toothpaste", "toothbrush", "floss", "mouthwash"]},
+          %{label: "Body Wash & Soap", terms: ["body wash", "soap", "shower gel", "bar soap"]},
+          %{label: "Deodorant", terms: ["deodorant", "antiperspirant"]},
+          %{label: "Shaving", terms: ["razor", "shave", "shaving"]},
+          %{label: "Feminine Care", terms: ["pad", "tampon", "liner", "feminine"]}
+        ],
         api_key: "personal-care"
       },
       %{
@@ -213,7 +310,12 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Electronics"],
         rounded: false,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Chargers & Cables", terms: ["charger", "cable", "usb", "lightning", "adapter"]},
+          %{label: "Headphones", terms: ["headphone", "earbud", "earphone"]},
+          %{label: "Batteries", terms: ["battery", "batteries"]},
+          %{label: "Phone Accessories", terms: ["phone case", "screen protector", "phone"]}
+        ],
         api_key: nil
       },
       %{
@@ -222,7 +324,13 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Pet Care", "pet", "pet supply"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Dog Food", terms: ["dog food", "puppy", "dog"]},
+          %{label: "Cat Food", terms: ["cat food", "kitten", "cat"]},
+          %{label: "Treats", terms: ["treat", "chew", "bone", "dental"]},
+          %{label: "Litter", terms: ["litter"]},
+          %{label: "Pet Supplies", terms: ["toy", "leash", "bowl", "waste bag", "flea"]}
+        ],
         api_key: "pet-supplies"
       },
       %{
@@ -231,7 +339,12 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Vitamins"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Multivitamins", terms: ["multivitamin", "multi-vitamin", "daily vitamin"]},
+          %{label: "Vitamin C & D", terms: ["vitamin c", "vitamin d", "zinc", "immune"]},
+          %{label: "Supplements", terms: ["omega", "fish oil", "probiotic", "magnesium", "calcium", "iron", "b12", "melatonin", "biotin"]},
+          %{label: "Protein", terms: ["protein powder", "whey", "protein"]}
+        ],
         api_key: "personal-care"
       },
       %{
@@ -240,7 +353,13 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Medicine"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Pain Relief", terms: ["pain", "ibuprofen", "acetaminophen", "aspirin", "naproxen"]},
+          %{label: "Cold & Flu", terms: ["cold", "flu", "cough", "sinus", "decongestant", "throat"]},
+          %{label: "Allergy", terms: ["allergy", "antihistamine", "loratadine", "cetirizine"]},
+          %{label: "Digestive", terms: ["antacid", "heartburn", "laxative", "digestive", "stomach"]},
+          %{label: "First Aid", terms: ["bandage", "first aid", "antiseptic", "gauze", "ointment"]}
+        ],
         api_key: "personal-care"
       },
       %{
@@ -249,7 +368,11 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Flower & Plants"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Bouquets", terms: ["bouquet", "roses", "rose", "tulip", "lily", "carnation", "flower"]},
+          %{label: "Potted Plants", terms: ["plant", "succulent", "orchid", "potted"]},
+          %{label: "Garden", terms: ["soil", "seed", "fertilizer", "planter", "pot"]}
+        ],
         api_key: nil
       },
       %{
@@ -258,7 +381,11 @@ defmodule UdoWeb.CategoryConfig do
         keywords: ["Outdoor"],
         rounded: true,
         fit: nil,
-        subcategories: ["Fruit", "Vegetables", "Leaf Greens", "Herbs", "Lettuce Mix"],
+        subcategories: [
+          %{label: "Grilling", terms: ["charcoal", "grill", "lighter fluid", "propane"]},
+          %{label: "Picnic & Party", terms: ["plate", "cup", "cutlery", "cooler", "ice"]},
+          %{label: "Bug & Sun", terms: ["bug spray", "insect", "repellent", "sunscreen", "citronella"]}
+        ],
         api_key: nil
       }
     ]
@@ -283,10 +410,36 @@ defmodule UdoWeb.CategoryConfig do
   def category_key(%{api_key: key}) when is_binary(key) and key != "", do: key
   def category_key(%{label: label}), do: slugify(label)
 
-  @doc "Looks up a category struct by its backend api_key or slug."
+  @doc """
+  Looks up a category by URL key. Tries the label slug first (always unique),
+  then falls back to api_key so old links keep working. Several categories
+  share an api_key (e.g. "personal-care"), so api_key alone is ambiguous.
+  """
   @spec get_category_by_key(String.t()) :: category() | nil
   def get_category_by_key(key) do
-    Enum.find(categories(), fn c -> category_key(c) == key end)
+    Enum.find(categories(), fn c -> slugify(c.label) == key end) ||
+      Enum.find(categories(), fn c -> category_key(c) == key end)
   end
 
+  @doc "URL slug for a category page — unique per category."
+  @spec url_key(category()) :: String.t()
+  def url_key(%{label: label}), do: slugify(label)
+
+  @doc "Display label for a subcategory (plain string or %{label, terms})."
+  def sub_label(%{label: label}), do: label
+  def sub_label(label) when is_binary(label), do: label
+
+  @doc """
+  Search terms for a selected subcategory: its label plus any extra terms.
+  Returns [] when no subcategory is selected.
+  """
+  @spec subcategory_terms(category(), String.t() | nil) :: [String.t()]
+  def subcategory_terms(_category, sub) when sub in [nil, ""], do: []
+
+  def subcategory_terms(category, sub) do
+    Enum.find_value(category.subcategories, [sub], fn
+      %{label: ^sub, terms: terms} -> [sub | terms]
+      _ -> nil
+    end)
+  end
 end
