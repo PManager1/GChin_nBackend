@@ -68,6 +68,36 @@ Hooks.PhoneMask = {
 
 // Add an OTP Hooks.OtpMask.  hook alongside your phone mask
 
+Hooks.AisleScroller = {
+  mounted() {
+    this.row = this.el.querySelector("[data-row]")
+    this.prev = this.el.querySelector("[data-prev]")
+    this.next = this.el.querySelector("[data-next]")
+    this.controls = this.el.querySelector("[data-controls]")
+
+    this.prev.addEventListener("click", () => this.scroll(-1))
+    this.next.addEventListener("click", () => this.scroll(1))
+
+    this.update = () => {
+      const max = this.row.scrollWidth - this.row.clientWidth
+      this.controls.classList.toggle("invisible", max <= 1) // hide arrows if nothing to scroll
+      this.prev.disabled = this.row.scrollLeft <= 1
+      this.next.disabled = this.row.scrollLeft >= max - 1
+    }
+
+    this.row.addEventListener("scroll", this.update, { passive: true })
+    window.addEventListener("resize", this.update)
+    this.update()
+  },
+  updated() { this.update() },
+  destroyed() { window.removeEventListener("resize", this.update) },
+  scroll(dir) {
+    this.row.scrollBy({ left: dir * this.row.clientWidth * 0.9, behavior: "smooth" })
+  }
+}
+
+
+
 
 
 

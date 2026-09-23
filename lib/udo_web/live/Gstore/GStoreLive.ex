@@ -101,12 +101,44 @@ defmodule UdoWeb.GStoreLive do
           No items found for this store yet.
         </div>
 
-        <div :for={aisle <- @aisles} class="mt-8">
-          <h2 class="text-xl font-bold text-gray-900 mb-3">{aisle.category}</h2>
-          <div class="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            <.item_card :for={item <- aisle.items} item={item} brand_id={@brand_id} quantities={@quantities} />
+        <div
+            :for={{aisle, idx} <- Enum.with_index(@aisles)}
+            id={"aisle-#{idx}"}
+            phx-hook="AisleScroller"
+            class="mt-8"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-xl font-bold text-gray-900">{aisle.category}</h2>
+              <div data-controls class="flex gap-2">
+                <button
+                  type="button"
+                  data-prev
+                  aria-label={"Scroll #{aisle.category} left"}
+                  class="size-10 rounded-full border border-gray-300 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 transition disabled:opacity-30 disabled:cursor-default disabled:hover:bg-white"
+                >
+                  <.icon name="hero-chevron-left" class="size-5" />
+                </button>
+                <button
+                  type="button"
+                  data-next
+                  aria-label={"Scroll #{aisle.category} right"}
+                  class="size-10 rounded-full border border-gray-300 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 transition disabled:opacity-30 disabled:cursor-default disabled:hover:bg-white"
+                >
+                  <.icon name="hero-chevron-right" class="size-5" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              data-row
+              class="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <.item_card :for={item <- aisle.items} item={item} brand_id={@brand_id} quantities={@quantities} />
+            </div>
           </div>
-        </div>
+
+
+
       </div>
 
       <.live_component
