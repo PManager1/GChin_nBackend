@@ -62,7 +62,11 @@ def exchange_login_token(token_string) do
       Udo.Repo.delete!(login_token)
 
       # Fetch the user using Udo.Repo
-      user = Udo.Repo.get!(Udo.Accounts.User, login_token.user_id)
+      # user = Udo.Repo.get!(Udo.Accounts.User, login_token.user_id)
+      user =
+        Udo.Accounts.User
+        |> Udo.Repo.get!(login_token.user_id)
+        |> Udo.Repo.preload(:profile)
 
       # Log the authenticated user straight to your terminal
       require Logger
@@ -80,23 +84,17 @@ end
 
 
 
-  # def get_user_by_session_token(token) do
-  #   from(ut in Udo.Accounts.UserToken,
-  #     join: u in assoc(ut, :user),
-  #     where: ut.token == ^token,
-  #     select: u
-  #   )
-  #   |> Repo.one()
-  # end
 
   def get_user_by_session_token(token) do
-    query =
+  query =
       from t in UserToken,
         join: u in assoc(t, :user),
         where: t.token == ^token and t.expires_at > ^DateTime.utc_now(),
         select: u
 
-    Repo.one(query)
+    query
+    |> Repo.one()
+    |> Repo.preload(:profile)
   end
 
 

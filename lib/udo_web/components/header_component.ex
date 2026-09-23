@@ -177,9 +177,14 @@ def render(assigns) do
           <%= if @current_user do %>
             <button type="button" phx-click="toggle_user_dropdown" phx-target={@myself}
               class="flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 px-2 py-1.5 transition hover:bg-gray-100">
+
+
               <div class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-semibold text-white">
                 {user_initials(@current_user)}
               </div>
+              <span class="hidden sm:inline text-sm font-semibold text-gray-900 max-w-[8rem] truncate">
+                {display_name(@current_user)}
+              </span>
               <svg class="h-3 w-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
@@ -188,7 +193,8 @@ def render(assigns) do
             <div :if={assigns[:show_user_dropdown]}
               class="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
               <div class="border-b border-gray-100 px-4 py-3">
-                <p class="text-sm font-semibold text-gray-900 truncate">{@current_user.phone || @current_user.email}</p>
+                <p class="text-sm font-semibold text-gray-900 truncate">{display_name(@current_user)}</p>
+                <p class="text-xs text-gray-500 truncate">{@current_user.phone || @current_user.email}</p>
               </div>
               <div class="py-1">
                 <.link href={~p"/profile"} class="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">Profile</.link>
@@ -260,15 +266,42 @@ def render(assigns) do
   """
 end
 
-defp user_initials(%{first_name: f, last_name: l}) when is_binary(f) or is_binary(l) do
-  [f, l]
-  |> Enum.reject(&(&1 in [nil, ""]))
-  |> Enum.map(&String.first/1)
-  |> Enum.join()
-  |> then(&(&1 != "" && String.upcase(&1) || "U"))
+
+
+defp first_name(user), do: profile_field(user, :first_name)
+defp last_name(user), do: profile_field(user, :last_name)
+
+defp profile_field(user, field) do
+  case Map.get(user, :profile) do
+    %{} = profile -> present(Map.get(profile, field))
+    _ -> nil
+  end
 end
-defp user_initials(%{phone: phone}) when is_binary(phone), do: String.slice(phone, -2, 2)
-defp user_initials(_), do: "U"
+
+defp user_initials(user) do
+  first = first_name(user)
+  last = last_name(user)
+
+  cond do
+    first && last -> String.upcase(String.first(first) <> String.first(last))
+    first -> String.upcase(String.first(first))
+    email = present(Map.get(user, :email)) -> String.upcase(String.first(email))
+    true -> "?"
+  end
+end
+
+defp display_name(user) do
+  first_name(user) || user.phone || user.email
+end
+
+defp present(nil), do: nil
+defp present(str) when is_binary(str) do
+  case String.trim(str) do
+    "" -> nil
+    trimmed -> trimmed
+  end
+end
+
 
 
   # SIGN IN start

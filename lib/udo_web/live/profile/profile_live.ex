@@ -200,7 +200,10 @@ defmodule UdoWeb.ProfileLive do
 
 
   defp merge_updated_user(socket, :skipped), do: socket
-  defp merge_updated_user(socket, %Udo.Accounts.User{} = user), do: assign(socket, :current_user, user)
+  # defp merge_updated_user(socket, %Udo.Accounts.User{} = user), do: assign(socket, :current_user, user)
+
+  defp merge_updated_user(socket, %Udo.Accounts.User{} = user),
+  do: assign(socket, :current_user, Udo.Repo.preload(user, :profile, force: true))
 
 
 

@@ -42,22 +42,22 @@ defmodule Udo.Accounts do
 
 
 
-  @doc "Gets a user by their session token from the user_tokens table."
-  # def get_user_by_session_token(token) do
-  #   Udo.Auth.get_user_by_session_token(token)
-  # end
 
 
 
   def get_user_by_session_token(token) do
-    query =
+  query =
       from t in UserToken,
         join: u in assoc(t, :user),
         where: t.token == ^token and t.expires_at > ^DateTime.utc_now(),
         select: u
 
-    Repo.one(query)
+    query
+    |> Repo.one()
+    |> Repo.preload(:profile)
   end
+
+
 
 
   def get_user_with_profile(user_id) do
