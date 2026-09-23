@@ -18,21 +18,32 @@ defmodule UdoWeb.ItemCard do
       <% key = Udo.Carts.product_key(%{brand_id: @brand_id, name: @item.name, description: @item.description}) %>
       <% qty = Map.get(@quantities, key, 0) %>
 
-      <button :if={qty == 0} type="button"
-        phx-click="add_item"
-        phx-value-name={@item.name}
-        phx-value-description={@item.description}
-        phx-value-price={@item.price}
-        phx-value-image_url={@item.image_url}
-        class="absolute top-2 right-2 z-10 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold px-4 py-2 rounded-full shadow cursor-pointer select-none">
-        + Add
+        <button :if={qty == 0} type="button"
+          phx-click="add_item"
+          phx-value-name={@item.name}
+          phx-value-description={@item.description}
+          phx-value-price={@item.price}
+          phx-value-image_url={@item.image_url}
+          aria-label={"Add #{@item.name} to cart"}
+          class="absolute top-2 right-2 z-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-[18px] py-2 text-[15px] font-semibold text-white shadow-md transition hover:bg-orange-600 active:scale-95 cursor-pointer select-none">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Add
       </button>
 
-      <div :if={qty > 0} class="absolute top-2 right-2 flex items-center gap-2 bg-orange-500 text-white rounded-full px-3 py-1.5">
-        <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty - 1} class="font-bold cursor-pointer">−</button>
-        <span class="text-sm font-bold">{qty} ct</span>
-        <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty + 1} class="font-bold cursor-pointer">+</button>
+      <div :if={qty > 0} class="absolute top-2 right-2 z-10 flex items-center rounded-full bg-orange-500 text-white shadow-md select-none">
+        <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty - 1}
+          title="Remove"
+          class="flex h-[34px] w-[34px] items-center justify-center rounded-l-full text-lg hover:bg-orange-600 cursor-pointer">−</button>
+        <span class="min-w-[52px] text-center text-[17px] font-bold">{qty} ct</span>
+        <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty + 1}
+          title="Add"
+          class="flex h-[34px] w-[34px] items-center justify-center rounded-r-full text-lg hover:bg-orange-600 cursor-pointer">+</button>
       </div>
+
+
+
 
       <div class="w-full h-36 bg-white flex items-center justify-center overflow-hidden rounded-t-2xl">
         <img :if={@item.image_url != ""} src={@item.image_url} alt={@item.name} class="w-full h-full object-contain p-2" />

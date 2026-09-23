@@ -1,3 +1,9 @@
+
+
+> When i update the items , the number on the cart doesnt update immidiately. 
+
+
+
 > Hook up the image upload to gcs. 
 
 

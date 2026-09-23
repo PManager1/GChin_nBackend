@@ -1,5 +1,7 @@
 **_FEATURES _**
 
+
+
 **_Checkout page _**
 
 Copy the "Payment Method" from teh checkout page to the 
