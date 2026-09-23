@@ -46,7 +46,7 @@ defmodule UdoWeb.GStoreCartHandlers do
               id: "cart-sidebar",
               active_brand_id: socket.assigns.brand_id,
               current_user_id: user.id,
-              open: true
+              # open: true
             )
 
             quantities = Map.put(socket.assigns.quantities, key, qty)
@@ -96,7 +96,7 @@ defmodule UdoWeb.GStoreCartHandlers do
               id: "cart-sidebar",
               active_brand_id: socket.assigns.brand_id,
               current_user_id: socket.assigns.current_user.id,
-              open: true
+              # open: true
             )
 
             {:noreply, assign(socket, :quantities, Map.put(socket.assigns.quantities, item.product_key, item.quantity))}
@@ -122,6 +122,14 @@ defmodule UdoWeb.GStoreCartHandlers do
         item = %{name: params["name"], description: params["description"], price: params["price"], image_url: params["image_url"]}
         {:noreply, assign(socket, :selected_item, item)}
       end
+
+
+      defp notify_cart_changed(socket, user_id) do
+        brand_id = socket.assigns.brand_id
+        send_update(UdoWeb.HeaderComponent, id: "global-header", refresh: true, active_brand_id: brand_id)
+        send_update(UdoWeb.CartComponent, id: "cart-sidebar", active_brand_id: brand_id, current_user_id: user_id)
+      end
+
     end
   end
 end
