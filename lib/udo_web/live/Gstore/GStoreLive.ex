@@ -3,18 +3,17 @@ defmodule UdoWeb.GStoreLive do
   use UdoWeb.GStoreCartHandlers
   import UdoWeb.CategoryRibbon
   import UdoWeb.ItemCard
+  import UdoWeb.GrocerySearch, only: [store_search: 1]
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
-
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    brand_result = Udo.BrandSearchAPI.get_brand(id)
-
-    brand = case brand_result do
-      {:ok, data} -> data
-      {:error, _} -> nil
-    end
+    brand =
+      case Udo.BrandSearchAPI.get_brand(id) do
+        {:ok, data} -> data
+        {:error, _} -> nil
+      end
 
     aisles = Udo.Products.list_store_items_by_aisle(id)
 
@@ -25,48 +24,97 @@ defmodule UdoWeb.GStoreLive do
             nil -> %{}
             cart -> Map.new(cart.items, &{&1.product_key, &1.quantity})
           end
-        _ -> %{}
+
+        _ ->
+          %{}
       end
 
-    {:ok,
-    assign(socket, brand: brand, brand_id: id, aisles: aisles, quantities: quantities, cart_count: 0, selected_item: nil),
-    layout: {UdoWeb.Layouts, :app}}
+    socket =
+      socket
+      |> assign(
+        brand: brand,
+        brand_id: id,
+        aisles: aisles,
+        quantities: quantities,
+        cart_count: 0,
+        selected_item: nil
+      )
+      |> UdoWeb.GrocerySearch.attach(aisles)
+
+    {:ok, socket, layout: {UdoWeb.Layouts, :app}}
   end
 
-
-
-
-
   @impl true
-  @spec render(any()) :: Phoenix.LiveView.Rendered.t()
   def render(assigns) do
     ~H"""
     <div :if={@brand}>
-      <div class="flex items-center gap-4 mb-4">
-        <img :if={@brand["logoUrl"]} src={@brand["logoUrl"]} alt={@brand["name"]} class="w-16 h-16 rounded-xl object-cover flex-shrink-0" />
-        <div>
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+        <div class="flex items-center gap-4">
+          <img
+            :if={@brand["logoUrl"]}
+            src={@brand["logoUrl"]}
+            alt={@brand["name"]}
+            class="w-16 h-16 rounded-xl object-cover flex-shrink-0"
+          />
           <h1 class="text-3xl font-bold text-gray-900">{@brand["name"]}</h1>
         </div>
+
+        <.store_search
+          store_name={@brand["name"]}
+          query={@search_query}
+          open={@search_open}
+          index={@search_index}
+          aisles={@aisles}
+        />
       </div>
 
       <.category_ribbon brand_id={@brand_id} />
 
-      <div :if={@aisles == []} class="py-16 text-center text-gray-400">
-        No items found for this store yet.
-      </div>
+      <%!-- Search results (replaces aisles while a search is active) --%>
+      <div :if={@search_term != ""} class="mt-8">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xl font-bold text-gray-900">
+            Results for "{@search_term}"
+            <span class="ml-1 text-base font-medium text-gray-400">({length(@search_results)})</span>
+          </h2>
+          <button
+            type="button"
+            phx-click="search_clear"
+            class="cursor-pointer text-sm font-semibold text-orange-600 hover:text-orange-700"
+          >
+            Clear search
+          </button>
+        </div>
 
-      <div :for={aisle <- @aisles} class="mt-8">
-        <h2 class="text-xl font-bold text-gray-900 mb-3">{aisle.category}</h2>
-        <div class="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div :if={@search_results == []} class="py-16 text-center text-gray-400">
+          Nothing in {@brand["name"]} matches "{@search_term}".
+        </div>
 
-          <.item_card :for={item <- aisle.items} item={item} brand_id={@brand_id} quantities={@quantities} />
-
+        <div class="flex flex-wrap gap-4">
+          <.item_card :for={item <- @search_results} item={item} brand_id={@brand_id} quantities={@quantities} />
         </div>
       </div>
 
-      <.live_component module={UdoWeb.GItemModal} id="item-modal" item={@selected_item}recommended={@aisles |> Enum.flat_map(& &1.items) |> Enum.take(8)} />
+      <%!-- Normal aisle view --%>
+      <div :if={@search_term == ""}>
+        <div :if={@aisles == []} class="py-16 text-center text-gray-400">
+          No items found for this store yet.
+        </div>
 
+        <div :for={aisle <- @aisles} class="mt-8">
+          <h2 class="text-xl font-bold text-gray-900 mb-3">{aisle.category}</h2>
+          <div class="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <.item_card :for={item <- aisle.items} item={item} brand_id={@brand_id} quantities={@quantities} />
+          </div>
+        </div>
+      </div>
 
+      <.live_component
+        module={UdoWeb.GItemModal}
+        id="item-modal"
+        item={@selected_item}
+        recommended={@aisles |> Enum.flat_map(& &1.items) |> Enum.take(8)}
+      />
     </div>
 
     <div :if={!@brand}>
@@ -75,9 +123,6 @@ defmodule UdoWeb.GStoreLive do
     """
   end
 
-
   @impl true
   def handle_info(_other, socket), do: {:noreply, socket}
-
-
 end
