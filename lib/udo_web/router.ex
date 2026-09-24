@@ -86,6 +86,11 @@ end
     # Add these two routes for individual brand views:
     get "/brands/:id", BrandController, :show
     post "/admin/brands/:id/open", BrandController, :open
+    put "/admin/brands/:id", BrandController, :update
+
+    get  "/brands", PublicBrandController, :index
+    post "/admin/brands", BrandController, :create
+
 
     # Brand locations
     get "/brands/:id/locations", BrandLocationController, :index
