@@ -90,6 +90,7 @@ end
     get "/brands/:id", BrandController, :show
     post "/admin/brands/:id/open", BrandController, :open
     put "/admin/brands/:id", BrandController, :update
+    get "/brands/:brand_id/aisles", Admin.ProductController, :index
 
 
     get "/brands", BrandController, :public_index
