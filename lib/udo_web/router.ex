@@ -47,7 +47,7 @@ defmodule UdoWeb.Router do
 end
 
 # Place this outside of the browser scope, right before the final `end` of the module
-  scope "/api", UdoWeb.Api do
+  scope "/api/v1", UdoWeb.Api do
     pipe_through :api
 
     post "/auth/send-otp", AuthControllerM, :send_otp
