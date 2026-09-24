@@ -4,6 +4,9 @@
 The Aldi's store page when we click on Aldi on IC it needs to laod the grocery data. 
 
 
+When user comes from checkout or some other page on to orders, on the orders page it needs to dispaly the qty lbs on the /orders page. 
+
+
 **_Checkout page _**
 
 Copy the "Payment Method" from teh checkout page to the 
@@ -20,7 +23,6 @@ and then show that on the orders page.
 
 **_Gstore i.e  _**
 
-when i add items on gstore page, i dont see the number showing up on the cart icon. 
 
 
 Finish the Gstore ie when we upload multiple other categories like produce

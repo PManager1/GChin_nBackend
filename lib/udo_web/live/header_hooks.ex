@@ -4,7 +4,7 @@ defmodule UdoWeb.HeaderHooks do
 
   # Pages that ALSO react to these messages (they keep their own handler)
   @page_listeners %{
-    cart_updated: [UdoWeb.CheckoutLive],
+    cart_updated: [UdoWeb.CheckoutLive, UdoWeb.GStoreLive, UdoWeb.GStore.CategoryLive],
     address_selected: [UdoWeb.CheckoutLive, UdoWeb.ProfileLive]
   }
 
@@ -20,9 +20,14 @@ defmodule UdoWeb.HeaderHooks do
     {:cont, socket}
   end
 
+
+
   defp handle_header_info({:cart_updated, _brand_id}, socket) do
+    IO.inspect(socket.view, label: ">>> HOOK got cart_updated on")
+    send_update(UdoWeb.HeaderComponent, id: "global-header", refresh: true)
     pass_to_page(:cart_updated, refresh_cart_count(socket))
   end
+
 
   defp handle_header_info({:address_selected, %{display: display}}, socket) do
     pass_to_page(:address_selected, assign(socket, current_address: display))
@@ -30,10 +35,17 @@ defmodule UdoWeb.HeaderHooks do
 
   defp handle_header_info(_msg, socket), do: {:cont, socket}
 
-  defp refresh_cart_count(socket) do
+  # defp refresh_cart_count(socket) do
     # ⬇ CUT the body of HomeLive's {:cart_updated, _brand_id} handler (line 109)
     #   and paste it here. Change the last line so it returns just `socket`
     #   instead of `{:noreply, socket}`.
+  # end
+
+
+  defp refresh_cart_count(socket) do
+    user_id = socket.assigns[:current_user] && socket.assigns.current_user.id
+    cart_count = (user_id && Udo.Carts.total_count(user_id)) || 0
+    assign(socket, cart_count: cart_count)
   end
 
   defp pass_to_page(key, socket) do

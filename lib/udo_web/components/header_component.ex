@@ -29,6 +29,7 @@ def update(assigns, socket) do
   default_addr = user_id && Udo.Addresses.get_default_address(user_id)
 
   cart_count = if user_id, do: Udo.Carts.total_count(user_id), else: 0
+  IO.inspect({assigns[:refresh], cart_count}, label: ">>> HEADER update, count")
 
   current_address =
     socket.assigns[:current_address] ||

@@ -36,8 +36,6 @@ defmodule Udo.Carts do
 
 
 
-
-
   @doc "Deterministic product identity: real id if present, else SHA256 fallback."
   def product_key(%{"id" => id}) when is_binary(id) and id != "", do: id
   def product_key(%{id: id}) when is_binary(id) and id != "", do: id

@@ -603,9 +603,6 @@ defmodule UdoWeb.ProfileLive do
      |> assign(:address_modal_open, false)}
   end
 
-  def handle_info({:address_modal_closed}, socket) do
-    {:noreply, assign(socket, :address_modal_open, false)}
-  end
 
   def handle_info(_message, socket) do
     {:noreply, socket}

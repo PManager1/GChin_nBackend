@@ -182,20 +182,11 @@ defmodule UdoWeb.CartComponent do
 
   def handle_event("remove_item", %{"key" => key}, socket) do
     Udo.Carts.set_quantity(socket.assigns.current_user_id, socket.assigns.active_brand_id, key, 0)
+    send(self(), {:cart_updated, socket.assigns.brand_id})   # 👈 add
     {:noreply, refresh_cart(socket)}
   end
 
-  # defp refresh_cart(socket) do
-  #   user_id = socket.assigns.current_user_id
-  #   brand_id = socket.assigns.active_brand_id
-  #   cart = brand_id && Udo.Carts.get_cart(user_id, brand_id)
-  #   other_carts = Udo.Carts.list_active_carts(user_id) |> Enum.reject(&(&1.brand_id == brand_id))
 
-  #   # Send event to parent LiveView (GStoreLive) to refresh its product card steppers
-  #   send(self(), {:cart_updated, brand_id})
-
-  #   assign(socket, cart: cart, other_carts: other_carts, total_count: Udo.Carts.total_count(user_id))
-  # end
 
   defp refresh_cart(socket) do
     user_id = socket.assigns.current_user_id

@@ -126,4 +126,13 @@ defmodule Udo.Addresses do
   defp truthy?(true), do: true
   defp truthy?("true"), do: true
   defp truthy?(_), do: false
+
+
+  def default_address_display(user_id) do
+    case get_default_address(user_id) do
+      nil -> nil
+      address -> address.display
+    end
+  end
+
 end

@@ -28,12 +28,10 @@ defmodule UdoWeb.Router do
     delete "/session", SessionController, :delete
 
     # Place the live route here
-    live "/gstore/:id", GStoreLive, :index
-    live "/gstore/:brand_id/category/:slug", GStore.CategoryLive, :index
 
   live_session :authenticated_access,
-      on_mount: [{UdoWeb.UserAuth, :mount_current_user}] do
-      # on_mount: [{UdoWeb.UserAuth, :mount_current_user}, UdoWeb.HeaderHooks] do
+      # on_mount: [{UdoWeb.UserAuth, :mount_current_user}] do
+      on_mount: [{UdoWeb.UserAuth, :mount_current_user}, UdoWeb.HeaderHooks] do
         live "/", HomeLive, :index
         live "/settings", SettingsLive, :index
         live "/profile", ProfileLive, :index

@@ -21,14 +21,5 @@ defmodule UdoWeb.SettingsLive do
     """
   end
 
-  # @impl true
-  # def handle_info({:select_address, address}, socket) do
-  #   {:noreply, assign(socket, current_address: address)}
-  # end
-
-  @impl true
-  def handle_info({:update_select_address, address}, socket) do
-    {:noreply, assign(socket, current_address: address)}
-  end
 
 end

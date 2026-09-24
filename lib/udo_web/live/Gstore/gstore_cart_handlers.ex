@@ -49,6 +49,8 @@ defmodule UdoWeb.GStoreCartHandlers do
               # open: true
             )
 
+            send(self(), {:cart_updated, socket.assigns.brand_id})   # 👈 add this
+
             quantities = Map.put(socket.assigns.quantities, key, qty)
             {:noreply, assign(socket, selected_item: nil, quantities: quantities)}
         end
@@ -91,6 +93,7 @@ defmodule UdoWeb.GStoreCartHandlers do
             }
 
             {:ok, item} = Udo.Carts.add_item(user.id, socket.assigns.brand_id, attrs)
+            send(self(), {:cart_updated, socket.assigns.brand_id})
 
             send_update(UdoWeb.CartComponent,
               id: "cart-sidebar",
@@ -103,6 +106,7 @@ defmodule UdoWeb.GStoreCartHandlers do
         end
       end
 
+
       @impl true
       def handle_event("set_quantity", %{"key" => key, "qty" => qty}, socket) do
         qty = String.to_integer(qty)
@@ -113,6 +117,8 @@ defmodule UdoWeb.GStoreCartHandlers do
           active_brand_id: socket.assigns.brand_id,
           current_user_id: socket.assigns.current_user.id
         )
+
+        send(self(), {:cart_updated, socket.assigns.brand_id})   # 👈 the missing line
 
         {:noreply, assign(socket, :quantities, Map.put(socket.assigns.quantities, key, qty))}
       end
