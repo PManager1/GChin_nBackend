@@ -50,6 +50,9 @@ end
       {:error, :expired} ->
         conn |> put_status(:unprocessable_entity) |> json(%{success: false, message: "Code expired."})
 
+      {:error, reason} when is_binary(reason) ->
+        conn |> put_status(:unprocessable_entity) |> json(%{success: false, message: reason})
+
       {:error, _reason} ->
         conn |> put_status(:unprocessable_entity) |> json(%{success: false, message: "Invalid code."})
     end

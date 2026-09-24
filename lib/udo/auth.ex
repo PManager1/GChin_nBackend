@@ -5,6 +5,8 @@ defmodule Udo.Auth do
 
   alias Udo.Accounts.UserToken
 
+  require Logger
+
   @login_token_ttl_seconds 60   # only needs to survive one redirect
 
 
@@ -15,9 +17,19 @@ defmodule Udo.Auth do
   def send_otp(mode, identifier) when mode in [:phone, :email] do
     normalized_id = normalize(mode, identifier)
 
-    case Udo.Auth.SupabaseClient.send_otp(normalized_id) do
-      {:ok, _} -> {:ok, :sent}
-      {:error, reason} -> {:error, reason}
+    result =
+      case mode do
+        :phone -> Udo.Auth.SupabaseClient.send_otp(normalized_id)
+        :email -> Udo.Auth.SupabaseClient.send_otp_email(normalized_id)
+      end
+
+    case result do
+      {:ok, _} ->
+        {:ok, :sent}
+
+      {:error, reason} ->
+        Logger.warning("send_otp failed (#{mode}): #{inspect(reason)}")
+        {:error, reason}
     end
   end
 
@@ -41,12 +53,19 @@ defmodule Udo.Auth do
   def verify_otp(mode, identifier, code) when mode in [:phone, :email] do
     normalized_id = normalize(mode, identifier)
 
-    case Udo.Auth.SupabaseClient.verify_otp(normalized_id, code) do
+    result =
+      case mode do
+        :phone -> Udo.Auth.SupabaseClient.verify_otp(normalized_id, code)
+        :email -> Udo.Auth.SupabaseClient.verify_otp_email(normalized_id, code)
+      end
+
+    case result do
       {:ok, %{access_token: _token, user: supabase_user}} ->
         local_user = find_or_create_user(mode, normalized_id, supabase_user.id)
         {:ok, issue_login_token(local_user)}
 
       {:error, reason} ->
+        Logger.warning("verify_otp failed (#{mode}): #{inspect(reason)}")
         {:error, reason || :invalid_code}
     end
   end

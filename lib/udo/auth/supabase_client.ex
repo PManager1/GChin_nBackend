@@ -193,6 +193,45 @@ defmodule Udo.Auth.SupabaseClient do
   end
 
   @doc """
+  Verify an OTP code sent to the given email address.
+  """
+  def verify_otp_email(email, token) do
+    config = config()
+    url = Keyword.fetch!(config, :url)
+    anon_key = Keyword.fetch!(config, :anon_key)
+
+    case Req.request(
+           method: :post,
+           url: "#{url}/auth/v1/verify",
+           headers: [
+             {"apikey", anon_key},
+             {"authorization", "Bearer #{anon_key}"},
+             {"content-type", "application/json"}
+           ],
+           body: Jason.encode!(%{email: email, token: token, type: "email"}),
+           receive_timeout: 15000
+         ) do
+      {:ok, %{status: 200, body: body}} when is_map(body) ->
+        user = Map.get(body, "user", %{})
+
+        {:ok,
+         %{
+           access_token: Map.get(body, "access_token", ""),
+           user: %{
+             id: Map.get(user, "id"),
+             email: Map.get(user, "email", email)
+           }
+         }}
+
+      {:ok, %{status: status} = resp} ->
+        {:error, parse_error(resp, status)}
+
+      {:error, _reason} ->
+        {:error, "Verification failed. Please try again."}
+    end
+  end
+
+  @doc """
   Get user profile by access token.
   """
   def get_user_by_token(token) do
