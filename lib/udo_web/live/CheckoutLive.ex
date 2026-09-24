@@ -9,15 +9,70 @@ defmodule UdoWeb.CheckoutLive do
   @service_fee 1.5
   @tax_rate 0.08
 
-# @impl true
-  # def mount(_params, _session, socket) do
-  #   subtotal = 25.00
-  #   tip = 3.75 # 15% default tip
-  #   total = Float.round(subtotal + @delivery_fee + @service_fee + (subtotal * @tax_rate) + tip, 2)
+
+  defp load_cart(socket, brand_id) do
+    user = socket.assigns[:current_user]
+    cart = brand_id && user && Udo.Carts.get_cart(user.id, brand_id)
+    summary = Udo.Carts.calculate_summary(cart)
+
+    subtotal = Decimal.to_float(summary.subtotal)
+
+    # keep pickup = free delivery if the user switched to pickup
+    delivery_fee =
+      if socket.assigns[:delivery_mode] == "pickup",
+        do: 0.0,
+        else: Decimal.to_float(summary.delivery_fee)
+
+    taxes = Float.round(subtotal * @tax_rate, 2)
+
+    # keep whatever tip option the user already picked
+    tip =
+      case socket.assigns[:tip_pct] || 15 do
+        "custom" -> socket.assigns.custom_tip_amount
+        pct -> Float.round(subtotal * (pct / 100), 2)
+      end
+
+    total = Float.round(subtotal + delivery_fee + @service_fee + taxes + tip, 2)
+
+    assign(socket,
+      cart: cart,
+      summary: summary,
+      brand_id: brand_id,
+      store_name: (cart && cart.brand_name) || "Store",
+      subtotal: subtotal,
+      delivery_fee: delivery_fee,
+      taxes: taxes,
+      tip: tip,
+      total: total,
+      item_count: summary.item_count,
+      cart_count: summary.item_count
+    )
+  end
+
+
+
+
+  # @impl true
+  # def mount(params, _session, socket) do
+  #   user = socket.assigns[:current_user]
+  #   active_carts = (user && Udo.Carts.list_active_carts(user.id)) || []
+
+  #   brand_id = params["brand_id"] || (List.first(active_carts) && List.first(active_carts).brand_id)
+  #   cart = brand_id && user && Udo.Carts.get_cart(user.id, brand_id)
+  #   summary = Udo.Carts.calculate_summary(cart)
+
+  #   subtotal = Decimal.to_float(summary.subtotal)
+  #   delivery_fee = Decimal.to_float(summary.delivery_fee)
+  #   taxes = Float.round(subtotal * @tax_rate, 2)
+  #   tip = Float.round(subtotal * 0.15, 2)
+  #   total = Float.round(subtotal + delivery_fee + @service_fee + taxes + tip, 2)
 
   #   socket =
   #     assign(socket,
-  #       store_name: "pick a store",
+  #       cart: cart,
+  #       summary: summary,
+  #       brand_id: brand_id,
+  #       store_name: (cart && cart.brand_name) || "Store",
   #       address: "123 Main St, Washington, DC 20001",
   #       delivery_mode: "delivery",
   #       speed: "standard",
@@ -29,39 +84,34 @@ defmodule UdoWeb.CheckoutLive do
   #       share_consent: true,
   #       placed: false,
   #       subtotal: subtotal,
-  #       delivery_fee: @delivery_fee,
+  #       delivery_fee: delivery_fee,
   #       service_fee: @service_fee,
-  #       taxes: Float.round(subtotal * @tax_rate, 2),
+  #       taxes: taxes,
   #       tip: tip,
   #       total: total,
-  #       item_count: 3
+  #       item_count: summary.item_count,
+  #       show_payment_modal: false,
+  #       selected_payment_method: "VISA •••• 4242"
   #     )
 
-  #   {:ok, assign(socket, cart_count: 0, current_address: nil), layout: {UdoWeb.Layouts, :app}}
+  #     |> load_cart(brand_id)
+
+  #   {:ok, assign(socket, cart_count: summary.item_count, current_address: nil), layout: {UdoWeb.Layouts, :app}}
   # end
 
   @impl true
   def mount(params, _session, socket) do
     user = socket.assigns[:current_user]
     active_carts = (user && Udo.Carts.list_active_carts(user.id)) || []
-
     brand_id = params["brand_id"] || (List.first(active_carts) && List.first(active_carts).brand_id)
-    cart = brand_id && user && Udo.Carts.get_cart(user.id, brand_id)
-    summary = Udo.Carts.calculate_summary(cart)
 
-    subtotal = Decimal.to_float(summary.subtotal)
-    delivery_fee = Decimal.to_float(summary.delivery_fee)
-    taxes = Float.round(subtotal * @tax_rate, 2)
-    tip = Float.round(subtotal * 0.15, 2)
-    total = Float.round(subtotal + delivery_fee + @service_fee + taxes + tip, 2)
+    default_address = user && Udo.Addresses.get_default_address(user.id)
+    display_address = default_address && default_address.display
 
     socket =
-      assign(socket,
-        cart: cart,
-        summary: summary,
-        brand_id: brand_id,
-        store_name: (cart && cart.brand_name) || "Store",
-        address: "123 Main St, Washington, DC 20001",
+      socket
+      |> assign(
+        # address: "123 Main St, Washington, DC 20001",
         delivery_mode: "delivery",
         speed: "standard",
         tip_pct: 15,
@@ -71,18 +121,16 @@ defmodule UdoWeb.CheckoutLive do
         promo_applied: false,
         share_consent: true,
         placed: false,
-        subtotal: subtotal,
-        delivery_fee: delivery_fee,
         service_fee: @service_fee,
-        taxes: taxes,
-        tip: tip,
-        total: total,
-        item_count: summary.item_count,
         show_payment_modal: false,
-        selected_payment_method: "VISA •••• 4242"
+        selected_payment_method: "VISA •••• 4242",
+        # current_address: nil,
+        address: display_address,
+        current_address: display_address,
       )
+      |> load_cart(brand_id)
 
-    {:ok, assign(socket, cart_count: summary.item_count, current_address: nil), layout: {UdoWeb.Layouts, :app}}
+    {:ok, socket, layout: {UdoWeb.Layouts, :app}}
   end
 
 
@@ -234,6 +282,12 @@ defmodule UdoWeb.CheckoutLive do
     end
 
 
+
+   @impl true
+   def handle_info({:address_selected, %{display: display}}, socket) do
+     {:noreply, assign(socket, address: display, current_address: display)}
+   end
+
       # Handles clicking the close button or backdrop in PaymentModal
   @impl true
   def handle_info(:close_payment_modal, socket) do
@@ -250,6 +304,12 @@ defmodule UdoWeb.CheckoutLive do
         show_payment_modal: false
       )}
     end
+
+  @impl true
+  def handle_info({:cart_updated, brand_id}, socket) do
+    {:noreply, load_cart(socket, brand_id)}
+  end
+
 
 
 
