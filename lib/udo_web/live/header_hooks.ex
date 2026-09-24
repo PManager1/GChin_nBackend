@@ -1,38 +1,47 @@
-# defmodule UdoWeb.HeaderHooks do
-#   import Phoenix.LiveView
+defmodule UdoWeb.HeaderHooks do
+  import Phoenix.LiveView
+  import Phoenix.Component, only: [assign: 2]
 
-#   # Pages that ALSO need to react to a message (they keep their own handle_info).
-#   # Every other page never sees these messages.
-#   @page_listeners %{
-#     cart_updated: [UdoWeb.CheckoutLive],
-#     address_selected: [UdoWeb.HomeLive, UdoWeb.CheckoutLive]
-#   }
+  # Pages that ALSO react to these messages (they keep their own handler)
+  @page_listeners %{
+    cart_updated: [UdoWeb.CheckoutLive],
+    address_selected: [UdoWeb.CheckoutLive, UdoWeb.ProfileLive]
+  }
 
-#   def on_mount(:default, _params, _session, socket) do
-#     {:cont, attach_hook(socket, :header_messages, :handle_info, &handle_header_info/2)}
-#   end
+  def on_mount(:default, _params, _session, socket) do
+    user = socket.assigns[:current_user]
 
-#   # Cart
-#   defp handle_header_info({:cart_updated, brand_id}, socket) do
-#     send_update(UdoWeb.HeaderComponent, id: "global-header", cart_updated: brand_id)
-#     pass_to_page(:cart_updated, socket)
-#   end
+    socket =
+      socket
+      |> assign(current_address: user && Udo.Addresses.default_address_display(user.id))
+      |> refresh_cart_count()
+      |> attach_hook(:header_messages, :handle_info, &handle_header_info/2)
 
-#   # Address
-#   defp handle_header_info({:address_selected, %{display: display}}, socket) do
-#     send_update(UdoWeb.HeaderComponent, id: "global-header", current_address: display)
-#     pass_to_page(:address_selected, socket)
-#   end
+    {:cont, socket}
+  end
 
-#   # Anything else belongs to the page itself
-#   defp handle_header_info(_msg, socket), do: {:cont, socket}
+  defp handle_header_info({:cart_updated, _brand_id}, socket) do
+    pass_to_page(:cart_updated, refresh_cart_count(socket))
+  end
 
-#   defp pass_to_page(key, socket) do
-#     if socket.view in Map.get(@page_listeners, key, []),
-#       do: {:cont, socket},
-#       else: {:halt, socket}
-#   end
-# end
+  defp handle_header_info({:address_selected, %{display: display}}, socket) do
+    pass_to_page(:address_selected, assign(socket, current_address: display))
+  end
+
+  defp handle_header_info(_msg, socket), do: {:cont, socket}
+
+  defp refresh_cart_count(socket) do
+    # ⬇ CUT the body of HomeLive's {:cart_updated, _brand_id} handler (line 109)
+    #   and paste it here. Change the last line so it returns just `socket`
+    #   instead of `{:noreply, socket}`.
+  end
+
+  defp pass_to_page(key, socket) do
+    if socket.view in Map.get(@page_listeners, key, []),
+      do: {:cont, socket},
+      else: {:halt, socket}
+  end
+end
 
 
 # Then the router needs only one line:

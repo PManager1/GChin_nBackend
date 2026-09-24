@@ -31,22 +31,20 @@ defmodule UdoWeb.Router do
     live "/gstore/:id", GStoreLive, :index
     live "/gstore/:brand_id/category/:slug", GStore.CategoryLive, :index
 
-  live_session :authenticated_access, on_mount: [{UdoWeb.UserAuth, :mount_current_user}] do
-      # get "/", PageController, :home
-      live "/", HomeLive, :index
-      live "/settings", SettingsLive, :index
-      live "/profile", ProfileLive, :index
-      live "/privacy", PrivacyLive, :index
-      live "/grocery", GroceryLive, :index
-      live "/availability", AvailabilityLive
-
-      # live "/category/:slug", CategoryLive, :index
-      live "/orders", OrderLive, :index
-      live "/gstore/:id", GStoreLive, :index
-      # live "/gstore/:id/category/:category", GStore.CategoryLive, :index
-      # live "/category/:slug", CategoryLive, :index
-      live "/checkout", CheckoutLive, :index
-      live "/about", AboutLive, :index
+  live_session :authenticated_access,
+      on_mount: [{UdoWeb.UserAuth, :mount_current_user}] do
+      # on_mount: [{UdoWeb.UserAuth, :mount_current_user}, UdoWeb.HeaderHooks] do
+        live "/", HomeLive, :index
+        live "/settings", SettingsLive, :index
+        live "/profile", ProfileLive, :index
+        live "/privacy", PrivacyLive, :index
+        live "/grocery", GroceryLive, :index
+        live "/availability", AvailabilityLive
+        live "/orders", OrderLive, :index
+        live "/gstore/:id", GStoreLive, :index
+        live "/gstore/:brand_id/category/:slug", GStore.CategoryLive, :index
+        live "/checkout", CheckoutLive, :index
+        live "/about", AboutLive, :index
     end
 end
 
