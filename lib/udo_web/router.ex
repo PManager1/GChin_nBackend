@@ -118,6 +118,8 @@ end
     get "/habits/chart", HabitController, :show_chart
     resources "/habits", HabitController, except: [:new, :edit]
 
+    resources "/spanish", SpanishController, except: [:new, :edit]
+
     get  "/carts/active", CartController, :active
     get  "/carts/:brand_id", CartController, :show
     post "/carts/:brand_id/items", CartController, :add_item
