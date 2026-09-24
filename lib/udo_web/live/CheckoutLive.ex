@@ -234,7 +234,8 @@ defmodule UdoWeb.CheckoutLive do
         "price" => price_float,
         "qty" => Map.get(item, :quantity) || Map.get(item, :qty) || Map.get(item, "quantity") || 1,
         "image_url" => Map.get(item, :image_url) || Map.get(item, "image_url") || "",
-        "note" => Map.get(item, :note) || Map.get(item, "note") || ""
+        "note" => Map.get(item, :note) || Map.get(item, "note") || "",
+        "description" => Map.get(item, :description) || Map.get(item, "description") || ""
       }
     end)
 

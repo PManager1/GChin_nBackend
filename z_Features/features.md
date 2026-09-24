@@ -3,8 +3,7 @@
 
 The Aldi's store page when we click on Aldi on IC it needs to laod the grocery data. 
 
-
-When user comes from checkout or some other page on to orders, on the orders page it needs to dispaly the qty lbs on the /orders page. 
+ 
 
 
 **_Checkout page _**

@@ -173,6 +173,7 @@ defmodule UdoWeb.OrderLive do
                               image_url = item["image_url"] || item[:image_url] || item["image"] || item[:image]
                               name = item["name"] || item[:name] || "Item"
                               note = item["note"] || item[:note]
+                              description = item["description"] || item[:description]
                               qty = item["qty"] || item[:qty] || 1
                               replacements = item["replacements"] || item[:replacements] || []
                             %>
@@ -185,12 +186,17 @@ defmodule UdoWeb.OrderLive do
                                     <div class="w-full h-full flex items-center justify-center text-gray-300">📦</div>
                                   <% end %>
                                 </div>
+
+
                                 <div class="flex-1 min-w-0">
-                                  <p class="text-sm font-semibold text-gray-900 truncate"><%= name %></p>
-                                  <%= if note && note != "" do %>
-                                    <p class="text-xs text-gray-400 truncate">📝 <%= note %></p>
-                                  <% end %>
-                                </div>
+                                    <p class="text-sm font-semibold text-gray-900 truncate"><%= name %></p>
+                                    <%= if description && description != "" do %>
+                                      <p class="text-xs text-gray-500"><%= description %></p>
+                                    <% end %>
+                                    <%= if note && note != "" do %>
+                                      <p class="text-xs text-gray-400 truncate">📝 <%= note %></p>
+                                    <% end %>
+                                  </div>
 
                                 <div class="text-right flex-shrink-0 flex items-center gap-3">
                                   <%= if editable?(order.status) do %>
