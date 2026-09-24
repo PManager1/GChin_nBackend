@@ -244,15 +244,15 @@ defmodule UdoWeb.ScheduleModal do
   # end
 
   def handle_event("confirm_schedule", _params, socket) do
-  send_update(UdoWeb.HeaderComponent,
-    id: "global-header",
-    show_schedule_modal: false,
-    scheduled_date: socket.assigns.selected_date,
-    scheduled_slot_id: socket.assigns.selected_slot
-  )
+    send_update(UdoWeb.HeaderComponent,
+      id: "global-header",
+      show_schedule_modal: false,
+      scheduled_date: socket.assigns.selected_date,
+      scheduled_slot_id: socket.assigns.selected_slot
+    )
 
-  {:noreply, socket}
-end
+    {:noreply, socket}
+  end
 
 
   defp auto_select_first_date(socket) do
