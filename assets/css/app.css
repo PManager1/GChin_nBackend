@@ -165,3 +165,14 @@ body {
 }
 
 /* This file is for your main application CSS */
+
+#page {
+  transition: margin-right 300ms ease-out;
+}
+
+@media (min-width: 1024px) {
+  body:has(#cart-drawer[data-open]) #page {
+    margin-right: 28rem;
+  }
+}
+

@@ -1,6 +1,8 @@
 defmodule UdoWeb.CartComponent do
   use UdoWeb, :live_component
 
+  alias Phoenix.LiveView.JS
+
   @impl true
   def update(assigns, socket) do
   socket = assign(socket, assigns)
@@ -57,12 +59,17 @@ defmodule UdoWeb.CartComponent do
     <div>
       <!-- Backdrop: only present/clickable while open -->
       <div :if={@open}
-        class="fixed inset-0 z-40  transition-opacity"
+        class="fixed inset-0 z-40 bg-black/40 lg:hidden"
         phx-click="close" phx-target={@myself}>
       </div>
 
       <!-- Panel: always in the DOM, slides via transform so it animates both ways -->
       <aside
+        id="cart-drawer"
+        data-open={@open}
+        phx-window-keydown={@open && "close"}
+        phx-key="Escape"
+        phx-target={@myself}
         class={[
           "fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white shadow-2xl",
           "transform transition-transform duration-300 ease-out flex flex-col",
@@ -182,7 +189,7 @@ defmodule UdoWeb.CartComponent do
 
   def handle_event("remove_item", %{"key" => key}, socket) do
     Udo.Carts.set_quantity(socket.assigns.current_user_id, socket.assigns.active_brand_id, key, 0)
-    send(self(), {:cart_updated, socket.assigns.brand_id})   # 👈 add
+    # send(self(), {:cart_updated, socket.assigns.brand_id})   # 👈 add
     {:noreply, refresh_cart(socket)}
   end
 
@@ -223,6 +230,26 @@ defmodule UdoWeb.CartComponent do
     end
 
     {:noreply, refresh_cart(socket)}
+  end
+
+
+  alias Phoenix.LiveView.JS
+
+  def open_cart(js \\ %JS{}) do
+    js
+    |> JS.remove_class("translate-x-full", to: "#cart-drawer")
+    |> JS.add_class("lg:mr-[28rem]", to: "#page")
+    |> JS.show(to: "#cart-backdrop",
+        transition: {"ease-out duration-200", "opacity-0", "opacity-100"})
+    |> JS.focus_first(to: "#cart-drawer")
+  end
+
+  def close_cart(js \\ %JS{}) do
+    js
+    |> JS.add_class("translate-x-full", to: "#cart-drawer")
+    |> JS.remove_class("lg:mr-[28rem]", to: "#page")
+    |> JS.hide(to: "#cart-backdrop",
+        transition: {"ease-in duration-150", "opacity-100", "opacity-0"})
   end
 
 
