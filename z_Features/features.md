@@ -1,6 +1,8 @@
 **_FEATURES _**
 
 
+The Aldi's store page when we click on Aldi on IC it needs to laod the grocery data. 
+
 
 **_Checkout page _**
 

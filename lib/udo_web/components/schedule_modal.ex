@@ -206,7 +206,7 @@ defmodule UdoWeb.ScheduleModal do
               </p>
               <button type="button" phx-click="confirm_schedule" phx-target={@myself}
                 disabled={is_nil(@selected_date) or is_nil(@selected_slot)}
-                class="w-full h-12 rounded-xl bg-[#B7410E] hover:bg-[#9A360B] text-white font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                class="w-full h-12 rounded-xl bg-[#B7410E] hover:bg-[#9A360B] text-white font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
                 Confirm
               </button>
             </div>
@@ -238,10 +238,21 @@ defmodule UdoWeb.ScheduleModal do
   end
 
   # NOT confirmed yet — see the open question below before wiring this up for real.
+  # def handle_event("confirm_schedule", _params, socket) do
+  #   send(self(), {:schedule_selected, %{date: socket.assigns.selected_date, slot_id: socket.assigns.selected_slot}})
+  #   {:noreply, socket}
+  # end
+
   def handle_event("confirm_schedule", _params, socket) do
-    send(self(), {:schedule_selected, %{date: socket.assigns.selected_date, slot_id: socket.assigns.selected_slot}})
-    {:noreply, socket}
-  end
+  send_update(UdoWeb.HeaderComponent,
+    id: "global-header",
+    show_schedule_modal: false,
+    scheduled_date: socket.assigns.selected_date,
+    scheduled_slot_id: socket.assigns.selected_slot
+  )
+
+  {:noreply, socket}
+end
 
 
   defp auto_select_first_date(socket) do

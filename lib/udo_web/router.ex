@@ -111,7 +111,10 @@ end
 
   # Protected resource routes under /api (requires a valid Bearer token)
   # Profile endpoint matching the /api/ convention
-  scope "/api", UdoWeb.Api do
+
+
+  # scope "/api", UdoWeb.Api do
+  scope "/api/v1", UdoWeb.Api do
     pipe_through [:api, :api_auth]
 
     get "/me", ProfileController, :show
