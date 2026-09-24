@@ -66,28 +66,6 @@ defp clear_default_flags(user_id) do
 end
 
 
-  # def create_address(user_id, attrs) do
-  #   attrs = normalize_attrs(attrs)
-  #   requested_default? = truthy?(Map.get(attrs, "is_default"))
-  #   make_default? = requested_default? or not has_addresses?(user_id)
-
-  #   attrs =
-  #     attrs
-  #     |> Map.put("user_id", user_id)
-  #     |> Map.put("is_default", make_default?)
-
-  #   Repo.transaction(fn ->
-  #     if make_default?, do: clear_default_flags(user_id)
-
-  #     %Address{}
-  #     |> Address.changeset(attrs)
-  #     |> Repo.insert()
-  #     |> case do
-  #       {:ok, address} -> address
-  #       {:error, changeset} -> Repo.rollback(changeset)
-  #     end
-  #   end)
-  # end
 
   @spec list_user_addresses(Ecto.UUID.t()) :: [Address.t()]
   def list_user_addresses(user_id) do
@@ -105,27 +83,7 @@ end
     |> Repo.one()
   end
 
-  # @spec set_default_address(Ecto.UUID.t(), Ecto.UUID.t()) ::
-  #         {:ok, Address.t()} | {:error, :not_found | Ecto.Changeset.t()}
-  # def set_default_address(user_id, address_id) do
-  #   Repo.transaction(fn ->
-  #     case Repo.get_by(Address, id: address_id, user_id: user_id) do
-  #       nil ->
-  #         Repo.rollback(:not_found)
 
-  #       address ->
-  #         clear_default_flags(user_id)
-
-  #         address
-  #         |> Address.changeset(%{"is_default" => true})
-  #         |> Repo.update()
-  #         |> case do
-  #           {:ok, updated} -> updated
-  #           {:error, changeset} -> Repo.rollback(changeset)
-  #         end
-  #     end
-  #   end)
-  # end
 
   defp has_addresses?(user_id) do
     Address

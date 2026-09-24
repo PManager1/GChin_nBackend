@@ -88,7 +88,8 @@ end
     post "/admin/brands/:id/open", BrandController, :open
     put "/admin/brands/:id", BrandController, :update
 
-    get  "/brands", PublicBrandController, :index
+
+    get "/brands", BrandController, :public_index
     post "/admin/brands", BrandController, :create
 
 
@@ -129,6 +130,14 @@ end
     get  "/carts/:brand_id", CartController, :show
     post "/carts/:brand_id/items", CartController, :add_item
     put  "/carts/:brand_id/items/:product_key", CartController, :update_quantity
+
+
+
+    get    "/addresses", AddressController, :index
+    post   "/addresses", AddressController, :create
+    put    "/addresses/:id/set-default", AddressController, :set_default
+    put    "/addresses/:id", AddressController, :update
+    delete "/addresses/:id", AddressController, :delete
 
 
 
