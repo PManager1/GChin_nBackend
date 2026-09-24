@@ -72,6 +72,13 @@ end
     delete "/brands/:brand_id/locations", UdoWeb.BrandLocationController, :delete_all
     put "/locations/:id", UdoWeb.BrandLocationController, :update
     delete "/locations/:id", UdoWeb.BrandLocationController, :delete
+
+
+    get    "/polygons", GeofenceController, :index
+    post   "/polygons", GeofenceController, :create
+    put    "/polygons/:id", GeofenceController, :update
+    delete "/polygons/:id", GeofenceController, :delete
+
   end
 
 
