@@ -10,6 +10,7 @@ defmodule UdoWeb.HeaderHooks do
 
   def on_mount(:default, _params, _session, socket) do
     user = socket.assigns[:current_user]
+    if connected?(socket) && user, do: Udo.Carts.subscribe(user.id)
 
     socket =
       socket

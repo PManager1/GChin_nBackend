@@ -17,23 +17,20 @@ defmodule Udo.Carts do
     end
   end
 
+
+
+
+
   def clear_cart(user_id, brand_id) do
-    case get_cart(user_id, brand_id) do
-      nil ->
-        {:ok, nil}
+  case get_cart(user_id, brand_id) do
+    nil ->
+      {:ok, nil}
 
-      cart ->
-        # If cart items are in a separate table:
-        Repo.delete_all(from i in Udo.Carts.CartItem, where: i.cart_id == ^cart.id)
-
-        # OR if stored as a JSON/embedded array:
-        # cart
-        # |> Ecto.Changeset.change(items: [])
-        # |> Repo.update()
-    end
-
+    cart ->
+      Repo.delete_all(from i in CartItem, where: i.cart_id == ^cart.id)
+      |> broadcast_change(user_id, brand_id)
   end
-
+end
 
 
   @doc "Deterministic product identity: real id if present, else SHA256 fallback."
@@ -73,6 +70,8 @@ defmodule Udo.Carts do
   image_url, and brand_name/brand_logo_url (used only if the cart
   doesn't exist yet).
   """
+
+
   def add_item(user_id, brand_id, product_attrs) do
     cart = get_or_create_cart(user_id, brand_id, fetch(product_attrs, :brand_name), fetch(product_attrs, :brand_logo_url))
     key = product_key(product_attrs)
@@ -94,17 +93,21 @@ defmodule Udo.Carts do
       item ->
         item |> CartItem.changeset(%{quantity: item.quantity + 1}) |> Repo.update()
     end
+    |> broadcast_change(user_id, brand_id)
   end
 
-  @doc "Sets a quantity directly (used by both + and - steppers). <= 0 deletes the row."
+
+
+
   def set_quantity(user_id, brand_id, product_key, quantity) do
     with %Cart{} = cart <- Repo.get_by(Cart, user_id: user_id, brand_id: brand_id),
-         %CartItem{} = item <- Repo.get_by(CartItem, cart_id: cart.id, product_key: product_key) do
+        %CartItem{} = item <- Repo.get_by(CartItem, cart_id: cart.id, product_key: product_key) do
       if quantity <= 0 do
         Repo.delete(item)
       else
         item |> CartItem.changeset(%{quantity: quantity}) |> Repo.update()
       end
+      |> broadcast_change(user_id, brand_id)
     else
       nil -> {:error, :not_found}
     end
@@ -173,6 +176,25 @@ def calculate_summary(%{items: items}) when is_list(items) do
   end
 
 
+
+  @doc "Subscribe the caller to cart changes for this user (web pages, channels)."
+  def subscribe(user_id), do: Phoenix.PubSub.subscribe(Udo.PubSub, "cart:#{user_id}")
+
+  # Announce a change only if the database write succeeded.
+  # Returns the original result so callers get the same value as before.
+  defp broadcast_change(result, user_id, brand_id) do
+    case result do
+      {:ok, _} -> notify(user_id, brand_id)
+      {count, _} when is_integer(count) -> notify(user_id, brand_id)   # delete_all
+      _ -> :ok
+    end
+
+    result
+  end
+
+  defp notify(user_id, brand_id) do
+    Phoenix.PubSub.broadcast(Udo.PubSub, "cart:#{user_id}", {:cart_updated, brand_id})
+  end
 
 
 end
