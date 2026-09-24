@@ -3,7 +3,7 @@ defmodule Udo.Brands do
   import Ecto.Query, warn: false
   alias Udo.Repo
   alias Udo.Brands.{Brand, BrandLocation}
-  alias Udo.Geo
+  alias Udo.Geofencing
 
   @doc """
   Public brand listing for the iOS home screen (Grocery / Food / Drinks tabs).
@@ -34,13 +34,13 @@ defmodule Udo.Brands do
   defp maybe_filter_by_polygons([], _), do: []
 
   defp maybe_filter_by_polygons(brands, true) do
-    case Geo.list_active_polygons() do
+    case Geofencing.list_active_polygons() do
       [] ->
         brands
 
       polygons ->
         keep_brands_with_location(brands, fn {lat, lng} ->
-          Enum.any?(polygons, &Geo.point_in_polygon?(lat, lng, &1.coordinates))
+          Enum.any?(polygons, &Geofencing.point_in_polygon?(lat, lng, &1.coordinates))
         end)
     end
   end
@@ -50,7 +50,7 @@ defmodule Udo.Brands do
   defp maybe_filter_by_distance(brands, lat, lng, max)
        when is_number(lat) and is_number(lng) and is_number(max) and max > 0 do
     keep_brands_with_location(brands, fn {loc_lat, loc_lng} ->
-      Geo.haversine_miles(lat, lng, loc_lat, loc_lng) <= max
+      Geofencing.haversine_miles(lat, lng, loc_lat, loc_lng) <= max
     end)
   end
 

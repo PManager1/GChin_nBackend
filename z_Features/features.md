@@ -24,12 +24,6 @@ and then show that on the orders page.
 
 
 
-Finish the Gstore ie when we upload multiple other categories like produce
-beverage etc, they should load also and 
-user shoudl be able to click and work on /categories etc. 
-
-
-
 
 **_Orders start _**
 Orders page  ( web) 
