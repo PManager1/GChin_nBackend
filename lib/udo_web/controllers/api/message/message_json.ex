@@ -3,6 +3,19 @@ defmodule UdoWeb.Api.V1.MessageJSON do
     %{data: Enum.map(messages, &message_data/1)}
   end
 
+  @spec show(%{:message => any(), optional(any()) => any()}) :: %{
+          data: %{
+            body: any(),
+            id: any(),
+            image_url: any(),
+            inserted_at: any(),
+            order_id: any(),
+            read_at: any(),
+            recipient_id: any(),
+            sender_id: any(),
+            sender_role: any()
+          }
+        }
   def show(%{message: message}) do
     %{data: message_data(message)}
   end

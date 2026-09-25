@@ -144,7 +144,9 @@ defmodule UdoWeb.OrderLive do
 
                       <!-- Inside your Order Header card (next to "Edit items in store") -->
                       <!-- If your loop uses `order`: -->
-                            <button
+
+                        <div class="flex justify-end w-full">
+                          <button
                               phx-click="open_chat"
                               phx-value-order-id={order.id}
                               class="px-3 py-1.5 text-xs font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-lg shadow-sm flex items-center gap-1 transition"
@@ -154,6 +156,11 @@ defmodule UdoWeb.OrderLive do
                               </svg>
                               Chat
                             </button>
+
+                        </div>
+
+
+
 
 
 
@@ -403,12 +410,11 @@ defmodule UdoWeb.OrderLive do
           <% end %>
         </div>
 
-        <form phx-submit="send_message" class="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
+        <form phx-submit="send_message" phx-change="update_message_input" class="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
           <input
             type="text"
             name="body"
             value={@message_input}
-            phx-change="update_message_input"
             placeholder="Type a message..."
             autocomplete="off"
             class="flex-1 text-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-orange-400 focus:border-orange-400 outline-none"
@@ -419,8 +425,6 @@ defmodule UdoWeb.OrderLive do
         </form>
       </div>
     <% end %>
-
-
 
 
     </div>
@@ -441,17 +445,72 @@ defmodule UdoWeb.OrderLive do
     messages = Udo.Messages.list_messages(order_id)
 
     {:noreply,
-    assign(socket,
-      show_chat: true,
-      active_chat_order_id: order_id,
-      chat_messages: messages
-    )}
+    socket
+    |> assign(:show_chat, true)
+    |> assign(:active_chat_order_id, order_id)
+    |> assign(:chat_messages, messages)
+    |> assign(:message_input, "")}
   end
 
   @impl true
   def handle_event("close_chat", _params, socket) do
-    {:noreply, assign(socket, show_chat: false, active_chat_order_id: nil)}
+    {:noreply,
+    socket
+    |> assign(:show_chat, false)
+    |> assign(:active_chat_order_id, nil)
+    |> assign(:message_input, "")}
   end
+
+
+@impl true
+def handle_event("update_message_input", %{"body" => body}, socket) do
+    {:noreply, assign(socket, :message_input, body)}
+  end
+
+
+@impl true
+def handle_event("send_message", %{"body" => body}, socket) do
+  trimmed_body = String.trim(body)
+  order_id = socket.assigns.active_chat_order_id
+  user = socket.assigns.current_user
+
+  if trimmed_body != "" and not is_nil(order_id) and not is_nil(user) do
+    case Udo.Messages.create_message(%{
+      "order_id" => order_id,
+      "sender_id" => user.id,
+      "sender_role" => "customer",
+      "body" => trimmed_body
+    }) do
+      {:ok, _message} ->
+        # Message created & broadcasted via PubSub handle_info
+        {:noreply,
+         socket
+         |> assign(:message_input, "")
+         |> assign(:show_chat, true)}
+
+      {:error, _changeset} ->
+        {:noreply, assign(socket, :show_chat, true)}
+    end
+  else
+    {:noreply, assign(socket, :show_chat, true)}
+  end
+end
+
+
+@impl true
+def handle_info({:new_message, message}, socket) do
+    # Append new message to the list and ensure show_chat stays true
+    updated_messages = socket.assigns.chat_messages ++ [message]
+
+    {:noreply,
+    socket
+    |> assign(:chat_messages, updated_messages)
+    |> assign(:show_chat, true)}
+  end
+
+
+
+
 
   # Chat ends
 
