@@ -19,7 +19,11 @@ defmodule UdoWeb.OrderLive do
          loading: false,
          loading_more: false,
          has_more: false,
-         error: nil
+         error: nil,
+         show_chat: false,
+         active_chat_order_id: nil,
+         chat_messages: [],
+         message_input: ""
        )}
     else
       {:ok,
@@ -31,7 +35,11 @@ defmodule UdoWeb.OrderLive do
          loading: true,
          loading_more: false,
          has_more: false,
-         error: nil
+         error: nil,
+        show_chat: false,
+        active_chat_order_id: nil,
+        chat_messages: [],
+        message_input: ""
        )}
     end
   end
@@ -362,6 +370,59 @@ defmodule UdoWeb.OrderLive do
           <% end %>
         <% end %>
       </div>
+
+
+
+       <!-- OVERLAY SLIDING CHAT DRAWER -->
+    <%= if @show_chat do %>
+      <div class="fixed inset-0 bg-black/40 z-40 transition-opacity" phx-click="close_chat"></div>
+
+      <div class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl flex flex-col border-l border-gray-200">
+        <div class="p-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-gray-900 text-sm">Order Chat</h3>
+            <p class="text-xs text-gray-500">Order ID: <%= @active_chat_order_id %></p>
+          </div>
+          <button type="button" phx-click="close_chat" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50/50">
+          <%= for msg <- @chat_messages do %>
+            <div class={["flex flex-col max-w-[80%]", if(msg.sender_id == @current_user.id, do: "ml-auto items-end", else: "mr-auto items-start")]}>
+              <div class={["px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm", if(msg.sender_id == @current_user.id, do: "bg-orange-500 text-white rounded-br-none", else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none")]}>
+                <%= msg.body %>
+              </div>
+              <span class="text-[10px] text-gray-400 mt-1 px-1">
+                <%= Calendar.strftime(msg.inserted_at, "%I:%M %p") %>
+              </span>
+            </div>
+          <% end %>
+        </div>
+
+        <form phx-submit="send_message" class="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
+          <input
+            type="text"
+            name="body"
+            value={@message_input}
+            phx-change="update_message_input"
+            placeholder="Type a message..."
+            autocomplete="off"
+            class="flex-1 text-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-orange-400 focus:border-orange-400 outline-none"
+          />
+          <button type="submit" class="px-3.5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg transition shadow-sm">
+            Send
+          </button>
+        </form>
+      </div>
+    <% end %>
+
+
+
+
     </div>
     """
   end
