@@ -20,6 +20,10 @@ defmodule UdoWeb.AboutLive do
       <br/>
       <p class="mt-2 text-gray-600"> If you have better ideas on a model on how we can give more back to the drivers and the customers kindly feel free to write to me.</p>
     </div>
+
+
+
+
     """
   end
 

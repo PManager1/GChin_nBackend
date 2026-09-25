@@ -1,5 +1,16 @@
 **_FEATURES _**
 
+so when someone creates the order, that order shoudl show up on the 
+Pro's app , this should look like that screen that i created 
+for from DC shops to DC university. 
+and when user say no to it, it hides in teh db or else it stays. 
+you'll think more on from that. 
+
+Also make a sound / notification when a new order is created. 
+part next : Then only pop that notification if the user is nearby 
+
+
+
 
 
 The Aldi's store page when we click on Aldi on IC it needs to laod the grocery data. 
