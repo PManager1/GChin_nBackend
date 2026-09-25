@@ -146,7 +146,8 @@ end
     put    "/addresses/:id", AddressController, :update
     delete "/addresses/:id", AddressController, :delete
 
-
+    get "/orders/:order_id/messages", MessageController, :index
+    post "/orders/:order_id/messages", MessageController, :create
 
 
   end

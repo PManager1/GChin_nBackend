@@ -1,0 +1,23 @@
+defmodule UdoWeb.Api.V1.MessageJSON do
+  def index(%{messages: messages}) do
+    %{data: Enum.map(messages, &message_data/1)}
+  end
+
+  def show(%{message: message}) do
+    %{data: message_data(message)}
+  end
+
+  defp message_data(message) do
+    %{
+      id: message.id,
+      order_id: message.order_id,
+      sender_id: message.sender_id,
+      recipient_id: message.recipient_id,
+      sender_role: message.sender_role,
+      body: message.body,
+      image_url: message.image_url,
+      read_at: message.read_at,
+      inserted_at: message.inserted_at
+    }
+  end
+end

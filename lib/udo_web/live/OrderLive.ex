@@ -43,7 +43,7 @@ defmodule UdoWeb.OrderLive do
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-8">
           <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Your Orders</h1>
-          <p class="text-sm text-gray-500 mt-1">Your complete order history</p>
+            <p class="text-sm text-gray-500 mt-1">Your complete order history</p>
 
           <div class="mt-5 max-w-md">
             <form phx-change="search" phx-submit="search" class="relative">
@@ -131,6 +131,24 @@ defmodule UdoWeb.OrderLive do
                           </span>
                         </div>
                       </div>
+
+
+
+                      <!-- Inside your Order Header card (next to "Edit items in store") -->
+                      <!-- If your loop uses `order`: -->
+                            <button
+                              phx-click="open_chat"
+                              phx-value-order-id={order.id}
+                              class="px-3 py-1.5 text-xs font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-lg shadow-sm flex items-center gap-1 transition"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                              </svg>
+                              Chat
+                            </button>
+
+
+
 
                        <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-100">
                           <.link navigate={~p"/gstore/#{order.brand_id}"} class="flex items-center gap-3 group" title={"Visit #{order.brand_name || "Store"}"}>
@@ -347,6 +365,34 @@ defmodule UdoWeb.OrderLive do
     </div>
     """
   end
+
+
+  # lib/udo_web/live/OrderLive.ex
+
+  # Chat starts
+
+  @impl true
+  def handle_event("open_chat", %{"order-id" => order_id}, socket) do
+    if connected?(socket) do
+      Udo.Messages.subscribe(order_id)
+    end
+
+    messages = Udo.Messages.list_messages(order_id)
+
+    {:noreply,
+    assign(socket,
+      show_chat: true,
+      active_chat_order_id: order_id,
+      chat_messages: messages
+    )}
+  end
+
+  @impl true
+  def handle_event("close_chat", _params, socket) do
+    {:noreply, assign(socket, show_chat: false, active_chat_order_id: nil)}
+  end
+
+  # Chat ends
 
   @impl true
   def handle_event("search", %{"search_query" => query}, socket) do
