@@ -19,15 +19,6 @@ defmodule Udo.Accounts.Profile do
     timestamps(inserted_at: :created_at, updated_at: :updated_at)
   end
 
-  # def changeset(profile, attrs) do
-  #   profile
-  #   # |> cast(attrs, [:user_id, :profile_image_url, :first_name, :last_name, :phone_number])
-  #   |> cast(attrs, [:user_id, :profile_image_url, :first_name, :last_name])
-  #   |> validate_required([:user_id])
-  #   |> validate_format(:profile_image_url, ~r/^https:\/\//, message: "must be a valid URL")
-  #   |> unique_constraint(:user_id)
-  # end
-
   def changeset(profile, attrs) do
     profile
     |> cast(attrs, [:profile_image_url, :first_name, :last_name])

@@ -75,6 +75,11 @@ end
     put    "/polygons/:id", GeofenceController, :update
     delete "/polygons/:id", GeofenceController, :delete
 
+
+    # FOR ADMINS
+    get "/users", AdminUserController, :index
+    get "/users/:id", AdminUserController, :show
+
   end
 
 
