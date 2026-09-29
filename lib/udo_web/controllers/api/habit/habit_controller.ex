@@ -47,7 +47,7 @@ defmodule UdoWeb.Api.HabitController do
 
     case Habits.update_habit(user.id, id, params) do
       {:ok, habit} ->
-        json(conn, %{data: habit})
+        render(conn, :show, habit: habit)
 
       {:error, :not_found} ->
         conn

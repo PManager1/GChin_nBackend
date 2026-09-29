@@ -63,7 +63,7 @@ defmodule Udo.Habits do
       nil -> {:error, :not_found}
       habit ->
         habit
-        |> Habit.changeset(attrs)
+        |> Habit.changeset(Map.delete(attrs, "user_id"))
         |> Repo.update()
     end
   end
