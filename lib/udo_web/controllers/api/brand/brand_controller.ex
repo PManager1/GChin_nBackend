@@ -148,6 +148,28 @@ defmodule UdoWeb.BrandController do
     end
   end
 
+  # DELETE /api/v1/admin/brands/:id
+  # brand_locations rows are removed by the FK's on_delete: :delete_all.
+  def delete(conn, %{"id" => id}) do
+    case Repo.get(Brand, id) do
+      nil ->
+        conn
+        |> put_status(:not_found)
+        |> json(%{error: "Brand not found"})
+
+      brand ->
+        case Repo.delete(brand) do
+          {:ok, _} ->
+            json(conn, %{success: true, id: id})
+
+          {:error, changeset} ->
+            conn
+            |> put_status(:unprocessable_entity)
+            |> json(%{error: "Could not delete brand", details: changeset_errors(changeset)})
+        end
+    end
+  end
+
   def open(conn, %{"id" => id}) do
     json(conn, %{success: true, id: id})
   end

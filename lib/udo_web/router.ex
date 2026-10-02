@@ -98,6 +98,7 @@ end
     get "/brands/:id", BrandController, :show
     post "/admin/brands/:id/open", BrandController, :open
     put "/admin/brands/:id", BrandController, :update
+    delete "/admin/brands/:id", BrandController, :delete
     delete "/admin/brands/:id/carousel", BrandController, :delete_carousel
     get "/admin/brand-tags", BrandController, :brand_tags
     get "/brands/:brand_id/aisles", Admin.ProductController, :index
