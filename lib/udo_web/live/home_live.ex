@@ -37,8 +37,6 @@ defmodule UdoWeb.HomeLive do
   end
 
 
-
-
   @impl true
   def render(assigns) do
     ~H"""

@@ -23,7 +23,7 @@ defmodule UdoWeb.BrandController do
     query = maybe_sort(query, sort_by)
 
     total = Repo.aggregate(query, :count)
-    total_pages = max(1, div(total, limit))
+    total_pages = max(1, div(total + limit - 1, limit))
 
     brands =
       query
