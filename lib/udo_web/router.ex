@@ -82,6 +82,10 @@ end
     # FOR ADMINS
     get "/users", AdminUserController, :index
     get "/users/:id", AdminUserController, :show
+    get "/users/:id/addresses", AdminUserController, :addresses
+    patch "/users/:id/role", AdminUserController, :update_roles
+    patch "/users/:id/status", AdminUserController, :update_status
+    delete "/users/:id", AdminUserController, :delete
 
   end
 

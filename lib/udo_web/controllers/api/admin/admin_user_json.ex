@@ -2,25 +2,52 @@ defmodule UdoWeb.Admin.AdminUserJSON do
   alias Udo.Admin.AdminProfile
 
   @doc """
-  Renders a list of admin user profiles.
+  Renders a lightweight summary list of user profiles.
   """
   def index(%{profiles: profiles}) do
-    %{data: Enum.map(profiles, &data/1)}
+    %{data: Enum.map(profiles, &summary/1)}
   end
 
   @doc """
-  Renders a single admin user profile.
+  Renders a single user profile with all fields.
   """
   def show(%{profile: profile}) do
     %{data: data(profile)}
   end
 
+  @doc """
+  Renders a user's saved addresses.
+  """
+  def addresses(%{addresses: addresses}) do
+    %{data: Enum.map(addresses, &address/1)}
+  end
+
+  defp summary({%AdminProfile{} = profile, phone}) do
+    %{
+      id: profile.id,
+      email: profile.email,
+      phone: phone,
+      first_name: profile.first_name,
+      last_name: profile.last_name,
+      name: profile.name,
+      role: profile.role,
+      roles: profile.roles,
+      account_status: profile.account_status,
+      is_verified: profile.is_verified,
+      picture: profile.picture,
+      profile_image_url: profile.profile_image_url,
+      created_at: profile.created_at,
+      updated_at: profile.updated_at
+    }
+  end
+
   # Private helper to map the 50+ fields into a clean JSON structure
-  defp data(%AdminProfile{} = profile) do
+  defp data({%AdminProfile{} = profile, phone}) do
     %{
       id: profile.id,
       supabase_id: profile.supabase_id,
       email: profile.email,
+      phone: phone,
       first_name: profile.first_name,
       last_name: profile.last_name,
       name: profile.name,
@@ -57,6 +84,25 @@ defmodule UdoWeb.Admin.AdminUserJSON do
       privacy: profile.privacy,
       created_at: profile.created_at,
       updated_at: profile.updated_at
+    }
+  end
+
+  defp address(a) do
+    %{
+      id: a.id,
+      display: a.display,
+      unit_number: a.unit_number,
+      address_type: a.address_type,
+      label: a.label,
+      instructions: a.instructions,
+      delivery_preference: a.delivery_preference,
+      gate_code: a.gate_code,
+      is_gifting: a.is_gifting,
+      is_default: a.is_default,
+      latitude: a.latitude,
+      longitude: a.longitude,
+      inserted_at: a.inserted_at,
+      updated_at: a.updated_at
     }
   end
 end
