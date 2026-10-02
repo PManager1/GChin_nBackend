@@ -52,6 +52,9 @@ end
 
     post "/auth/send-otp", AuthControllerM, :send_otp
     post "/auth/verify-otp", AuthControllerM, :verify_otp
+
+    # iOS home screen feed (All / Food / Drinks tabs)
+    get "/homefeed", HomeFeedController, :index
   end
 
 
@@ -95,6 +98,8 @@ end
     get "/brands/:id", BrandController, :show
     post "/admin/brands/:id/open", BrandController, :open
     put "/admin/brands/:id", BrandController, :update
+    delete "/admin/brands/:id/carousel", BrandController, :delete_carousel
+    get "/admin/brand-tags", BrandController, :brand_tags
     get "/brands/:brand_id/aisles", Admin.ProductController, :index
 
 
