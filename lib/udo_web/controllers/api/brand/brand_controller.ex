@@ -201,7 +201,20 @@ defmodule UdoWeb.BrandController do
   end
 
   def personalize(conn, _params) do
-    json(conn, %{data: []})
+    json(conn, Udo.Personalize.get())
+  end
+
+  # Body is a partial prefs object, e.g. %{"adminBrands" => %{"sortBy" => "oldest", ...}}
+  def update_personalize(conn, _params) do
+    case Udo.Personalize.update(conn.body_params) do
+      {:ok, _row} ->
+        json(conn, %{success: true})
+
+      {:error, changeset} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{error: "Invalid personalize data", details: changeset_errors(changeset)})
+    end
   end
 
   defp changeset_errors(changeset) do

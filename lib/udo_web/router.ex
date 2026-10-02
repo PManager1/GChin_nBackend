@@ -92,6 +92,7 @@ end
 
     get "/admin/brands", BrandController, :index
     get "/admin/personalize", BrandController, :personalize
+    put "/admin/personalize", BrandController, :update_personalize
     get "/brands/:id/menuOnline", BrandController, :menu_online
 
     # Add these two routes for individual brand views:
