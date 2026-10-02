@@ -42,6 +42,7 @@ case File.read(json_path) do
           countries: MongoParser.ensure_list(b["countries"]),
           tags: MongoParser.ensure_list(b["tags"]),
           carousel_images: MongoParser.ensure_list(b["carouselImages"]),
+          image_tags: b["imageTags"] || %{},
           accept_online_orders: Map.get(b, "acceptOnlineOrders", true),
           bot_ordering: Map.get(b, "botOrdering", false),
           manual_location_count: Map.get(b, "manualLocationCount", 0),

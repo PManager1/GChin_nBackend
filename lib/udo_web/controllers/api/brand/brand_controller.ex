@@ -152,6 +152,32 @@ defmodule UdoWeb.BrandController do
     json(conn, %{success: true, id: id})
   end
 
+  # GET /api/v1/admin/brand-tags
+  def brand_tags(conn, _params) do
+    json(conn, Brands.list_brand_tags())
+  end
+
+  # DELETE /api/v1/admin/brands/:id/carousel  body: {"urls": [...]}
+  # Removes the urls from the brand only; the files stay in GCS (uploads aren't ported yet).
+  def delete_carousel(conn, %{"id" => id} = params) do
+    urls = Enum.filter(List.wrap(params["urls"]), &is_binary/1)
+
+    case Brands.remove_carousel_images(id, urls) do
+      {:ok, removed} ->
+        json(conn, %{removed: removed})
+
+      {:error, :not_found} ->
+        conn
+        |> put_status(:not_found)
+        |> json(%{error: "Brand not found"})
+
+      {:error, changeset} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{error: "Invalid brand data", details: changeset_errors(changeset)})
+    end
+  end
+
   def personalize(conn, _params) do
     json(conn, %{data: []})
   end

@@ -18,6 +18,7 @@ defmodule UdoWeb.BrandJSON do
       countries: brand.countries,
       tags: brand.tags,
       carouselImages: brand.carousel_images,
+      imageTags: brand.image_tags || %{},
       acceptOnlineOrders: brand.accept_online_orders,
       botOrdering: brand.bot_ordering,
       manualLocationCount: brand.manual_location_count,

@@ -15,6 +15,7 @@ defmodule Udo.Brands.Brand do
     "countries" => "countries",
     "tags" => "tags",
     "carouselImages" => "carousel_images",
+    "imageTags" => "image_tags",
     "acceptOnlineOrders" => "accept_online_orders",
     "botOrdering" => "bot_ordering",
     "manualLocationCount" => "manual_location_count",
@@ -24,7 +25,7 @@ defmodule Udo.Brands.Brand do
 
   @updatable_fields [
     :name, :brand_type, :logo_url, :banner_url, :is_active,
-    :countries, :tags, :carousel_images, :accept_online_orders,
+    :countries, :tags, :carousel_images, :image_tags, :accept_online_orders,
     :bot_ordering, :manual_location_count, :automation_status, :automation_notes
   ]
 
@@ -38,6 +39,7 @@ defmodule Udo.Brands.Brand do
     field :countries, {:array, :string}, default: []
     field :tags, {:array, :string}, default: []
     field :carousel_images, {:array, :string}, default: []
+    field :image_tags, :map, default: %{}
     field :accept_online_orders, :boolean, default: true
     field :bot_ordering, :boolean, default: false
     field :manual_location_count, :integer, default: 0
@@ -97,6 +99,7 @@ defmodule Udo.Brands.Brand do
       countries: b.countries,
       tags: b.tags,
       carouselImages: b.carousel_images,
+      imageTags: b.image_tags || %{},
       acceptOnlineOrders: b.accept_online_orders,
       botOrdering: b.bot_ordering,
       manualLocationCount: b.manual_location_count,

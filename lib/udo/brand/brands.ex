@@ -73,6 +73,56 @@ defmodule Udo.Brands do
     Enum.filter(brands, &MapSet.member?(matching_ids, &1.id))
   end
 
+  @doc """
+  The admin tag list (metadata row with type "brand_tags") plus how many active
+  brands use each tag. Port of GetBrandTags from the Go backend.
+  """
+  def list_brand_tags do
+    values =
+      case Repo.one(from(m in Udo.Metadata, where: m.type == "brand_tags", limit: 1)) do
+        %{data: %{"values" => values}} when is_list(values) -> values
+        _ -> []
+      end
+
+    counts =
+      if values == [] do
+        %{}
+      else
+        from(b in Brand,
+          where: b.is_active == true and fragment("? && ?", b.tags, ^values),
+          select: b.tags
+        )
+        |> Repo.all()
+        |> List.flatten()
+        |> Enum.frequencies()
+      end
+
+    %{values: values, counts: counts}
+  end
+
+  @doc "Removes the given urls from a brand's carousel images and their image tags."
+  def remove_carousel_images(brand_id, urls) when is_list(urls) do
+    case Repo.get(Brand, brand_id) do
+      nil ->
+        {:error, :not_found}
+
+      brand ->
+        images = brand.carousel_images || []
+        remaining = Enum.reject(images, &(&1 in urls))
+
+        brand
+        |> Ecto.Changeset.change(
+          carousel_images: remaining,
+          image_tags: Map.drop(brand.image_tags || %{}, urls)
+        )
+        |> Repo.update()
+        |> case do
+          {:ok, _} -> {:ok, length(images) - length(remaining)}
+          error -> error
+        end
+    end
+  end
+
   defp parse_float(nil), do: nil
 
   defp parse_float(val) when is_binary(val) do
