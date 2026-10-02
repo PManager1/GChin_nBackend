@@ -138,6 +138,8 @@ defmodule UdoWeb.BrandController do
 
         case brand |> Brand.update_changeset(attrs) |> Repo.update() do
           {:ok, updated} ->
+            # A replaced logo/banner or a dropped carousel image is removed from R2.
+            Brands.delete_unused_images(brand, updated)
             json(conn, updated)
 
           {:error, changeset} ->
@@ -150,6 +152,7 @@ defmodule UdoWeb.BrandController do
 
   # DELETE /api/v1/admin/brands/:id
   # brand_locations rows are removed by the FK's on_delete: :delete_all.
+  # The brand's R2 images (logo, banner, carousel) are deleted unless another brand uses them.
   def delete(conn, %{"id" => id}) do
     case Repo.get(Brand, id) do
       nil ->
@@ -160,6 +163,8 @@ defmodule UdoWeb.BrandController do
       brand ->
         case Repo.delete(brand) do
           {:ok, _} ->
+            # Runs after the delete, so the "still in use?" check only sees the remaining brands.
+            Brands.delete_unused_images(brand, %Brand{})
             json(conn, %{success: true, id: id})
 
           {:error, changeset} ->
@@ -180,7 +185,7 @@ defmodule UdoWeb.BrandController do
   end
 
   # DELETE /api/v1/admin/brands/:id/carousel  body: {"urls": [...]}
-  # Removes the urls from the brand only; the files stay in GCS (uploads aren't ported yet).
+  # Removes the urls from the brand; files in our R2 bucket that no brand uses any more are deleted too.
   def delete_carousel(conn, %{"id" => id} = params) do
     urls = Enum.filter(List.wrap(params["urls"]), &is_binary/1)
 

@@ -48,6 +48,27 @@ defmodule Udo.Upload.UploadImage do
   end
 
   @doc """
+  Deletes the file behind a URL from our R2 bucket.
+  Only URLs under CLOUDFLARE_R2_PUBLIC_URL are touched; anything else
+  (e.g. old Google Cloud Storage images) returns {:error, :not_r2}.
+  A file that is already gone counts as deleted.
+  """
+  def delete_url(url) do
+    with {:ok, cfg} <- config(),
+         {:ok, key} <- key_from_url(cfg, url) do
+      delete_object(cfg, key)
+    end
+  end
+
+  @doc "True if the URL points at a file in our R2 bucket."
+  def r2_url?(url) do
+    case config() do
+      {:ok, cfg} -> match?({:ok, _}, key_from_url(cfg, url))
+      _ -> false
+    end
+  end
+
+  @doc """
   Folder name from the client, made safe for an object key.
   Letters, digits, _, - and / only; no "..". Anything else falls back to "Brands".
   """
@@ -73,9 +94,7 @@ defmodule Udo.Upload.UploadImage do
   end
 
   defp put_object(cfg, key, body, content_type) do
-    url = "#{@api_base}/accounts/#{cfg[:account_id]}/r2/buckets/#{cfg[:bucket]}/objects/#{key}"
-
-    case Req.put(url,
+    case Req.put(object_url(cfg, key),
            auth: {:bearer, cfg[:api_token]},
            headers: [{"content-type", content_type}],
            body: body,
@@ -91,6 +110,38 @@ defmodule Udo.Upload.UploadImage do
         {:error, {:cloudflare, exception}}
     end
   end
+
+  defp delete_object(cfg, key) do
+    case Req.delete(object_url(cfg, key), auth: {:bearer, cfg[:api_token]}, retry: :transient) do
+      {:ok, %Req.Response{status: status}} when status in 200..299 or status == 404 ->
+        :ok
+
+      {:ok, %Req.Response{status: status, body: resp_body}} ->
+        {:error, {:cloudflare, status, resp_body}}
+
+      {:error, exception} ->
+        {:error, {:cloudflare, exception}}
+    end
+  end
+
+  defp object_url(cfg, key) do
+    "#{@api_base}/accounts/#{cfg[:account_id]}/r2/buckets/#{cfg[:bucket]}/objects/#{key}"
+  end
+
+  # "https://pub-xxx.r2.dev/Brands/123.png" -> {:ok, "Brands/123.png"}
+  defp key_from_url(cfg, url) when is_binary(url) do
+    prefix = String.trim_trailing(cfg[:public_url], "/") <> "/"
+
+    case String.split(url, prefix, parts: 2) do
+      ["", key] when key != "" ->
+        if String.contains?(key, ".."), do: {:error, :not_r2}, else: {:ok, key}
+
+      _ ->
+        {:error, :not_r2}
+    end
+  end
+
+  defp key_from_url(_cfg, _url), do: {:error, :not_r2}
 
   defp public_url(cfg, key) do
     String.trim_trailing(cfg[:public_url], "/") <> "/" <> key

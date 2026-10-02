@@ -4,6 +4,8 @@ defmodule Udo.Brands do
   alias Udo.Repo
   alias Udo.Brands.{Brand, BrandLocation}
   alias Udo.Geofencing
+  alias Udo.Upload.UploadImage
+  require Logger
 
   @doc """
   Public brand listing for the iOS home screen (Grocery / Food / Drinks tabs).
@@ -117,8 +119,12 @@ defmodule Udo.Brands do
         )
         |> Repo.update()
         |> case do
-          {:ok, _} -> {:ok, length(images) - length(remaining)}
-          error -> error
+          {:ok, updated} ->
+            delete_unused_images(brand, updated)
+            {:ok, length(images) - length(remaining)}
+
+          error ->
+            error
         end
     end
   end
@@ -127,7 +133,11 @@ defmodule Udo.Brands do
   def set_brand_image(brand_id, field, url) when field in [:logo_url, :banner_url] do
     case Repo.get(Brand, brand_id) do
       nil -> {:error, :not_found}
-      brand -> brand |> Ecto.Changeset.change(%{field => url}) |> Repo.update()
+      brand ->
+        with {:ok, updated} <- brand |> Ecto.Changeset.change(%{field => url}) |> Repo.update() do
+          delete_unused_images(brand, updated)
+          {:ok, updated}
+        end
     end
   end
 
@@ -142,6 +152,42 @@ defmodule Udo.Brands do
         |> Ecto.Changeset.change(carousel_images: (brand.carousel_images || []) ++ urls)
         |> Repo.update()
     end
+  end
+
+  @doc """
+  Deletes R2 files the brand used before an update (`old`) but no longer uses (`new`),
+  e.g. a removed carousel image or a replaced logo/banner. For a deleted brand, pass
+  `%Brand{}` as `new` (after the delete) to clean up all of its images.
+
+  A file is kept if the brand still uses it elsewhere (a carousel image dragged onto
+  the banner) or any other brand uses it. Non-R2 URLs (old GCS images) are never touched.
+  Failures are only logged; the brand update has already succeeded.
+  """
+  def delete_unused_images(%Brand{} = old, %Brand{} = new) do
+    old
+    |> image_urls()
+    |> MapSet.difference(image_urls(new))
+    |> Enum.filter(&UploadImage.r2_url?/1)
+    |> Enum.reject(&image_url_in_use?/1)
+    |> Enum.each(fn url ->
+      case UploadImage.delete_url(url) do
+        :ok -> Logger.info("Deleted unused image from R2: #{url}")
+        {:error, reason} -> Logger.error("Could not delete #{url} from R2: #{inspect(reason)}")
+      end
+    end)
+  end
+
+  defp image_urls(%Brand{} = b) do
+    [b.logo_url, b.banner_url | b.carousel_images || []]
+    |> Enum.filter(&is_binary/1)
+    |> MapSet.new()
+  end
+
+  defp image_url_in_use?(url) do
+    Repo.exists?(
+      from b in Brand,
+        where: b.logo_url == ^url or b.banner_url == ^url or ^url in b.carousel_images
+    )
   end
 
   defp parse_float(nil), do: nil
