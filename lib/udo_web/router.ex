@@ -87,6 +87,9 @@ end
     patch "/users/:id/status", AdminUserController, :update_status
     delete "/users/:id", AdminUserController, :delete
 
+    get "/orders", AdminOrderController, :index
+    delete "/orders/:id", AdminOrderController, :delete
+
   end
 
 
