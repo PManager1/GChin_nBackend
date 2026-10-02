@@ -123,6 +123,27 @@ defmodule Udo.Brands do
     end
   end
 
+  @doc "Sets a single image field (:logo_url or :banner_url) on a brand."
+  def set_brand_image(brand_id, field, url) when field in [:logo_url, :banner_url] do
+    case Repo.get(Brand, brand_id) do
+      nil -> {:error, :not_found}
+      brand -> brand |> Ecto.Changeset.change(%{field => url}) |> Repo.update()
+    end
+  end
+
+  @doc "Appends urls to the brand's carousel_images."
+  def add_carousel_images(brand_id, urls) when is_list(urls) do
+    case Repo.get(Brand, brand_id) do
+      nil ->
+        {:error, :not_found}
+
+      brand ->
+        brand
+        |> Ecto.Changeset.change(carousel_images: (brand.carousel_images || []) ++ urls)
+        |> Repo.update()
+    end
+  end
+
   defp parse_float(nil), do: nil
 
   defp parse_float(val) when is_binary(val) do

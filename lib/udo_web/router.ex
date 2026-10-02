@@ -101,6 +101,11 @@ end
     put "/admin/brands/:id", BrandController, :update
     delete "/admin/brands/:id", BrandController, :delete
     delete "/admin/brands/:id/carousel", BrandController, :delete_carousel
+
+    # Image uploads to Cloudflare R2 (optional "folder" field, default "Brands")
+    post "/admin/brands/:id/logo", UploadImageController, :brand_logo
+    post "/admin/brands/:id/banner", UploadImageController, :brand_banner
+    post "/admin/brands/:id/carousel", UploadImageController, :brand_carousel
     get "/admin/brand-tags", BrandController, :brand_tags
     get "/brands/:brand_id/aisles", Admin.ProductController, :index
 
@@ -157,6 +162,9 @@ end
     put    "/addresses/:id/set-default", AddressController, :set_default
     put    "/addresses/:id", AddressController, :update
     delete "/addresses/:id", AddressController, :delete
+
+    # Generic image upload to Cloudflare R2 (optional "folder" field, default "Brands")
+    post "/upload/image", UdoWeb.UploadImageController, :create, alias: false
 
     get "/orders/:order_id/messages", MessageController, :index
     post "/orders/:order_id/messages", MessageController, :create

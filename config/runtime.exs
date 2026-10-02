@@ -1,5 +1,26 @@
 import Config
 
+# In dev, load udo3/.env so CLOUDFLARE_* etc. don't have to be exported by hand.
+# Variables already set in the shell win over the file.
+if config_env() == :dev and File.exists?(".env") do
+  ".env"
+  |> File.read!()
+  |> String.split("\n")
+  |> Enum.map(&String.trim/1)
+  |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "#")))
+  |> Enum.each(fn line ->
+    case String.split(line, "=", parts: 2) do
+      [key, value] ->
+        key = String.trim(key)
+        value = value |> String.trim() |> String.trim("\"") |> String.trim("'")
+        if System.get_env(key) == nil, do: System.put_env(key, value)
+
+      _ ->
+        :ok
+    end
+  end)
+end
+
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
 # system starts, so it is typically used to load production configuration
@@ -23,6 +44,13 @@ end
 config :udo, UdoWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
 config :udo, :google_places, api_key: System.get_env("GOOGLE_PLACES_API_KEY", "AIzaSyDMv-wxsTMTEAgpYFpUwv1vA4KzXpZIV2E")
+
+# Image uploads (Udo.Upload.UploadImage) go to this R2 bucket.
+config :udo, :cloudflare_r2,
+  account_id: System.get_env("CLOUDFLARE_ACCOUNT_ID"),
+  api_token: System.get_env("CLOUDFLARE_API_TOKEN"),
+  bucket: System.get_env("CLOUDFLARE_R2_BUCKET"),
+  public_url: System.get_env("CLOUDFLARE_R2_PUBLIC_URL")
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
