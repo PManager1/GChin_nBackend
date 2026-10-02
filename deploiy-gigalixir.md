@@ -16,10 +16,15 @@ gigalixir config:set -a udo1 DATABASE_URL="postgresql://postgres.vpunfymjuwypwbr
 
 git push gigalixir main
 
-
 <!-- LOGS -->
 
 gigalixir logs -a udo1
+
+<!-- Giga Restart -->
+gigalixir ps:restart
+
+
+
 
 <!-- RECENT DEPLOY -->
 

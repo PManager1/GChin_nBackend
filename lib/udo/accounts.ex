@@ -87,9 +87,16 @@ defmodule Udo.Accounts do
   # end
 
   def upsert_profile(user_id, attrs) do
+    # Only overwrite the fields that were sent, so e.g. an image-only update
+    # doesn't wipe first_name/last_name.
+    fields =
+      for f <- [:first_name, :last_name, :profile_image_url],
+          Map.has_key?(attrs, f) or Map.has_key?(attrs, Atom.to_string(f)),
+          do: f
+
     %Udo.Accounts.Profile{id: user_id}
     |> Udo.Accounts.Profile.changeset(attrs)
-    |> Repo.insert(on_conflict: {:replace, [:first_name, :last_name, :profile_image_url]}, conflict_target: :id)
+    |> Repo.insert(on_conflict: {:replace, fields ++ [:updated_at]}, conflict_target: :id)
   end
 
 
