@@ -2,7 +2,8 @@ defmodule Udo.Brands do
   @moduledoc "Brands context."
   import Ecto.Query, warn: false
   alias Udo.Repo
-  alias Udo.Brands.{Brand, BrandLocation}
+  alias Udo.Brands.{Brand, BrandLocation, BrandProduct}
+  alias Udo.Products.Product
   alias Udo.Geofencing
   alias Udo.Upload.UploadImage
   require Logger
@@ -73,6 +74,115 @@ defmodule Udo.Brands do
       |> MapSet.new(fn {id, _, _} -> id end)
 
     Enum.filter(brands, &MapSet.member?(matching_ids, &1.id))
+  end
+
+  @doc """
+  Brands for the iOS TagHome screen, each with its nearby active locations.
+  Port of GetSectionedBrands from the Go backend.
+
+  Supported params (all optional):
+    "tag"              - keeps only brands with this tag, e.g. "pizza".
+                         For type "grocery" the tag is matched on products instead (see taggedItems).
+    "type"             - brand_type, e.g. "restaurant"
+    "lat", "lng"       - used to compute each location's distance (0.0 when missing)
+    "radius"           - drops locations further than this many miles (default 25)
+
+  Brands with no nearby location are still returned (for discovery).
+  """
+  def list_sectioned_brands(params) do
+    type = params["type"]
+    tag = params["tag"]
+    lat = parse_float(params["lat"])
+    lng = parse_float(params["lng"])
+
+    radius =
+      case parse_float(params["radius"]) do
+        r when is_number(r) and r > 0 -> r
+        _ -> 25.0
+      end
+
+    brands =
+      from(b in Brand, where: b.is_active == true, order_by: [asc: b.name])
+      |> filter_type(type)
+      |> filter_tag(tag, type)
+      |> Repo.all()
+
+    brand_ids = Enum.map(brands, & &1.id)
+
+    locations_by_brand =
+      from(l in BrandLocation, where: l.brand_id in ^brand_ids and l.is_active == true)
+      |> Repo.all()
+      |> Enum.map(&tag_location(&1, lat, lng))
+      |> Enum.filter(&(&1.distance <= radius))
+      |> Enum.group_by(& &1.brand_id, &Map.delete(&1, :brand_id))
+
+    grocery_tag? = type == "grocery" and tag not in [nil, ""]
+    items_by_brand = if grocery_tag?, do: tagged_items_by_brand(brand_ids, tag), else: %{}
+
+    brands
+    # A grocery store only belongs on a tag page if it sells something with that tag.
+    |> Enum.filter(&(not grocery_tag? or Map.has_key?(items_by_brand, &1.id)))
+    |> Enum.map(fn b ->
+      %{
+        id: b.id,
+        name: b.name,
+        logoUrl: b.logo_url,
+        bannerUrl: b.banner_url,
+        carouselImages: b.carousel_images || [],
+        imageTags: b.image_tags || %{},
+        acceptOnlineOrders: b.accept_online_orders,
+        locations: Map.get(locations_by_brand, b.id, []),
+        # Empty for non-grocery brands; the app then shows one card for the brand.
+        taggedItems: Map.get(items_by_brand, b.id, []),
+        is_favorite: false
+      }
+    end)
+  end
+
+  # Available products with the tag, per brand (at most 50 each, like Go).
+  defp tagged_items_by_brand(brand_ids, tag) do
+    from(bp in BrandProduct,
+      join: p in Product,
+      on: p.id == bp.product_id,
+      where: bp.brand_id in ^brand_ids and bp.is_available == true and ^tag in p.tags,
+      order_by: [asc: p.name],
+      select: {bp.brand_id, %{id: p.id, name: p.name, imageUrl: p.image_url, price: bp.price}}
+    )
+    |> Repo.all()
+    |> Enum.group_by(&elem(&1, 0), fn {_brand_id, item} ->
+      Map.merge(item, %{price: Decimal.to_float(item.price), available: true})
+    end)
+    |> Map.new(fn {brand_id, items} -> {brand_id, Enum.take(items, 50)} end)
+  end
+
+  defp filter_tag(query, tag, _type) when tag in [nil, ""], do: query
+  defp filter_tag(query, _tag, "grocery"), do: query
+  defp filter_tag(query, tag, _type), do: where(query, [b], ^tag in b.tags)
+
+  defp tag_location(loc, lat, lng) do
+    distance =
+      if is_number(lat) and is_number(lng) and is_number(loc.latitude) and is_number(loc.longitude) do
+        Float.round(Geofencing.haversine_miles(lat, lng, loc.latitude, loc.longitude) * 1.0, 1)
+      else
+        0.0
+      end
+
+    %{
+      brand_id: loc.brand_id,
+      id: loc.id,
+      name: loc.name,
+      address: loc.address,
+      city: loc.city,
+      state: loc.state,
+      distance: distance,
+      deliveryEnabled: loc.delivery_enabled,
+      pickupEnabled: loc.pickup_enabled,
+      isActive: loc.is_active,
+      formattedAddress:
+        [loc.address, loc.city, loc.state, loc.zip_code]
+        |> Enum.reject(&(&1 in [nil, ""]))
+        |> Enum.join(", ")
+    }
   end
 
   @doc """

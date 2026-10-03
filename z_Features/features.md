@@ -1,6 +1,10 @@
 **_FEATURES _**
 
-so when someone creates the order, that order shoudl show up on the 
+
+> Google and apple auth. 
+
+
+> so when someone creates the order, that order shoudl show up on the 
 Pro's app , this should look like that screen that i created 
 for from DC shops to DC university. 
 and when user say no to it, it hides in teh db or else it stays. 

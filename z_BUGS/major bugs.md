@@ -3,6 +3,8 @@ Real issue:   **_not updating the phone number on update on the admin users tabl
 i noticed when i chagnd the pohne number from my web 's. /profile it changed the number in public usres tablut but not from the supabase's  users table.  why ?
 
 
+> we can search for the restaurants saeved as tag : wing but not for wings. 
+
 
 
 on web home page when schedule dleivery data is picked, 

@@ -78,6 +78,12 @@ end
     put    "/polygons/:id", GeofenceController, :update
     delete "/polygons/:id", GeofenceController, :delete
 
+    # Tagging tab: parent → child tag mappings
+    get    "/tag-parents", TagParentController, :index
+    post   "/tag-parents", TagParentController, :create
+    put    "/tag-parents/:id", TagParentController, :update
+    delete "/tag-parents/:id", TagParentController, :delete
+
 
     # FOR ADMINS
     get "/users", AdminUserController, :index
@@ -101,6 +107,9 @@ end
     get "/admin/personalize", BrandController, :personalize
     put "/admin/personalize", BrandController, :update_personalize
     get "/brands/:id/menuOnline", BrandController, :menu_online
+
+    # iOS TagHome (Pizza, Burgers, ...). Must stay above "/brands/:id" or "sectioned" is read as an id.
+    get "/brands/sectioned", BrandController, :sectioned
 
     # Add these two routes for individual brand views:
     get "/brands/:id", BrandController, :show

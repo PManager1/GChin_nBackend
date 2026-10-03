@@ -88,6 +88,12 @@ defmodule UdoWeb.BrandController do
     json(conn, brands)
   end
 
+  # GET /api/v1/brands/sectioned?tag=pizza&type=restaurant&lat=..&lng=..&radius=25
+  # Used by the iOS TagHome screen. Port of GetSectionedBrands from the Go backend.
+  def sectioned(conn, params) do
+    json(conn, %{sections: Brands.list_sectioned_brands(params)})
+  end
+
   def menu_online(conn, %{"id" => _id}) do
     json(conn, %{online: true})
   end
