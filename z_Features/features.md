@@ -1,5 +1,82 @@
 **_FEATURES _**
 
+> check on reddit where you can find the restaurnat owners. 
+
+REDDIT 
+https://www.google.com/search?q=site%3Areddit.com+DoorDash+commission+restaurant+owner&sca_esv=1b9a0e92a4573b1d&sxsrf=APpeQnsQEB2twjToEH33AKUdiRyNfiHJpg%3A1790998464032&source=hp&ei=v3fAasPcPNLe5NoPyo7yoAw&iflsig=ABILxe8AAAAAasCF0O-T0i-6lJVrPOdXCTwqF506jyYd&ved=0ahUKEwiDuPWZ9ZyXAxVSL1kFHUqHHMQQ4dUDCC4&uact=5&oq=site%3Areddit.com+DoorDash+commission+restaurant+owner&gs_lp=Egdnd3Mtd2l6IjRzaXRlOnJlZGRpdC5jb20gRG9vckRhc2ggY29tbWlzc2lvbiByZXN0YXVyYW50IG93bmVySJUHUABYAHAAeACQAQCYASCgASCqAQExuAEDyAEA-AEC-AEBmAIAoAIAmAMAkgcAoAcMsgcAuAcAwgcAyAcAgAgB&sclient=gws-wiz
+
+
+> maybe give authentication to the restaurant owners ?
+
+
+
+
+> Availability finish = 
+
+
+So I've created an Instacart-like app for local areas in DC where I have provided my availability, like Monday, Tuesday, Wednesday, I'm available from this time to this time. So that same availability is shown to the users when they open the app or when they open the web app, primarily on the web app. So it lets users show like, you know, they could pick 4:00 p.m. or 5:00 p.m. on the specific date based upon the availability that I have picked. So the page of availability is like, you know, I could click 4:00 to 5:00, 5:00 to 6:00, 6:00 to 7:00, and then I would click I'm available on this time and I would hit save. So that information gets saved in the database and then it's shown to the customers. So at this time, this is a new app. I only am using it for myself, right? I'm the only worker right now. So the question I have for you is, let's say that I have multiple workers on that app, right? So they all can log in and they could upload their availability. So the customer app, what it will do is it will see what the whole list of some of all the availability and then it could show it to the user that these times the workers are available and this is the availability. They could pick the time and then they will, it's possible that these people will be delivering their groceries. But the question that I have for you is what I have not done is let's suppose some customer creates an order. So when one customer creates an order, right now, let's suppose the scenario is just me. So I should remove that block of time from my availability, right? So that should be reserved as reserved for the user, right? And when it is reserved for the user, that time should not be shown for the next customer because that time is reserved, right? So the question is, how does this scenario plays when there are multiple users, not users, but like the workers? So, in the scenario when there are multiple users, if it's one user, I could show it as a reserve so that reserved time slot will not be shown to the next customer, right? Because that time slot is gone. But how do I work with if it is for multiple workers? Because a customer when he's going to reserve the time, he's not going to select a specific professional to reserve his time, right? So, how do I handle that in the back end? Does it make sense? Because we are Instacart-like application, so we're not tying one worker with that. So, whoever have time, he could accept that and then they could do the delivery. Let me know how this work. How can I make it work?
+
+
+
+
+ANSWER:
+
+Yes, it makes sense, and it's a common scheduling problem. The key idea is to stop thinking of a time slot as "reserved" or "available" and instead think of it as having a capacity: how many workers are available in that window, minus how many orders are already booked into it.
+
+The core model
+
+Keep two things separate:
+
+Worker availability: what each worker saves (Worker A: Mon 4-5, 5-6; Worker B: Mon 5-6, 6-7).
+Orders: what customers book.
+
+For each time slot, the customer app calculates:
+
+remaining capacity = workers available in that slot − orders already booked in that slot
+
+With the example above, the Monday slots look like this:
+
+4-5: 1 worker, 0 orders → 1 left (shown)
+5-6: 2 workers, 1 order → 1 left (shown)
+6-7: 1 worker, 1 order → 0 left (hidden)
+
+So a slot only disappears when its capacity hits zero, not when the first order arrives. With one worker, this behaves exactly like your current "reserved" logic, so you don't have to change how it works today.
+
+Which worker gets the order?
+
+You have two options, and you can pick based on how you want the business to run.
+
+Option A: Auto-assign at booking. When the customer books, the system picks a worker who is available for that slot and not already booked, and assigns the order to them. It's simple for the customer and the worker, but you need a rule for choosing (round-robin, least busy, nearest, and so on).
+
+Option B: Unassigned pool, workers claim it (the Instacart model). The order is created with worker_id = null and status pending. The slot's capacity is reduced immediately, so it can't be oversold. Then available workers see the order and tap "Accept". The first to accept gets it. This fits your "whoever has time can accept" description best. You'll want a fallback, such as reassigning or alerting you if nobody accepts in time.
+
+I'd start with Option B, with the capacity check still done at booking time.
+
+Database sketch
+
+workers (id, name, ...)
+availability (id, worker_id, date, start_time, end_time)
+orders (id, customer_id, slot_date, slot_start, slot_end, status, worker_id nullable)
+
+Status flow: pending → accepted → completed (or cancelled).
+
+When a worker accepts, set worker_id. If an order is cancelled, it simply stops counting against capacity, and the slot reappears automatically since capacity is calculated rather than stored.
+
+The part that's easy to get wrong: double booking
+
+If two customers book the last remaining spot at the same moment, both could pass the "is there capacity?" check. To prevent this, do the check and the insert inside a single database transaction with a lock (for example, SELECT ... FOR UPDATE on that slot's rows in Postgres/MySQL), or use a unique constraint or counter you can update atomically. Never rely only on the front end showing the slot as free.
+
+A few things worth deciding early
+
+Worker accepts, then a worker removes availability: decide what happens to orders already assigned to them (reassign to the pool is the usual answer).
+Delivery takes time: if a delivery might run longer than the slot, you may need buffer time or a rule that one worker handles one order per slot.
+Does the customer see worker names? With the pool model, no, and that matches what you described.
+
+
+
+
+
+
 
 > Google and apple auth. 
 
