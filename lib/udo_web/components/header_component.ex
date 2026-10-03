@@ -92,7 +92,7 @@ def render(assigns) do
           </.link>
 
           <div class="flex-1 hidden sm:block">
-            <.live_component module={UdoWeb.SearchBar} id="search-bar" />
+            <.live_component module={UdoWeb.SearchBar} id="search-bar" current_user_id={@current_user_id} />
           </div>
         </div>
 

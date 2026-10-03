@@ -1,8 +1,20 @@
 **_FEATURES _**
 
+
+> Finish the restaurant page.  thats like teh gstore but this one is different one. 
+
+> Finish chat system 
+> Finish the driver real time show on the map. 
+
+
+
+
+
+
 > check on reddit where you can find the restaurnat owners. 
 
 REDDIT 
+
 https://www.google.com/search?q=site%3Areddit.com+DoorDash+commission+restaurant+owner&sca_esv=1b9a0e92a4573b1d&sxsrf=APpeQnsQEB2twjToEH33AKUdiRyNfiHJpg%3A1790998464032&source=hp&ei=v3fAasPcPNLe5NoPyo7yoAw&iflsig=ABILxe8AAAAAasCF0O-T0i-6lJVrPOdXCTwqF506jyYd&ved=0ahUKEwiDuPWZ9ZyXAxVSL1kFHUqHHMQQ4dUDCC4&uact=5&oq=site%3Areddit.com+DoorDash+commission+restaurant+owner&gs_lp=Egdnd3Mtd2l6IjRzaXRlOnJlZGRpdC5jb20gRG9vckRhc2ggY29tbWlzc2lvbiByZXN0YXVyYW50IG93bmVySJUHUABYAHAAeACQAQCYASCgASCqAQExuAEDyAEA-AEC-AEBmAIAoAIAmAMAkgcAoAcMsgcAuAcAwgcAyAcAgAgB&sclient=gws-wiz
 
 
