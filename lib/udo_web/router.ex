@@ -111,6 +111,9 @@ end
     # iOS TagHome (Pizza, Burgers, ...). Must stay above "/brands/:id" or "sectioned" is read as an id.
     get "/brands/sectioned", BrandController, :sectioned
 
+    # iOS brand typeahead used by IC builds since June 2026. Public, like the Go API. Must stay above "/brands/:id".
+    get "/brands/search-by-tag", Api.SearchController, :search_by_tag
+
     # Add these two routes for individual brand views:
     get "/brands/:id", BrandController, :show
     post "/admin/brands/:id/open", BrandController, :open
@@ -181,6 +184,11 @@ end
 
     # Generic image upload to Cloudflare R2 (optional "folder" field, default "Brands")
     post "/upload/image", UdoWeb.UploadImageController, :create, alias: false
+
+    # iOS search screen (SearchFood.swift): brand autocomplete + recent searches + visited stores
+    get    "/search", SearchController, :index
+    post   "/search/history", SearchController, :record
+    delete "/search/history", SearchController, :clear
 
     get "/orders/:order_id/messages", MessageController, :index
     post "/orders/:order_id/messages", MessageController, :create

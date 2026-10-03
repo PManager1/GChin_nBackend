@@ -20,13 +20,15 @@ defmodule Udo.Brands.Brand do
     "botOrdering" => "bot_ordering",
     "manualLocationCount" => "manual_location_count",
     "automationStatus" => "automation_status",
-    "automationNotes" => "automation_notes"
+    "automationNotes" => "automation_notes",
+    "searchAliases" => "search_aliases"
   }
 
   @updatable_fields [
     :name, :brand_type, :logo_url, :banner_url, :is_active,
     :countries, :tags, :carousel_images, :image_tags, :accept_online_orders,
-    :bot_ordering, :manual_location_count, :automation_status, :automation_notes
+    :bot_ordering, :manual_location_count, :automation_status, :automation_notes,
+    :search_aliases
   ]
 
   @primary_key {:id, :string, []}
@@ -45,6 +47,7 @@ defmodule Udo.Brands.Brand do
     field :manual_location_count, :integer, default: 0
     field :automation_status, :string
     field :automation_notes, :string
+    field :search_aliases, {:array, :string}, default: []
 
     timestamps()
   end
@@ -105,6 +108,7 @@ defmodule Udo.Brands.Brand do
       manualLocationCount: b.manual_location_count,
       automationStatus: b.automation_status,
       automationNotes: b.automation_notes,
+      searchAliases: b.search_aliases || [],
       createdAt: b.inserted_at,
       updatedAt: b.updated_at
     }
