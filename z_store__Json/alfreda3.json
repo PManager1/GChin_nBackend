@@ -1,0 +1,6057 @@
+{
+  "restaurant": {
+    "name": "Alfreda",
+    "logo_image": "https://tb-static.uber.com/prod/image-proc/processed_images/520a5b30093dcdc7e8086cd088792c84/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+    "banner_image": "https://tb-static.uber.com/prod/image-proc/processed_images/698892e54a6ff50b05aaef66a74ef524/61e8d264e9409914f90881b13f54d0ac.jpeg",
+    "weekly hours": "3:00 PM \u2013 9:00 PM",
+    "scrapeLink": "https://www.ubereats.com/store/alfreda/8w8kPgyZV2-OwiLQoc2TfA?diningMode=PICKUP&pl=JTdCJTIyYWRkcmVzcyUyMiUzQSUyMlRoZSUyMFJveWFsJTIwU29uZXN0YSUyMFdhc2hpbmd0b24lMjBEQyUyMER1cG9udCUyMENpcmNsZSUyMiUyQyUyMnJlZmVyZW5jZSUyMiUzQSUyMjI2OTY5Y2Y0LWFkZWUtMmRjYy03YWZjLWU5OTliMjBhNzFlMiUyMiUyQyUyMnJlZmVyZW5jZVR5cGUlMjIlM0ElMjJ1YmVyX3BsYWNlcyUyMiUyQyUyMmxhdGl0dWRlJTIyJTNBMzguOTA5NzY1NiUyQyUyMmxvbmdpdHVkZSUyMiUzQS03Ny4wNDczODU2JTdE"
+  },
+  "menu": [
+    {
+      "category": "Plates",
+      "items": [
+        {
+          "name": "Signature Crispy Wings",
+          "price": 16.5,
+          "description": "Crispy 6-piece wings, 24-hour brined, served with house-made ranch and buffalo dipping sauce.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/19fd2d7b336d4cf8e1e09ea4bdf64ed6/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Ranch or Blue Cheese?",
+                "min": 1,
+                "max": 1,
+                "options": [
+                  {
+                    "name": "Ranch",
+                    "price": 0
+                  },
+                  {
+                    "name": "Blue Cheese",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Extra Sauce on Side",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "Extra Ranch",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Extra Buffalo Sauce",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Extra Blue Cheese",
+                    "price": 1.5
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Brick Oven Garlic Bread",
+          "price": 14.3,
+          "description": "Fresh-baked garlic bread with whipped ricotta & basil pesto.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/6bde1d8e2e9cfc2dba090905e77abde7/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Side Sauce",
+                "min": 0,
+                "max": 2,
+                "options": [
+                  {
+                    "name": "Side Tomato Sauce",
+                    "price": 3.5
+                  },
+                  {
+                    "name": "Side Ranch",
+                    "price": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tiramisu",
+          "price": 14.3,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/47bca96e98eed27b405c78dd21ceb971/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": null
+        },
+        {
+          "name": "Signature Crispy Wings",
+          "price": 16.5,
+          "description": "Crispy 6-piece wings, 24-hour brined, served with house-made ranch and buffalo dipping sauce.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/19fd2d7b336d4cf8e1e09ea4bdf64ed6/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Ranch or Blue Cheese?",
+                "min": 1,
+                "max": 1,
+                "options": [
+                  {
+                    "name": "Ranch",
+                    "price": 0
+                  },
+                  {
+                    "name": "Blue Cheese",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Extra Sauce on Side",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "Extra Ranch",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Extra Buffalo Sauce",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Extra Blue Cheese",
+                    "price": 1.5
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Brick Oven Garlic Bread",
+          "price": 14.3,
+          "description": "Fresh-baked garlic bread with whipped ricotta & basil pesto.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/6bde1d8e2e9cfc2dba090905e77abde7/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Side Sauce",
+                "min": 0,
+                "max": 2,
+                "options": [
+                  {
+                    "name": "Side Tomato Sauce",
+                    "price": 3.5
+                  },
+                  {
+                    "name": "Side Ranch",
+                    "price": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Signature Crispy Wings",
+          "price": 16.5,
+          "description": "Crispy 6-piece wings, 24-hour brined, served with house-made ranch and buffalo dipping sauce.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/19fd2d7b336d4cf8e1e09ea4bdf64ed6/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Ranch or Blue Cheese?",
+                "min": 1,
+                "max": 1,
+                "options": [
+                  {
+                    "name": "Ranch",
+                    "price": 0
+                  },
+                  {
+                    "name": "Blue Cheese",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Extra Sauce on Side",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "Extra Ranch",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Extra Buffalo Sauce",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Extra Blue Cheese",
+                    "price": 1.5
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tiramisu",
+          "price": 14.3,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/47bca96e98eed27b405c78dd21ceb971/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": null
+        }
+      ]
+    },
+    {
+      "category": "Salads",
+      "items": [
+        {
+          "name": "Caesar Salad",
+          "price": 17.6,
+          "description": "Romaine Hearts, sourdough breadcrumbs, egg, and Grana Padano tossed in house-made Caesar dressing.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/88bce99ad0e9b48257de406a7b4f3b07/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Caesar Toppings & Add-Ons",
+                "min": 0,
+                "max": 6,
+                "options": [
+                  {
+                    "name": "No egg",
+                    "price": 0
+                  },
+                  {
+                    "name": "No breadcrumb",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra egg",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra breadcrumb",
+                    "price": 1
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 2
+                  }
+                ]
+              },
+              {
+                "name": "Salad Toppings & Add-Ons",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "Add Gorgonzola Dolce",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra Dressing",
+                    "price": 3
+                  },
+                  {
+                    "name": "No Dressing",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chopped Salad",
+          "price": 19.8,
+          "description": "Fresh greens, cucumber, cherry tomatoes, radish, jalape\u00f1o, and scallions tossed in a  White Wine Vinaigrette and topped with sourdough croutons.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/1fddbc5a04ef948d8b55bfb816098e4c/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Chopped Toppings & Add-Ons",
+                "min": 0,
+                "max": 12,
+                "options": [
+                  {
+                    "name": "No jalape\u00f1o",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cucumber",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No radish",
+                    "price": 0
+                  },
+                  {
+                    "name": "No crouton",
+                    "price": 0
+                  },
+                  {
+                    "name": "No scallion",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra jalape\u00f1o",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cucumber",
+                    "price": 1
+                  },
+                  {
+                    "name": "Extra tomato",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra radish",
+                    "price": 1
+                  },
+                  {
+                    "name": "Extra crouton",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra scallion",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Salad Toppings & Add-Ons",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "Add Gorgonzola Dolce",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra Dressing",
+                    "price": 3
+                  },
+                  {
+                    "name": "No Dressing",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Caesar Salad",
+          "price": 17.6,
+          "description": "Romaine Hearts, sourdough breadcrumbs, egg, and Grana Padano tossed in house-made Caesar dressing.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/88bce99ad0e9b48257de406a7b4f3b07/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Caesar Toppings & Add-Ons",
+                "min": 0,
+                "max": 6,
+                "options": [
+                  {
+                    "name": "No egg",
+                    "price": 0
+                  },
+                  {
+                    "name": "No breadcrumb",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra egg",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra breadcrumb",
+                    "price": 1
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 2
+                  }
+                ]
+              },
+              {
+                "name": "Salad Toppings & Add-Ons",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "Add Gorgonzola Dolce",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra Dressing",
+                    "price": 3
+                  },
+                  {
+                    "name": "No Dressing",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chopped Salad",
+          "price": 19.8,
+          "description": "Fresh greens, cucumber, cherry tomatoes, radish, jalape\u00f1o, and scallions tossed in a  White Wine Vinaigrette and topped with sourdough croutons.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/1fddbc5a04ef948d8b55bfb816098e4c/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Chopped Toppings & Add-Ons",
+                "min": 0,
+                "max": 12,
+                "options": [
+                  {
+                    "name": "No jalape\u00f1o",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cucumber",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No radish",
+                    "price": 0
+                  },
+                  {
+                    "name": "No crouton",
+                    "price": 0
+                  },
+                  {
+                    "name": "No scallion",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra jalape\u00f1o",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cucumber",
+                    "price": 1
+                  },
+                  {
+                    "name": "Extra tomato",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra radish",
+                    "price": 1
+                  },
+                  {
+                    "name": "Extra crouton",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra scallion",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Salad Toppings & Add-Ons",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "Add Gorgonzola Dolce",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra Dressing",
+                    "price": 3
+                  },
+                  {
+                    "name": "No Dressing",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Caesar Salad",
+          "price": 17.6,
+          "description": "Romaine Hearts, sourdough breadcrumbs, egg, and Grana Padano tossed in house-made Caesar dressing.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/88bce99ad0e9b48257de406a7b4f3b07/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Caesar Toppings & Add-Ons",
+                "min": 0,
+                "max": 6,
+                "options": [
+                  {
+                    "name": "No egg",
+                    "price": 0
+                  },
+                  {
+                    "name": "No breadcrumb",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra egg",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra breadcrumb",
+                    "price": 1
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 2
+                  }
+                ]
+              },
+              {
+                "name": "Salad Toppings & Add-Ons",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "Add Gorgonzola Dolce",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra Dressing",
+                    "price": 3
+                  },
+                  {
+                    "name": "No Dressing",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "category": "Pizza Pies",
+      "items": [
+        {
+          "name": "Alfreda",
+          "price": 25.3,
+          "description": "Alfreda's signature pie with crushed tomato, fresh and aged mozzarella, and wild oregano, topped with cracked black pepper and Pecorino Romano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/520a5b30093dcdc7e8086cd088792c84/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Alfreda Topping",
+                "min": 0,
+                "max": 11,
+                "options": [
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Romano cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No oregano",
+                    "price": 0
+                  },
+                  {
+                    "name": "No black pepper",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra Romano cheese",
+                    "price": 2
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 2
+                  },
+                  {
+                    "name": "Side oregano",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alfreda Supreme Pie",
+          "price": 31.9,
+          "description": "Pizza with fresh and aged mozzarella, crushed tomato, pepperoni, sausage, onion, mushroom, olive, pickled serrano chili, wild oregano, and Grana Padano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/cba698879d472d043475e6869d567152/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Supreme Topping",
+                "min": 0,
+                "max": 15,
+                "options": [
+                  {
+                    "name": "No pepperoni",
+                    "price": 0
+                  },
+                  {
+                    "name": "No sausage",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mushroom",
+                    "price": 0
+                  },
+                  {
+                    "name": "No olive",
+                    "price": 0
+                  },
+                  {
+                    "name": "No onion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresno chile",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato sauce",
+                    "price": 0
+                  },
+                  {
+                    "name": "No oregano",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra olive",
+                    "price": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sausage & Onion Pie",
+          "price": 29.7,
+          "description": "Pizza with crushed tomato, aged mozzarella, sausage, pickled serrano chiles, scallions, and pecorino romano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/4435654bb106e78c7d95d83d36c75bc1/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Sausage & Onion Topping",
+                "min": 0,
+                "max": 12,
+                "options": [
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No sausage",
+                    "price": 0
+                  },
+                  {
+                    "name": "No onion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No scallion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No chiles",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra scallion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra tomato",
+                    "price": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plain Pie",
+          "price": 23.1,
+          "description": "Plain pizza with crushed tomato and aged mozzarella.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/ab28efeedb5877d40666151dd5edbeea/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Plain Pie Topping",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 3
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "White Pie",
+          "price": 25.3,
+          "description": "Pizza with fresh and aged mozzarella, basil, and garlic oil (no tomato). Finished with Pecorino Romano & Grana Padano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/7eecc3d310744cec439916e17422242e/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "White Pie Topping",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No garlic oil",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Side garlic oil",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra side garlic oil",
+                    "price": 2
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alfreda Veggie Supreme Pie",
+          "price": 29.7,
+          "description": "Pizza with fresh and aged mozzarella, crushed tomato, onion, mushrooms, green bell peppers, olives, wild oregano, and Grana Padano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/97942f14f5d499703c4fce4ce7e87da1/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Veggie Supreme Topping",
+                "min": 0,
+                "max": 17,
+                "options": [
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Grana Padano cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mushroom",
+                    "price": 0
+                  },
+                  {
+                    "name": "No olive",
+                    "price": 0
+                  },
+                  {
+                    "name": "No onion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No pepper",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato sauce",
+                    "price": 0
+                  },
+                  {
+                    "name": "No oregano",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra Grana Padano",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra pepper",
+                    "price": 2
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 3
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tomato Pie",
+          "price": 23.1,
+          "description": "Pizza with crushed tomato, sliced garlic, crushed chili, and fresh basil, topped with wild oregano, olive oil, and Pecorino Romano (Romano removed for Vegan option).",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/75fbbe8bf833db42ef5c93f96d78cff8/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Tomato Pie Topping",
+                "min": 0,
+                "max": 8,
+                "options": [
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Romano cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  },
+                  {
+                    "name": "No basil",
+                    "price": 0
+                  },
+                  {
+                    "name": "No chili",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Romano cheese",
+                    "price": 2
+                  },
+                  {
+                    "name": "Add mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 3
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Aerin's Pie (Gluten-Free)",
+          "price": 6.6,
+          "description": "Aerin loves pizza, but she was diagnosed with celiac disease in 2022. Our gluten-free crust is made with GF flour. Most of Alfreda's pizza options can be prepared 'Aerin style'. Named for Chef Russell\u2019s daughter, this option ensures she never has to skip pizza night.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/7de93a80bf99cfeda592d99b4a0fdde9/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Gluten-Free Crust",
+                "min": 1,
+                "max": 1,
+                "options": [
+                  {
+                    "name": "Alfreda",
+                    "price": 21
+                  },
+                  {
+                    "name": "Plain Pie",
+                    "price": 20
+                  },
+                  {
+                    "name": "White Pie",
+                    "price": 20
+                  },
+                  {
+                    "name": "Tomato Pie",
+                    "price": 20
+                  },
+                  {
+                    "name": "Sausage Onion",
+                    "price": 26
+                  },
+                  {
+                    "name": "Peach & Guanciale",
+                    "price": 26
+                  },
+                  {
+                    "name": "Potato Pie",
+                    "price": 24
+                  },
+                  {
+                    "name": "Veggie Supreme",
+                    "price": 27
+                  },
+                  {
+                    "name": "Supreme",
+                    "price": 29
+                  },
+                  {
+                    "name": "Asparagus & Mushroom",
+                    "price": 27
+                  }
+                ]
+              },
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Potato Pie",
+          "price": 27.5,
+          "description": "Pizza with aged mozzarella & taleggio cheese, rosemary, garlic cream, and black pepper.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/02dee12824c66cd8b90f225f8dd1e114/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Potato Pie Topping",
+                "min": 0,
+                "max": 11,
+                "options": [
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Taleggio",
+                    "price": 0
+                  },
+                  {
+                    "name": "No potato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No black pepper",
+                    "price": 0
+                  },
+                  {
+                    "name": "No rosemary",
+                    "price": 0
+                  },
+                  {
+                    "name": "No garlic oil",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra Taleggio",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra potato",
+                    "price": 3
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alfreda",
+          "price": 25.3,
+          "description": "Alfreda's signature pie with crushed tomato, fresh and aged mozzarella, and wild oregano, topped with cracked black pepper and Pecorino Romano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/520a5b30093dcdc7e8086cd088792c84/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Alfreda Topping",
+                "min": 0,
+                "max": 11,
+                "options": [
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Romano cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No oregano",
+                    "price": 0
+                  },
+                  {
+                    "name": "No black pepper",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra Romano cheese",
+                    "price": 2
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 2
+                  },
+                  {
+                    "name": "Side oregano",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plain Pie",
+          "price": 23.1,
+          "description": "Plain pizza with crushed tomato and aged mozzarella.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/ab28efeedb5877d40666151dd5edbeea/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Plain Pie Topping",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 3
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alfreda Supreme Pie",
+          "price": 31.9,
+          "description": "Pizza with fresh and aged mozzarella, crushed tomato, pepperoni, sausage, onion, mushroom, olive, pickled serrano chili, wild oregano, and Grana Padano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/cba698879d472d043475e6869d567152/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Supreme Topping",
+                "min": 0,
+                "max": 15,
+                "options": [
+                  {
+                    "name": "No pepperoni",
+                    "price": 0
+                  },
+                  {
+                    "name": "No sausage",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mushroom",
+                    "price": 0
+                  },
+                  {
+                    "name": "No olive",
+                    "price": 0
+                  },
+                  {
+                    "name": "No onion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresno chile",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato sauce",
+                    "price": 0
+                  },
+                  {
+                    "name": "No oregano",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra olive",
+                    "price": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alfreda",
+          "price": 25.3,
+          "description": "Alfreda's signature pie with crushed tomato, fresh and aged mozzarella, and wild oregano, topped with cracked black pepper and Pecorino Romano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/520a5b30093dcdc7e8086cd088792c84/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Alfreda Topping",
+                "min": 0,
+                "max": 11,
+                "options": [
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Romano cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No oregano",
+                    "price": 0
+                  },
+                  {
+                    "name": "No black pepper",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra Romano cheese",
+                    "price": 2
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 2
+                  },
+                  {
+                    "name": "Side oregano",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plain Pie",
+          "price": 23.1,
+          "description": "Plain pizza with crushed tomato and aged mozzarella.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/ab28efeedb5877d40666151dd5edbeea/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Plain Pie Topping",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 3
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tomato Pie",
+          "price": 23.1,
+          "description": "Pizza with crushed tomato, sliced garlic, crushed chili, and fresh basil, topped with wild oregano, olive oil, and Pecorino Romano (Romano removed for Vegan option).",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/75fbbe8bf833db42ef5c93f96d78cff8/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Tomato Pie Topping",
+                "min": 0,
+                "max": 8,
+                "options": [
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Romano cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  },
+                  {
+                    "name": "No basil",
+                    "price": 0
+                  },
+                  {
+                    "name": "No chili",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Romano cheese",
+                    "price": 2
+                  },
+                  {
+                    "name": "Add mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 3
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "White Pie",
+          "price": 25.3,
+          "description": "Pizza with fresh and aged mozzarella, basil, and garlic oil (no tomato). Finished with Pecorino Romano & Grana Padano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/7eecc3d310744cec439916e17422242e/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "White Pie Topping",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No garlic oil",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Side garlic oil",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra side garlic oil",
+                    "price": 2
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alfreda Supreme Pie",
+          "price": 31.9,
+          "description": "Pizza with fresh and aged mozzarella, crushed tomato, pepperoni, sausage, onion, mushroom, olive, pickled serrano chili, wild oregano, and Grana Padano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/cba698879d472d043475e6869d567152/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Supreme Topping",
+                "min": 0,
+                "max": 15,
+                "options": [
+                  {
+                    "name": "No pepperoni",
+                    "price": 0
+                  },
+                  {
+                    "name": "No sausage",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mushroom",
+                    "price": 0
+                  },
+                  {
+                    "name": "No olive",
+                    "price": 0
+                  },
+                  {
+                    "name": "No onion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresno chile",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato sauce",
+                    "price": 0
+                  },
+                  {
+                    "name": "No oregano",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra olive",
+                    "price": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alfreda Veggie Supreme Pie",
+          "price": 29.7,
+          "description": "Pizza with fresh and aged mozzarella, crushed tomato, onion, mushrooms, green bell peppers, olives, wild oregano, and Grana Padano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/97942f14f5d499703c4fce4ce7e87da1/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Veggie Supreme Topping",
+                "min": 0,
+                "max": 17,
+                "options": [
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Grana Padano cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mushroom",
+                    "price": 0
+                  },
+                  {
+                    "name": "No olive",
+                    "price": 0
+                  },
+                  {
+                    "name": "No onion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No pepper",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato sauce",
+                    "price": 0
+                  },
+                  {
+                    "name": "No oregano",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra Grana Padano",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra pepper",
+                    "price": 2
+                  },
+                  {
+                    "name": "Side tomato sauce",
+                    "price": 3
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Potato Pie",
+          "price": 27.5,
+          "description": "Pizza with aged mozzarella & taleggio cheese, rosemary, garlic cream, and black pepper.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/02dee12824c66cd8b90f225f8dd1e114/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Potato Pie Topping",
+                "min": 0,
+                "max": 11,
+                "options": [
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No Taleggio",
+                    "price": 0
+                  },
+                  {
+                    "name": "No potato",
+                    "price": 0
+                  },
+                  {
+                    "name": "No black pepper",
+                    "price": 0
+                  },
+                  {
+                    "name": "No rosemary",
+                    "price": 0
+                  },
+                  {
+                    "name": "No garlic oil",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra Taleggio",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 4
+                  },
+                  {
+                    "name": "Extra potato",
+                    "price": 3
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sausage & Onion Pie",
+          "price": 29.7,
+          "description": "Pizza with crushed tomato, aged mozzarella, sausage, pickled serrano chiles, scallions, and pecorino romano.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/4435654bb106e78c7d95d83d36c75bc1/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Sausage & Onion Topping",
+                "min": 0,
+                "max": 12,
+                "options": [
+                  {
+                    "name": "No mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "No sausage",
+                    "price": 0
+                  },
+                  {
+                    "name": "No onion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No scallion",
+                    "price": 0
+                  },
+                  {
+                    "name": "No chiles",
+                    "price": 0
+                  },
+                  {
+                    "name": "No tomato",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Extra onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra scallion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra tomato",
+                    "price": 2
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Aerin's Pie (Gluten-Free)",
+          "price": 6.6,
+          "description": "Aerin loves pizza, but she was diagnosed with celiac disease in 2022. Our gluten-free crust is made with GF flour. Most of Alfreda's pizza options can be prepared 'Aerin style'. Named for Chef Russell\u2019s daughter, this option ensures she never has to skip pizza night.",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/7de93a80bf99cfeda592d99b4a0fdde9/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Gluten-Free Crust",
+                "min": 1,
+                "max": 1,
+                "options": [
+                  {
+                    "name": "Alfreda",
+                    "price": 21
+                  },
+                  {
+                    "name": "Plain Pie",
+                    "price": 20
+                  },
+                  {
+                    "name": "White Pie",
+                    "price": 20
+                  },
+                  {
+                    "name": "Tomato Pie",
+                    "price": 20
+                  },
+                  {
+                    "name": "Sausage Onion",
+                    "price": 26
+                  },
+                  {
+                    "name": "Peach & Guanciale",
+                    "price": 26
+                  },
+                  {
+                    "name": "Potato Pie",
+                    "price": 24
+                  },
+                  {
+                    "name": "Veggie Supreme",
+                    "price": 27
+                  },
+                  {
+                    "name": "Supreme",
+                    "price": 29
+                  },
+                  {
+                    "name": "Asparagus & Mushroom",
+                    "price": 27
+                  }
+                ]
+              },
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              },
+              {
+                "name": "Left Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 2
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              },
+              {
+                "name": "Right Half - Topping",
+                "min": 0,
+                "max": 3,
+                "options": [
+                  {
+                    "name": "No toppings",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 3
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 3
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 3
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 3
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 2
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 2
+                  },
+                  {
+                    "name": "Sweet onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 3
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Guanciale & Peach Pie",
+          "price": 31.9,
+          "description": "Pizza with fresh and aged mozzarella, roasted sweet onion, yellow peach, basil, black pepper, stracciatella, and pecorino Romano.",
+          "raw_image_url": "",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Meatballl & Ricotta Pie",
+          "price": 29.7,
+          "description": "Pizza with aged mozzarella, meatball, ricotta and pecorino Romano.",
+          "raw_image_url": "",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Pie Topping & Add-On",
+                "min": 0,
+                "max": 4,
+                "options": [
+                  {
+                    "name": "Uncut pizza (Recommended)",
+                    "price": 0
+                  },
+                  {
+                    "name": "Well done",
+                    "price": 0
+                  },
+                  {
+                    "name": "Pepperoni",
+                    "price": 4
+                  },
+                  {
+                    "name": "Sausage",
+                    "price": 4
+                  },
+                  {
+                    "name": "Bacon",
+                    "price": 4
+                  },
+                  {
+                    "name": "Italian anchovy",
+                    "price": 4
+                  },
+                  {
+                    "name": "Mushroom",
+                    "price": 3
+                  },
+                  {
+                    "name": "Olive",
+                    "price": 3
+                  },
+                  {
+                    "name": "Onion",
+                    "price": 2
+                  },
+                  {
+                    "name": "Pickled chile",
+                    "price": 2
+                  },
+                  {
+                    "name": "Extra cheese",
+                    "price": 5
+                  },
+                  {
+                    "name": "Fresh mozzarella",
+                    "price": 3
+                  },
+                  {
+                    "name": "Gorgonzola",
+                    "price": 3
+                  },
+                  {
+                    "name": "Ricotta",
+                    "price": 3
+                  },
+                  {
+                    "name": "Light cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No cheese",
+                    "price": 0
+                  },
+                  {
+                    "name": "No fresh mozzarella",
+                    "price": 0
+                  },
+                  {
+                    "name": "Basil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "Garlic oil",
+                    "price": 1.5
+                  },
+                  {
+                    "name": "No garlic",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Alfreda Sauce",
+          "price": 3.3,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/5ee9478146092117920f9c7236e44818/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": null
+        },
+        {
+          "name": "Alfreda Tomato Sauce",
+          "price": 3.3,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/be87ffa964944fa879cb5cb536c2e038/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": null
+        },
+        {
+          "name": "Alfreda's Ranch",
+          "price": 3.3,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/848b0fcb705851ff1f14e0071f53e4a8/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": null
+        },
+        {
+          "name": "Alfreda's Buffalo Sauce",
+          "price": 3.3,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/ed04e97a8976c2a6e56dec22bf67cdea/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": null
+        },
+        {
+          "name": "Alfreda's Blue Cheese Dressing",
+          "price": 3.3,
+          "description": "",
+          "raw_image_url": "",
+          "available": true,
+          "modifier_data": null
+        }
+      ]
+    },
+    {
+      "category": "House-Made Sauces",
+      "items": [
+        {
+          "name": "Sauce, Hot Honey",
+          "price": 3.3,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/8c526c1403cb50d4f02875fa08369749/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": null
+        },
+        {
+          "name": "Sauce, House Chili",
+          "price": 3.3,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/4ec3486113861ac0aa7b4bb73d560fb7/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": null
+        }
+      ]
+    },
+    {
+      "category": "Soda & Iced Tea",
+      "items": [
+        {
+          "name": "Sparkling Water - San Pellegrino",
+          "price": 15.4,
+          "description": "750 ml",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/51d463ac30f02bd86cd9e2eca8652168/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Still Water - Saratoga",
+          "price": 13.2,
+          "description": "750 ml",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/43b28c1a928572b40cb3e725cea6fa27/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Diet Coke",
+          "price": 5.5,
+          "description": "Take a Diet Coke break with this refreshing, no-calorie soft drink",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/61dcf0be0a15721c4bb737b57e70acd9/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sprite",
+          "price": 5.5,
+          "description": "Classic, cool, crisp lemon-lime flavored taste that's caffeine free",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/34be125245aac851d3155a48d613a48d/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Ginger Ale",
+          "price": 5.5,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/469d73140935fb2943b9959da30e0ae9/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Fever Tree Ginger Beer",
+          "price": 5.5,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/74303196a739e3cd63fd363006b80f3f/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Fever Tree Club Soda",
+          "price": 5.5,
+          "description": "",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/27817ccc407bf3e0b86d8574739efade/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sparkling Water - San Pellegrino",
+          "price": 15.4075,
+          "description": "750 ml",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/51d463ac30f02bd86cd9e2eca8652168/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "Still Water - Saratoga",
+          "price": 13.2075,
+          "description": "750 ml",
+          "raw_image_url": "https://tb-static.uber.com/prod/image-proc/processed_images/43b28c1a928572b40cb3e725cea6fa27/c67fc65e9b4e16a553eb7574fba090f1.jpeg",
+          "available": true,
+          "modifier_data": {
+            "groups": [
+              {
+                "name": "Beverage Mods",
+                "min": 0,
+                "max": 5,
+                "options": [
+                  {
+                    "name": "No Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Extra Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Light Ice",
+                    "price": 0
+                  },
+                  {
+                    "name": "Kid's Cup",
+                    "price": 0
+                  },
+                  {
+                    "name": "Lemon",
+                    "price": 0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "scrapedAt": "2026-07-28T18:01:29.267Z",
+  "source": "https://www.ubereats.com/store/alfreda/8w8kPgyZV2-OwiLQoc2TfA?diningMode=PICKUP&pl=JTdCJTIyYWRkcmVzcyUyMiUzQSUyMlRoZSUyMFJveWFsJTIwU29uZXN0YSUyMFdhc2hpbmd0b24lMjBEQyUyMER1cG9udCUyMENpcmNsZSUyMiUyQyUyMnJlZmVyZW5jZSUyMiUzQSUyMjI2OTY5Y2Y0LWFkZWUtMmRjYy03YWZjLWU5OTliMjBhNzFlMiUyMiUyQyUyMnJlZmVyZW5jZVR5cGUlMjIlM0ElMjJ1YmVyX3BsYWNlcyUyMiUyQyUyMmxhdGl0dWRlJTIyJTNBMzguOTA5NzY1NiUyQyUyMmxvbmdpdHVkZSUyMiUzQS03Ny4wNDczODU2JTdE"
+}

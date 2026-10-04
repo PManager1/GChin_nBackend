@@ -66,7 +66,89 @@ Hooks.PhoneMask = {
 };
 
 
-// Add an OTP Hooks.OtpMask.  hook alongside your phone mask
+// 6-box OTP input: auto-advances on each digit, backspace goes back, paste/autofill fills all boxes.
+// Writes the joined code into the hidden input[name=otp] and enables the submit button when complete.
+Hooks.OtpInput = {
+  mounted() {
+    this.boxes = Array.from(this.el.querySelectorAll("[data-otp-box]"))
+    this.hidden = this.el.querySelector("input[name=otp]")
+    this.submit = this.el.querySelector("button[type=submit]")
+
+    this.boxes.forEach((box, i) => {
+      box.addEventListener("focus", () => box.select())
+      box.addEventListener("click", () => box.select())
+
+      box.addEventListener("input", (e) => {
+        const digits = box.value.replace(/\D/g, "")
+
+        if (digits.length === 0) {
+          box.value = ""
+        } else if (digits.length === 1 || (e.data && /^\d$/.test(e.data))) {
+          // Single digit typed (possibly over an existing one) -> keep the new digit and advance
+          box.value = e.data && /^\d$/.test(e.data) ? e.data : digits
+          this.focusBox(i + 1)
+        } else {
+          // Several digits at once (SMS autofill / fast input) -> spread from this box onward
+          this.fill(digits, i)
+        }
+        this.sync()
+      })
+
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !box.value && i > 0) {
+          e.preventDefault()
+          this.boxes[i - 1].value = ""
+          this.focusBox(i - 1)
+          this.sync()
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault()
+          this.focusBox(i - 1)
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault()
+          this.focusBox(i + 1)
+        } else if (e.key === "Enter" && !this.isComplete()) {
+          e.preventDefault()
+        }
+      })
+
+      box.addEventListener("paste", (e) => {
+        e.preventDefault()
+        const pasted = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6)
+        if (!pasted) return
+        this.boxes.forEach(b => (b.value = ""))
+        this.fill(pasted, 0)
+        this.sync()
+      })
+    })
+
+    this.handleEvent("otp-reset", () => {
+      this.boxes.forEach(b => (b.value = ""))
+      this.sync()
+      this.focusBox(0)
+    })
+
+    this.sync()
+    setTimeout(() => this.focusBox(0), 50)
+  },
+  fill(digits, start) {
+    for (let j = 0; j < digits.length && start + j < this.boxes.length; j++) {
+      this.boxes[start + j].value = digits[j]
+    }
+    const nextEmpty = this.boxes.findIndex(b => !b.value)
+    this.focusBox(nextEmpty === -1 ? this.boxes.length - 1 : nextEmpty)
+  },
+  focusBox(i) {
+    if (i < 0 || i >= this.boxes.length) return
+    this.boxes[i].focus()
+    this.boxes[i].select()
+  },
+  code() { return this.boxes.map(b => b.value).join("") },
+  isComplete() { return /^\d{6}$/.test(this.code()) },
+  sync() {
+    if (this.hidden) this.hidden.value = this.code()
+    if (this.submit) this.submit.disabled = !this.isComplete()
+  }
+}
 
 Hooks.AisleScroller = {
   mounted() {

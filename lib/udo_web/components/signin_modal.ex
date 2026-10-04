@@ -12,6 +12,7 @@ defmodule UdoWeb.SigninModal do
      |> assign_new(:phone, fn -> "" end)
      |> assign_new(:email, fn -> "" end)
      |> assign_new(:message, fn -> nil end)
+     |> assign_new(:notice, fn -> nil end)
      |> assign_new(:phone_error, fn -> false end)
      |> assign_new(:trigger_submit, fn -> false end)
      |> assign_new(:pending_login_token, fn -> nil end)}
@@ -34,6 +35,12 @@ defmodule UdoWeb.SigninModal do
             <%= if @message do %>
               <div class="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm font-semibold text-red-600 text-center">
                 {@message}
+              </div>
+            <% end %>
+
+            <%= if @notice do %>
+              <div class="mb-4 px-4 py-3 bg-green-50 border border-green-200 rounded-xl text-sm font-semibold text-green-700 text-center">
+                {@notice}
               </div>
             <% end %>
 
@@ -127,17 +134,31 @@ defmodule UdoWeb.SigninModal do
               </div>
 
               <.form for={%{}} phx-submit="verify_otp" phx-target={@myself}>
+                <%!-- phx-update="ignore" keeps typed digits + button state across re-renders (e.g. error banner) --%>
+                <div id="signin-otp" phx-hook="OtpInput" phx-update="ignore">
+                <input type="hidden" name="otp" value="" />
                 <div class="flex gap-2 justify-center my-5">
-                  <input type="text" name="otp" maxlength="6" placeholder="123456" class="w-full text-center text-2xl tracking-widest font-bold border border-gray-300 rounded-lg py-3 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  <%= for i <- 0..5 do %>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="6"
+                      data-otp-box={i}
+                      autocomplete={if i == 0, do: "one-time-code", else: "off"}
+                      aria-label={"Digit #{i + 1}"}
+                      class="w-12 h-14 text-center text-2xl font-bold border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition"
+                    />
+                  <% end %>
                 </div>
 
-                <button type="submit" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3.5 px-6 rounded-lg text-base transition duration-300 shadow-md cursor-pointer">
+                <button id="signin-otp-submit" type="submit" disabled class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3.5 px-6 rounded-lg text-base transition duration-300 shadow-md cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed">
                   Verify & Login
                 </button>
+                </div>
               </.form>
 
               <div class="flex items-center justify-end mt-3 text-sm">
-                <button type="button" phx-click="send_code" phx-target={@myself} class="text-orange-500 hover:text-orange-600 font-semibold transition cursor-pointer">Resend code</button>
+                <button type="button" phx-click="resend_code" phx-target={@myself} class="text-orange-500 hover:text-orange-600 font-semibold transition cursor-pointer">Resend code</button>
               </div>
             <% end %>
 
@@ -161,7 +182,7 @@ defmodule UdoWeb.SigninModal do
   @impl true
   def handle_event("close", _params, socket) do
     send_update(UdoWeb.HeaderComponent, id: "global-header", show_signin_modal: false)
-    {:noreply, assign(socket, auth_stage: :entry, message: nil)}
+    {:noreply, assign(socket, auth_stage: :entry, message: nil, notice: nil)}
   end
 
   def handle_event("switch_to_signup", _params, socket) do
@@ -171,13 +192,13 @@ defmodule UdoWeb.SigninModal do
       show_signup_modal: true
     )
 
-    {:noreply, assign(socket, auth_stage: :entry, message: nil)}
+    {:noreply, assign(socket, auth_stage: :entry, message: nil, notice: nil)}
   end
 
   def handle_event("send_code", %{"phone" => phone}, socket) do
     case Udo.Auth.send_otp(:phone, phone) do
       {:ok, :sent} ->
-        {:noreply, assign(socket, phone: phone, auth_stage: :otp, message: nil)}
+        {:noreply, assign(socket, phone: phone, auth_stage: :otp, message: nil, notice: nil)}
       {:error, :rate_limited} ->
         {:noreply, assign(socket, message: "Please wait a moment before requesting another code.")}
       {:error, _reason} ->
@@ -188,7 +209,7 @@ defmodule UdoWeb.SigninModal do
   def handle_event("send_code", %{"email" => email}, socket) do
     case Udo.Auth.send_otp(:email, email) do
       {:ok, :sent} ->
-        {:noreply, assign(socket, email: email, auth_stage: :otp, message: nil)}
+        {:noreply, assign(socket, email: email, auth_stage: :otp, message: nil, notice: nil)}
       {:error, :rate_limited} ->
         {:noreply, assign(socket, message: "Please wait a moment before requesting another code.")}
       {:error, _reason} ->
@@ -196,7 +217,25 @@ defmodule UdoWeb.SigninModal do
     end
   end
 
+  def handle_event("resend_code", _params, socket) do
+    %{auth_mode: mode, phone: phone, email: email} = socket.assigns
+    identifier = if mode == :phone, do: phone, else: email
+
+    case Udo.Auth.send_otp(mode, identifier) do
+      {:ok, :sent} ->
+        {:noreply,
+         socket
+         |> assign(message: nil, notice: "New code sent!")
+         |> push_event("otp-reset", %{})}
+      {:error, :rate_limited} ->
+        {:noreply, assign(socket, message: "Please wait a moment before requesting another code.", notice: nil)}
+      {:error, _reason} ->
+        {:noreply, assign(socket, message: "Failed to resend. Try again.", notice: nil)}
+    end
+  end
+
   def handle_event("verify_otp", %{"otp" => code}, socket) do
+    socket = assign(socket, notice: nil)
     identifier = if socket.assigns.auth_mode == :phone, do: socket.assigns.phone, else: socket.assigns.email
 
     case Udo.Auth.verify_otp(socket.assigns.auth_mode, identifier, code) do
@@ -213,14 +252,14 @@ defmodule UdoWeb.SigninModal do
 
   def handle_event("switch_mode", %{"mode" => mode_str}, socket) do
     case parse_mode(mode_str) do
-      {:ok, mode} -> {:noreply, assign(socket, auth_mode: mode, message: nil)}
+      {:ok, mode} -> {:noreply, assign(socket, auth_mode: mode, message: nil, notice: nil)}
       {:error, _} -> {:noreply, socket}
     end
   end
 
   def handle_event("set_stage", %{"stage" => stage_str}, socket) do
     case parse_stage(stage_str) do
-      {:ok, stage} -> {:noreply, assign(socket, auth_stage: stage, message: nil)}
+      {:ok, stage} -> {:noreply, assign(socket, auth_stage: stage, message: nil, notice: nil)}
       {:error, _} -> {:noreply, socket}
     end
   end

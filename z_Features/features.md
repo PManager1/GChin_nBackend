@@ -19,6 +19,11 @@ http://localhost:5050/admin/brands/6a34b5245ddf942f2185166d
 > render this notificatoin on the pro app. 
 
 
+> Task: Make the Store Header Clickable in the Cart Component
+User Story / Objective:
+When a user opens the cart drawer and sees the active store header (e.g., "ALDI" with its logo at the top of the sidebar), clicking on it should navigate the user directly to that specific store's catalog/detail page.
+
+> 
 
 
 
