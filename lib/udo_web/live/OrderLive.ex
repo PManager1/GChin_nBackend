@@ -23,8 +23,8 @@ defmodule UdoWeb.OrderLive do
          show_chat: false,
          active_chat_order_id: nil,
          chat_messages: [],
-         message_input: ""
-       )}
+         message_input: "", typing_label: nil, typing_timer: nil, last_typing_sent_at: 0
+       ), layout: {UdoWeb.Layouts, :app}}
     else
       {:ok,
        assign(socket,
@@ -39,8 +39,8 @@ defmodule UdoWeb.OrderLive do
         show_chat: false,
         active_chat_order_id: nil,
         chat_messages: [],
-        message_input: ""
-       )}
+        message_input: "", typing_label: nil, typing_timer: nil, last_typing_sent_at: 0
+       ), layout: {UdoWeb.Layouts, :app}}
     end
   end
 
@@ -408,6 +408,17 @@ defmodule UdoWeb.OrderLive do
               </span>
             </div>
           <% end %>
+
+          <%!-- iMessage-style "typing" bubble, shown as the next incoming message --%>
+          <%= if @typing_label do %>
+            <div class="flex mr-auto items-start" title={@typing_label}>
+              <div class="px-3.5 py-3 rounded-2xl rounded-bl-none bg-white border border-gray-200 shadow-sm flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:150ms]"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:300ms]"></span>
+              </div>
+            </div>
+          <% end %>
         </div>
 
         <form phx-submit="send_message" phx-change="update_message_input" class="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
@@ -449,7 +460,8 @@ defmodule UdoWeb.OrderLive do
     |> assign(:show_chat, true)
     |> assign(:active_chat_order_id, order_id)
     |> assign(:chat_messages, messages)
-    |> assign(:message_input, "")}
+    |> assign(:message_input, "")
+    |> clear_typing()}
   end
 
   @impl true
@@ -458,13 +470,17 @@ defmodule UdoWeb.OrderLive do
     socket
     |> assign(:show_chat, false)
     |> assign(:active_chat_order_id, nil)
-    |> assign(:message_input, "")}
+    |> assign(:message_input, "")
+    |> clear_typing()}
   end
 
 
 @impl true
 def handle_event("update_message_input", %{"body" => body}, socket) do
-    {:noreply, assign(socket, :message_input, body)}
+    {:noreply,
+     socket
+     |> assign(:message_input, body)
+     |> maybe_broadcast_typing(body)}
   end
 
 
@@ -499,13 +515,52 @@ end
 
 @impl true
 def handle_info({:new_message, message}, socket) do
-    # Append new message to the list and ensure show_chat stays true
-    updated_messages = socket.assigns.chat_messages ++ [message]
+    # Only the open order's thread; we stay subscribed to earlier opened orders too.
+    if message.order_id == socket.assigns.active_chat_order_id do
+      socket =
+        if message.sender_id != socket.assigns.current_user.id, do: clear_typing(socket), else: socket
 
-    {:noreply,
-    socket
-    |> assign(:chat_messages, updated_messages)
-    |> assign(:show_chat, true)}
+      {:noreply,
+       socket
+       |> assign(:chat_messages, socket.assigns.chat_messages ++ [message])
+       |> assign(:show_chat, true)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+@impl true
+def handle_info({:typing, %{order_id: order_id, user_id: user_id}}, socket) do
+    if order_id == socket.assigns.active_chat_order_id and user_id != socket.assigns.current_user.id do
+      socket = clear_typing(socket)
+      timer = Process.send_after(self(), :clear_typing, 3000)
+      {:noreply, assign(socket, typing_label: "Provider is typing…", typing_timer: timer)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+@impl true
+def handle_info(:clear_typing, socket) do
+    {:noreply, assign(socket, typing_label: nil, typing_timer: nil)}
+  end
+
+  defp clear_typing(socket) do
+    if socket.assigns.typing_timer, do: Process.cancel_timer(socket.assigns.typing_timer)
+    assign(socket, typing_label: nil, typing_timer: nil)
+  end
+
+  # Tell the other side we're typing, at most once every 2s.
+  defp maybe_broadcast_typing(socket, body) do
+    now = System.system_time(:millisecond)
+    order_id = socket.assigns.active_chat_order_id
+
+    if String.trim(body) != "" and order_id && now - socket.assigns.last_typing_sent_at > 2000 do
+      Udo.Messages.broadcast_typing(order_id, socket.assigns.current_user.id, "customer")
+      assign(socket, :last_typing_sent_at, now)
+    else
+      socket
+    end
   end
 
 

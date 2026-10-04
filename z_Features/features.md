@@ -13,19 +13,13 @@ Wiseguy:
 http://localhost:5050/admin/brands/6a34b5245ddf942f2185166d
 
 
-> Finish chat system 
 > Finish the driver real time show on the map. 
 
-> render this notificatoin on the pro app. 
-
-
-> Task: Make the Store Header Clickable in the Cart Component
-User Story / Objective:
-When a user opens the cart drawer and sees the active store header (e.g., "ALDI" with its logo at the top of the sidebar), clicking on it should navigate the user directly to that specific store's catalog/detail page.
+> Render the mock triop notificatoin on the pro app. 
 
 > 
 
-
+> Finish the distance pricing algorithm. 
 
 
 
@@ -37,9 +31,7 @@ REDDIT
 https://www.google.com/search?q=site%3Areddit.com+DoorDash+commission+restaurant+owner&sca_esv=1b9a0e92a4573b1d&sxsrf=APpeQnsQEB2twjToEH33AKUdiRyNfiHJpg%3A1790998464032&source=hp&ei=v3fAasPcPNLe5NoPyo7yoAw&iflsig=ABILxe8AAAAAasCF0O-T0i-6lJVrPOdXCTwqF506jyYd&ved=0ahUKEwiDuPWZ9ZyXAxVSL1kFHUqHHMQQ4dUDCC4&uact=5&oq=site%3Areddit.com+DoorDash+commission+restaurant+owner&gs_lp=Egdnd3Mtd2l6IjRzaXRlOnJlZGRpdC5jb20gRG9vckRhc2ggY29tbWlzc2lvbiByZXN0YXVyYW50IG93bmVySJUHUABYAHAAeACQAQCYASCgASCqAQExuAEDyAEA-AEC-AEBmAIAoAIAmAMAkgcAoAcMsgcAuAcAwgcAyAcAgAgB&sclient=gws-wiz
 
 
-> maybe give authentication to the restaurant owners ?
-
-
+> Maybe give a seperate page to authentication to the restaurant owners ?
 
 
 > Availability finish = 

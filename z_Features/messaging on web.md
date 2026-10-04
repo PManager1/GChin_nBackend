@@ -13,3 +13,7 @@ Guy says : Tracking by teh customer is the big one.
 Driver reaching partner guy 
 https://www.youtube.com/watch?v=CV-WlSsD_HU
 
+home page could be like this 
+https://fi.google.com/about
+
+https://fi.google.com/about/plans

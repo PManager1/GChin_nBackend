@@ -1,0 +1,309 @@
+defmodule UdoWeb.ChatLive do
+  use UdoWeb, :live_view
+  import Ecto.Query, only: [from: 2]
+
+  # Provider inbox: one thread per order. For now every provider sees every order's chat;
+  # later this is narrowed to providers who accepted the order.
+
+  @impl true
+  def mount(_params, _session, socket) do
+    user = socket.assigns.current_user
+
+    if Udo.Messages.provider?(user) do
+      if connected?(socket), do: Udo.Messages.subscribe_providers()
+
+      messages = if connected?(socket), do: Udo.Messages.list_recent_messages(), else: []
+      threads = build_threads(messages)
+
+      {:ok,
+       assign(socket,
+         page_title: "Chat · U-DO",
+         threads: threads,
+         orders: load_orders(Enum.map(threads, & &1.order_id)),
+         active_order_id: nil,
+         chat_messages: [],
+         message_input: "",
+         typing_by_order: %{},
+         last_typing_sent_at: 0
+       ), layout: {UdoWeb.Layouts, :app}}
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "Chat is only available to providers.")
+       |> push_navigate(to: "/")}
+    end
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="min-h-screen bg-gray-50">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="mb-6">
+          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Chat</h1>
+          <p class="text-sm text-gray-500 mt-1">Messages from customers about their orders</p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex h-[70vh]">
+          <!-- Threads -->
+          <div class={["w-full sm:w-80 border-r border-gray-200 overflow-y-auto flex-shrink-0", @active_order_id && "hidden sm:block"]}>
+            <%= if @threads == [] do %>
+              <p class="p-6 text-sm text-gray-400 text-center">No conversations yet</p>
+            <% end %>
+            <%= for t <- @threads do %>
+              <button
+                type="button"
+                phx-click="select_thread"
+                phx-value-order-id={t.order_id}
+                class={["w-full text-left px-4 py-3 border-b border-gray-100 hover:bg-orange-50 transition flex gap-3 items-start", t.order_id == @active_order_id && "bg-orange-50"]}
+              >
+                <div class="w-9 h-9 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                  </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-sm font-semibold text-gray-900 truncate"><%= thread_title(@orders, t.order_id) %></p>
+                    <span class="text-[10px] text-gray-400 flex-shrink-0"><%= Calendar.strftime(t.last_at, "%I:%M %p") %></span>
+                  </div>
+                  <p class="text-xs text-gray-500 truncate"><%= brand_name(@orders, t.order_id) %></p>
+                  <div class="flex items-center justify-between gap-2 mt-0.5">
+                    <%= if Map.has_key?(@typing_by_order, t.order_id) do %>
+                      <p class="text-xs italic text-orange-500 truncate">typing…</p>
+                    <% else %>
+                      <p class={["text-xs truncate", if(t.unread, do: "font-semibold text-gray-900", else: "text-gray-500")]}>
+                        <%= t.last_body %>
+                      </p>
+                    <% end %>
+                    <%= if t.unread do %>
+                      <span class="w-2 h-2 rounded-full bg-orange-500 flex-shrink-0"></span>
+                    <% end %>
+                  </div>
+                </div>
+              </button>
+            <% end %>
+          </div>
+
+          <!-- Active thread -->
+          <div class={["flex-1 flex-col min-w-0", if(@active_order_id, do: "flex", else: "hidden sm:flex")]}>
+            <%= if @active_order_id do %>
+              <div class="p-4 bg-gray-50 border-b border-gray-200 flex items-center gap-3">
+                <button type="button" phx-click="close_thread" class="sm:hidden p-1 rounded-lg text-gray-500 hover:bg-gray-200">
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <div>
+                  <h3 class="font-bold text-gray-900 text-sm"><%= thread_title(@orders, @active_order_id) %></h3>
+                  <p class="text-xs text-gray-500"><%= brand_name(@orders, @active_order_id) %></p>
+                </div>
+              </div>
+
+              <div id="provider-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50/50">
+                <%= for msg <- @chat_messages do %>
+                  <div class={["flex flex-col max-w-[80%]", if(msg.sender_id == @current_user.id, do: "ml-auto items-end", else: "mr-auto items-start")]}>
+                    <span class="text-[10px] text-gray-400 mb-0.5 px-1"><%= sender_label(msg, @current_user) %></span>
+                    <div class={["px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm", if(msg.sender_id == @current_user.id, do: "bg-orange-500 text-white rounded-br-none", else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none")]}>
+                      <%= msg.body %>
+                    </div>
+                    <span class="text-[10px] text-gray-400 mt-1 px-1">
+                      <%= Calendar.strftime(msg.inserted_at, "%I:%M %p") %>
+                    </span>
+                  </div>
+                <% end %>
+
+                <%!-- iMessage-style "typing" bubble, shown as the next incoming message --%>
+                <%= if Map.has_key?(@typing_by_order, @active_order_id) do %>
+                  <div class="flex flex-col mr-auto items-start">
+                    <span class="text-[10px] text-gray-400 mb-0.5 px-1"><%= typing_label(@typing_by_order[@active_order_id]) %></span>
+                    <div class="px-3.5 py-3 rounded-2xl rounded-bl-none bg-white border border-gray-200 shadow-sm flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></span>
+                      <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:150ms]"></span>
+                      <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:300ms]"></span>
+                    </div>
+                  </div>
+                <% end %>
+              </div>
+
+              <form phx-submit="send_message" phx-change="update_message_input" class="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
+                <input
+                  type="text"
+                  name="body"
+                  value={@message_input}
+                  placeholder="Reply to customer..."
+                  autocomplete="off"
+                  class="flex-1 text-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-orange-400 focus:border-orange-400 outline-none"
+                />
+                <button type="submit" class="px-3.5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg transition shadow-sm">
+                  Send
+                </button>
+              </form>
+            <% else %>
+              <div class="flex-1 flex items-center justify-center text-sm text-gray-400">
+                Select a conversation
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  @impl true
+  def handle_event("select_thread", %{"order-id" => order_id}, socket) do
+    {:noreply,
+     socket
+     |> assign(:active_order_id, order_id)
+     |> assign(:chat_messages, Udo.Messages.list_messages(order_id))
+     |> assign(:message_input, "")
+     |> update(:threads, &mark_read(&1, order_id))}
+  end
+
+  def handle_event("close_thread", _params, socket) do
+    {:noreply, assign(socket, active_order_id: nil, chat_messages: [], message_input: "")}
+  end
+
+  def handle_event("update_message_input", %{"body" => body}, socket) do
+    {:noreply,
+     socket
+     |> assign(:message_input, body)
+     |> maybe_broadcast_typing(body)}
+  end
+
+  def handle_event("send_message", %{"body" => body}, socket) do
+    trimmed_body = String.trim(body)
+    order_id = socket.assigns.active_order_id
+
+    if trimmed_body != "" and order_id do
+      case Udo.Messages.create_message(%{
+             "order_id" => order_id,
+             "sender_id" => socket.assigns.current_user.id,
+             "sender_role" => "driver",
+             "body" => trimmed_body
+           }) do
+        # The broadcast comes back through handle_info and appends it.
+        {:ok, _message} -> {:noreply, assign(socket, :message_input, "")}
+        {:error, _changeset} -> {:noreply, put_flash(socket, :error, "Message not sent.")}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_info({:new_message, msg}, socket) do
+    active? = msg.order_id == socket.assigns.active_order_id
+    mine? = msg.sender_id == socket.assigns.current_user.id
+
+    socket =
+      socket
+      |> update(:threads, &upsert_thread(&1, msg, not active? and not mine?))
+      |> ensure_order_loaded(msg.order_id)
+      |> then(fn s -> if mine?, do: s, else: clear_typing(s, msg.order_id) end)
+
+    socket =
+      if active?, do: update(socket, :chat_messages, &(&1 ++ [msg])), else: socket
+
+    {:noreply, socket}
+  end
+
+  def handle_info({:typing, %{order_id: order_id, user_id: user_id, role: role}}, socket) do
+    if user_id == socket.assigns.current_user.id do
+      {:noreply, socket}
+    else
+      socket = clear_typing(socket, order_id)
+      timer = Process.send_after(self(), {:clear_typing, order_id}, 3000)
+      {:noreply, update(socket, :typing_by_order, &Map.put(&1, order_id, {role, timer}))}
+    end
+  end
+
+  def handle_info({:clear_typing, order_id}, socket) do
+    {:noreply, update(socket, :typing_by_order, &Map.delete(&1, order_id))}
+  end
+
+  # --- helpers ---
+
+  defp clear_typing(socket, order_id) do
+    case socket.assigns.typing_by_order[order_id] do
+      {_role, timer} -> Process.cancel_timer(timer)
+      nil -> :ok
+    end
+
+    update(socket, :typing_by_order, &Map.delete(&1, order_id))
+  end
+
+  # Tell the customer we're typing, at most once every 2s.
+  defp maybe_broadcast_typing(socket, body) do
+    now = System.system_time(:millisecond)
+    order_id = socket.assigns.active_order_id
+
+    if String.trim(body) != "" and order_id && now - socket.assigns.last_typing_sent_at > 2000 do
+      Udo.Messages.broadcast_typing(order_id, socket.assigns.current_user.id, "driver")
+      assign(socket, :last_typing_sent_at, now)
+    else
+      socket
+    end
+  end
+
+  # `messages` are newest first, so the first one per order is its latest.
+  defp build_threads(messages) do
+    messages
+    |> Enum.uniq_by(& &1.order_id)
+    |> Enum.map(&thread_from(&1, false))
+  end
+
+  defp thread_from(msg, unread) do
+    %{order_id: msg.order_id, last_body: msg.body, last_at: msg.inserted_at, unread: unread}
+  end
+
+  defp upsert_thread(threads, msg, unread) do
+    rest = Enum.reject(threads, &(&1.order_id == msg.order_id))
+    [thread_from(msg, unread) | rest]
+  end
+
+  defp mark_read(threads, order_id) do
+    Enum.map(threads, fn t -> if t.order_id == order_id, do: %{t | unread: false}, else: t end)
+  end
+
+  defp load_orders([]), do: %{}
+
+  defp load_orders(ids) do
+    from(o in Udo.Orders.Order, where: o.id in ^ids)
+    |> Udo.Repo.all()
+    |> Map.new(&{&1.id, &1})
+  end
+
+  defp ensure_order_loaded(socket, order_id) do
+    if Map.has_key?(socket.assigns.orders, order_id),
+      do: socket,
+      else: update(socket, :orders, &Map.merge(&1, load_orders([order_id])))
+  end
+
+  defp thread_title(orders, order_id) do
+    case orders[order_id] do
+      %{order_number: number} when is_binary(number) -> number
+      _ -> "Order #{String.slice(order_id, 0, 8)}"
+    end
+  end
+
+  defp brand_name(orders, order_id) do
+    case orders[order_id] do
+      %{brand_name: name} when is_binary(name) -> name
+      _ -> ""
+    end
+  end
+
+  defp sender_label(msg, current_user) do
+    cond do
+      msg.sender_id == current_user.id -> "You"
+      msg.sender_role == "customer" -> "Customer"
+      msg.sender_role == "driver" -> "Provider"
+      true -> "System"
+    end
+  end
+
+  defp typing_label({"customer", _}), do: "Customer"
+  defp typing_label(_), do: "Provider"
+end
