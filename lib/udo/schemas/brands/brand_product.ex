@@ -14,6 +14,7 @@ defmodule Udo.Brands.BrandProduct do
     # field :tags, {:array, :string}, default: []       # Stores item tags
     field :store_images, {:array, :map}, default: []  # Stores storeImages array
     field :admin_note, :string                        # Stores adminNote
+    field :position, :integer                         # Item order within its section (menus)
 
     timestamps()
   end

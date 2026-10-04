@@ -15,7 +15,7 @@ defmodule UdoWeb.StoreLive do
         {:error, _} -> nil
       end
 
-    aisles = Udo.Products.list_store_items_by_aisle(id)
+    aisles = Udo.Menus.list_menu(id)
 
     quantities =
       case socket.assigns[:current_user] do

@@ -18,6 +18,7 @@ defmodule Udo.Products.Product do
     field :discontinued_at, :naive_datetime
     field :tags, {:array, :string}, default: []
     field :images, {:array, :map}, default: []
+    field :modifier_data, :map
 
     has_many :brand_products, Udo.Brands.BrandProduct, foreign_key: :product_id
 

@@ -16,16 +16,17 @@ http://localhost:5050/admin/brands/6a34b5245ddf942f2185166d
 > Finish chat system 
 > Finish the driver real time show on the map. 
 
-> render this notificatoin on the pro app. 
+> Render this notificatoin ( instacart-Screenshot in this folder) on the pro app. 
 
 
-> Task: Make the Store Header Clickable in the Cart Component
-User Story / Objective:
-When a user opens the cart drawer and sees the active store header (e.g., "ALDI" with its logo at the top of the sidebar), clicking on it should navigate the user directly to that specific store's catalog/detail page.
+> Similar to how in the svletekid on the groceries , the user could click the replacemnet modal and he could add items as a backup to each item. 
+
 
 > 
 
+> Page for restaurant owners 
 
+https://identity.doordash.com/auth?client_id=1643580605860775164&redirect_uri=https%3A%2F%2Fmerchant-portal.doordash.com%2Fauth_callback&scope=*&prompt=none&response_type=code&layout=merchant_web_v2&state=a2904455-1c8f-41a9-bbb2-aef8dff49ffd&allowRedirect=true&failureRedirect=%2Fmerchant%2Flogin
 
 
 
