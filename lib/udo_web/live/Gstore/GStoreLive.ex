@@ -15,6 +15,14 @@ defmodule UdoWeb.GStoreLive do
         {:error, _} -> nil
       end
 
+    if brand && UdoWeb.StorePath.food_store?(brand["brandType"]) do
+      {:ok, push_navigate(socket, to: ~p"/store/#{id}")}
+    else
+      mount_store(id, brand, socket)
+    end
+  end
+
+  defp mount_store(id, brand, socket) do
     aisles = Udo.Products.list_store_items_by_aisle(id)
 
     quantities =

@@ -1,10 +1,24 @@
 **_FEATURES _**
 
 
-> Finish the restaurant page.  thats like teh gstore but this one is different one. 
+> Finish the restaurant/ store  page.  thats like teh gstore but this one is different one. 
+Like its dnne for the Alfredo restaurant on here 
+http://localhost:5050/store/6a6817c1f367bbba76dbdbee
+http://localhost:5050/admin/brands/6a6817c1f367bbba76dbdbee
+
+Buffalo Wings:
+http://localhost:5050/admin/brands/6a3b1c1eaa663cfb6fc79b95
+
+Wiseguy:
+http://localhost:5050/admin/brands/6a34b5245ddf942f2185166d
+
 
 > Finish chat system 
 > Finish the driver real time show on the map. 
+
+> render this notificatoin on the pro app. 
+
+
 
 
 

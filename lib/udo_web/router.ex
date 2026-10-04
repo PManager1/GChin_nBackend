@@ -41,6 +41,7 @@ defmodule UdoWeb.Router do
         live "/orders", OrderLive, :index
         live "/gstore/:id", GStoreLive, :index
         live "/gstore/:brand_id/category/:slug", GStore.CategoryLive, :index
+        live "/store/:id", StoreLive, :index
         live "/checkout", CheckoutLive, :index
         live "/about", AboutLive, :index
     end

@@ -81,7 +81,7 @@ defmodule UdoWeb.SearchBar do
 
   defp brand_row(assigns) do
     ~H"""
-    <button type="button" phx-click="select_brand" phx-value-id={@brand.id} phx-target={@target}
+    <button type="button" phx-click="select_brand" phx-value-id={@brand.id} phx-value-type={@brand.brand_type} phx-target={@target}
       class="w-full text-left px-4 py-3 hover:bg-orange-50 flex items-center gap-3 cursor-pointer border-b border-gray-50 last:border-0">
       <span class="w-8 h-8 rounded-lg bg-gray-100 flex-shrink-0 flex items-center justify-center overflow-hidden">
         <img :if={@brand.logo_url not in [nil, ""]} src={@brand.logo_url} alt={@brand.name} class="w-full h-full object-cover" />
@@ -107,7 +107,7 @@ defmodule UdoWeb.SearchBar do
 
     case BrandSearch.search(q, 1) do
       [top | _] ->
-        {:noreply, go_to_brand(socket, q, top.id)}
+        {:noreply, go_to_brand(socket, q, top.id, top.brand_type)}
 
       [] ->
         record(socket, q, nil)
@@ -115,8 +115,8 @@ defmodule UdoWeb.SearchBar do
     end
   end
 
-  def handle_event("select_brand", %{"id" => id}, socket) do
-    {:noreply, go_to_brand(socket, Search.clean_query(socket.assigns.query), id)}
+  def handle_event("select_brand", %{"id" => id} = params, socket) do
+    {:noreply, go_to_brand(socket, Search.clean_query(socket.assigns.query), id, params["type"])}
   end
 
   def handle_event("select_query", %{"query" => query}, socket) do
@@ -161,12 +161,12 @@ defmodule UdoWeb.SearchBar do
     )
   end
 
-  defp go_to_brand(socket, q, brand_id) do
+  defp go_to_brand(socket, q, brand_id, brand_type) do
     record(socket, q, brand_id)
 
     socket
     |> assign(query: "", brands: [], recent_searches: [], recent_brands: [], open: false)
-    |> push_navigate(to: ~p"/gstore/#{brand_id}")
+    |> push_navigate(to: UdoWeb.StorePath.path(brand_id, brand_type))
   end
 
   # Best effort: history must never block search or navigation. A query too
