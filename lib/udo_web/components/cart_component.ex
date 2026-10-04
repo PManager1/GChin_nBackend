@@ -78,9 +78,14 @@ defmodule UdoWeb.CartComponent do
       >
 
         <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100 flex-shrink-0">
-          <div class="flex items-center gap-3">
-            <img :if={@cart && @cart.brand_logo_url} src={@cart.brand_logo_url} alt="" class="w-8 h-8 rounded-lg object-cover" />
-            <h2 class="text-xl font-extrabold text-black">{(@cart && @cart.brand_name) || "Your Cart"}</h2>
+          <%!-- /gstore redirects restaurants & local businesses to /store --%>
+          <.link :if={@cart} navigate={~p"/gstore/#{@cart.brand_id}"} title="Go to store" class="group flex items-center gap-3 min-w-0 cursor-pointer">
+            <img :if={@cart.brand_logo_url} src={@cart.brand_logo_url} alt="" class="w-8 h-8 rounded-lg object-cover" />
+            <h2 class="text-xl font-extrabold text-black truncate group-hover:text-orange-600 transition">{@cart.brand_name}</h2>
+            <svg class="w-4 h-4 text-gray-400 group-hover:text-orange-600 flex-shrink-0 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </.link>
+          <div :if={!@cart} class="flex items-center gap-3">
+            <h2 class="text-xl font-extrabold text-black">Your Cart</h2>
           </div>
           <button phx-click="close" phx-target={@myself} class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition cursor-pointer">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
