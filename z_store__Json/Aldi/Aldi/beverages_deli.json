@@ -1,0 +1,490 @@
+{
+  "restaurant": {
+    "name": "Beverages",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/beverages"
+  },
+  "category": "Deli",
+  "items": [
+    {
+      "name": "ALDI Deli Sliced Genoa Salami",
+      "price": 3.55,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ad2dabb6-1eb8-4f9c-849b-c7e5b583331d.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Sliced Pepperoni",
+      "price": 3.09,
+      "description": "6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4d1eb8e6-5365-4ae5-a914-111074158e25.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate Bologna",
+      "price": 1.95,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c0f3c34b-fdc1-4bd6-96a6-1190d8905569.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Deli Sliced Buffalo Chicken",
+      "price": 3.55,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_12632ca2-0c1e-4ac9-97a3-774ace69939e.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Deli Sliced Oven Classic Turkey",
+      "price": 3.55,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2d7ca574-4ddf-4084-a500-cf3411af0178.jpg",
+      "available": true
+    },
+    {
+      "name": "Appleton Farms Salami Collection",
+      "price": 6.59,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a3840b05-74b2-405a-8e09-88c006f1f9c0.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Deli Sliced Honey Turkey",
+      "price": 3.55,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_04b2e170-76f4-48a9-a366-5a9f872908e1.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate Honey Smoked Turkey Breast in Pillow Pack",
+      "price": 4.59,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_175e59e3-c2c5-440f-b8a3-d611cc6f645c.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Deli Sliced Honey Ham",
+      "price": 3.55,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_305351aa-79d7-4b2a-be3a-1a4e71e92ee9.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Regular Cottage Cheese",
+      "price": 3.15,
+      "description": "24 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2dbc549a-aa39-46f9-9781-4a412e22256d.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms String Cheese",
+      "price": 3.45,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e55f43c3-a61c-4fd8-80f7-36e489f8841c.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Mozzarella Cheese",
+      "price": 3.65,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a5489ab7-1bfd-4872-925b-7346948018cd.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deli Sliced Provolone Cheese",
+      "price": 1.65,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ef55c541-e8c2-44c1-bf37-903c8057927e.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Italian Blend Cheese",
+      "price": 3.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1c6f117d-d5f5-42f0-a114-03f8901984c2.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Taco Style Cheese",
+      "price": 3.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_005c66b1-478c-4115-8703-32254622a84d.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Mexican Cheese",
+      "price": 3.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_eb0413f1-b931-4134-9b84-6131574c8e7e.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deli Sliced Colby Jack Cheese",
+      "price": 1.65,
+      "description": "7.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5bac1e6c-3e28-4d5b-bd9f-08cefb37b178.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deli Sliced Pepper Jack Cheese",
+      "price": 1.65,
+      "description": "10 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_77a87cf4-9edb-439d-9f49-3f399a295fbf.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Mild Pico de Gallo",
+      "price": 3.65,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e49e4a18-c63b-4e33-bd8b-4d8bfe2e1899.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Street Corn Dip",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_516b5b08-9efc-4450-9b72-4ab5327c60de.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Fried Pickle & Ranch Dip",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3a2e929f-01ec-4917-986b-f760bf8b481a.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Cucumber Dill Tzatziki Dip",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_76ace9c0-13a4-403b-9356-0a7644f531d9.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Chocolate Chip Cannoli Dip",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c2fd37fb-1a8e-40fc-b7ac-3179081a4b30.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Fresh Cut Salsa - Mild",
+      "price": 2.75,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5a05e947-c8ec-47cb-9444-4ae5df08d135.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Roasted Red Pepper Topped Hummus",
+      "price": 2.85,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_89cf89c7-3ba1-4377-875b-0726bd630ed6.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Mexicali Dip",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0911256e-f681-4cd2-92ab-6a0a3b072c06.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Medium Pico de Gallo",
+      "price": 3.65,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_74afe11a-db0d-485a-8544-e6f1d904bcf8.jpg",
+      "available": true
+    },
+    {
+      "name": "Earth Grown Plant Based Taco Filling",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e607f356-049c-4537-8f47-2e4254b7342a.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Italian Trio: Salami, Pepperoni, Provolone",
+      "price": 7.99,
+      "description": "18 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9b42f8ce-1a37-4b83-a1b5-eb6f8019402c.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate Oven Roasted Turkey in Lunch Meat Tub",
+      "price": 6.49,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6e693965-13ac-42ff-9e67-f1281f89468c.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate Oven Roasted Turkey Breast in Pillow Pack",
+      "price": 4.59,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4cdd8d64-3af3-4a55-9e35-b6f8733d5946.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate Family Size Lower Sodium Oven Roasted Turkey in Lunch Meat Tub",
+      "price": 6.49,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a2aa28e4-9bd4-41eb-8fed-2d90be034467.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Oven Roasted Turkey",
+      "price": 5.29,
+      "description": "6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0d0fa80e-2f64-4483-960e-eeaa2646e097.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate Honey Ham",
+      "price": 4.59,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b4645109-12b4-4c60-b472-5c911acb597c.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate 1lb Honey Ham",
+      "price": 6.49,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1a7dd4f3-0c97-4372-bd6b-809f31c8a64f.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate Black Forest Ham",
+      "price": 4.59,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6b4ef584-bea6-4926-8cdc-0460b6b69b84.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Deli Sliced Black Forest Ham",
+      "price": 3.55,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b7890625-e9be-44e4-b007-c0887193f466.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Mate Uncured Smoked Ham",
+      "price": 3.75,
+      "description": "9 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a951bdd8-d558-4f07-808c-1aa7b8a5e373.jpg",
+      "available": true
+    },
+    {
+      "name": "Appleton Farms Uncured Honey Quarter Boneless Sliced Ham",
+      "price": 9.43,
+      "description": "$4.49 / lb About 2.1 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9edff9ae-ca18-4832-aef5-f1cd6d108f02.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Spicy Smoked Gouda Cheese",
+      "price": 3.99,
+      "description": "7 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e3da3cf2-64d1-4994-8f47-c22d055cb85a.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Dill Havarti Cheese",
+      "price": 2.49,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_35c897f6-1ecd-45bc-9f4f-6944c0e2adee.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Plain Havarti Cheese",
+      "price": 2.49,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_de478ce0-5203-4c28-b199-d5a458adc2bd.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Jalapeno Havarti Cheese",
+      "price": 2.49,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6498da2e-9ef8-4b95-8c48-046931e9205d.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected 1,000 Day Aged Gouda, 5.3 oz",
+      "price": 3.99,
+      "description": "5.3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8380627d-6e45-4cbb-a7cd-1020b44dfd6e.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Applewood Smoked Gruyere Cheese",
+      "price": 3.99,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_17e5ee2d-5474-489f-8fd5-d526e82e24c1.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Apple Smoked Gouda",
+      "price": 3.99,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_850968b4-b50a-4a21-b289-30a5531b7762.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deli Sliced Medium Cheddar Cheese",
+      "price": 1.65,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f61b8bbc-ee89-45b5-833f-e45f1ba144e9.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deli Sliced Mild Cheddar Cheese",
+      "price": 1.65,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b2f27bad-2fc6-49cf-b36f-1e61ca77c599.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Sharp Cheddar Cheese",
+      "price": 3.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_884ccb9d-9369-416b-aefe-c59bff57e951.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Extra Sharp Yellow Cheddar Cracker Cuts",
+      "price": 3.09,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ec8637a7-aad9-4bf4-9209-6ae6cc82190f.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Chipotle Cheddar Deli Slices",
+      "price": 1.85,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f6628a22-d7aa-4575-99c2-675fc8174a2e.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Extra Sharp New York Cheddar Cheese Cubes",
+      "price": 3.29,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c447ee7e-dc1d-4c21-8151-db41f6b54075.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Aged Reserve White Cheddar Cheese",
+      "price": 2.99,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_11f1c968-9b1e-45d1-a4f4-cf8daa8b5048.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms American Cheese Singles",
+      "price": 2.05,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5379988e-c222-4c73-b080-5fcee0a731cd.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deluxe American Cheese Slices",
+      "price": 4.35,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_cc8a0da6-7175-40ce-b53c-a746ad136f5b.jpg",
+      "available": true
+    },
+    {
+      "name": "Kraft American Cheese Singles",
+      "price": 5.15,
+      "description": "24 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_db29bedd-fb22-4aac-83c2-381cee847545.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms 2% Milk American Cheese Singles",
+      "price": 2.05,
+      "description": "10.67 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_27a794f2-16c1-4497-ab1a-986e6d1e9aef.jpg",
+      "available": true
+    },
+    {
+      "name": "Tuscan Garden Large Ripe Pitted Olives",
+      "price": 1.59,
+      "description": "6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_53d066aa-2086-438f-9772-e7854da1b507.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Cantina Salsa, Mild",
+      "price": 2.75,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_10a29d2e-16d0-4552-9e91-3ccac2c8b8fb.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Cantina Salsa, Medium",
+      "price": 2.75,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b0682294-2d1a-4c2e-a0db-482e3f277b48.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Fresh Cut Salsa - Medium",
+      "price": 2.75,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4219443e-0828-4fb9-9f10-6ed485afc5d9.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Classic Guacamole",
+      "price": 4.75,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_05b5d678-7f3e-475f-9df7-8a141a2f06da.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Classic Guac Minis",
+      "price": 4.39,
+      "description": "6 x 2 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_da5fc0b2-acdd-4e3f-b192-2e8b7eb1caff.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Southwest Fresh Guacamole",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3cbc1f5c-bb1a-4dc5-97ed-e2967fa716c6.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Avocado Verde",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c6f06941-7cec-4f07-8b4d-993fc2413f28.jpeg",
+      "available": true
+    },
+    {
+      "name": "ALDI Chunky Guacamole",
+      "price": 4.75,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_af0b49ae-1c0d-4750-846a-b5e65a1d34d8.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Pineapple Poblano",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bb60400f-fe0f-4105-897f-15e49d4416cd.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Spicy Guacamole",
+      "price": 4.75,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_112fbde8-3a75-4b3f-9e7f-ec804c44128f.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:20:33.606Z",
+  "source": "https://www.aldi.us/store/aldi/pages/deli"
+}

@@ -65,6 +65,7 @@ end
 
     get "/brands/:brand_id/products", ProductController, :index
     post "/brands/:brand_id/upload_products", ProductController, :upload_products
+    delete "/brands/:brand_id/products", ProductController, :delete_all
     patch "/brands/:brand_id/products/:id", ProductController, :update
 
     # Brand locations (admin-prefixed routes for SU frontend)

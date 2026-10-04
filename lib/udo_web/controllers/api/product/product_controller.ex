@@ -20,6 +20,18 @@ defmodule UdoWeb.Admin.ProductController do
     end
   end
 
+  def delete_all(conn, %{"brand_id" => brand_id}) do
+    case Udo.Products.delete_brand_products(brand_id) do
+      {:ok, summary} ->
+        json(conn, Map.put(summary, :success, true))
+
+      {:error, reason} ->
+        conn
+        |> put_status(422)
+        |> json(%{success: false, error: inspect(reason)})
+    end
+  end
+
 
 # def update(conn, %{"brand_id" => brand_id, "id" => id, "product" => product_params}) do
 #     case Udo.Products.update_brand_product(brand_id, id, product_params) do

@@ -1,0 +1,469 @@
+{
+  "restaurant": {
+    "name": "Fresh Produce",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/fresh-produce"
+  },
+  "category": "Frozen Foods",
+  "items": [
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Original Thin Crust Pepperoni Pizza",
+      "price": 3.29,
+      "description": "14.3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c83bad1d-2eed-4f98-82ed-ef461133b1b0.jpg",
+      "available": true
+    },
+    {
+      "name": "Bremer Chicken Pot Pie",
+      "price": 1.09,
+      "description": "7 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1c906ce4-aebd-4753-b55b-7c224cfa1f25.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Pepperoni French Bread Pizza",
+      "price": 3.29,
+      "description": "11.25 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5a2b255d-91e3-4e17-845d-cc23bdae5b4e.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Toasted Beef Ravioli",
+      "price": 3.59,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c7393bf6-6b94-45f7-8273-01042cc4afd1.jpg",
+      "available": true
+    },
+    {
+      "name": "Bremer Garlic Chicken Skillet",
+      "price": 4.09,
+      "description": "21 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ee3047c4-8490-478c-9735-c95c8ad7ae81.jpg",
+      "available": true
+    },
+    {
+      "name": "Casa Mamita Beef and Bean Burritos",
+      "price": 4.19,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_75e4c7b1-4378-47d1-aefb-32dbb62fc62b.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Original Thin Crust Supreme Pizza",
+      "price": 3.29,
+      "description": "15.8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d64ca66d-cae1-46a7-bd61-f8cf62707d51.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Original Thin Crust Cheese Pizza",
+      "price": 3.29,
+      "description": "13.8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1fc5365f-2e63-44db-a45a-675364c75d33.jpg",
+      "available": true
+    },
+    {
+      "name": "Casa Mamita Bean and Cheese Burritos",
+      "price": 4.19,
+      "description": "8 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_cfa669c3-86e1-4d5c-8113-d28264568a07.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Vanilla Ice Cream Sandwiches",
+      "price": 3.15,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_96a58e32-b469-4595-b03f-2dab8fabf744.jpg",
+      "available": true
+    },
+    {
+      "name": "SUNDAE SHOPPE Vanilla Sundae Nut Cones",
+      "price": 6.15,
+      "description": "8 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_723bcff3-1322-43a8-a439-90c1273fe84f.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Mixed Sundae Nut Cones",
+      "price": 6.15,
+      "description": "8 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d55ee197-b3a6-4e5a-9034-865a0f51efee.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Ice Cream Bar",
+      "price": 3.25,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_05502c62-0d20-4484-b64b-ed21978f2952.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Ice Cream Crunch Bar",
+      "price": 3.25,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_67b95a49-079e-470c-b0ba-a6c9114f912b.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Chocolate Crunch Bar",
+      "price": 3.29,
+      "description": "6 x 3 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b3edffdc-c793-4fe5-beb7-645795bde45d.jpg",
+      "available": true
+    },
+    {
+      "name": "M&M's Vanilla M&M Sand",
+      "price": 5.39,
+      "description": "4 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_732c0ad5-3481-46cb-bc99-891e1165274b.jpg",
+      "available": true
+    },
+    {
+      "name": "M&M's Peanut Butter Flavored Cookie Sandwiches - 4 Pack",
+      "price": 5.39,
+      "description": "4 x 3.5 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_339b26f4-0e42-4913-aaf2-83864bab0881.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Seasoned French Fries",
+      "price": 3.19,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c4e50270-53a1-4894-adc9-065f9a3e458b.jpg",
+      "available": true
+    },
+    {
+      "name": "Hot Pockets Pepperoni 4 pack",
+      "price": 5.15,
+      "description": "18 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2f22ed7e-43b8-4280-8a26-678d20ce4c27.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Potato Puffs",
+      "price": 3.19,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_57ab6bad-a910-45da-ac5e-036630437d55.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Chicken Fries",
+      "price": 5.45,
+      "description": "24 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7ee5e4f9-d240-4f04-998d-1fa464fd0f52.jpg",
+      "available": true
+    },
+    {
+      "name": "Bremer Regular Corn Dogs",
+      "price": 3.75,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bb229f30-40cc-4162-ace5-7db39a02490d.jpg",
+      "available": true
+    },
+    {
+      "name": "Lunch Buddies Crustless Peanut Butter & Grape Jelly Sandwiches, 4 Pack",
+      "price": 3.29,
+      "description": "8.8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b2df1b28-0f16-48ee-976c-8985cc4ff4d2.jpg",
+      "available": true
+    },
+    {
+      "name": "Bremer Honey Flavored Mini Corn Dogs",
+      "price": 5.99,
+      "description": "26.8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a7c1a0ba-8efe-428c-a8a0-f4dcc1b172da.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Toasted Cheese Ravioli",
+      "price": 3.59,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bcff60e7-0de1-4858-b9aa-3a1f802c6569.jpg",
+      "available": true
+    },
+    {
+      "name": "Appetitos Mozzarella Sticks",
+      "price": 3.15,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_49f12fc4-3bc3-40f3-b899-6c54b094f3e6.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Steamable Frozen Broccoli Florets",
+      "price": 1.29,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_407b84fe-922c-4bc0-81bd-6793aa8ff867.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Steamable Frozen Mixed Vegetables",
+      "price": 1.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b067c21c-a78a-4b9f-b2cb-158432bf581b.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Steamable California Medley",
+      "price": 1.29,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_34316236-a0f2-44e6-85da-d33dfab891dd.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Steamable Sweet Peas",
+      "price": 1.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_19178d8b-fa0e-4e35-8bd5-15b743c19d2e.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Steamable Sweet Corn",
+      "price": 1.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d40d73a5-fea9-4816-a8ec-872558ef3c19.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Steamable Frozen Asian Medley",
+      "price": 1.75,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_22f9c6dd-154e-4a90-bfa9-b6e806258ec0.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Frozen Brussels Sprouts",
+      "price": 1.65,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bda2055b-7eba-4979-8b37-6cc060e49712.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Broccoli",
+      "price": 2.15,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_164b3696-0afc-4d04-9097-773afa233bf9.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Steamable Frozen Broccoli Stir Fry",
+      "price": 1.75,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8fa96fde-5af0-4f45-8ea7-fd5c07fb66c8.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Gluten Free Gen Tso's Chicken",
+      "price": 6.35,
+      "description": "22 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_617203cf-82a8-4e49-9e1f-5874ec5bca2f.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Pepperoni Rising Crust Pizza",
+      "price": 5.05,
+      "description": "30.2 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8a854424-0800-4dc8-802e-f37b1b3f4c71.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Wood Fired Roasted Vegetables Flatbread",
+      "price": 4.39,
+      "description": "10.51 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_dbcb1ca7-fe89-494c-87f1-a37a664da766.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Original Thin Crust Meat Lovers Pizza",
+      "price": 3.29,
+      "description": "14.4 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9ecbe5a1-c9b3-4158-a695-ac629f0f03ca.jpg",
+      "available": true
+    },
+    {
+      "name": "Bremer Alfredo Chicken Skillet",
+      "price": 4.09,
+      "description": "21 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_cfb7b4a4-ece1-4034-82b1-031172066a68.jpg",
+      "available": true
+    },
+    {
+      "name": "Priano Cheese Ravioli",
+      "price": 4.39,
+      "description": "25 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f66752f6-25a9-413a-949b-ab5ab9f197da.jpg",
+      "available": true
+    },
+    {
+      "name": "Bremer Lasagna with Meat Sauce",
+      "price": 6.59,
+      "description": "38 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1763177a-a894-42a6-aff9-736d202ac8c8.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Sea Salt Caramel Low Fat Ice Cream",
+      "price": 3.49,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8bcc3f05-7768-4b36-84f2-90db984c583b.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Cookies and Cream Mochi Ice Cream",
+      "price": 4.95,
+      "description": "7.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_32e65c5f-7d04-411b-8f52-615fdb5c0dd7.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Cookies and Cream Ice Cream",
+      "price": 3.25,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_91b49e27-f3fb-45f2-afe1-9f8a772533c9.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Moose Tracks Ice Cream",
+      "price": 3.25,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e2b63eb9-d0bb-43de-baad-f2ead16986b4.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Pineapple Sorbet",
+      "price": 4.19,
+      "description": "16 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_43f53711-c684-4499-9f92-1840fd33bb04.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Butter Pecan Ice Cream",
+      "price": 3.25,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_72c45be1-ca84-4f25-a1a5-6e091c7056a1.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Strawberry Ice Cream",
+      "price": 3.25,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fe3d5ec1-09e3-4deb-a0cd-56e0137a9687.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Cookie Dough Ice Cream",
+      "price": 3.25,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2b227425-2eeb-430c-b800-a28ee2df50fd.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Vanilla Premium Ice Cream",
+      "price": 5.49,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_aaaa0d88-25c1-4495-981f-e8434b146030.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Strawberry Crunch Bar",
+      "price": 3.29,
+      "description": "18 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e320256d-6fde-4e84-8727-39df655ed444.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe Orange Cream Bars",
+      "price": 3.75,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2f0c9684-ed7d-4c77-a047-e4cd1440e306.jpg",
+      "available": true
+    },
+    {
+      "name": "Sundae Shoppe 20 Calorie Bars",
+      "price": 3.09,
+      "description": "17.5 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e74820f0-b5be-49ba-b4fe-5993458fff8d.jpg",
+      "available": true
+    },
+    {
+      "name": "Twix Ice Cream Bars - 6 Bars",
+      "price": 4.88,
+      "description": "6 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d0b9851a-23ac-4fb8-a3ce-3e287ac5b269.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Crispy Nuggets",
+      "price": 6.75,
+      "description": "22 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ab805aac-d79e-403f-b5ef-1237dadb6e12.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Gluten Free Chicken Bites",
+      "price": 6.35,
+      "description": "18 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4584f15d-95b6-4531-ba38-8b5cdec12397.jpg",
+      "available": true
+    },
+    {
+      "name": "Bremer Potato and Cheddar Pierogis",
+      "price": 2.55,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a955b276-9c49-4f58-973f-c7c5a1efe272.jpg",
+      "available": true
+    },
+    {
+      "name": "Fusia Asian Inspirations Chicken Potstickers",
+      "price": 4.39,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b407b164-1a67-4d03-b711-88e1815f600b.jpg",
+      "available": true
+    },
+    {
+      "name": "Fusia Asian Inspirations Pork Potstickers",
+      "price": 4.39,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_76409cbd-e5e6-4ed9-9dd1-af9f792eca97.jpg",
+      "available": true
+    },
+    {
+      "name": "Appetitos Crab Rangoon",
+      "price": 2.99,
+      "description": "6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e6fffecd-c266-4052-adc1-457124e60bc7.jpg",
+      "available": true
+    },
+    {
+      "name": "Fusia Asian Inspirations Chicken Mandu",
+      "price": 6.79,
+      "description": "24 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_dd0d2ca5-47b0-4313-9906-0ba0cbf86b0a.jpg",
+      "available": true
+    },
+    {
+      "name": "Fusia Asian Inspirations Beef Mandu",
+      "price": 6.79,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7475a7f5-ef01-41d2-b696-e0a014ec5edc.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Garlic Riced Cauliflower",
+      "price": 1.99,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bbeb46c5-1da2-4d8b-8e47-8f43c7bcd240.jpg",
+      "available": true
+    },
+    {
+      "name": "Season's Choice Plain Riced Cauliflower",
+      "price": 1.99,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5f6158b5-eeec-45e4-b869-3ed493d52a8b.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:10:25.479Z",
+  "source": "https://www.aldi.us/store/aldi/pages/frozen-foods"
+}

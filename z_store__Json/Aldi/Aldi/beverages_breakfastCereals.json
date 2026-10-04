@@ -1,0 +1,322 @@
+{
+  "restaurant": {
+    "name": "Beverages",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/beverages"
+  },
+  "category": "Breakfast & Cereals",
+  "items": [
+    {
+      "name": "Berryhill Hazelnut Spread",
+      "price": 3.25,
+      "description": "13 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a636e4d7-f0fc-45fb-b63c-e30f0cdc862b.jpg",
+      "available": true
+    },
+    {
+      "name": "Peanut Delight Creamy Peanut Butter",
+      "price": 2.19,
+      "description": "18 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4754d8de-2e4e-4514-9190-8548745ee018.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Creamy Peanut Butter",
+      "price": 4.85,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fffb4bf7-3fe4-4f2e-807d-eb5edf2f52fc.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Creamy Almond Butter",
+      "price": 3.95,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b6bc9545-0ca5-41bc-b3a0-7d12e2d4251b.jpg",
+      "available": true
+    },
+    {
+      "name": "Nutella Hazelnut Spread",
+      "price": 5.39,
+      "description": "13 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fcd5d0cc-be2e-4410-97be-cace69f1eb6b.jpg",
+      "available": true
+    },
+    {
+      "name": "Peanut Delight No-Stir Creamy Peanut Butter Spread",
+      "price": 2.15,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_50dab878-de59-4c60-8ce7-4d874cf377c6.jpg",
+      "available": true
+    },
+    {
+      "name": "Peanut Delight Crunchy Peanut Butter",
+      "price": 2.19,
+      "description": "18 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8a655649-ceed-4e0f-a67b-b37731223929.jpg",
+      "available": true
+    },
+    {
+      "name": "ALDI Dubai Swirl Spread",
+      "price": 4.95,
+      "description": "7 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4405ddef-6e0d-42eb-9185-c6a021eba971.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Oats & Dark Chocolate Protein Crunchy Granola",
+      "price": 2.99,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_091cfa77-7cea-41df-81db-2a606ceac7c9.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Gluten Free Coconut Cacao Superfood Granola",
+      "price": 4.29,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_87be36d4-3865-49b3-8593-799e55b38e97.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Cinnamon Granola Crunch",
+      "price": 4.39,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0aa7c76b-07f5-4787-b913-7d9af71452a6.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Oats & Honey Granola Crunch",
+      "price": 4.39,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a71b26e4-d8e0-47e7-81d7-e12d741712cb.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Oats, Honey & Raisin Granola",
+      "price": 3.59,
+      "description": "14 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f09d27cb-06a8-4e3c-89f8-b392a885e220.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Cranberry Cashew Granola",
+      "price": 4.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ddf3dea9-577a-40dc-83d0-45df414ae127.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Raisin Almond Granola",
+      "price": 4.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_111a1506-a50f-4ed0-9d70-55fb5d27babb.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Oats & Honey Protein Crunchy Granola",
+      "price": 2.99,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9e7298cd-4cf6-49f8-85be-fd0d7ea48898.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Oats & Honey Granola",
+      "price": 4.75,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5d49c2ba-3a1b-4f1f-8983-2be1bbf55011.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Maple and Brown Sugar Instant Oatmeal",
+      "price": 2.05,
+      "description": "15.1 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_206a0ca2-9cef-4234-a8a5-cf9da60a97e6.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Instant Oatmeal Variety Pack",
+      "price": 2.05,
+      "description": "13.7 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fd34f376-4d02-47c4-8a07-3011091c2c3c.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Fruit & Cream Oatmeal",
+      "price": 2.05,
+      "description": "10.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5343e01a-cb70-4cf1-86f4-ee8fbd3c618d.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Old Fashioned Oats",
+      "price": 4.39,
+      "description": "42 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7d24aaf4-a50e-46e0-a23a-76eb27040792.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Maple Brown Sugar Instant Oatmeal",
+      "price": 2.75,
+      "description": "11.29 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_cb1bb83f-6020-486e-a4b9-f1a30514434a.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Quick Oats",
+      "price": 4.39,
+      "description": "42 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2251026f-4492-4d3d-a27d-1d894fb46b4f.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Apple Cinnamon Instant Oatmeal",
+      "price": 2.75,
+      "description": "11.29 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1c732b34-4624-4944-aec8-2f87ec83746d.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Oats and Flax Instant Oatmeal",
+      "price": 2.75,
+      "description": "11.29 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e3c45a9d-4d81-4e55-8748-dcc082b44fab.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Quick Cook Steel Cut Oats",
+      "price": 3.29,
+      "description": "25 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7ce751e8-363f-4024-bca8-f4c8a2d63111.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Fruit Rounds",
+      "price": 2.05,
+      "description": "12.2 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_794cdeb7-7bc1-43c7-903e-485d3f864156.jpg",
+      "available": true
+    },
+    {
+      "name": "Post Cocoa Pebbles Cereal",
+      "price": 4.49,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_89c17bec-58f9-49f9-ad56-b0cf5a458ad4.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Berry Kids Krunch",
+      "price": 2.75,
+      "description": "13 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_95ad5a2e-385a-4ae0-b047-594a383ac4c2.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Honey Graham Squares",
+      "price": 2.45,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_448ad497-8eea-4525-a095-0918acd0ad06.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Cocoa Peanut Butter Puffs",
+      "price": 2.15,
+      "description": "13 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5205f0ce-64db-47ec-b3e0-8f5520b603d7.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Frosted Shredded Wheat 18oz",
+      "price": 2.35,
+      "description": "18 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_85cbe3af-cefa-4774-af61-797f3bb704c1.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Marshmallows and stars",
+      "price": 2.15,
+      "description": "11.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4e134c24-348e-4656-8f77-f98d02e15fe0.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Cinnamon Crunch Squares",
+      "price": 3.19,
+      "description": "19.3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_72ed585a-1fcf-4cca-a45f-f2087e416209.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Kookies Cereal",
+      "price": 2.15,
+      "description": "10.6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ff4f5ee6-e4a0-4de2-ac67-05e584ee93f9.jpg",
+      "available": true
+    },
+    {
+      "name": "BOBO'S Strawberry PBJs",
+      "price": 6.39,
+      "description": "5 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b9679c22-28cc-4f33-b55c-3a480e8efd89.png",
+      "available": true
+    },
+    {
+      "name": "BOBO'S Grape PBJs",
+      "price": 6.39,
+      "description": "5 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b8a13c56-6fad-4d72-ae12-2e309d0de0c9.png",
+      "available": true
+    },
+    {
+      "name": "Nature Valley Chocolate Chip Muffin Bar",
+      "price": 3.39,
+      "description": "5 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5c0bb4b9-b5d4-488f-b62f-46577889c0d5.png",
+      "available": true
+    },
+    {
+      "name": "Nature Valley Blueberry Muffin Bar",
+      "price": 3.39,
+      "description": "6.2 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_55e6e3aa-6a71-4561-a89c-afaa5a0128e0.png",
+      "available": true
+    },
+    {
+      "name": "KIND Penaut Butter Banana Dark Chocolate Breakfast Protein Bar",
+      "price": 5.45,
+      "description": "6 x 1.76 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ab261ae2-66c8-45a3-80ec-34c97e073181.jpg",
+      "available": false
+    },
+    {
+      "name": "By ALDI Powdered Peanut Butter",
+      "price": 7.69,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3cbfea49-4484-4d91-91d8-29aad06304bf.jpg",
+      "available": true
+    },
+    {
+      "name": "Nutella Nutella Peanut Spread",
+      "price": 4.79,
+      "description": "13 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_769e4137-eda1-4a5a-bfe7-4855475b2ff4.jpg",
+      "available": true
+    },
+    {
+      "name": "Ferrero Nutella and Go",
+      "price": 6.99,
+      "description": "7.3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b12682a0-7455-4186-97dc-3a9eed2f0a1f.jpg",
+      "available": true
+    },
+    {
+      "name": "Millville Traditional Steel Cut Oats",
+      "price": 3.29,
+      "description": "30 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1da1b64b-50d6-486a-89c0-3e6964b1fe96.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:22:26.506Z",
+  "source": "https://www.aldi.us/store/aldi/pages/breakfast-cereals"
+}

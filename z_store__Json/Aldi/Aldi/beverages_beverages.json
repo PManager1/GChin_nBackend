@@ -1,0 +1,497 @@
+{
+  "restaurant": {
+    "name": "Beverages",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/beverages"
+  },
+  "category": "Beverages",
+  "items": [
+    {
+      "name": "PurAqua Purified Water",
+      "price": 3.55,
+      "description": "24 x 16.9 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e57492f4-5b8a-4a7c-a0c9-d948d0a794f8.jpg",
+      "available": true
+    },
+    {
+      "name": "Ozarka Natural Spring Water",
+      "price": 5.29,
+      "description": "24 x 16.9 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7ca04df1-9c24-42a1-90cc-77ff63462e5f.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Water 40pk",
+      "price": 5.49,
+      "description": "40 x 16.9 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3aee00fd-bd37-43ca-bf53-549da099ff18.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Natural Spring Water",
+      "price": 4.39,
+      "description": "24 x 16.9 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_313c0807-b5fb-4178-b6f4-6461e3206b57.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Purified Gallon Water",
+      "price": 1.49,
+      "description": "",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e38af60b-11c8-4874-b7c6-5ad54dc9c1cb.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Mandarin Orange",
+      "price": 0.89,
+      "description": "33.8 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2588ac29-7df5-4681-82eb-8af32c6c0e9f.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Orange Mango Sparkling Flavored Frost Water",
+      "price": 0.59,
+      "description": "17 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5b11f657-1c77-4ccf-8137-1d73277ba007.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Flavored Water Bottles",
+      "price": 8.25,
+      "description": "24 x 16 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_055e7129-0f78-4f5d-a1ea-256e27da380b.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Kiwi Strawberry Sparkling Frost Water",
+      "price": 0.59,
+      "description": "17 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e97556cd-7ed8-4b1f-86fa-3a8d41ee4e98.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Caramel Macchiato Iced Coffee",
+      "price": 3.89,
+      "description": "64 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d8cffab4-8270-405d-97fe-f50cb2cbc36e.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Barissimo Mocha Iced Coffee",
+      "price": 3.89,
+      "description": "64 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f6e359e3-e0a4-4e20-bd46-b72a6e4b7c40.jpg",
+      "available": true
+    },
+    {
+      "name": "Beaumont Colombian Ground Coffee",
+      "price": 12.65,
+      "description": "24.2 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8bfcad52-079c-4c2f-bfdd-5b42d14fa713.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Breakfast Blend Medium Roast Coffee Cups",
+      "price": 5.05,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0b57efb4-c6c1-4216-981d-afe4d485923a.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Organic Cold Brew Medium Roast Coffee, 48 fl oz",
+      "price": 4.75,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_58033a11-a240-407c-bb2d-28b16a08c9b4.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Donut Store Blend Medium Roast Coffee",
+      "price": 12.39,
+      "description": "36 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d8138993-e4a1-441e-ae19-76af542152a0.jpg",
+      "available": true
+    },
+    {
+      "name": "Beaumont Classic Roast Ground Coffee",
+      "price": 13.55,
+      "description": "30.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4bf0f624-7d47-4411-bb27-5349194b2d24.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo House Ground Coffee",
+      "price": 6.95,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4fd988ea-4f90-44a3-9ac7-fcb14598dd96.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Midnight Roast Coffee Cups",
+      "price": 5.05,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e327ddb9-8d85-4dc9-835e-95453a98b204.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar 100% Apple Juice",
+      "price": 2.45,
+      "description": "64 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e49e3d38-495d-4532-af93-4b6d9c48d914.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Premium Orange Juice Not From Concentrate No Pulp",
+      "price": 4.15,
+      "description": "52 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_31f12a83-62a9-4277-a7e6-fc55001d275c.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Canned Coconut Water with Pulp",
+      "price": 0.89,
+      "description": "16.5 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_687eb6a7-db2a-40d8-92bc-83e4e5bc34a6.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Guava Mango Juice Drink",
+      "price": 1.99,
+      "description": "59 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c6a7d1ba-87dc-41d8-b6b2-694d197f00a5.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Lemonade",
+      "price": 2.09,
+      "description": "64 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7c9ee658-bd7d-4994-80ab-7d36746cd37e.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Strawberry Kiwi Juice Drink",
+      "price": 1.99,
+      "description": "59 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b0402cd4-fa5b-4a2d-9784-1759381c0ce5.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Sparkling Lemonade",
+      "price": 3.45,
+      "description": "25.4 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3ca6273e-96e1-48b4-af9b-03a0b3e02aaa.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar 100% Coconut Water No Pulp",
+      "price": 0.89,
+      "description": "16.5 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1894d415-20a9-44df-be63-7407aadea193.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Pure Coconut Water",
+      "price": 2.85,
+      "description": "33.8 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_845c50ed-de27-4f16-b45e-d5473ff36ac8.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Watermelon Wild Berry Probiotic Water",
+      "price": 1.55,
+      "description": "18 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a117ae6b-42a3-4cdb-913f-aad8874275ea.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Strawberry Lemonade Probiotic Water",
+      "price": 1.55,
+      "description": "18 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3c5b1ab8-3511-41e3-8393-0b66b4263531.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Blueberry Lemonade Probiotic Water",
+      "price": 1.55,
+      "description": "18 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1dd3fcf1-7eb9-4047-aaae-6b83f6da5e7d.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Berry Cherry Probiotic Water",
+      "price": 1.55,
+      "description": "18 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2193a396-71d7-4236-a889-a7902f81b9fd.jpg",
+      "available": true
+    },
+    {
+      "name": "VitaLife Mixed Berry Kombucha",
+      "price": 1.99,
+      "description": "16 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ea63c6a8-5c89-4016-9dbb-97f8f4bcb79e.jpg",
+      "available": true
+    },
+    {
+      "name": "VitaLife Ginger Lemon Kombucha",
+      "price": 1.99,
+      "description": "16 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5f121af1-692e-4f30-b467-d255ddf37dff.jpg",
+      "available": true
+    },
+    {
+      "name": "Summit Popz Prebiotic Cola",
+      "price": 1.65,
+      "description": "12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c97c67d1-346c-4f81-8552-a36fc2592370.jpg",
+      "available": true
+    },
+    {
+      "name": "VitaLife Probiotic Spritzer, Strawberry Mint Peach",
+      "price": 2.19,
+      "description": "12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a7b013cd-5e98-4039-8ca5-9823ef7c938c.jpg",
+      "available": true
+    },
+    {
+      "name": "Summit Popz Probiotic Soda Strawberry",
+      "price": 1.65,
+      "description": "12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2808b375-cc19-48c4-b12f-9893e24a98b0.jpg",
+      "available": true
+    },
+    {
+      "name": "Summit Ginger Beer",
+      "price": 3.95,
+      "description": "4 x 12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_38768071-d4ba-4444-bbb4-c50ee95992ca.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Strawberry Guava Mojito Mocktail Mixer",
+      "price": 3.29,
+      "description": "52 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a4e084f5-54f6-4cfb-a93f-9c26b9d2f6c7.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Lime Margarita Mocktail Mixer",
+      "price": 3.29,
+      "description": "52 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_40990207-24fb-479b-8e3c-0ccb0ba7f511.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Tropical Flavored Sparkling Water",
+      "price": 1.35,
+      "description": "12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_70edcc10-e77d-46dc-bc55-96b26f68ee9f.jpg",
+      "available": true
+    },
+    {
+      "name": "Summit Pina Colada Mocktails 4pk",
+      "price": 4.95,
+      "description": "12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_dcd38a44-b978-45d9-bacc-b8a1bb49796c.jpg",
+      "available": true
+    },
+    {
+      "name": "Summit Passion Fruit Mocktails",
+      "price": 4.95,
+      "description": "12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_036556c9-5e23-4763-b4fb-bc16ce2f3e77.jpg",
+      "available": true
+    },
+    {
+      "name": "Summit Mai Tai Mocktails 4pk",
+      "price": 4.95,
+      "description": "12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d62a3dcb-390c-4c7f-95a9-8a253fe1dad5.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Lime Belle Vie Sparkling Flavored Water",
+      "price": 3.99,
+      "description": "12 x 12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5cd17fa7-a056-448a-aac6-2baf52f47a22.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Strawberry Belle Vie Sparkling Flavored Water",
+      "price": 3.99,
+      "description": "12 x 12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ad23a7dc-f936-483c-8e41-f94f2f0e6921.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Strawberry Sparkling Flavored Water",
+      "price": 0.89,
+      "description": "33.8 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f5183009-8d6b-4a0e-885a-39e54ded1755.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Blackberry Belle Vie Sparkling Flavored Water",
+      "price": 3.99,
+      "description": "12 x 12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7e30b0f5-c755-43d0-996a-7bb74b13bf86.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Peach Sparkling Flavored Water",
+      "price": 0.89,
+      "description": "33.8 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fa887466-fba8-4c67-81f4-2163f9eeab93.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Cranberry Flavored Water",
+      "price": 0.89,
+      "description": "33.8 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_224960f9-8e62-4715-84f3-6efd39de7f74.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Mango Tropical Flavored Water",
+      "price": 0.89,
+      "description": "33.8 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3a995f29-fcec-4d07-b0ba-0736b571c96d.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Lemonade Flavored Water",
+      "price": 0.89,
+      "description": "33.8 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8084c19f-4b95-4745-a2b5-ed475f370328.jpg",
+      "available": true
+    },
+    {
+      "name": "PurAqua Strawberry Lemonade Flavored Water",
+      "price": 0.89,
+      "description": "33.8 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_20b9054b-82e4-4a22-89dc-364529e21f65.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Medium Roast Iced Coffee",
+      "price": 5.29,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1a47ef74-a3a4-48d2-bf14-712ca1e797ca.jpg",
+      "available": true
+    },
+    {
+      "name": "Joyburst Vanilla Frappe",
+      "price": 2.45,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6c539342-a826-4ad5-a2cc-3463f957feb6.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Original Medium Roast Coffee",
+      "price": 5.49,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9d95fc7f-fc29-4e57-905a-553b94b62cc7.jpg",
+      "available": true
+    },
+    {
+      "name": "SToK Cold Brew Coffee Unsweetened",
+      "price": 6.59,
+      "description": "48 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_024513f7-50de-4809-ab64-f431ed40eac1.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Fair Trade French Vanilla Coffee Cups",
+      "price": 5.05,
+      "description": "12 x 0.33 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c7daadcb-45f0-4e3a-b5c7-02c41e558f2d.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo French Roast Coffee Cups",
+      "price": 5.05,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c31f4e2d-2a20-4d78-a696-3f15b58ab440.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Colombian Coffee Cups",
+      "price": 5.05,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7d7662cd-8116-4a06-b534-bde74f15fcc1.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Fair Trade Hazelnut Coffee Cups",
+      "price": 5.05,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7a71bdf8-3652-4e3c-a968-e6b64fc5684e.jpg",
+      "available": true
+    },
+    {
+      "name": "Cafe El Morro Espresso Ground Coffee",
+      "price": 4.19,
+      "description": "8.8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_afa6d150-4d74-46b6-81be-4e48f02b1da3.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Fair Trade Single Origin Guatemala Ground Coffee",
+      "price": 7.85,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_68b9ddb3-8de4-4934-9254-ad08c86731c5.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Breakfast Blend Ground Coffee",
+      "price": 6.95,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_70879266-f0e4-4570-bee1-767180281cb0.jpg",
+      "available": true
+    },
+    {
+      "name": "Barissimo Donut Store Blend Ground Coffee",
+      "price": 6.95,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_00be57c0-a61f-4f29-b18d-6f357c39c345.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Coconut Water",
+      "price": 1.49,
+      "description": "",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8a314b8e-bd15-4a95-8a41-98963f4fcf2f.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar Not from Concentrate Lemonade",
+      "price": 2.19,
+      "description": "52 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_769bf2d3-5cb3-4726-b188-5401da624a7e.jpg",
+      "available": true
+    },
+    {
+      "name": "Nature's Nectar 100% Tomato Juice",
+      "price": 2.85,
+      "description": "64 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_93fea7dd-e347-4414-99f7-d64efba1e1b0.jpg",
+      "available": true
+    },
+    {
+      "name": "Bolthouse Farms 100% Carrot Juice",
+      "price": 6.59,
+      "description": "52 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_008e00f1-d8c9-458a-b226-5857246f58a2.png",
+      "available": true
+    },
+    {
+      "name": "Health-Ade Passionfruit Kombucha",
+      "price": 3.19,
+      "description": "16 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c94e619e-dbf6-4635-a2ae-ef245f11ff7c.png",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:18:34.142Z",
+  "source": "https://www.aldi.us/store/aldi/pages/beverages"
+}

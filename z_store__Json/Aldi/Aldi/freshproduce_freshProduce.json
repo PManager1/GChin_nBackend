@@ -1,0 +1,322 @@
+{
+  "restaurant": {
+    "name": "Fresh Produce",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/fresh-produce"
+  },
+  "category": "Fresh Produce",
+  "items": [
+    {
+      "name": "Bananas",
+      "price": 0.16,
+      "description": "$0.49 / lb About 0.33 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_22cbf2de-4d46-4ebf-a1ea-4e9c05c13f58.jpg",
+      "available": true
+    },
+    {
+      "name": "Strawberries, Package",
+      "price": 2.55,
+      "description": "1 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e3aae1bb-99c9-496a-9080-a641201b9732.jpg",
+      "available": true
+    },
+    {
+      "name": "Blueberries, Package",
+      "price": 2.99,
+      "description": "1 pt",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ae9eb1ac-61ad-4e5b-9132-fe2acd3ca52e.jpg",
+      "available": true
+    },
+    {
+      "name": "Limes, Bag",
+      "price": 2.75,
+      "description": "1 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f407f4f6-fc18-4b16-9bc4-48ffc1750cf9.jpg",
+      "available": true
+    },
+    {
+      "name": "Mandarins, Bag",
+      "price": 4.39,
+      "description": "3 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3a5265d4-7382-4e23-880e-9111f452243e.jpg",
+      "available": true
+    },
+    {
+      "name": "Mini Avocados, Bag",
+      "price": 3.49,
+      "description": "6 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_48f016e4-6f98-43e2-a9ba-90de8b5fc77f.jpg",
+      "available": true
+    },
+    {
+      "name": "Nectarines, Bag",
+      "price": 3.85,
+      "description": "2 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3e7808a1-c778-48d8-b78b-06f18faf6e1f.jpg",
+      "available": true
+    },
+    {
+      "name": "Raspberries, Package",
+      "price": 2.99,
+      "description": "6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1fc8c8b6-a4b4-49b8-a069-58f781b42176.jpg",
+      "available": true
+    },
+    {
+      "name": "Peaches, Bag",
+      "price": 3.85,
+      "description": "2 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2ca0996d-9c56-4c93-8e09-1c42e95760c9.jpg",
+      "available": true
+    },
+    {
+      "name": "Multi-Colored Peppers, Package",
+      "price": 2.99,
+      "description": "3 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_545626e5-b183-4c46-adc6-79845c160abc.jpg",
+      "available": true
+    },
+    {
+      "name": "Baby Peeled Carrots, Package",
+      "price": 1.45,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_be75801e-1b3a-4c3d-8903-b119722d5385.jpg",
+      "available": true
+    },
+    {
+      "name": "Yellow Onions, Bag",
+      "price": 2.65,
+      "description": "3 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8358efdb-de1f-42cd-abb0-60910a55f5ad.jpg",
+      "available": true
+    },
+    {
+      "name": "Cucumber",
+      "price": 0.85,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_62a91f78-883e-4900-8534-79c9d8ff0c90.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Spinach",
+      "price": 2.09,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1cd1dc00-1085-450b-93b0-0a0b77911e9a.jpg",
+      "available": true
+    },
+    {
+      "name": "Roma Tomatoes",
+      "price": 0.25,
+      "description": "$1.15 / lb About 0.22 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2d4cd293-1fbf-45c3-8494-a30967b7dc16.jpg",
+      "available": true
+    },
+    {
+      "name": "Celery, Package",
+      "price": 2.09,
+      "description": "1 lb container",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5001457a-5d0a-47f8-9f16-8c2e66b18938.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Shredded Lettuce",
+      "price": 2.45,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_105817b5-b0b0-45a4-aade-b9911550f298.jpg",
+      "available": true
+    },
+    {
+      "name": "Asparagus, Package",
+      "price": 3.19,
+      "description": "1 lb bunch",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_510dbba7-6d1d-4e34-b05e-36996c48cf32.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Caesar Salad",
+      "price": 3.29,
+      "description": "10.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_12a2cf22-074a-44a2-a3f1-d6ea3fd85de3.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Caesar Chop Salad Kit",
+      "price": 3.65,
+      "description": "11.15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bea57336-7a56-4243-9493-6cedda94ed5f.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Southwest Chopped Salad Kit",
+      "price": 3.65,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c6d8ce1c-bd71-43ab-a9b9-afffff88663c.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Sweet Kale Chop Salad Kit",
+      "price": 3.65,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7b50e4bc-7c48-4c5a-ae1d-0be6725eaf92.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Chicken Caesar Salad Bowl",
+      "price": 3.19,
+      "description": "6.25 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_87db47dc-486b-49a8-a721-5c52e202ad5c.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Santa Fe Style Salad",
+      "price": 3.19,
+      "description": "6.25 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_eb87c7b8-9db6-4a25-b7ea-0d1257939982.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Chef Salad",
+      "price": 3.19,
+      "description": "7.75 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f46ab597-775e-4be6-ba83-39b4257215e4.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Salad Bar Asian Chopped Salad Kit",
+      "price": 3.65,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_13433ea2-b51f-4dce-af56-3235ceadd6cb.jpg",
+      "available": true
+    },
+    {
+      "name": "Taylor Farms Maple Bourbon Bacon Salad Kit",
+      "price": 3.65,
+      "description": "12.8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_07041b7d-44ee-4063-b73f-e419ed6aa1a4.png",
+      "available": true
+    },
+    {
+      "name": "Large Avocado",
+      "price": 0.89,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_838d7ca3-d2db-48eb-95f7-8f4539cfdd8d.jpg",
+      "available": true
+    },
+    {
+      "name": "Organic Avocados, Bag",
+      "price": 4.39,
+      "description": "4 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1d838ff9-3e9e-4dca-a5d1-282d9f2d0770.jpg",
+      "available": true
+    },
+    {
+      "name": "Organic Bananas",
+      "price": 0.73,
+      "description": "$0.73 / lb About 1.0 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7f366922-e74a-48ac-8f30-9433476fdd26.jpg",
+      "available": true
+    },
+    {
+      "name": "Rainier Fruit Company Honeycrisp Apples, Bag",
+      "price": 4.75,
+      "description": "2 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c159aee7-063d-4fc6-9770-027a41a2ecc5.jpg",
+      "available": true
+    },
+    {
+      "name": "Gala Apples, Bag",
+      "price": 3.29,
+      "description": "3 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6dbf93f9-1a50-4936-a576-11d6532cf3e1.jpg",
+      "available": true
+    },
+    {
+      "name": "Cosmic Crisp Apples, Bag",
+      "price": 3.85,
+      "description": "2 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d68767ea-1863-440c-87fc-872260a92bce.jpg",
+      "available": true
+    },
+    {
+      "name": "Granny Smith Apples, Bag",
+      "price": 4.39,
+      "description": "3 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2b9ba3c8-a655-4931-b443-68bb7ae3fc48.jpg",
+      "available": true
+    },
+    {
+      "name": "Fuji Apples, Bag",
+      "price": 3.85,
+      "description": "3 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9fc2e655-41a4-4da0-9e5f-153fd118a854.jpg",
+      "available": true
+    },
+    {
+      "name": "Organic Pink Lady Apples, Bag",
+      "price": 5.85,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c8168a1b-e1cf-4905-a5bb-ce858b4f9edf.jpg",
+      "available": true
+    },
+    {
+      "name": "Pink Lady Apples, Bag",
+      "price": 4.09,
+      "description": "3 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a8d53b92-0250-4c76-9fb6-089c3804a869.jpg",
+      "available": true
+    },
+    {
+      "name": "Broccoli Crowns",
+      "price": 3.35,
+      "description": "$2.39 / lb About 1.4 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0ecedf2d-0cc2-44fc-b218-2ce5259ccae4.jpg",
+      "available": true
+    },
+    {
+      "name": "Mann's Broccoli Florets, Package",
+      "price": 2.55,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ea44762d-e1f6-44d5-be1d-127e884a6d7f.jpg",
+      "available": true
+    },
+    {
+      "name": "Cauliflower",
+      "price": 3.29,
+      "description": "",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5927afad-a932-48d5-b8cf-c112969d1002.jpg",
+      "available": true
+    },
+    {
+      "name": "Organic Broccoli",
+      "price": 3.65,
+      "description": "1 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_cc10c0fe-ec5a-44fa-9880-17c410ee607a.jpg",
+      "available": true
+    },
+    {
+      "name": "Mini Sweet Peppers, Package",
+      "price": 3.55,
+      "description": "1 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_555bdcaa-beaf-483c-9eee-468b4211c982.jpg",
+      "available": true
+    },
+    {
+      "name": "Green Peppers, Package",
+      "price": 2.99,
+      "description": "3 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4bf258e5-0fe5-41f3-bffa-5e4f4085b3d0.jpg",
+      "available": true
+    },
+    {
+      "name": "Jalapeno Peppers, Package",
+      "price": 1.09,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_13b38fc3-75ea-4ee9-98d7-332170e96e33.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:08:50.126Z",
+  "source": "https://www.aldi.us/store/aldi/pages/fresh-produce"
+}

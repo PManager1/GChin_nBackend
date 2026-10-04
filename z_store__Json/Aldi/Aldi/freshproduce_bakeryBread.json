@@ -1,0 +1,399 @@
+{
+  "restaurant": {
+    "name": "Fresh Produce",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/fresh-produce"
+  },
+  "category": "Bakery & Bread",
+  "items": [
+    {
+      "name": "L'oven Fresh White Bread",
+      "price": 1.65,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_963f05e3-9eac-4d87-b2bd-05127163b7f0.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Honey Wheat Bread",
+      "price": 2.05,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fcb34aaf-7dc0-40f5-80d4-1f102609317b.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Sliced Sourdough Round",
+      "price": 3.49,
+      "description": "24 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a231db9b-0421-4016-975e-dd659b472360.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Split Top Wheat Bread",
+      "price": 1.65,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_562d22ea-4e2b-4e25-97fc-927a12ea3442.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Everything Sourdough Loaf",
+      "price": 3.49,
+      "description": "24 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3f725be6-3a5b-4641-908c-a8979e82755b.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Italian Loaf",
+      "price": 4.39,
+      "description": "24 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_87532044-cced-4a20-9271-b4f52dccbd2e.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Cinnamon Raisin Bread",
+      "price": 2.65,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b8f0d9c3-7f38-4bb7-8a72-9b2db8751c82.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected French Bread",
+      "price": 3.49,
+      "description": "18.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d3538586-749f-438b-a408-ed8ace5daab2.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Jalapeno Cheddar Sourdough",
+      "price": 4.39,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_365c5c98-b319-41e6-afc3-61e7493ef16e.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Hamburger Buns",
+      "price": 1.55,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7bcc18c2-1e61-40a3-8952-4e1425ec637f.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Hot Dog Buns",
+      "price": 1.55,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_23cf5713-3f1c-4639-9493-25094bfb84f9.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Hawaiian Sweet Rolls",
+      "price": 2.75,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_54ce3a7e-3254-4eeb-ad84-6f4153780587.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Pretzel Burger Buns",
+      "price": 3.29,
+      "description": "12.8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e3392706-aebd-4807-8532-d6433d001c9b.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Potato Sandwich Rolls",
+      "price": 2.19,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_db34c6d7-1f0a-42e6-a708-38031b66cfbb.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Deli Rolls",
+      "price": 2.75,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d3eb5a58-6273-4ba4-90fc-014eeae699d0.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Kaiser Rolls",
+      "price": 3.29,
+      "description": "20.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bdcf886f-3f7e-4bd4-8221-8bfc4d7c28cd.jpg",
+      "available": true
+    },
+    {
+      "name": "Park Street Deli Pretzel Bites Cheese Dip",
+      "price": 4.75,
+      "description": "9.25 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6c6462ba-7047-43df-b0e8-2eeea95e6d71.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Artisanal Buns",
+      "price": 3.29,
+      "description": "18 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bfdb8232-198d-4e58-b02b-4e3fc3a7b62e.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Chocolate Chunk Cookies",
+      "price": 4.75,
+      "description": "14 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5009fe67-f761-4de7-9d36-85a755dec466.jpg",
+      "available": true
+    },
+    {
+      "name": "Elevation Chocolate Chip Kids Baked Oat Bars",
+      "price": 3.85,
+      "description": "7.62 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2c3f81c8-c343-4552-b790-d682a53daaad.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Duo Cookie",
+      "price": 4.35,
+      "description": "12.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d6f2a294-c00f-4246-8738-6329cb113639.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Frosted Sugar Cookies - 10 Count",
+      "price": 4.35,
+      "description": "13.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f4e2843e-76a4-4abb-89fd-d76c6e0eafa3.jpg",
+      "available": true
+    },
+    {
+      "name": "Benton's Chocolate Coconut Macaroons",
+      "price": 2.65,
+      "description": "7.8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f6cccd6a-987e-4e26-b03d-00860e50b4a1.jpg",
+      "available": true
+    },
+    {
+      "name": "Mama Cozzi's Pizza Kitchen Chocolate Chunk Pizza Cookie",
+      "price": 4.39,
+      "description": "9 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_280489bd-0bc9-4fc5-9304-7b957e1598d6.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Kitchen Sink Cookies",
+      "price": 4.75,
+      "description": "14 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ba887583-970d-4249-b888-e2567937d47d.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Oatmeal Cranberry Cookies - 10 Count",
+      "price": 4.75,
+      "description": "14 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f6702d8e-c869-4a57-8761-62c533953b8b.jpg",
+      "available": true
+    },
+    {
+      "name": "Benton's Benton's Soft Baked Chocolate Chip Brownie Cookies - 10 Count",
+      "price": 3.29,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a6776040-84c2-4391-990a-e5039390e028.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Plain Bagels",
+      "price": 2.19,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b02364e8-10b1-468a-ae3d-7254f3da566f.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Plain English Muffins",
+      "price": 1.75,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f216d78f-72f2-44d3-ab74-90a0466b46d7.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Everything Bagels",
+      "price": 2.19,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ec38a880-a0aa-4e48-bc6b-e7dca2690bcc.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Cinnamon Raisin Bagels",
+      "price": 2.19,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a43f0d0e-7463-43a5-99e2-357845333915.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Blueberry Bagels",
+      "price": 2.19,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2025dd00-24e8-4bf1-a7cd-5efc2373ccae.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Plain Mini Bagels",
+      "price": 3.85,
+      "description": "18 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_abb9711e-0634-4c2f-9485-d53240dd35cb.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh French Toast Bagels",
+      "price": 2.19,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c0ed4ef5-3279-40a2-ad41-3563af5a31f6.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Plain Bagel Skinnys, 8 Bagels",
+      "price": 3.29,
+      "description": "13 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_28ee46c6-cc43-4980-9120-6319ea704404.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Everything Protein Bagels",
+      "price": 3.29,
+      "description": "15.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1bd739b7-0a41-4c95-bc8e-2193dbfb8dcf.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Lemon Sliced Loaf Cake",
+      "price": 4.29,
+      "description": "12.1 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3619ba6d-a5e6-4ca2-8d82-24098d765bdf.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Cheesecake Sampler",
+      "price": 5.49,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2a015b27-3306-4f0e-ac72-7852ba0ea26b.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Triple Chocolate Creme Cake",
+      "price": 4.95,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_118d7a3d-c1c7-45cd-aaca-00a016ee16a9.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop 7 Up Cake",
+      "price": 4.95,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2fbd5311-3649-43ab-8ffc-3ae7dda883d2.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop All Butter Pound Cake",
+      "price": 4.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d9c70668-abd9-47a1-a858-5fa8dbc0aa61.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Angel Food Cake",
+      "price": 5.39,
+      "description": "14 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5c3824b9-3c13-40e9-b769-8696d79d4d35.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Keto Friendly White Bread",
+      "price": 4.49,
+      "description": "14 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2b014e21-aee5-41aa-9bd6-9228386a3c5c.jpg",
+      "available": true
+    },
+    {
+      "name": "liveGfree Wide Pan Gluten Free White Bread",
+      "price": 7.69,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e3120706-fe59-4d8c-8cac-7d4063ede08c.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh 100% Whole Wheat Bread",
+      "price": 2.15,
+      "description": "20 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a658e7f1-69cf-46dc-b5a5-e4de38ed0e05.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh 100% Whole Wheat Wide Pan Bread",
+      "price": 2.99,
+      "description": "24 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_82e3013b-c01d-48a3-b343-a273feb7dd85.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Graintastic Organic Thin-Sliced Bread",
+      "price": 3.85,
+      "description": "20.4 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_24349276-4238-4482-a923-55947ba89437.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh 40 Calorie Wheat Bread",
+      "price": 2.55,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0627ab97-55d6-4aa9-9bd5-292a3afa2f8e.jpg",
+      "available": true
+    },
+    {
+      "name": "L'oven Fresh Keto Friendly Wheat Bread",
+      "price": 4.49,
+      "description": "14 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_870ce2db-b930-462c-9e01-e3eecb0b13d4.jpg",
+      "available": true
+    },
+    {
+      "name": "King's Hawaiian Original Sweet Rolls",
+      "price": 5.19,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7cb40d85-47cc-448f-847e-2842802e4b1b.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Brioche Rolls",
+      "price": 4.65,
+      "description": "16.9 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1ca13a6b-848a-46b6-b755-9084dcc40bb0.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected 6 ct. Brioche Buns",
+      "price": 3.99,
+      "description": "6 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_01d90fc2-e4bc-46a3-a6b6-70422557a006.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Sesame Seed Brioche Buns",
+      "price": 3.99,
+      "description": "10.58 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_af52a5f8-8932-4d8e-a315-60e72a1f2d89.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Brioche Hot Dog Buns",
+      "price": 3.65,
+      "description": "9.52 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_153230cc-f65a-415c-ba4d-529e9a8a0d45.jpg",
+      "available": true
+    },
+    {
+      "name": "Bake Shop Smores Brownies",
+      "price": 4.89,
+      "description": "13 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_944ba075-d6c7-4eaf-86b1-6e1062c20ea2.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:12:30.211Z",
+  "source": "https://www.aldi.us/store/aldi/pages/bakery-bread"
+}

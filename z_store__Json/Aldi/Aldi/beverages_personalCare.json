@@ -1,0 +1,91 @@
+{
+  "restaurant": {
+    "name": "Beverages",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/beverages"
+  },
+  "category": "Personal Care",
+  "items": [
+    {
+      "name": "Welby Ibuprofen Tablets",
+      "price": 1.89,
+      "description": "100 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_21064f33-5f5a-47b4-89de-4073ed874b37.jpg",
+      "available": true
+    },
+    {
+      "name": "Welby Acetaminophen Caplets",
+      "price": 1.89,
+      "description": "100 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c028bb32-7b69-4b15-9b82-51a143f3f2f8.jpg",
+      "available": true
+    },
+    {
+      "name": "Welby 24 Hour Allergy Relief",
+      "price": 6.05,
+      "description": "30 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_815753ee-50fd-4b8c-abdd-ce87859523ec.jpg",
+      "available": true
+    },
+    {
+      "name": "Elevation Chocolate Protein Powder",
+      "price": 20.35,
+      "description": "2 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_34359321-47ff-436b-8be6-98c58e56682c.jpg",
+      "available": true
+    },
+    {
+      "name": "Elevation Vanilla Protein Powder",
+      "price": 20.35,
+      "description": "2 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a0c0c7a7-62f0-4c70-8e94-f6292e2816a8.jpg",
+      "available": true
+    },
+    {
+      "name": "Welby Adult Gummy Vitamins",
+      "price": 8.49,
+      "description": "150 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_39fa83a8-ce70-49f5-8922-991544c3fd43.jpg",
+      "available": true
+    },
+    {
+      "name": "Welby Vitamin C Gummy",
+      "price": 8.25,
+      "description": "164 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_80cc9824-d67f-42f0-8a33-95cd85f6dc66.jpg",
+      "available": true
+    },
+    {
+      "name": "Welby Omega-3 Fish Oil",
+      "price": 7.69,
+      "description": "100 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bd569f87-d652-4d59-bd63-13795e4105ce.jpg",
+      "available": true
+    },
+    {
+      "name": "Welby Vitamin D Gummy",
+      "price": 8.25,
+      "description": "164 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a0d07166-4093-43bb-a2a6-d91878f1caea.jpg",
+      "available": true
+    },
+    {
+      "name": "Welby Magnesium Supplement",
+      "price": 7.69,
+      "description": "120 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_849d3ef7-e693-472d-8790-ab9d8e800d20.jpg",
+      "available": true
+    },
+    {
+      "name": "Welby Vitamin B12 Gummy",
+      "price": 8.49,
+      "description": "140 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fd0174cd-197d-4dfb-81f4-e08ab1b08a0b.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:23:17.986Z",
+  "source": "https://www.aldi.us/store/aldi/pages/personal-care"
+}

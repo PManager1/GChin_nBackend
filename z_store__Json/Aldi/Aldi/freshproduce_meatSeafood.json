@@ -1,0 +1,329 @@
+{
+  "restaurant": {
+    "name": "Fresh Produce",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/fresh-produce"
+  },
+  "category": "Meat & Seafood",
+  "items": [
+    {
+      "name": "USDA 80% Lean 20% Fat Ground Beef Patties - 4 Count",
+      "price": 6.64,
+      "description": "$4.99 / lb About 1.33 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2a996e9c-7a36-4652-8fda-a5404b2d942e.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Grass Fed Ribeye Steak",
+      "price": 15.33,
+      "description": "$12.99 / lb About 1.18 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_55b71507-1361-4a89-b8d0-4110d0884fe2.jpg",
+      "available": true
+    },
+    {
+      "name": "80% Lean Ground Beef",
+      "price": 12.38,
+      "description": "$6.19 / lb About 2.0 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c937a220-a085-48ad-8d8d-02e6b56e3672.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Grass Fed Boneless New York Strip Steak, per lb",
+      "price": 18.7,
+      "description": "$11.99 / lb About 1.56 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_053eb1e1-3a42-478c-8867-0543304dadbd.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Choice Black Angus Stew Meat, per lb",
+      "price": 11.54,
+      "description": "$7.69 / lb About 1.5 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0a734026-6835-4d45-94a2-c182cd4d27b8.jpg",
+      "available": true
+    },
+    {
+      "name": "Old Neighborhood USDA Beef Shaved Steak",
+      "price": 6.39,
+      "description": "14 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e86cfb4e-439b-414c-97de-d3567ec704a1.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Choice Black Angus Petite Sirloin Steak, per lb",
+      "price": 12.99,
+      "description": "$9.99 / lb About 1.3 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9e9f2156-891f-40f7-b4dd-5f1c2c590733.jpg",
+      "available": true
+    },
+    {
+      "name": "Thin-Sliced Beef Ribeye Steak, per lb",
+      "price": 19.23,
+      "description": "$10.99 / lb About 1.75 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f09c6220-c989-44a9-8ffd-7c23f3b0c3ab.jpg",
+      "available": true
+    },
+    {
+      "name": "100% Grass Fed Beef Patties",
+      "price": 7.97,
+      "description": "$5.99 / lb About 1.33 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4eda5cbd-eddf-4075-88c0-0407192e4df0.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Chicken Breasts, per lb",
+      "price": 4.99,
+      "description": "$4.99 / lb About 1.0 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9013fe93-d5b1-4847-8210-9925e4702d5a.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Pollo Asado Chicken Breast Skewers - 8 Count",
+      "price": 7.49,
+      "description": "22.57 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_91b53a0c-0313-4934-a011-07ee25473ee7.jpg",
+      "available": true
+    },
+    {
+      "name": "Sweet Chili Lime Chicken Breast Skewers - 8 Count",
+      "price": 7.49,
+      "description": "22.57 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e254a564-655a-4a68-b56e-ee2cd8dbbca5.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Family Pack Boneless Skinless Chicken Thighs, per lb",
+      "price": 8.22,
+      "description": "$2.99 / lb About 2.75 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d8a76105-55cd-428a-b7c7-8d068e5b740a.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Family Pack Chicken Breasts",
+      "price": 10.95,
+      "description": "$2.19 / lb About 5.0 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_63e35644-1606-4f91-8255-f32cfaeff15f.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Fresh Chicken Tenderloins",
+      "price": 7.98,
+      "description": "$3.99 / lb About 2.0 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7aec88ce-3f71-4e56-a42d-5688bde39c59.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Chicken Drumsticks, per lb",
+      "price": 4.92,
+      "description": "$1.79 / lb About 2.75 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_70854730-83e1-4670-bb59-ee15c42b7230.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Boneless Skinless Thin Sliced Chicken Breasts, per lb",
+      "price": 5.59,
+      "description": "$3.99 / lb About 1.4 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_261d10da-c77d-4588-80bf-e092724ec169.jpg",
+      "available": true
+    },
+    {
+      "name": "Fresh Kirkwood Fresh Family Pack Chicken Drumsticks",
+      "price": 5.18,
+      "description": "$1.09 / lb About 4.75 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_89ebebd9-f7c7-4c08-a37b-b223da6cd73f.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood USDA Fresh Ground Turkey 85% Lean 15% Fat",
+      "price": 7.99,
+      "description": "3 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8b8a0bd3-ffac-4cda-85cd-ae1fd29796f9.jpg",
+      "available": true
+    },
+    {
+      "name": "Appleton Farms Uncured Turkey Bacon",
+      "price": 3.59,
+      "description": "10 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d6b9af2c-5058-462b-b5f2-e7522cb85ebc.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Fresh 93% Lean Ground Turkey",
+      "price": 5.39,
+      "description": "19.2 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9d177bea-f122-4849-98c9-1e0028ce991d.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA 99% Fat Free Fresh Ground Turkey Breast",
+      "price": 6.05,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f60ac4ce-e6ad-4715-a096-a3a15e0874b3.jpg",
+      "available": true
+    },
+    {
+      "name": "Appleton Farms Premium Sliced Bacon",
+      "price": 4.39,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_48c41b96-e20e-4803-a882-fe7dfbad6b77.jpg",
+      "available": true
+    },
+    {
+      "name": "Boneless Pork Country Style Ribs",
+      "price": 5.25,
+      "description": "$3.89 / lb About 1.35 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c496cb6c-9e8f-4a36-9072-0c55e5388f6e.jpg",
+      "available": true
+    },
+    {
+      "name": "Thick Cut Boneless Pork Chops",
+      "price": 5.98,
+      "description": "$3.99 / lb About 1.5 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_dd26d590-dcf8-4710-b70b-06b32227b321.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Premium Pork Bone-In Loin Center Cut Pork Chops, per lb",
+      "price": 2.96,
+      "description": "$3.29 / lb About 0.9 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ce6570ce-5aa0-4081-a1b9-4ffc91da5153.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Thin Sliced Center Cut Boneless Pork Chops, per lb",
+      "price": 6.63,
+      "description": "$4.79 / lb About 1.39 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_211efe8f-4e0c-4f94-a104-03e3b9d596b7.jpg",
+      "available": true
+    },
+    {
+      "name": "Premium Bone-In Assorted Pork Chops, per lb",
+      "price": 8.07,
+      "description": "$2.99 / lb About 2.7 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_057f5c0d-643d-4138-ad38-a0c29b0755f5.jpg",
+      "available": true
+    },
+    {
+      "name": "Boneless Center Cut Pork Chops",
+      "price": 5.05,
+      "description": "$4.49 / lb About 1.13 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_42ecc4cf-07a8-4841-920c-1379bc41740a.jpg",
+      "available": true
+    },
+    {
+      "name": "Appleton Farms Lower Sodium Bacon",
+      "price": 4.39,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_122433c6-b39e-40ef-9f00-06dbf7ced3b1.jpg",
+      "available": true
+    },
+    {
+      "name": "Baby Back Pork Ribs, per lb",
+      "price": 13.26,
+      "description": "$3.79 / lb About 3.5 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7b7c53b4-1428-4edb-a848-c9576f572348.jpg",
+      "available": true
+    },
+    {
+      "name": "Salt & Pepper Seasoned Brisket, per lb",
+      "price": 22.72,
+      "description": "$6.99 / lb About 3.25 lb each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6a2bbbc0-ca30-4389-857d-71d7049ff829.jpg",
+      "available": true
+    },
+    {
+      "name": "Black Angus Choice Top Round Steak",
+      "price": 7.82,
+      "description": "$8.69 / lb About 0.9 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a04a614e-97d8-47ff-982e-335ab447660e.jpg",
+      "available": true
+    },
+    {
+      "name": "Black Angus Choice Beef Ribeye Steak",
+      "price": 13.68,
+      "description": "$14.79 / lb About 0.93 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f64ebaff-d789-4d78-bbc7-503e3c00cda6.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Choice Black Angus Chuck Roast, per lb",
+      "price": 19.18,
+      "description": "$7.99 / lb About 2.4 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a0ff59e8-42e4-4970-8cc0-dc4eaf194e96.jpg",
+      "available": true
+    },
+    {
+      "name": "Fresh from Aldi USDA Choice USDA Choice Seasoned Beef Chuck Roast for Birria, per lb",
+      "price": 20.6,
+      "description": "$7.49 / lb About 2.75 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_68a98ed2-2500-4039-8809-1c4ce977223b.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Teriyaki Seasoned Chicken Thighs, per lb",
+      "price": 7.48,
+      "description": "$4.99 / lb About 1.5 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_56803ca8-a0fa-4a27-8937-1ad76156248a.jpg",
+      "available": true
+    },
+    {
+      "name": "Southwest Style Seasoned Chicken, per lb",
+      "price": 7.48,
+      "description": "$4.99 / lb About 1.5 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3bacca6d-b5fa-4eae-9b50-62168c993c4c.jpg",
+      "available": true
+    },
+    {
+      "name": "USDA Sun-Dried Tomato & Basil Seasoned Chicken, per lb",
+      "price": 7.48,
+      "description": "$4.99 / lb About 1.5 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_496b9852-ccf6-4a25-83b0-be9d99c69408.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Boneless Skinless Chicken Thighs, per lb",
+      "price": 6.64,
+      "description": "$3.59 / lb About 1.85 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9838c4a4-7ecf-432a-ae01-351ce3edca7d.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Family Pack Bone-In Skin-On Chicken Thighs, per lb",
+      "price": 7.98,
+      "description": "$1.55 / lb About 5.15 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_768bb906-7963-4fc3-968d-4458a7968071.jpg",
+      "available": true
+    },
+    {
+      "name": "Never Any! Fresh Antibiotic Free Boneless Skinless Chicken Thighs",
+      "price": 5.17,
+      "description": "$3.69 / lb About 1.4 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f056d705-998a-47c3-a10e-dd9fffc8ff98.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Boneless Skinless Chicken Thighs",
+      "price": 8.05,
+      "description": "48 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bf73341f-67ce-47d4-995b-1a494f7bcab8.jpg",
+      "available": true
+    },
+    {
+      "name": "Honey Jalapeno Chkn Thigh",
+      "price": 3.79,
+      "description": "per lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7cc44024-af4d-48c2-a492-3849c71b7feb.jpg",
+      "available": true
+    },
+    {
+      "name": "Kirkwood Family Pack Chicken Wings, per lb",
+      "price": 9.96,
+      "description": "$2.49 / lb About 4.0 lb / package",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d1839a85-085f-44b8-be40-d558520cdb69.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:09:35.007Z",
+  "source": "https://www.aldi.us/store/aldi/pages/meat-seafood"
+}

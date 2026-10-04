@@ -4,6 +4,8 @@ defmodule Udo.Products do
   alias Udo.Repo
   alias Udo.Products.Product
   alias Udo.Brands.{BrandAisle, BrandProduct}
+  alias Udo.Upload.UploadImage
+  require Logger
 
 
   alias Udo.Products.Category
@@ -317,6 +319,84 @@ end
 
   def import_products(%{"category" => _} = single_aisle, brand_id) do
     import_products(%{"aisles" => [single_aisle]}, brand_id)
+  end
+
+  @doc """
+  Removes every product from a brand's store: its `brand_products` and `brand_aisles` rows,
+  plus the master `products` rows no other brand uses. Then deletes the R2 images
+  nothing else points at. Products shared with other brands are kept.
+  """
+  def delete_brand_products(brand_id) do
+    result =
+      Repo.transaction(fn ->
+        links =
+          from(bp in BrandProduct,
+            where: bp.brand_id == ^brand_id,
+            select: %{product_id: bp.product_id, store_images: bp.store_images}
+          )
+          |> Repo.all()
+
+        product_ids = links |> Enum.map(& &1.product_id) |> Enum.uniq()
+
+        {unlinked, _} = Repo.delete_all(from bp in BrandProduct, where: bp.brand_id == ^brand_id)
+        Repo.delete_all(from a in BrandAisle, where: a.brand_id == ^brand_id)
+
+        orphans =
+          from(p in Product,
+            where: p.id in ^product_ids,
+            where: fragment("NOT EXISTS (SELECT 1 FROM brand_products bp WHERE bp.product_id = ?)", p.id),
+            select: %{id: p.id, image_url: p.image_url, images: p.images}
+          )
+          |> Repo.all()
+
+        {deleted, _} = Repo.delete_all(from p in Product, where: p.id in ^Enum.map(orphans, & &1.id))
+
+        image_urls =
+          Enum.flat_map(links, &image_list_urls(&1.store_images)) ++
+            Enum.flat_map(orphans, &[&1.image_url | image_list_urls(&1.images)])
+
+        %{products_unlinked: unlinked, products_deleted: deleted, image_urls: image_urls}
+      end)
+
+    with {:ok, %{image_urls: urls} = summary} <- result do
+      images_deleted = delete_unused_images(urls)
+      {:ok, summary |> Map.delete(:image_urls) |> Map.put(:images_deleted, images_deleted)}
+    end
+  end
+
+  defp image_list_urls(images) do
+    for %{"url" => url} <- images || [], do: url
+  end
+
+  defp delete_unused_images(urls) do
+    urls
+    |> Enum.filter(&(is_binary(&1) and &1 != ""))
+    |> Enum.uniq()
+    |> Enum.filter(&UploadImage.r2_url?/1)
+    |> Enum.reject(&image_url_in_use?/1)
+    |> Enum.count(fn url ->
+      case UploadImage.delete_url(url) do
+        :ok ->
+          true
+
+        {:error, reason} ->
+          Logger.error("Could not delete #{url} from R2: #{inspect(reason)}")
+          false
+      end
+    end)
+  end
+
+  defp image_url_in_use?(url) do
+    Repo.exists?(
+      from p in Product,
+        where:
+          p.image_url == ^url or
+            fragment("EXISTS (SELECT 1 FROM unnest(?) AS i WHERE i->>'url' = ?)", p.images, ^url)
+    ) or
+      Repo.exists?(
+        from bp in BrandProduct,
+          where: fragment("EXISTS (SELECT 1 FROM unnest(?) AS i WHERE i->>'url' = ?)", bp.store_images, ^url)
+      )
   end
 
   defp slugify(text) do

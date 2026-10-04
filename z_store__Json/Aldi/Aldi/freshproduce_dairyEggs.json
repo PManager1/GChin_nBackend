@@ -1,0 +1,497 @@
+{
+  "restaurant": {
+    "name": "Fresh Produce",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/fresh-produce"
+  },
+  "category": "Dairy & Eggs",
+  "items": [
+    {
+      "name": "Friendly Farms Whole Milk",
+      "price": 4.25,
+      "description": "",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b4aaab37-66cf-46e3-9638-f37987fca803.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms 2% Milk",
+      "price": 2.55,
+      "description": "",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6b0869e5-bd09-436f-84d5-6fb8ccea4c41.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Chocolate Milk",
+      "price": 2.75,
+      "description": "",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c26ddd44-3619-4bf2-a23b-cf5fba93d167.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms 2% Ultra-Filtered Milk",
+      "price": 3.99,
+      "description": "59 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a1a151ee-25f4-47cf-9209-0219050add6f.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Whole Milk",
+      "price": 4.25,
+      "description": "64 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_76ab2d9d-1b72-448a-9948-eb0d592d5c3c.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms 1% Milk",
+      "price": 4.25,
+      "description": "",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e8ab6267-9f5b-43e9-b19c-5a2264248652.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Lactose Free Whole Milk",
+      "price": 2.99,
+      "description": "64 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6864124a-46d3-43e8-bedc-2c70490bca9f.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Whole Milk Kids",
+      "price": 5.75,
+      "description": "59 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5cb18fae-9cbc-44d9-8e37-4ed8cf35be7a.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Jalapeno Havarti Cheese",
+      "price": 2.49,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6498da2e-9ef8-4b95-8c48-046931e9205d.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Plain Havarti Cheese",
+      "price": 2.49,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_de478ce0-5203-4c28-b199-d5a458adc2bd.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Regular Cottage Cheese",
+      "price": 3.15,
+      "description": "24 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2dbc549a-aa39-46f9-9781-4a412e22256d.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms String Cheese",
+      "price": 3.45,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e55f43c3-a61c-4fd8-80f7-36e489f8841c.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Mozzarella Cheese",
+      "price": 3.65,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a5489ab7-1bfd-4872-925b-7346948018cd.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deli Sliced Provolone Cheese",
+      "price": 1.65,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ef55c541-e8c2-44c1-bf37-903c8057927e.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Italian Blend Cheese",
+      "price": 3.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1c6f117d-d5f5-42f0-a114-03f8901984c2.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Taco Style Cheese",
+      "price": 3.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_005c66b1-478c-4115-8703-32254622a84d.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Mexican Cheese",
+      "price": 3.09,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_eb0413f1-b931-4134-9b84-6131574c8e7e.jpg",
+      "available": true
+    },
+    {
+      "name": "Goldhen Grade A Large Eggs",
+      "price": 1.65,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_32d401d6-6b1f-4231-ade3-19ed0ab7071b.jpg",
+      "available": true
+    },
+    {
+      "name": "Goldhen Cage Free Large Brown Eggs - Grade A",
+      "price": 2.85,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_eaa31242-36a6-4755-bfe6-b19b14936add.jpg",
+      "available": true
+    },
+    {
+      "name": "Goldhen Pasture Raised Large Brown Eggs - Grade A",
+      "price": 3.95,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_cd1d34ac-014d-4555-81de-76115cf16461.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Cage Free Brown Eggs",
+      "price": 4.15,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_560ceb40-212b-4376-8a62-5b4f817a565f.jpg",
+      "available": true
+    },
+    {
+      "name": "Goldhen Free Rangs Large Brown Eggs - Grade A",
+      "price": 3.85,
+      "description": "12 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7575b6d8-4708-4d84-b4a5-274f84d9f05e.jpg",
+      "available": true
+    },
+    {
+      "name": "Goldhen Liquid Egg Whites",
+      "price": 5.29,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ab986818-709f-432c-87ff-49894e552b45.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Moo Tubes Strawberry and Blueberry Yogurt",
+      "price": 2.05,
+      "description": "2 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7b853e2e-4273-4acb-9d8e-62248d5a0161.jpg",
+      "available": true
+    },
+    {
+      "name": "Danimals Dannon Danimals Strawberry Smoothie",
+      "price": 3.75,
+      "description": "6 x 3.1 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f177cf1a-ad3d-4e70-89e9-5b49980de7dd.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Nonfat Plain Greek Yogurt",
+      "price": 2.79,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e1687237-629e-499a-b213-e40fae5b59ec.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Moo Tubes Cotton Candy and Melonberry Yogurt",
+      "price": 2.05,
+      "description": "8 x 2 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_202bfe22-297b-4b2c-801c-307ccde58f11.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Drikable Yogurt Strawberry B",
+      "price": 1.89,
+      "description": "7 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7cb85bba-faf6-40cb-a48f-a2c879c237ca.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Super Zero NF Greek Yogurt Vanilla 4-pack",
+      "price": 4.09,
+      "description": "4 x 5.3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e02e692a-b8f9-4115-a2c3-d16d83c191ae.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Honey Vanilla Indulgent Greek Yogurt",
+      "price": 3.85,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b430fc9b-cdda-498e-9c4b-0fb0c45eebe1.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Drinkable Yogurt Mixed Berry",
+      "price": 1.89,
+      "description": "7 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_cecb886b-09be-4121-9d04-d77b626bec38.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Super Zero NF Greek Yogurt Berry 4-pack",
+      "price": 4.09,
+      "description": "4 x 5.3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fa29ad2f-5265-45eb-a1c8-aed9ae0d97d1.jpg",
+      "available": true
+    },
+    {
+      "name": "Countryside Creamery Salted Butter Quarters",
+      "price": 3.19,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3d4ff341-9fff-4831-884b-e5e9e73acece.jpg",
+      "available": true
+    },
+    {
+      "name": "Countryside Creamery Unsalted Butter Quarters",
+      "price": 3.19,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_99ff43ed-50b2-437f-8712-cfe924c43f0e.jpg",
+      "available": true
+    },
+    {
+      "name": "Imperial Spread Quarters",
+      "price": 1.39,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_3eea4654-70b6-48ed-ac58-617ebd1b3b82.png",
+      "available": true
+    },
+    {
+      "name": "Countryside Creamery Pure Irish Butter Salted",
+      "price": 4.39,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_36e20a94-86d5-4bbd-8551-580d244d958f.jpg",
+      "available": true
+    },
+    {
+      "name": "Countryside Creamery Tastes Like Butter Spread",
+      "price": 3.25,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6c5b6804-16d1-4275-b1ae-363c8471a929.jpg",
+      "available": true
+    },
+    {
+      "name": "Countryside Creamery Spreadable Irish Butter with Canola Oil",
+      "price": 4.39,
+      "description": "7.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6c74ef21-27c8-433b-a4e6-ee5a7ec882c3.jpg",
+      "available": true
+    },
+    {
+      "name": "Simply Nature Organic Salted Butter Quarters",
+      "price": 6.85,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_044bff43-8548-4273-8d36-4c715997e229.jpg",
+      "available": true
+    },
+    {
+      "name": "Countryside Creamery Spreadable Butter Light",
+      "price": 4.25,
+      "description": "15 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ddf184c8-4ae4-469b-a9f7-9c0c17e5d056.jpg",
+      "available": true
+    },
+    {
+      "name": "Countryside Creamery Homestyle Spread",
+      "price": 5.19,
+      "description": "45 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_93836869-c299-4181-9efd-9d9061cc3401.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms 2% Lactose Free Milk",
+      "price": 2.99,
+      "description": "64 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c9145a8e-1bff-445d-b65f-f46ff6fd1c53.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected 4 Yr Aged Yellow Cheddar",
+      "price": 3.99,
+      "description": "7 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_29a57c27-08c5-4714-9a93-bbc41163dc75.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected 1,000 Day Aged Gouda, 5.3 oz",
+      "price": 3.99,
+      "description": "5.3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_8380627d-6e45-4cbb-a7cd-1020b44dfd6e.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Applewood Smoked Gruyere Cheese",
+      "price": 3.99,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_17e5ee2d-5474-489f-8fd5-d526e82e24c1.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Apple Smoked Gouda",
+      "price": 3.99,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_850968b4-b50a-4a21-b289-30a5531b7762.jpg",
+      "available": true
+    },
+    {
+      "name": "Emporium Selection Applewood Smoked Cheddar Cheese",
+      "price": 3.99,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c3aef0b3-42f8-4919-a5e4-b7028ec06db7.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded Mild Cheddar Cheese",
+      "price": 3.65,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f21ca9c6-079f-4cea-9345-82d5a25300a1.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Sharp Cheddar Cheese Block",
+      "price": 1.95,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e6f6766d-9b66-4fa4-bda0-5f69133569b9.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Shredded 2% Milk Sharp Cheddar Cheese",
+      "price": 3.09,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c829901f-7723-4777-8e87-92f7486a687d.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deli Sliced Sharp Cheddar Cheese",
+      "price": 1.65,
+      "description": "8 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d6b0ac61-a67b-4985-a445-8d70b5dd373c.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Thick Cut Triple Cheddar Shredded Cheese",
+      "price": 2.85,
+      "description": "11 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9604c855-6550-4c8b-a5e4-dbc3cc680909.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms American Cheese Singles",
+      "price": 2.05,
+      "description": "12 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5379988e-c222-4c73-b080-5fcee0a731cd.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms Deluxe American Cheese Slices",
+      "price": 4.35,
+      "description": "16 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_cc8a0da6-7175-40ce-b53c-a746ad136f5b.jpg",
+      "available": true
+    },
+    {
+      "name": "Kraft American Cheese Singles",
+      "price": 5.15,
+      "description": "24 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_db29bedd-fb22-4aac-83c2-381cee847545.jpg",
+      "available": true
+    },
+    {
+      "name": "Happy Farms 2% Milk American Cheese Singles",
+      "price": 2.05,
+      "description": "10.67 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_27a794f2-16c1-4497-ab1a-986e6d1e9aef.jpg",
+      "available": true
+    },
+    {
+      "name": "Chobani S'more Flip Duo Yogurt",
+      "price": 1.75,
+      "description": "4.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0ed33354-dfbb-42f2-b296-6dcff4a305d4.png",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Greek Strawberry on the Bottom Yogurt 4 pk",
+      "price": 2.95,
+      "description": "4 x 5.3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6305ea09-d070-464c-96f4-cfeee1b7cc91.jpg",
+      "available": true
+    },
+    {
+      "name": "Specially Selected Honey Indulgent Greek Yogurt",
+      "price": 3.85,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_87eb220b-e7db-4f4b-b962-b368faea072d.jpg",
+      "available": true
+    },
+    {
+      "name": "YoCrunch Oreo and M & M Yogurt Multipack",
+      "price": 7.85,
+      "description": "8 x 6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_aafceed7-0257-473c-a65a-e3610ca7e9ae.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Lowfat Peach Yogurt",
+      "price": 0.59,
+      "description": "6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f2ff65bf-df21-4558-88da-b5c5e05dbb47.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Lowfat Cherry Yogurt",
+      "price": 0.59,
+      "description": "6 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_34ef78d4-3ade-4c75-bccb-009ef341ea82.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Nonfat Vanilla Yogurt",
+      "price": 2.85,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_24d7f52c-cf10-4fc6-9c0f-a03b27ccf4db.jpg",
+      "available": true
+    },
+    {
+      "name": "Friendly Farms Nonfat Plain Yogurt",
+      "price": 2.85,
+      "description": "32 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_75ba96e2-6159-4825-9e15-575f7e962008.jpg",
+      "available": true
+    },
+    {
+      "name": "Chobani 15G Protein Strawberry Cream Drinkable Yogurt",
+      "price": 2.19,
+      "description": "7 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9bb668cb-9f3a-4ce3-b609-0fdcd97369d6.png",
+      "available": true
+    },
+    {
+      "name": "Pillars Drinkable Yogurt Peach",
+      "price": 2.99,
+      "description": "12 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e6d459b4-1e41-46b6-9811-53356fc96236.jpg",
+      "available": true
+    },
+    {
+      "name": "Chobani 20g Protein Mixed Berry Vanilla Greek Yogurt Drink",
+      "price": 3.05,
+      "description": "10 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_15b65085-3c6b-41f2-a17e-2a5f17e8ed5b.jpg",
+      "available": true
+    },
+    {
+      "name": "Chobani 20g Protein Peaches & Cream Greek Yogurt Drink",
+      "price": 3.05,
+      "description": "10 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_9c73608c-5ba4-4786-96ee-9acab0665ae2.jpg",
+      "available": true
+    },
+    {
+      "name": "4th & Heart Himalayan Salt Ghee",
+      "price": 9.99,
+      "description": "9 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f3d3b4a8-b42a-467b-92b4-0c38d2f95b0d.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:11:28.598Z",
+  "source": "https://www.aldi.us/store/aldi/pages/dairy-and-eggs"
+}

@@ -1,0 +1,203 @@
+{
+  "restaurant": {
+    "name": "Beverages",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/beverages"
+  },
+  "category": "Pet Supplies",
+  "items": [
+    {
+      "name": "Heart to Tail Frozen Dog Treats",
+      "price": 2.95,
+      "description": "14 fl oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_f5862e8c-c8ba-45df-825f-843b544b7b71.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Complete Nutrition Dry Dog Food",
+      "price": 14.85,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e71898a4-fd80-4a72-8532-cda8e3544ca0.jpg",
+      "available": true
+    },
+    {
+      "name": "Pure Being Grain FreeBeef and Cheddar Dog Treats",
+      "price": 3.19,
+      "description": "5.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bc9a70ea-d8c9-4582-98e4-cd7ea6c7ab59.jpg",
+      "available": true
+    },
+    {
+      "name": "Pure Being Turkey with Cranberries & Pomegranates Super Jerky Dog Treat",
+      "price": 5.49,
+      "description": "5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ef713eef-5f5e-41e5-b59f-58aca0d761f2.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Grilled Chicken Dog Entree",
+      "price": 0.75,
+      "description": "3.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_2595a11a-8f17-4c69-b22c-6a0c4b088f15.jpg",
+      "available": true
+    },
+    {
+      "name": "Pure Being Chicken with Blueberries & Pear Super Jerky Dog Treat",
+      "price": 5.49,
+      "description": "5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_79c979ae-e013-40a6-9173-723b3a621aa0.jpg",
+      "available": true
+    },
+    {
+      "name": "Pure Being Grain Free Chicken Dog Treats",
+      "price": 3.19,
+      "description": "5.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4a2db348-79cc-419e-b892-294a5b3de9c6.jpg",
+      "available": true
+    },
+    {
+      "name": "Pure Being Premium Salmon Dog Food",
+      "price": 23.65,
+      "description": "14 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_08320660-56b1-4e5d-ac4c-5e893ca91b5b.jpg",
+      "available": true
+    },
+    {
+      "name": "Pure Being Chicken and Rice Premium Dog Food",
+      "price": 7.69,
+      "description": "5 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_02a267be-825f-43b6-88d7-686ad3f3b65c.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail White Fish and Tuna Canned Cat Food",
+      "price": 0.65,
+      "description": "5.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bbb0437b-6d0e-4032-be7f-2199bbcdb5bf.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Salmon Dinner Canned Cat Food",
+      "price": 0.65,
+      "description": "5.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_03a9f0a3-40f1-4f37-8152-3d96e48668dd.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Turkey and Giblets Canned Cat Food",
+      "price": 0.65,
+      "description": "5.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_dae85e4c-1ba6-4654-9625-cb66bc57b6fe.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Special Medley Dry Cat Food",
+      "price": 4.09,
+      "description": "3.15 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_36c2dc02-cfa9-4cfc-b4dc-3dcf991dbb3f.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Salmon Cat Treats",
+      "price": 1.09,
+      "description": "3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6c2a57c0-a137-4f4e-813e-19b1fbc6b889.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Seafood Medley Cat Treats",
+      "price": 1.09,
+      "description": "3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d3d29e53-fe87-438d-a50f-5d424df23aaf.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Scoopable Cat Litter with Baking Soda",
+      "price": 6.85,
+      "description": "14 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_13d87440-8573-4c23-884c-96d16c2e1dfa.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Chicken Cat Treats",
+      "price": 1.09,
+      "description": "3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_45364e9f-33f7-45b2-8875-aedc5f33ea7a.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Salmon Cat Entree",
+      "price": 0.95,
+      "description": "3 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_c8aabe54-3feb-4af1-9af5-c337bb182fb8.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Filet Mignon Dog Entree",
+      "price": 0.75,
+      "description": "3.5 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_bac4623c-8f3c-460c-a188-179aff324054.jpg",
+      "available": true
+    },
+    {
+      "name": "Pure Being Salmon and Sweet Potato Premium Grain Free Dog Food",
+      "price": 7.69,
+      "description": "4 lb",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ddaacdeb-41a3-42ec-b60f-35f074078a51.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Pet Hat, Pink Bow, M/L",
+      "price": 3.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_ce7d3b79-a665-4c70-9dfc-a3e9b20c392b.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Pet Hat, Green Leaf, S/M",
+      "price": 3.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_5c6d24de-98c3-4ced-9d1f-1216d837ab88.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Pet Hat, Pink Bow, S/M",
+      "price": 3.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_0d287b9f-8b95-44ec-9429-1ea273137b54.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Pet Hat, Blue & White, S/M",
+      "price": 3.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d46dec45-eae0-42af-9b2a-e57b714adde2.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Pet Hat, Blue & White, M/L",
+      "price": 3.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_1df97373-c94c-4e60-a473-5adc275ecf45.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Pet Hat, Green Stripe, M/L",
+      "price": 3.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fd9cff99-97c2-47fb-a47e-8b478eb6d3fc.jpg",
+      "available": true
+    },
+    {
+      "name": "Heart to Tail Pet Hat, Green Stripe, S/M",
+      "price": 3.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_b87adb3e-d7b9-4fd5-8d22-71c0e8770b4f.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:22:54.194Z",
+  "source": "https://www.aldi.us/store/aldi/pages/pet-supplies"
+}

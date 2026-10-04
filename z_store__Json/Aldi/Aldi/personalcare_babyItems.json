@@ -1,0 +1,119 @@
+{
+  "restaurant": {
+    "name": "Personal Care",
+    "logo_image": "",
+    "banner_image": "",
+    "hours": "",
+    "scrapeLink": "https://www.aldi.us/store/aldi/pages/personal-care"
+  },
+  "category": "Baby Items",
+  "items": [
+    {
+      "name": "Little Journey Baby Diaper Rash Ointment",
+      "price": 4.39,
+      "description": "4 oz",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fcc5e722-7ab8-48fb-9ea3-25ce10d91f7f.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Town Jerky Company Little Town Animals Lift and Learn Puzzle",
+      "price": 4.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_6e9c4424-5806-49e4-9df2-75d5b9a916cc.jpg",
+      "available": true
+    },
+    {
+      "name": "Hinkler Finger Puppet Book- Noah's Ark",
+      "price": 4.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_afd29cdd-4078-4dfd-9f03-ea47affc1a64.jpg",
+      "available": true
+    },
+    {
+      "name": "Hinkler Old Macdonald Had a Farm Finger Puppet Book",
+      "price": 4.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d9fd1bfe-4dde-4801-8aca-be4f0f68364e.jpg",
+      "available": true
+    },
+    {
+      "name": "Hinkler Twinkle Twinkle Little Star Finger Puppet Book",
+      "price": 4.99,
+      "description": "1 each",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_fa2d7fa0-c4c9-417d-abd9-aaa039892ae9.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Sensitive Baby Wipes",
+      "price": 5.79,
+      "description": "192 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4e901d47-b62a-48f4-bb97-de126a3d1db2.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Thick & Quilted Baby Wipes Value Pack",
+      "price": 5.45,
+      "description": "216 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_e4797338-be9b-4e88-a22d-7ac706dffa62.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Girls Training Pants 3T/4T",
+      "price": 7.39,
+      "description": "22 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_4751f332-8c51-4821-a9d2-e6ac384df75d.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Girls Training Pants 4T/5T",
+      "price": 7.39,
+      "description": "19 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_a82f2255-5e06-4a0d-bb13-d6bcf631b3b2.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Boys Training Pants 4T/5T",
+      "price": 7.39,
+      "description": "19 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_71ac4698-16bc-4586-8382-365258f5bf89.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Boys Training Pants 3T/4T",
+      "price": 7.39,
+      "description": "22 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_67fe2893-1aca-4352-b09e-0698fdb8dd51.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Club Pack Diapers Size 5",
+      "price": 14.29,
+      "description": "72 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_7d024c90-66b6-4316-9b97-6af708a78eb3.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Club Pack Diapers Size 3",
+      "price": 15.25,
+      "description": "100 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_50406352-01b1-4e6c-bb3a-870e19051ba2.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Club Pack Diapers Size 4",
+      "price": 13.55,
+      "description": "82 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/197x197/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_d76dfa25-1664-4f52-b369-6432bc588d5b.jpg",
+      "available": true
+    },
+    {
+      "name": "Little Journey Club Pack Diapers Size 6",
+      "price": 14.29,
+      "description": "60 ct",
+      "raw_image_url": "https://www.instacart.com/image-server/257x257/filters:fill(FFFFFF,true):format(jpg)/d2lnr5mha7bycj.cloudfront.net/product-image/file/large_adcb2d34-cbb2-4776-a46a-cd451ab948ea.jpg",
+      "available": true
+    }
+  ],
+  "scrapedAt": "2026-08-01T14:33:44.767Z",
+  "source": "https://www.aldi.us/store/aldi/pages/baby-items"
+}
