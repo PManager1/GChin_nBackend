@@ -449,19 +449,12 @@ defmodule UdoWeb.OrderLive do
 
   @impl true
   def handle_event("open_chat", %{"order-id" => order_id}, socket) do
-    if connected?(socket) do
-      Udo.Messages.subscribe(order_id)
+    # order-id comes from the browser, so check it.
+    if Udo.Messages.can_access_order?(socket.assigns.current_user, order_id) do
+      open_chat(socket, order_id)
+    else
+      {:noreply, socket}
     end
-
-    messages = Udo.Messages.list_messages(order_id)
-
-    {:noreply,
-    socket
-    |> assign(:show_chat, true)
-    |> assign(:active_chat_order_id, order_id)
-    |> assign(:chat_messages, messages)
-    |> assign(:message_input, "")
-    |> clear_typing()}
   end
 
   @impl true
@@ -494,7 +487,7 @@ def handle_event("send_message", %{"body" => body}, socket) do
     case Udo.Messages.create_message(%{
       "order_id" => order_id,
       "sender_id" => user.id,
-      "sender_role" => "customer",
+      "sender_role" => Udo.Messages.role_for(user, order_id),
       "body" => trimmed_body
     }) do
       {:ok, _message} ->
@@ -543,6 +536,22 @@ def handle_info({:typing, %{order_id: order_id, user_id: user_id}}, socket) do
 @impl true
 def handle_info(:clear_typing, socket) do
     {:noreply, assign(socket, typing_label: nil, typing_timer: nil)}
+  end
+
+  defp open_chat(socket, order_id) do
+    if connected?(socket) do
+      Udo.Messages.subscribe(order_id)
+    end
+
+    messages = Udo.Messages.list_messages(order_id)
+
+    {:noreply,
+    socket
+    |> assign(:show_chat, true)
+    |> assign(:active_chat_order_id, order_id)
+    |> assign(:chat_messages, messages)
+    |> assign(:message_input, "")
+    |> clear_typing()}
   end
 
   defp clear_typing(socket) do

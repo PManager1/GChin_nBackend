@@ -1,4 +1,8 @@
-defmodule UdoWeb.Api.V1.MessageJSON do
+defmodule UdoWeb.Api.MessageJSON do
+  def threads(%{threads: threads}) do
+    %{data: threads}
+  end
+
   def index(%{messages: messages}) do
     %{data: Enum.map(messages, &message_data/1)}
   end

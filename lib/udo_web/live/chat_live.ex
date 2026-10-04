@@ -1,6 +1,5 @@
 defmodule UdoWeb.ChatLive do
   use UdoWeb, :live_view
-  import Ecto.Query, only: [from: 2]
 
   # Provider inbox: one thread per order. For now every provider sees every order's chat;
   # later this is narrowed to providers who accepted the order.
@@ -12,14 +11,15 @@ defmodule UdoWeb.ChatLive do
     if Udo.Messages.provider?(user) do
       if connected?(socket), do: Udo.Messages.subscribe_providers()
 
-      messages = if connected?(socket), do: Udo.Messages.list_recent_messages(), else: []
-      threads = build_threads(messages)
+      threads =
+        if connected?(socket),
+          do: Enum.map(Udo.Messages.list_threads(), &Map.put(&1, :unread, false)),
+          else: []
 
       {:ok,
        assign(socket,
          page_title: "Chat · U-DO",
          threads: threads,
-         orders: load_orders(Enum.map(threads, & &1.order_id)),
          active_order_id: nil,
          chat_messages: [],
          message_input: "",
@@ -64,10 +64,10 @@ defmodule UdoWeb.ChatLive do
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-2">
-                    <p class="text-sm font-semibold text-gray-900 truncate"><%= thread_title(@orders, t.order_id) %></p>
+                    <p class="text-sm font-semibold text-gray-900 truncate"><%= thread_title(t) %></p>
                     <span class="text-[10px] text-gray-400 flex-shrink-0"><%= Calendar.strftime(t.last_at, "%I:%M %p") %></span>
                   </div>
-                  <p class="text-xs text-gray-500 truncate"><%= brand_name(@orders, t.order_id) %></p>
+                  <p class="text-xs text-gray-500 truncate"><%= t.brand_name %></p>
                   <div class="flex items-center justify-between gap-2 mt-0.5">
                     <%= if Map.has_key?(@typing_by_order, t.order_id) do %>
                       <p class="text-xs italic text-orange-500 truncate">typing…</p>
@@ -94,9 +94,10 @@ defmodule UdoWeb.ChatLive do
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
                   </svg>
                 </button>
+                <% active = Enum.find(@threads, &(&1.order_id == @active_order_id)) %>
                 <div>
-                  <h3 class="font-bold text-gray-900 text-sm"><%= thread_title(@orders, @active_order_id) %></h3>
-                  <p class="text-xs text-gray-500"><%= brand_name(@orders, @active_order_id) %></p>
+                  <h3 class="font-bold text-gray-900 text-sm"><%= active && thread_title(active) %></h3>
+                  <p class="text-xs text-gray-500"><%= active && active.brand_name %></p>
                 </div>
               </div>
 
@@ -153,12 +154,17 @@ defmodule UdoWeb.ChatLive do
 
   @impl true
   def handle_event("select_thread", %{"order-id" => order_id}, socket) do
-    {:noreply,
-     socket
-     |> assign(:active_order_id, order_id)
-     |> assign(:chat_messages, Udo.Messages.list_messages(order_id))
-     |> assign(:message_input, "")
-     |> update(:threads, &mark_read(&1, order_id))}
+    # order-id comes from the browser, so check it.
+    if Udo.Messages.can_access_order?(socket.assigns.current_user, order_id) do
+      {:noreply,
+       socket
+       |> assign(:active_order_id, order_id)
+       |> assign(:chat_messages, Udo.Messages.list_messages(order_id))
+       |> assign(:message_input, "")
+       |> update(:threads, &mark_read(&1, order_id))}
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_event("close_thread", _params, socket) do
@@ -180,7 +186,7 @@ defmodule UdoWeb.ChatLive do
       case Udo.Messages.create_message(%{
              "order_id" => order_id,
              "sender_id" => socket.assigns.current_user.id,
-             "sender_role" => "driver",
+             "sender_role" => Udo.Messages.role_for(socket.assigns.current_user, order_id),
              "body" => trimmed_body
            }) do
         # The broadcast comes back through handle_info and appends it.
@@ -200,7 +206,6 @@ defmodule UdoWeb.ChatLive do
     socket =
       socket
       |> update(:threads, &upsert_thread(&1, msg, not active? and not mine?))
-      |> ensure_order_loaded(msg.order_id)
       |> then(fn s -> if mine?, do: s, else: clear_typing(s, msg.order_id) end)
 
     socket =
@@ -247,53 +252,25 @@ defmodule UdoWeb.ChatLive do
     end
   end
 
-  # `messages` are newest first, so the first one per order is its latest.
-  defp build_threads(messages) do
-    messages
-    |> Enum.uniq_by(& &1.order_id)
-    |> Enum.map(&thread_from(&1, false))
-  end
-
-  defp thread_from(msg, unread) do
-    %{order_id: msg.order_id, last_body: msg.body, last_at: msg.inserted_at, unread: unread}
-  end
-
+  # Move the thread to the top with the new last message (loads the order only for a new thread).
   defp upsert_thread(threads, msg, unread) do
-    rest = Enum.reject(threads, &(&1.order_id == msg.order_id))
-    [thread_from(msg, unread) | rest]
+    {existing, rest} = Enum.split_with(threads, &(&1.order_id == msg.order_id))
+
+    thread =
+      case existing do
+        [t | _] -> %{t | last_body: msg.body, last_sender_role: msg.sender_role, last_at: msg.inserted_at}
+        [] -> Udo.Messages.thread_for_message(msg)
+      end
+
+    [Map.put(thread, :unread, unread) | rest]
   end
 
   defp mark_read(threads, order_id) do
     Enum.map(threads, fn t -> if t.order_id == order_id, do: %{t | unread: false}, else: t end)
   end
 
-  defp load_orders([]), do: %{}
-
-  defp load_orders(ids) do
-    from(o in Udo.Orders.Order, where: o.id in ^ids)
-    |> Udo.Repo.all()
-    |> Map.new(&{&1.id, &1})
-  end
-
-  defp ensure_order_loaded(socket, order_id) do
-    if Map.has_key?(socket.assigns.orders, order_id),
-      do: socket,
-      else: update(socket, :orders, &Map.merge(&1, load_orders([order_id])))
-  end
-
-  defp thread_title(orders, order_id) do
-    case orders[order_id] do
-      %{order_number: number} when is_binary(number) -> number
-      _ -> "Order #{String.slice(order_id, 0, 8)}"
-    end
-  end
-
-  defp brand_name(orders, order_id) do
-    case orders[order_id] do
-      %{brand_name: name} when is_binary(name) -> name
-      _ -> ""
-    end
-  end
+  defp thread_title(%{order_number: number}) when is_binary(number), do: number
+  defp thread_title(%{order_id: order_id}), do: "Order #{String.slice(order_id, 0, 8)}"
 
   defp sender_label(msg, current_user) do
     cond do

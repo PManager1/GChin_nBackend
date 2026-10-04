@@ -11,6 +11,11 @@ defmodule UdoWeb.Endpoint do
     same_site: "Lax"
   ]
 
+  # Native app chat (token in the x-auth-token header)
+  socket "/socket", UdoWeb.UserSocket,
+    websocket: [connect_info: [:x_headers]],
+    longpoll: false
+
   socket "/live", Phoenix.LiveView.Socket,
     websocket: [connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]

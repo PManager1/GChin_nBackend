@@ -193,6 +193,7 @@ end
     post   "/search/history", SearchController, :record
     delete "/search/history", SearchController, :clear
 
+    get "/chat/threads", MessageController, :threads
     get "/orders/:order_id/messages", MessageController, :index
     post "/orders/:order_id/messages", MessageController, :create
 

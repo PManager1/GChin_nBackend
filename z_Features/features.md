@@ -21,6 +21,10 @@ http://localhost:5050/admin/brands/6a34b5245ddf942f2185166d
 
 > Finish the distance pricing algorithm. 
 
+> Small if in the backend the flag is on, it will 
+show the whole UI to interrupt until the user updates the app.
+
+
 
 
 
