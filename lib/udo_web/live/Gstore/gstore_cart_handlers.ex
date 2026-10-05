@@ -56,6 +56,22 @@ defmodule UdoWeb.GStoreCartHandlers do
         end
       end
 
+      # GItemModal opened from the cart sidebar: set the quantity rather than add
+      @impl true
+      def handle_info({:item_qty_updated, key, qty}, socket) do
+        case socket.assigns[:current_user] do
+          nil ->
+            {:noreply, assign(socket, selected_item: nil)}
+
+          user ->
+            Udo.Carts.set_quantity(user.id, socket.assigns.brand_id, key, qty)
+            notify_cart_changed(socket, user.id)
+
+            quantities = Map.put(socket.assigns.quantities, key, qty)
+            {:noreply, assign(socket, selected_item: nil, quantities: quantities)}
+        end
+      end
+
       @impl true
       def handle_info({:cart_updated, _brand_id}, socket) do
         quantities =

@@ -251,7 +251,7 @@ def render(assigns) do
     <.live_component module={UdoWeb.SignupModal} id="signup-modal" open={@show_signup_modal} />
 
     <.live_component module={UdoWeb.CartComponent} id="cart-sidebar" open={@cart_open} cart_count={@cart_count} current_user_id={@current_user && @current_user.id}
-  active_brand_id={assigns[:active_brand_id]} />
+  active_brand_id={assigns[:active_brand_id]} item_modal_brand_id={assigns[:item_modal_brand_id]} />
     <.live_component module={UdoWeb.ScheduleModal} id="schedule-modal" open={@show_schedule_modal} />
 
     <.live_component

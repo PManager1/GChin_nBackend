@@ -42,6 +42,7 @@ defmodule UdoWeb.GStore.CategoryLive do
         quantities: quantities,
         cart_count: 0,
         selected_item: nil,
+        item_modal_brand_id: brand_id,
         store_aisles: store_aisles
       )
       |> UdoWeb.GrocerySearch.attach(store_aisles)

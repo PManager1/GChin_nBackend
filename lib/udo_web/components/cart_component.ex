@@ -5,7 +5,10 @@ defmodule UdoWeb.CartComponent do
 
   @impl true
   def update(assigns, socket) do
-  socket = assign(socket, assigns)
+  socket =
+    socket
+    |> assign(assigns)
+    |> assign_new(:item_modal_brand_id, fn -> nil end)
 
 
   # user_id = socket.assigns[:current_user_id]
@@ -99,7 +102,13 @@ defmodule UdoWeb.CartComponent do
               <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-14 h-14 object-contain bg-gray-50 rounded-lg flex-shrink-0" />
 
               <div class="flex-1 min-w-0">
-                <p class="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
+                <%!-- Clickable only on pages that render GItemModal for this cart's store --%>
+                <button :if={@cart.brand_id == @item_modal_brand_id} type="button" phx-click="open_item"
+                  phx-value-key={item.product_key} phx-target={@myself}
+                  class="block w-full text-left text-sm font-semibold text-gray-900 truncate hover:text-orange-600 hover:underline cursor-pointer">
+                  {item.name}
+                </button>
+                <p :if={@cart.brand_id != @item_modal_brand_id} class="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
                 <p class="text-xs text-gray-500">{item.description}</p>
                 <p class="text-xs font-extrabold text-orange-600 mt-1">${item.price}</p>
               </div>
@@ -196,6 +205,27 @@ defmodule UdoWeb.CartComponent do
     Udo.Carts.set_quantity(socket.assigns.current_user_id, socket.assigns.active_brand_id, key, 0)
     # send(self(), {:cart_updated, socket.assigns.brand_id})   # 👈 add
     {:noreply, refresh_cart(socket)}
+  end
+
+  # Opens UdoWeb.GItemModal on the host LiveView (handled in GStoreCartHandlers)
+  def handle_event("open_item", %{"key" => key}, socket) do
+    case socket.assigns.cart && Enum.find(socket.assigns.cart.items, &(&1.product_key == key)) do
+      nil ->
+        {:noreply, socket}
+
+      ci ->
+        send(self(), {:open_item_modal, %{
+          name: ci.name,
+          description: ci.description,
+          price: ci.price,
+          image_url: ci.image_url || "",
+          product_key: ci.product_key,
+          quantity: ci.quantity,
+          from_cart: true
+        }})
+
+        {:noreply, socket}
+    end
   end
 
 

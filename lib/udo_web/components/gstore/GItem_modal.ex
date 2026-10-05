@@ -26,7 +26,10 @@ defmodule UdoWeb.GItemModal do
         assign(socket, initialized: false)
       else
         if just_opened?(socket) do
-          assign(socket, qty: 1, custom_mode: false, custom_value: "", added: false, initialized: true)
+          # Opened from the cart sidebar → start at the item's current cart quantity
+          qty = Map.get(assigns.item, :quantity) || 1
+          custom = qty > 15
+          assign(socket, qty: qty, custom_mode: custom, custom_value: (custom && to_string(qty)) || "", added: false, initialized: true)
         else
           socket
           |> assign_new(:qty, fn -> 1 end)
@@ -136,7 +139,12 @@ def render(assigns) do
         <div class="px-4 pt-5 pb-4 bg-white border-t border-gray-100">
           <button phx-click="add" phx-target={@myself} disabled={@added}
             class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-4 rounded-xl transition duration-150 flex items-center justify-center text-[15px] cursor-pointer disabled:opacity-70">
-            {if @added, do: "Added to Order!", else: "Add #{@qty} to cart • $#{price_times(@item.price, @qty)}"}
+            <%= cond do %>
+              <% @item[:from_cart] && @added -> %>Cart updated!
+              <% @item[:from_cart] -> %>Update cart • ${price_times(@item.price, @qty)}
+              <% @added -> %>Added to Order!
+              <% true -> %>Add {@qty} to cart • ${price_times(@item.price, @qty)}
+            <% end %>
           </button>
         </div>
       </div>
@@ -183,7 +191,14 @@ end
   end
 
   def handle_event("add", _params, socket) do
-    send(self(), {:item_added_to_cart, socket.assigns.item, socket.assigns.qty})
+    %{item: item, qty: qty} = socket.assigns
+
+    if item[:from_cart] do
+      send(self(), {:item_qty_updated, item.product_key, qty})
+    else
+      send(self(), {:item_added_to_cart, item, qty})
+    end
+
     {:noreply, assign(socket, added: true)}
   end
 
