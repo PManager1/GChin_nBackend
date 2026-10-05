@@ -1,5 +1,6 @@
 defmodule UdoWeb.AdminLive do
   use UdoWeb, :live_view
+  require Logger
 
   # Each card below is its own function component, so each one can show
   # whatever it needs. They all share the same expandable shell (`card/1`).
@@ -9,15 +10,22 @@ defmodule UdoWeb.AdminLive do
   # Admins: profile has an "admin" role, or the user's email/phone is listed in
   # the ADMIN_USERS env var (comma-separated). Everyone else is sent home.
   def on_mount(:require_admin, _params, _session, socket) do
-    if admin?(socket.assigns[:current_user]) do
+    user = socket.assigns[:current_user]
+
+    if admin?(user) do
+      Logger.info("[push] /admin opened by #{user_label(user)}")
       {:cont, socket}
     else
+      Logger.info("[push] /admin denied for #{user_label(user)} (not in ADMIN_USERS / no admin role)")
       {:halt,
        socket
        |> Phoenix.LiveView.put_flash(:error, "You don't have access to that page.")
        |> Phoenix.LiveView.redirect(to: ~p"/")}
     end
   end
+
+  defp user_label(nil), do: "anonymous"
+  defp user_label(user), do: "user #{user.id} (#{user.phone || user.email})"
 
   defp admin?(nil), do: false
 
@@ -57,6 +65,11 @@ defmodule UdoWeb.AdminLive do
   end
 
   def handle_event("send_provider_notification", %{"message" => text}, socket) do
+    Logger.info(
+      "[push] Send clicked by #{user_label(socket.assigns[:current_user])}: " <>
+        "#{String.length(String.trim(text))} chars, already sending: #{socket.assigns.sending}"
+    )
+
     case String.trim(text) do
       "" ->
         {:noreply, put_flash(socket, :error, "Type a message before sending.")}
@@ -74,6 +87,7 @@ defmodule UdoWeb.AdminLive do
 
   @impl true
   def handle_async(:push, {:ok, {message, result}}, socket) do
+    Logger.info("[push] Send finished: #{inspect(result)}")
     sent = %{body: message, sent_at: DateTime.utc_now(), result: result}
 
     {:noreply,
@@ -83,6 +97,7 @@ defmodule UdoWeb.AdminLive do
   end
 
   def handle_async(:push, {:exit, reason}, socket) do
+    Logger.error("[push] Send crashed: #{inspect(reason)}")
     {:noreply,
      socket
      |> assign(sending: false)

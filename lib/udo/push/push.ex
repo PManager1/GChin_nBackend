@@ -47,6 +47,14 @@ defmodule Udo.Push do
   def send_to_providers(body) when is_binary(body) do
     devices = Devices.provider_pro_devices()
 
+    by_platform = Enum.frequencies_by(devices, & &1.platform)
+
+    Logger.info(
+      "[push] Found #{length(devices)} provider device(s) on U-DO Pro: #{inspect(by_platform)} " <>
+        "(APNs configured: #{apns_configured?()}, FCM configured: #{Application.get_env(:udo, :fcm_service_account) != nil}, " <>
+        "APNs mode: #{inspect(Application.get_env(:udo, Udo.Push.APNS)[:mode])})"
+    )
+
     results =
       devices
       |> Task.async_stream(&push_one(&1, body), max_concurrency: 50, timeout: 15_000, on_timeout: :kill_task)
@@ -60,6 +68,8 @@ defmodule Udo.Push do
       results,
       %{total: length(devices), sent: 0, failed: 0, skipped: 0, ios: 0, android: 0},
       fn {device, result}, acc ->
+        Logger.info("[push] #{device.platform} token #{String.slice(device.token, 0, 8)}… -> #{inspect(result)}")
+
         case result do
           :success ->
             acc
