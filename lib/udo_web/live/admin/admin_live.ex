@@ -118,7 +118,17 @@ defmodule UdoWeb.AdminLive do
     ~H"""
     <div class="max-w-6xl mx-auto">
       <div class="mb-8">
-        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+          <a href="http://localhost:5000/admin/brands" target="_blank" rel="noopener noreferrer"
+            class="text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline">
+            Brands ↗
+          </a>
+          <a href="http://localhost:5000/admin" target="_blank" rel="noopener noreferrer"
+            class="text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline">
+            Admin (5000) ↗
+          </a>
+        </div>
         <p class="text-sm text-gray-500 mt-1">Click a card to see more details</p>
       </div>
 
