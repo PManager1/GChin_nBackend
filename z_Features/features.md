@@ -256,9 +256,31 @@ If you focus strictly on a tight closed beta first—launching to a small cohort
 
 Which payment provider are you planning to integrate with the Phoenix backend first?
 
+**_Small  _**
+on IC & on other apps, on the top of the chat window it says the 
+order number we want it to be the customers name and driver name on each other's chat windows. then hyphen adn then the order number. 
 
 
 
 
+
+**_WEB _**
+show the screenshots of the app so users & restaurant owners can see, all the featuers / app etc is working. 
+
+
+
+
+**_LATER _**
+> when the driver takes picture of the products or whatever we want to use the metadata on that picture & check that if the user is at the right retailer location or not if not alert that we are detecting issue with your location. 
+
+> Also when at the tiem of checkout we first watn to detect if he is at the store location or not , if hes not we should not let him continue with the transaction. 
+
+
+
+
+**_Before Launch _**
+
+the chat / message functionaity currenlty anybody with provider and customer role can chat with each other 
+But in real world we should only let them chat if they are matched i.e. ONLY if the driver has accepted that order not otherwise. 
 
 

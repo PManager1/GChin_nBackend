@@ -11,6 +11,11 @@ defmodule Udo.Messages.Message do
     field :image_url, :string
     field :read_at, :utc_datetime
 
+    # Where the sender was when they sent an image (audit only; not in MessageJSON).
+    field :sender_lat, :float
+    field :sender_lng, :float
+    field :sender_accuracy_m, :float
+
     belongs_to :order, Udo.Orders.Order
     belongs_to :sender, Udo.Accounts.User, foreign_key: :sender_id
     belongs_to :recipient, Udo.Accounts.User, foreign_key: :recipient_id
@@ -20,8 +25,30 @@ defmodule Udo.Messages.Message do
 
   def changeset(message, attrs) do
     message
-    |> cast(attrs, [:order_id, :sender_id, :recipient_id, :sender_role, :body, :image_url, :read_at])
-    |> validate_required([:order_id, :sender_id, :sender_role, :body])
+    |> cast(attrs, [
+      :order_id,
+      :sender_id,
+      :recipient_id,
+      :sender_role,
+      :body,
+      :image_url,
+      :read_at,
+      :sender_lat,
+      :sender_lng,
+      :sender_accuracy_m
+    ])
+    |> validate_required([:order_id, :sender_id, :sender_role])
+    |> validate_body_or_image()
+    |> validate_length(:body, max: 2000)
     |> validate_inclusion(:sender_role, ["customer", "driver", "system"])
+  end
+
+  # A message needs text, an image, or both. cast/3 already turns "  " into nil.
+  defp validate_body_or_image(changeset) do
+    if get_field(changeset, :body) || get_field(changeset, :image_url) do
+      changeset
+    else
+      add_error(changeset, :body, "can't be blank")
+    end
   end
 end

@@ -31,6 +31,15 @@ config :udo, :geocoding_req_options, plug: {Req.Test, Udo.Geocoding}, retry: fal
 config :udo, :google_maps_api_key, "test-key"
 config :udo, :google_places, api_key: "test-key"
 
+# Cloudflare R2 is stubbed in tests (see Udo.Upload.UploadImage)
+config :udo, :r2_req_options, plug: {Req.Test, Udo.Upload.UploadImage}, retry: false
+
+config :udo, :cloudflare_r2,
+  account_id: "test-account",
+  api_token: "test-token",
+  bucket: "test-bucket",
+  public_url: "https://r2.test"
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 

@@ -14,21 +14,32 @@ defmodule Udo.Upload.UploadImage do
 
   def default_folder, do: @default_folder
 
-  @doc "Uploads one Plug.Upload. Returns {:ok, url} or {:error, reason}."
-  def upload(upload, folder \\ nil)
+  @doc """
+  Uploads one Plug.Upload. Returns {:ok, url} or {:error, reason}.
+  The file's bytes are stored as-is (EXIF/GPS metadata is kept).
 
-  def upload(%Plug.Upload{content_type: "image/" <> _} = upload, folder) do
-    key = object_key(upload.filename, clean_folder(folder))
+  Options:
+    * `:filename` - object name without extension, e.g. "UDO-A1B2C3_1728135960123".
+      Without it a "<ms>-<random>" name is generated.
+    * `:allowed_types` - content types to accept, e.g. ["image/jpeg"]. Others give {:error, :unsupported_type}.
+    * `:max_bytes` - larger files give {:error, :too_large}.
+  """
+  def upload(upload, folder \\ nil, opts \\ [])
 
-    with {:ok, cfg} <- config(),
+  def upload(%Plug.Upload{content_type: "image/" <> _} = upload, folder, opts) do
+    key = build_key(upload.filename, clean_folder(folder), opts[:filename])
+
+    with :ok <- check_type(upload.content_type, opts[:allowed_types]),
+         :ok <- check_size(upload.path, opts[:max_bytes]),
+         {:ok, cfg} <- config(),
          {:ok, body} <- File.read(upload.path),
          :ok <- put_object(cfg, key, body, upload.content_type) do
       {:ok, public_url(cfg, key)}
     end
   end
 
-  def upload(%Plug.Upload{}, _folder), do: {:error, :not_an_image}
-  def upload(_, _folder), do: {:error, :no_file}
+  def upload(%Plug.Upload{}, _folder, _opts), do: {:error, :not_an_image}
+  def upload(_, _folder, _opts), do: {:error, :no_file}
 
   @doc "Uploads several files; stops at the first error. Returns {:ok, urls} or {:error, reason}."
   def upload_many(uploads, folder \\ nil) do
@@ -76,29 +87,67 @@ defmodule Udo.Upload.UploadImage do
     folder = folder |> String.trim() |> String.trim("/")
 
     cond do
-      folder == "" -> @default_folder
-      String.contains?(folder, "..") -> @default_folder
-      Regex.match?(~r{\A[A-Za-z0-9_\-/]+\z}, folder) and not String.contains?(folder, "//") -> folder
-      true -> @default_folder
+      folder == "" ->
+        @default_folder
+
+      String.contains?(folder, "..") ->
+        @default_folder
+
+      Regex.match?(~r{\A[A-Za-z0-9_\-/]+\z}, folder) and not String.contains?(folder, "//") ->
+        folder
+
+      true ->
+        @default_folder
     end
   end
 
   def clean_folder(_), do: @default_folder
 
-  defp object_key(filename, folder) do
+  @doc false
+  # Object key: "<folder>/<name><ext>". The extension comes from the uploaded filename;
+  # a given name keeps only letters, digits, _ and -.
+  def build_key(filename, folder, name \\ nil) do
     ext = (filename || "") |> Path.extname() |> String.downcase()
     ext = if Regex.match?(~r/\A\.[a-z0-9]{1,5}\z/, ext), do: ext, else: ""
-    random = :crypto.strong_rand_bytes(4) |> Base.encode16(case: :lower)
 
-    "#{folder}/#{System.os_time(:millisecond)}-#{random}#{ext}"
+    name =
+      case name && String.replace(name, ~r/[^A-Za-z0-9_\-]/, "") do
+        empty when empty in [nil, ""] ->
+          random = :crypto.strong_rand_bytes(4) |> Base.encode16(case: :lower)
+          "#{System.os_time(:millisecond)}-#{random}"
+
+        safe ->
+          safe
+      end
+
+    "#{folder}/#{name}#{ext}"
+  end
+
+  defp check_type(_type, nil), do: :ok
+
+  defp check_type(type, allowed),
+    do: if(type in allowed, do: :ok, else: {:error, :unsupported_type})
+
+  defp check_size(_path, nil), do: :ok
+
+  defp check_size(path, max_bytes) do
+    case File.stat(path) do
+      {:ok, %{size: size}} when size > max_bytes -> {:error, :too_large}
+      {:ok, _} -> :ok
+      error -> error
+    end
   end
 
   defp put_object(cfg, key, body, content_type) do
-    case Req.put(object_url(cfg, key),
-           auth: {:bearer, cfg[:api_token]},
-           headers: [{"content-type", content_type}],
-           body: body,
-           retry: :transient
+    case Req.put(
+           object_url(cfg, key),
+           [
+             auth: {:bearer, cfg[:api_token]},
+             headers: [{"content-type", content_type}],
+             body: body,
+             retry: :transient
+           ]
+           |> Keyword.merge(req_options())
          ) do
       {:ok, %Req.Response{status: status}} when status in 200..299 ->
         :ok
@@ -112,7 +161,10 @@ defmodule Udo.Upload.UploadImage do
   end
 
   defp delete_object(cfg, key) do
-    case Req.delete(object_url(cfg, key), auth: {:bearer, cfg[:api_token]}, retry: :transient) do
+    case Req.delete(
+           object_url(cfg, key),
+           Keyword.merge([auth: {:bearer, cfg[:api_token]}, retry: :transient], req_options())
+         ) do
       {:ok, %Req.Response{status: status}} when status in 200..299 or status == 404 ->
         :ok
 
@@ -123,6 +175,9 @@ defmodule Udo.Upload.UploadImage do
         {:error, {:cloudflare, exception}}
     end
   end
+
+  # Tests stub Cloudflare with `Req.Test` via `config :udo, :r2_req_options`.
+  defp req_options, do: Application.get_env(:udo, :r2_req_options, [])
 
   defp object_url(cfg, key) do
     "#{@api_base}/accounts/#{cfg[:account_id]}/r2/buckets/#{cfg[:bucket]}/objects/#{key}"

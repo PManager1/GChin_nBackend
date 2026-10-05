@@ -3,8 +3,9 @@ defmodule UdoWeb.Api.MessageJSON do
     %{data: threads}
   end
 
-  def index(%{messages: messages}) do
+  def index(%{messages: messages} = assigns) do
     %{data: Enum.map(messages, &message_data/1)}
+    |> put_meta(assigns)
   end
 
   @spec show(%{:message => any(), optional(any()) => any()}) :: %{
@@ -17,12 +18,18 @@ defmodule UdoWeb.Api.MessageJSON do
             read_at: any(),
             recipient_id: any(),
             sender_id: any(),
+            sender_name: any(),
             sender_role: any()
           }
         }
-  def show(%{message: message}) do
+  def show(%{message: message} = assigns) do
     %{data: message_data(message)}
+    |> put_meta(assigns)
   end
+
+  # Chat image counts (image_count, image_limit, images_remaining) when the controller passes them.
+  defp put_meta(json, %{meta: meta}), do: Map.put(json, :meta, meta)
+  defp put_meta(json, _assigns), do: json
 
   defp message_data(message) do
     %{
@@ -31,6 +38,7 @@ defmodule UdoWeb.Api.MessageJSON do
       sender_id: message.sender_id,
       recipient_id: message.recipient_id,
       sender_role: message.sender_role,
+      sender_name: Udo.Messages.sender_name(message),
       body: message.body,
       image_url: message.image_url,
       read_at: message.read_at,

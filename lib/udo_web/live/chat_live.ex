@@ -105,7 +105,10 @@ defmodule UdoWeb.ChatLive do
                 <%= for msg <- @chat_messages do %>
                   <div class={["flex flex-col max-w-[80%]", if(msg.sender_id == @current_user.id, do: "ml-auto items-end", else: "mr-auto items-start")]}>
                     <span class="text-[10px] text-gray-400 mb-0.5 px-1"><%= sender_label(msg, @current_user) %></span>
-                    <div class={["px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm", if(msg.sender_id == @current_user.id, do: "bg-orange-500 text-white rounded-br-none", else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none")]}>
+                    <a :if={msg.image_url} href={msg.image_url} target="_blank" rel="noopener" class="block mb-1">
+                      <img src={msg.image_url} alt="Photo" loading="lazy" class="max-w-[220px] max-h-[220px] rounded-2xl object-cover border border-gray-200 shadow-sm" />
+                    </a>
+                    <div :if={msg.body} class={["px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm", if(msg.sender_id == @current_user.id, do: "bg-orange-500 text-white rounded-br-none", else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none")]}>
                       <%= msg.body %>
                     </div>
                     <span class="text-[10px] text-gray-400 mt-1 px-1">
@@ -258,7 +261,7 @@ defmodule UdoWeb.ChatLive do
 
     thread =
       case existing do
-        [t | _] -> %{t | last_body: msg.body, last_sender_role: msg.sender_role, last_at: msg.inserted_at}
+        [t | _] -> %{t | last_body: Udo.Messages.preview_body(msg), last_sender_role: msg.sender_role, last_at: msg.inserted_at}
         [] -> Udo.Messages.thread_for_message(msg)
       end
 

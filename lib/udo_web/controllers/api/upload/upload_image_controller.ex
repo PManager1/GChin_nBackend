@@ -1,11 +1,11 @@
 defmodule UdoWeb.UploadImageController do
   use UdoWeb, :controller
-  require Logger
 
   alias Udo.Brands
   alias Udo.Repo
   alias Udo.Brands.Brand
   alias Udo.Upload.UploadImage
+  alias UdoWeb.Api.UploadErrors
 
   # Every action accepts an optional "folder" form field.
   # Without it, images go in the "Brands" folder on Cloudflare R2.
@@ -51,36 +51,20 @@ defmodule UdoWeb.UploadImageController do
     if Repo.get(Brand, id), do: :ok, else: {:error, :not_found}
   end
 
-  # Errors carry both "error" and "message": ImageUpload.svelte shows d.message.
-  defp upload_error(conn, :not_found), do: error_json(conn, :not_found, "Brand not found")
-  defp upload_error(conn, :no_file), do: error_json(conn, :bad_request, "No image file sent")
-  defp upload_error(conn, :not_an_image), do: error_json(conn, :bad_request, "File is not an image")
-
-  defp upload_error(conn, {:not_configured, missing}) do
-    Logger.error("Cloudflare R2 is not configured, missing: #{inspect(missing)}")
-
-    error_json(
-      conn,
-      :internal_server_error,
-      "Image storage is not configured on the server (missing #{Enum.join(missing, ", ")}). " <>
-        "Add CLOUDFLARE_R2_BUCKET and CLOUDFLARE_R2_PUBLIC_URL to udo3/.env and restart."
-    )
-  end
+  defp upload_error(conn, :not_found),
+    do: UploadErrors.error_json(conn, :not_found, "Brand not found")
 
   defp upload_error(conn, %Ecto.Changeset{} = changeset) do
     conn
     |> put_status(:unprocessable_entity)
-    |> json(%{error: "Invalid brand data", message: "Invalid brand data", details: changeset_errors(changeset)})
+    |> json(%{
+      error: "Invalid brand data",
+      message: "Invalid brand data",
+      details: changeset_errors(changeset)
+    })
   end
 
-  defp upload_error(conn, reason) do
-    Logger.error("Image upload to Cloudflare failed: #{inspect(reason)}")
-    error_json(conn, :bad_gateway, "Image upload to Cloudflare failed")
-  end
-
-  defp error_json(conn, status, message) do
-    conn |> put_status(status) |> json(%{error: message, message: message})
-  end
+  defp upload_error(conn, reason), do: UploadErrors.render(conn, reason)
 
   defp changeset_errors(changeset) do
     Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->

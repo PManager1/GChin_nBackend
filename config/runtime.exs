@@ -58,11 +58,14 @@ if config_env() != :test do
 end
 
 # Image uploads (Udo.Upload.UploadImage) go to this R2 bucket.
-config :udo, :cloudflare_r2,
-  account_id: System.get_env("CLOUDFLARE_ACCOUNT_ID"),
-  api_token: System.get_env("CLOUDFLARE_API_TOKEN"),
-  bucket: System.get_env("CLOUDFLARE_R2_BUCKET"),
-  public_url: System.get_env("CLOUDFLARE_R2_PUBLIC_URL")
+# Tests set a dummy bucket in config/test.exs and stub Cloudflare.
+if config_env() != :test do
+  config :udo, :cloudflare_r2,
+    account_id: System.get_env("CLOUDFLARE_ACCOUNT_ID"),
+    api_token: System.get_env("CLOUDFLARE_API_TOKEN"),
+    bucket: System.get_env("CLOUDFLARE_R2_BUCKET"),
+    public_url: System.get_env("CLOUDFLARE_R2_PUBLIC_URL")
+end
 
 # Push notifications (Udo.Push). Each side is only started when its keys are set.
 # Keys can be given inline (APNS_KEY with "\n" for newlines, FCM_SERVICE_ACCOUNT_JSON on one line)

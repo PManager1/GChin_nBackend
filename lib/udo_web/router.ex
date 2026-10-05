@@ -214,6 +214,8 @@ end
     get "/chat/threads", MessageController, :threads
     get "/orders/:order_id/messages", MessageController, :index
     post "/orders/:order_id/messages", MessageController, :create
+    # Chat image: multipart "image" + optional "body", "sender_lat", "sender_lng", "sender_accuracy_m"
+    post "/orders/:order_id/messages/image", MessageController, :create_image
 
 
   end
