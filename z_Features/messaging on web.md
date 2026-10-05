@@ -49,3 +49,7 @@ Do not hide your middleman fee. Frame it openly:
 Micro franchising ?
 
 Which will explode the business model in the universe ?
+
+
+Like doordash provides the feature for the owners to run their own thing, maybe i should also let them and only charge $10 per month or something ?
+

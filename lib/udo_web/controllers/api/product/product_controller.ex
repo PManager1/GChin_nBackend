@@ -79,6 +79,15 @@ defmodule UdoWeb.Admin.ProductController do
     end
   end
 
+  # DELETE /api/v1/admin/brands/:brand_id/products/:id
+  # Removes the item from this store only; the master product and its images are kept.
+  def delete(conn, %{"brand_id" => brand_id, "id" => id}) do
+    case Udo.Products.delete_brand_product(brand_id, id) do
+      {:ok, _} -> json(conn, %{success: true, id: id})
+      {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Product not found in this store"})
+    end
+  end
+
   @image_types ~w(image/jpeg image/png image/heic image/heif image/webp)
 
   # POST /api/v1/admin/brands/:brand_id/products/:id/image   form: image

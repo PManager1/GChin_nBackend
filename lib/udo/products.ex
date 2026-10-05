@@ -159,13 +159,15 @@ defmodule Udo.Products do
 
   # images / raw_image_url from a PATCH -> %{images, image_url} changes (or none).
   # A raw_image_url that isn't in the list is added as an imported image; either way it becomes primary.
+  # When the PATCH adds new urls, the product's current image is kept (see with_current_image/2);
+  # a PATCH that only removes urls is taken as-is so a deleted image stays deleted.
   defp image_changes(p, params) do
     has_images = is_list(params["images"])
     raw = params["raw_image_url"]
 
     if has_images or is_binary(raw) do
       images = if has_images, do: params["images"], else: p.images || []
-      images = normalize_images(images)
+      images = if adds_images?(p, images, raw), do: with_current_image(p, images), else: normalize_images(images)
 
       images =
         cond do
@@ -247,7 +249,8 @@ defmodule Udo.Products do
         {:error, :not_found}
 
       p ->
-        images = mark_primary(normalize_images(p.images) ++ [new_image(url, source)], url)
+        # Appended: earlier images (including a catalog image only in image_url) are kept.
+        images = mark_primary(with_current_image(p, p.images) ++ [new_image(url, source)], url)
         p |> Ecto.Changeset.change(%{images: images, image_url: url}) |> Repo.update!()
         {:ok, get_brand_product(brand_id, product_id)}
     end
@@ -256,12 +259,45 @@ defmodule Udo.Products do
   @doc "Makes one of the product's images the primary one. Returns {:ok, item} or {:error, :not_found}."
   def set_primary_image(brand_id, product_id, url) do
     with %Product{} = p <- Repo.get(Product, product_id),
-         images = normalize_images(p.images),
+         images = with_current_image(p, p.images),
          true <- Enum.any?(images, &(&1["url"] == url)) do
       p |> Ecto.Changeset.change(%{images: mark_primary(images, url), image_url: url}) |> Repo.update!()
       {:ok, get_brand_product(brand_id, product_id)}
     else
       _ -> {:error, :not_found}
+    end
+  end
+
+  # Most imported products have their catalog image only in image_url (images is empty).
+  # Put it in the list (first, as an imported image) before changing images, so it's never lost.
+  defp with_current_image(%Product{image_url: current} = _p, images) when is_binary(current) and current != "" do
+    images = normalize_images(images)
+
+    if Enum.any?(images, &(&1["url"] == current)) do
+      images
+    else
+      normalize_images([Map.put(new_image(current, "imported"), "isPrimary", true) | images])
+    end
+  end
+
+  defp with_current_image(_p, images), do: normalize_images(images)
+
+  # True when the PATCH brings urls the product doesn't have yet.
+  defp adds_images?(p, images, raw) do
+    known = MapSet.new([p.image_url | Enum.map(normalize_images(p.images), & &1["url"])])
+    sent = [raw | Enum.map(normalize_images(images), & &1["url"])]
+    Enum.any?(sent, &(is_binary(&1) and &1 != "" and not MapSet.member?(known, &1)))
+  end
+
+  @doc """
+  Removes a product from one brand's store (its brand_products row). The master product and
+  its images are kept, so other stores are unaffected and re-adding it brings the photos back.
+  Returns {:ok, %{id: product_id}} or {:error, :not_found}.
+  """
+  def delete_brand_product(brand_id, product_id) do
+    case Repo.delete_all(from bp in BrandProduct, where: bp.brand_id == ^brand_id and bp.product_id == ^product_id) do
+      {0, _} -> {:error, :not_found}
+      {_, _} -> {:ok, %{id: product_id}}
     end
   end
 
