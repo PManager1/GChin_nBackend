@@ -24,5 +24,24 @@ https://youtube.com/shorts/2029oTeuvBM?si=qw6EczQmQy66IeKz
 
 
 
+**_Money _**
+
+Interchange plus pricing. 
+
+WALLET ?
+
+How it works: Instead of charging the customer's card for a $15 item or single order, have customers load $100 into an in-app "Grocery Wallet."
+
+
+ The Math: You pay Stripe's $3.20 fee once on the $100 deposit, rather than paying $0.30 + percentage across 5 or 6 separate micro-transactions.
+
+
+Messaging: ]
+Be Clear About Your $0.50–$1 Fee: 
+
+Do not hide your middleman fee. Frame it openly: 
+
+"We charge a flat $1.00 technology fee per order to keep our servers running and payment processing active—every other dollar goes directly to the person picking up your food."
+
 
 

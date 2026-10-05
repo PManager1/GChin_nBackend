@@ -1,15 +1,17 @@
+**_Big ones _**
+
+> Big ones - Google and apple auth. 
+
+> Big - finish merging the store branch on git.  & finalize the UI of stores. 
+
+
+
+
 **_FEATURES _**
 
 > Imp after user logs in before he can checkout , make sure he provides his address so we can filter out if he lives in the right neighbrohood 
 
 Also as soon as user logins , he should be directed to provide his address so he doesnt waste his time. 
-
-> small ??? Smaller notes
-
-Empty home feed during a pause. With [] brands, iOS and web would show a blank screen. Give both an empty state that uses paused_message(), ideally with the notify option.
-
-
-
 
 
 > Finish the restaurant/ store  page.  thats like teh gstore but this one is different one. 
@@ -119,7 +121,6 @@ Does the customer see worker names? With the pool model, no, and that matches wh
 
 
 
-> Google and apple auth. 
 
 
 > so when someone creates the order, that order shoudl show up on the 
@@ -133,30 +134,9 @@ part next : Then only pop that notification if the user is nearby
 
 
 
-
-
 The Aldi's store page when we click on Aldi on IC it needs to laod the grocery data. 
 
 
-
-**_Money _**
-
-Interchange plus pricing. 
-
-WALLET ?
-
-How it works: Instead of charging the customer's card for a $15 item or single order, have customers load $100 into an in-app "Grocery Wallet."
-
-
- The Math: You pay Stripe's $3.20 fee once on the $100 deposit, rather than paying $0.30 + percentage across 5 or 6 separate micro-transactions.
-
-
-Messaging: ]
-Be Clear About Your $0.50–$1 Fee: 
-
-Do not hide your middleman fee. Frame it openly: 
-
-"We charge a flat $1.00 technology fee per order to keep our servers running and payment processing active—every other dollar goes directly to the person picking up your food."
 
 
  
@@ -196,8 +176,7 @@ But if they increase the tiems by too much then thats a problem.
 > SHow them frequently purchased items. 
 
 > BUGS -   
-> On teh order page  we want to shos the store name not just the id. 
-> also show the address of the store later. 
+> On the order page also show the address of the store later. 
 
 
 
@@ -235,10 +214,6 @@ Setting up secure backend webhooks (e.g., /api/v1/webhooks/stripe) to verify pay
 
 2. Production Infrastructure & Security
 
-Transitioning off localhost to production hosting (such as Fly.io for Phoenix, Vercel for SvelteKit, and a production Supabase instance with SSL).
-
-Locking down CORS policies strictly to your live production domains and enforcing Row Level Security (RLS) policies on Postgres so users can only access their own orders and addresses.
-
 3. Order Dispatch & Fulfillment Engine
 
 Testing the automated execution bridge when a customer places an order—ensuring your backend reliably routes store/cart items to the merchant or bot ordering script without dropping orders mid-checkout.
@@ -257,9 +232,10 @@ If you focus strictly on a tight closed beta first—launching to a small cohort
 Which payment provider are you planning to integrate with the Phoenix backend first?
 
 **_Small  _**
-on IC & on IP, on the top of the chat window it says the 
-order number we want it to be the customers name and driver name on each other's chat windows. then hyphen adn then the order number. 
 
+> small ??? Smaller notes
+
+Empty home feed during a pause. With [] brands, iOS and web would show a blank screen. Give both an empty state that uses paused_message(), ideally with the notify option.
 
 
 
