@@ -21,6 +21,7 @@ defmodule UdoWeb.ChatLive do
          page_title: "Chat · U-DO",
          threads: threads,
          active_order_id: nil,
+         chat_header: nil,
          chat_messages: [],
          message_input: "",
          typing_by_order: %{},
@@ -46,7 +47,10 @@ defmodule UdoWeb.ChatLive do
 
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex h-[70vh]">
           <!-- Threads -->
-          <div class={["w-full sm:w-80 border-r border-gray-200 overflow-y-auto flex-shrink-0", @active_order_id && "hidden sm:block"]}>
+          <div class={[
+            "w-full sm:w-80 border-r border-gray-200 overflow-y-auto flex-shrink-0",
+            @active_order_id && "hidden sm:block"
+          ]}>
             <%= if @threads == [] do %>
               <p class="p-6 text-sm text-gray-400 text-center">No conversations yet</p>
             <% end %>
@@ -55,25 +59,44 @@ defmodule UdoWeb.ChatLive do
                 type="button"
                 phx-click="select_thread"
                 phx-value-order-id={t.order_id}
-                class={["w-full text-left px-4 py-3 border-b border-gray-100 hover:bg-orange-50 transition flex gap-3 items-start", t.order_id == @active_order_id && "bg-orange-50"]}
+                class={[
+                  "w-full text-left px-4 py-3 border-b border-gray-100 hover:bg-orange-50 transition flex gap-3 items-start",
+                  t.order_id == @active_order_id && "bg-orange-50"
+                ]}
               >
                 <div class="w-9 h-9 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                  <svg
+                    class="w-5 h-5 text-orange-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                    />
                   </svg>
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-2">
-                    <p class="text-sm font-semibold text-gray-900 truncate"><%= thread_title(t) %></p>
-                    <span class="text-[10px] text-gray-400 flex-shrink-0"><%= Calendar.strftime(t.last_at, "%I:%M %p") %></span>
+                    <p class="text-sm font-semibold text-gray-900 truncate">{thread_title(t)}</p>
+                    <span class="text-[10px] text-gray-400 flex-shrink-0">{Calendar.strftime(
+                      t.last_at,
+                      "%I:%M %p"
+                    )}</span>
                   </div>
-                  <p class="text-xs text-gray-500 truncate"><%= t.brand_name %></p>
+                  <p class="text-xs text-gray-500 truncate">{t.brand_name}</p>
                   <div class="flex items-center justify-between gap-2 mt-0.5">
                     <%= if Map.has_key?(@typing_by_order, t.order_id) do %>
                       <p class="text-xs italic text-orange-500 truncate">typing…</p>
                     <% else %>
-                      <p class={["text-xs truncate", if(t.unread, do: "font-semibold text-gray-900", else: "text-gray-500")]}>
-                        <%= t.last_body %>
+                      <p class={[
+                        "text-xs truncate",
+                        if(t.unread, do: "font-semibold text-gray-900", else: "text-gray-500")
+                      ]}>
+                        {t.last_body}
                       </p>
                     <% end %>
                     <%= if t.unread do %>
@@ -86,33 +109,79 @@ defmodule UdoWeb.ChatLive do
           </div>
 
           <!-- Active thread -->
-          <div class={["flex-1 flex-col min-w-0", if(@active_order_id, do: "flex", else: "hidden sm:flex")]}>
+          <div class={[
+            "flex-1 flex-col min-w-0",
+            if(@active_order_id, do: "flex", else: "hidden sm:flex")
+          ]}>
             <%= if @active_order_id do %>
               <div class="p-4 bg-gray-50 border-b border-gray-200 flex items-center gap-3">
-                <button type="button" phx-click="close_thread" class="sm:hidden p-1 rounded-lg text-gray-500 hover:bg-gray-200">
+                <button
+                  type="button"
+                  phx-click="close_thread"
+                  class="sm:hidden p-1 rounded-lg text-gray-500 hover:bg-gray-200"
+                >
                   <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 19l-7-7 7-7"
+                    />
                   </svg>
                 </button>
                 <% active = Enum.find(@threads, &(&1.order_id == @active_order_id)) %>
                 <div>
-                  <h3 class="font-bold text-gray-900 text-sm"><%= active && thread_title(active) %></h3>
-                  <p class="text-xs text-gray-500"><%= active && active.brand_name %></p>
+                  <h3 class="font-bold text-gray-900 text-sm">
+                    {@chat_header || (active && thread_title(active))}
+                  </h3>
+                  <p class="text-xs text-gray-500">{active && active.brand_name}</p>
                 </div>
               </div>
 
-              <div id="provider-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50/50">
+              <div
+                id="provider-chat-messages"
+                class="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50/50"
+              >
                 <%= for msg <- @chat_messages do %>
-                  <div class={["flex flex-col max-w-[80%]", if(msg.sender_id == @current_user.id, do: "ml-auto items-end", else: "mr-auto items-start")]}>
-                    <span class="text-[10px] text-gray-400 mb-0.5 px-1"><%= sender_label(msg, @current_user) %></span>
-                    <a :if={msg.image_url} href={msg.image_url} target="_blank" rel="noopener" class="block mb-1">
-                      <img src={msg.image_url} alt="Photo" loading="lazy" class="max-w-[220px] max-h-[220px] rounded-2xl object-cover border border-gray-200 shadow-sm" />
+                  <div class={[
+                    "flex flex-col max-w-[80%]",
+                    if(msg.sender_id == @current_user.id,
+                      do: "ml-auto items-end",
+                      else: "mr-auto items-start"
+                    )
+                  ]}>
+                    <span class="text-[10px] text-gray-400 mb-0.5 px-1">{sender_label(
+                      msg,
+                      @current_user
+                    )}</span>
+                    <a
+                      :if={msg.image_url}
+                      href={msg.image_url}
+                      target="_blank"
+                      rel="noopener"
+                      class="block mb-1"
+                    >
+                      <img
+                        src={msg.image_url}
+                        alt="Photo"
+                        loading="lazy"
+                        class="max-w-[220px] max-h-[220px] rounded-2xl object-cover border border-gray-200 shadow-sm"
+                      />
                     </a>
-                    <div :if={msg.body} class={["px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm", if(msg.sender_id == @current_user.id, do: "bg-orange-500 text-white rounded-br-none", else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none")]}>
-                      <%= msg.body %>
+                    <div
+                      :if={msg.body}
+                      class={[
+                        "px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm",
+                        if(msg.sender_id == @current_user.id,
+                          do: "bg-orange-500 text-white rounded-br-none",
+                          else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none"
+                        )
+                      ]}
+                    >
+                      {msg.body}
                     </div>
                     <span class="text-[10px] text-gray-400 mt-1 px-1">
-                      <%= Calendar.strftime(msg.inserted_at, "%I:%M %p") %>
+                      {Calendar.strftime(msg.inserted_at, "%I:%M %p")}
                     </span>
                   </div>
                 <% end %>
@@ -120,7 +189,9 @@ defmodule UdoWeb.ChatLive do
                 <%!-- iMessage-style "typing" bubble, shown as the next incoming message --%>
                 <%= if Map.has_key?(@typing_by_order, @active_order_id) do %>
                   <div class="flex flex-col mr-auto items-start">
-                    <span class="text-[10px] text-gray-400 mb-0.5 px-1"><%= typing_label(@typing_by_order[@active_order_id]) %></span>
+                    <span class="text-[10px] text-gray-400 mb-0.5 px-1">{typing_label(
+                      @typing_by_order[@active_order_id]
+                    )}</span>
                     <div class="px-3.5 py-3 rounded-2xl rounded-bl-none bg-white border border-gray-200 shadow-sm flex items-center gap-1">
                       <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></span>
                       <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce [animation-delay:150ms]"></span>
@@ -130,7 +201,11 @@ defmodule UdoWeb.ChatLive do
                 <% end %>
               </div>
 
-              <form phx-submit="send_message" phx-change="update_message_input" class="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
+              <form
+                phx-submit="send_message"
+                phx-change="update_message_input"
+                class="p-3 bg-white border-t border-gray-200 flex items-center gap-2"
+              >
                 <input
                   type="text"
                   name="body"
@@ -139,7 +214,10 @@ defmodule UdoWeb.ChatLive do
                   autocomplete="off"
                   class="flex-1 text-xs border border-gray-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-orange-400 focus:border-orange-400 outline-none"
                 />
-                <button type="submit" class="px-3.5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg transition shadow-sm">
+                <button
+                  type="submit"
+                  class="px-3.5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-lg transition shadow-sm"
+                >
                   Send
                 </button>
               </form>
@@ -162,6 +240,7 @@ defmodule UdoWeb.ChatLive do
       {:noreply,
        socket
        |> assign(:active_order_id, order_id)
+       |> assign(:chat_header, chat_header(order_id, socket.assigns.current_user))
        |> assign(:chat_messages, Udo.Messages.list_messages(order_id))
        |> assign(:message_input, "")
        |> update(:threads, &mark_read(&1, order_id))}
@@ -171,7 +250,8 @@ defmodule UdoWeb.ChatLive do
   end
 
   def handle_event("close_thread", _params, socket) do
-    {:noreply, assign(socket, active_order_id: nil, chat_messages: [], message_input: "")}
+    {:noreply,
+     assign(socket, active_order_id: nil, chat_header: nil, chat_messages: [], message_input: "")}
   end
 
   def handle_event("update_message_input", %{"body" => body}, socket) do
@@ -214,6 +294,12 @@ defmodule UdoWeb.ChatLive do
     socket =
       if active?, do: update(socket, :chat_messages, &(&1 ++ [msg])), else: socket
 
+    # A (new) driver replying changes the name the customer sees in the header.
+    socket =
+      if active? and msg.sender_role == "driver",
+        do: assign(socket, :chat_header, chat_header(msg.order_id, socket.assigns.current_user)),
+        else: socket
+
     {:noreply, socket}
   end
 
@@ -247,7 +333,7 @@ defmodule UdoWeb.ChatLive do
     now = System.system_time(:millisecond)
     order_id = socket.assigns.active_order_id
 
-    if String.trim(body) != "" and order_id && now - socket.assigns.last_typing_sent_at > 2000 do
+    if (String.trim(body) != "" and order_id) && now - socket.assigns.last_typing_sent_at > 2000 do
       Udo.Messages.broadcast_typing(order_id, socket.assigns.current_user.id, "driver")
       assign(socket, :last_typing_sent_at, now)
     else
@@ -261,8 +347,16 @@ defmodule UdoWeb.ChatLive do
 
     thread =
       case existing do
-        [t | _] -> %{t | last_body: Udo.Messages.preview_body(msg), last_sender_role: msg.sender_role, last_at: msg.inserted_at}
-        [] -> Udo.Messages.thread_for_message(msg)
+        [t | _] ->
+          %{
+            t
+            | last_body: Udo.Messages.preview_body(msg),
+              last_sender_role: msg.sender_role,
+              last_at: msg.inserted_at
+          }
+
+        [] ->
+          Udo.Messages.thread_for_message(msg)
       end
 
     [Map.put(thread, :unread, unread) | rest]
@@ -270,6 +364,24 @@ defmodule UdoWeb.ChatLive do
 
   defp mark_read(threads, order_id) do
     Enum.map(threads, fn t -> if t.order_id == order_id, do: %{t | unread: false}, else: t end)
+  end
+
+  # "Casey - UDO-A1B2C3": the other side's first name, then the order number (same as the apps).
+  defp chat_header(order_id, user) do
+    case Udo.Repo.get(Udo.Orders.Order, order_id) do
+      nil ->
+        nil
+
+      order ->
+        names = Udo.Messages.chat_names(order)
+
+        name =
+          if names.customer_id == user.id,
+            do: names.driver_name || "Driver",
+            else: names.customer_name || "Customer"
+
+        "#{name} - #{names.order_number}"
+    end
   end
 
   defp thread_title(%{order_number: number}) when is_binary(number), do: number
