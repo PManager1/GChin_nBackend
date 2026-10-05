@@ -90,11 +90,29 @@ defmodule Udo.Push do
 
   defp push_one(%{platform: "ios", token: token}, body) do
     if apns_configured?() do
-      %{"title" => @title, "body" => body}
-      |> Pigeon.APNS.Notification.new(token, @pro_ios_topic)
-      |> Pigeon.APNS.Notification.put_sound("default")
-      |> Udo.Push.APNS.push(timeout: 10_000)
-      |> Map.get(:response)
+      # Visible alert: push_type "alert" (Pigeon's default), priority 10 = deliver immediately,
+      # interruption-level "active" = normal banner/lock-screen alert (never content-available/silent).
+      notification =
+        %{"title" => @title, "body" => body}
+        |> Pigeon.APNS.Notification.new(token, @pro_ios_topic)
+        |> Pigeon.APNS.Notification.put_sound("default")
+        |> put_in([Access.key(:payload), "aps", "interruption-level"], "active")
+        |> Map.put(:priority, 10)
+
+      Logger.info(
+        "[push] APNs payload=#{Jason.encode!(notification.payload)} push_type=#{notification.push_type} " <>
+          "priority=#{notification.priority} topic=#{notification.topic} " <>
+          "mode=#{inspect(Application.get_env(:udo, Udo.Push.APNS)[:mode])}"
+      )
+
+      case Udo.Push.APNS.push(notification, timeout: 10_000) do
+        %{response: :success} ->
+          :success
+
+        %{response: response} = result ->
+          Logger.warning("[push] APNs error for #{String.slice(token, 0, 8)}…: #{inspect(response)} #{inspect(Map.get(result, :error))}")
+          response
+      end
     else
       :not_configured
     end
