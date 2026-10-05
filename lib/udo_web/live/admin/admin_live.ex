@@ -154,7 +154,7 @@ defmodule UdoWeb.AdminLive do
 
   defp orders_card(assigns) do
     ~H"""
-    <.card id="orders" icon="📦" title="Orders Today" expanded_id={@expanded_id}>
+    <.card id="orders" icon="📦" title="1 -----------" expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">128</p></:summary>
       <.rows items={["Pending: 23", "In transit: 41", "Completed: 64"]} />
       <p class="text-sm text-gray-600">Peak hour was 6–7 PM.</p>
@@ -213,7 +213,7 @@ defmodule UdoWeb.AdminLive do
 
   defp active_users_card(assigns) do
     ~H"""
-    <.card id="active-users" icon="🧑‍🤝‍🧑" title="Active Users" expanded_id={@expanded_id}>
+    <.card id="active-users" icon="🧑‍🤝‍🧑" title="2 ----------- Users" expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">1,942</p></:summary>
       <.rows items={["New signups: 87", "Returning: 1,855", "Churned: 12"]} />
       <p class="text-sm text-gray-600">Most active area: Washington, DC.</p>
@@ -223,7 +223,7 @@ defmodule UdoWeb.AdminLive do
 
   defp drivers_card(assigns) do
     ~H"""
-    <.card id="drivers" icon="🛵" title="Drivers Online" expanded_id={@expanded_id}>
+    <.card id="drivers" icon="🛵" title="-----------3 Online" expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">56</p></:summary>
       <.rows items={["On delivery: 38", "Idle: 18", "Avg rating: 4.8"]} />
       <p class="text-sm text-gray-600">3 drivers flagged for late deliveries.</p>
@@ -233,7 +233,7 @@ defmodule UdoWeb.AdminLive do
 
   defp stores_card(assigns) do
     ~H"""
-    <.card id="stores" icon="🏬" title="Stores" expanded_id={@expanded_id}>
+    <.card id="stores" icon="🏬" title="-----------5" expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">73</p></:summary>
       <.rows items={["Open now: 61", "Closed: 12", "Pending approval: 4"]} />
       <p class="text-sm text-gray-600">Newest store: Fresh Mart.</p>
