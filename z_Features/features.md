@@ -25,6 +25,7 @@ http://localhost:5050/admin/brands/6a34b5245ddf942f2185166d
 show the whole UI to interrupt until the user updates the app.
 
 
+> Small when user is typing use the sound in teh background of the app that lets them know the other person is typing ?? 
 
 
 
