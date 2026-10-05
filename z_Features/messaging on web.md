@@ -45,3 +45,7 @@ Do not hide your middleman fee. Frame it openly:
 
 
 
+**_Business Model ?? _**
+Micro franchising ?
+
+Which will explode the business model in the universe ?

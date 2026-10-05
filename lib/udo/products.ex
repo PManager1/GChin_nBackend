@@ -49,6 +49,17 @@ defmodule Udo.Products do
   Fetches all products for a specific brand alongside master details, aisle name, and custom fields.
   """
   def list_brand_products(brand_id) do
+    brand_products_query(brand_id) |> Repo.all()
+  end
+
+  @doc "One store item in the same shape as `list_brand_products/1`, or nil."
+  def get_brand_product(brand_id, product_id) do
+    brand_products_query(brand_id)
+    |> where([bp], bp.product_id == ^product_id)
+    |> Repo.one()
+  end
+
+  defp brand_products_query(brand_id) do
     from(bp in BrandProduct,
       where: bp.brand_id == ^brand_id,
       join: p in Product, on: p.id == bp.product_id,
@@ -67,7 +78,6 @@ defmodule Udo.Products do
         aisle_name: ba.name
       }
     )
-    |> Repo.all()
   end
 
 
@@ -100,7 +110,15 @@ defmodule Udo.Products do
 #     end)
 #   end
 
-def update_brand_product(brand_id, product_id, params) do
+  @doc """
+  Partial update of a store item. Master product fields: name, description, images,
+  raw_image_url. Store fields: price, available. Returns {:ok, item} (same shape as
+  `get_brand_product/2`) or {:error, reason}.
+
+  `images` and `raw_image_url` keep the primary-image rule: exactly one image has
+  isPrimary, and products.image_url is that image's url.
+  """
+  def update_brand_product(brand_id, product_id, params) do
     bp = Repo.get_by(BrandProduct, brand_id: brand_id, product_id: product_id)
     p = Repo.get(Product, product_id)
 
@@ -112,19 +130,182 @@ def update_brand_product(brand_id, product_id, params) do
         {:error, "BrandProduct for brand #{brand_id} not found"}
 
       true ->
-        Repo.transaction(fn ->
-          # Update product name & details if present
-          if params["name"] do
-            p |> Ecto.Changeset.change(%{name: params["name"]}) |> Repo.update!()
-          end
+        product_changes =
+          %{}
+          |> put_if_string(:name, params["name"])
+          |> put_if_string(:description, params["description"])
+          |> Map.merge(image_changes(p, params))
 
-          # Update brand_product inventory details
-          if params["price"] do
-            bp |> Ecto.Changeset.change(%{price: parse_decimal(params["price"])}) |> Repo.update!()
-          end
+        bp_changes =
+          %{}
+          |> then(fn m ->
+            case parse_decimal(params["price"]) do
+              nil -> m
+              price -> Map.put(m, :price, price)
+            end
+          end)
+          |> then(fn m -> if is_boolean(params["available"]), do: Map.put(m, :is_available, params["available"]), else: m end)
+
+        Repo.transaction(fn ->
+          if map_size(product_changes) > 0, do: p |> Ecto.Changeset.change(product_changes) |> Repo.update!()
+          if map_size(bp_changes) > 0, do: bp |> Ecto.Changeset.change(bp_changes) |> Repo.update!()
+          get_brand_product(brand_id, product_id)
         end)
     end
   end
+
+  defp put_if_string(map, key, val) when is_binary(val), do: Map.put(map, key, val)
+  defp put_if_string(map, _key, _val), do: map
+
+  # images / raw_image_url from a PATCH -> %{images, image_url} changes (or none).
+  # A raw_image_url that isn't in the list is added as an imported image; either way it becomes primary.
+  defp image_changes(p, params) do
+    has_images = is_list(params["images"])
+    raw = params["raw_image_url"]
+
+    if has_images or is_binary(raw) do
+      images = if has_images, do: params["images"], else: p.images || []
+      images = normalize_images(images)
+
+      images =
+        cond do
+          not is_binary(raw) or raw == "" -> images
+          Enum.any?(images, &(&1["url"] == raw)) -> mark_primary(images, raw)
+          true -> mark_primary(images ++ [new_image(raw, "imported")], raw)
+        end
+
+      %{images: images, image_url: primary_url(images)}
+    else
+      %{}
+    end
+  end
+
+  @doc """
+  Creates one item in a brand's store. params: name (required), description, price,
+  category (aisle name), available. The master product (`prod_<slug>`) is reused if it
+  already exists. Returns {:ok, item}, {:error, :name_required}, {:error, :already_in_store}.
+  """
+  def create_brand_product(brand_id, params) do
+    name = (params["name"] || "") |> to_string() |> String.trim()
+
+    if name == "" do
+      {:error, :name_required}
+    else
+      product_id = "prod_" <> slugify(name)
+
+      aisle =
+        case params["category"] do
+          cat when is_binary(cat) and cat not in ["", "Uncategorized"] ->
+            Repo.one(from a in BrandAisle, where: a.brand_id == ^brand_id and a.name == ^cat, limit: 1)
+
+          _ ->
+            nil
+        end
+
+      if Repo.get_by(BrandProduct, brand_id: brand_id, product_id: product_id) do
+        {:error, :already_in_store}
+      else
+        now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
+
+        Repo.transaction(fn ->
+          unless Repo.get(Product, product_id) do
+            Repo.insert!(%Product{
+              id: product_id,
+              name: name,
+              description: params["description"] || "",
+              category_id: aisle && aisle.category_id,
+              tags: [],
+              images: [],
+              inserted_at: now,
+              updated_at: now
+            })
+          end
+
+          Repo.insert!(%BrandProduct{
+            id: "#{brand_id}_#{product_id}",
+            product_id: product_id,
+            brand_id: brand_id,
+            brand_aisle_id: aisle && aisle.id,
+            price: parse_decimal(params["price"]) || Decimal.new(0),
+            is_available: if(is_boolean(params["available"]), do: params["available"], else: true),
+            store_images: [],
+            admin_note: "",
+            inserted_at: now,
+            updated_at: now
+          })
+
+          get_brand_product(brand_id, product_id)
+        end)
+      end
+    end
+  end
+
+  @doc "Adds an uploaded image to a product and makes it the primary one. Returns {:ok, item}."
+  def add_product_image(brand_id, product_id, url, source) do
+    case Repo.get(Product, product_id) do
+      nil ->
+        {:error, :not_found}
+
+      p ->
+        images = mark_primary(normalize_images(p.images) ++ [new_image(url, source)], url)
+        p |> Ecto.Changeset.change(%{images: images, image_url: url}) |> Repo.update!()
+        {:ok, get_brand_product(brand_id, product_id)}
+    end
+  end
+
+  @doc "Makes one of the product's images the primary one. Returns {:ok, item} or {:error, :not_found}."
+  def set_primary_image(brand_id, product_id, url) do
+    with %Product{} = p <- Repo.get(Product, product_id),
+         images = normalize_images(p.images),
+         true <- Enum.any?(images, &(&1["url"] == url)) do
+      p |> Ecto.Changeset.change(%{images: mark_primary(images, url), image_url: url}) |> Repo.update!()
+      {:ok, get_brand_product(brand_id, product_id)}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp new_image(url, source),
+    do: %{"url" => url, "source" => source, "isPrimary" => false, "size" => "original", "version" => ""}
+
+  # String keys, a url on every image, a default "imported" source, and exactly one primary.
+  defp normalize_images(images) do
+    images =
+      (images || [])
+      |> Enum.filter(&is_map/1)
+      |> Enum.map(fn img -> Map.new(img, fn {k, v} -> {to_string(k), v} end) end)
+      |> Enum.filter(fn img -> is_binary(img["url"]) and img["url"] != "" end)
+      |> Enum.map(fn img ->
+        img
+        |> Map.put_new("source", "imported")
+        |> Map.update("isPrimary", false, &(&1 == true))
+      end)
+
+    case Enum.find(images, & &1["isPrimary"]) || List.first(images) do
+      nil -> []
+      primary -> mark_primary(images, primary["url"])
+    end
+  end
+
+  defp mark_primary(images, url) do
+    {out, _} =
+      Enum.map_reduce(images, false, fn img, done ->
+        primary = not done and img["url"] == url
+        {Map.put(img, "isPrimary", primary), done or primary}
+      end)
+
+    out
+  end
+
+  defp primary_url(images) do
+    case Enum.find(images, & &1["isPrimary"]) do
+      nil -> nil
+      img -> img["url"]
+    end
+  end
+
+  @doc false
+  def slug(text), do: slugify(text || "")
 
 
 

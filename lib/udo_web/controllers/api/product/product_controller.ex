@@ -1,6 +1,8 @@
 defmodule UdoWeb.Admin.ProductController do
   use UdoWeb, :controller
 
+  alias UdoWeb.Admin.ProductJSON
+
 
   def index(conn, %{"brand_id" => brand_id}) do
     products = Udo.Products.list_brand_products(brand_id)
@@ -47,15 +49,71 @@ defmodule UdoWeb.Admin.ProductController do
 #     end
 #   end
 
-def update(conn, %{"brand_id" => brand_id, "id" => id, "product" => product_params}) do
-  case Udo.Products.update_brand_product(brand_id, id, product_params) do
-    {:ok, _result} ->
-      json(conn, %{status: "success"})
+  # PATCH /api/v1/admin/brands/:brand_id/products/:id   body: {"product": {...}} (SUS) or the fields at the top level (iOS)
+  def update(conn, %{"brand_id" => brand_id, "id" => id} = params) do
+    product_params = if is_map(params["product"]), do: params["product"], else: params
 
-    {:error, reason} ->
-      conn |> put_status(422) |> json(%{status: "error", message: inspect(reason)})
+    case Udo.Products.update_brand_product(brand_id, id, product_params) do
+      {:ok, item} ->
+        json(conn, %{status: "success", item: ProductJSON.item(item)})
+
+      {:error, reason} ->
+        conn |> put_status(422) |> json(%{status: "error", message: inspect(reason)})
+    end
   end
-end
+
+  # POST /api/v1/admin/brands/:brand_id/products   body: {name, description, price, category, available}
+  def create(conn, %{"brand_id" => brand_id} = params) do
+    case Udo.Products.create_brand_product(brand_id, params) do
+      {:ok, item} ->
+        conn |> put_status(:created) |> json(%{item: ProductJSON.item(item)})
+
+      {:error, :name_required} ->
+        conn |> put_status(422) |> json(%{error: "Name is required"})
+
+      {:error, :already_in_store} ->
+        conn |> put_status(409) |> json(%{error: "An item with this name is already in this store"})
+
+      {:error, reason} ->
+        conn |> put_status(422) |> json(%{error: inspect(reason)})
+    end
+  end
+
+  @image_types ~w(image/jpeg image/png image/heic image/heif image/webp)
+
+  # POST /api/v1/admin/brands/:brand_id/products/:id/image   form: image
+  # Uploads to R2 at products/<brand-slug>/<product_id>_<ms>.<ext>, tags it "self_uploaded"
+  # and makes it the product's primary image.
+  def upload_image(conn, %{"brand_id" => brand_id, "id" => id} = params) do
+    with %Udo.Brands.Brand{} = brand <- Udo.Repo.get(Udo.Brands.Brand, brand_id),
+         %{} <- Udo.Products.get_brand_product(brand_id, id),
+         folder = "products/" <> (Udo.Products.slug(brand.name) |> String.replace("_", "-")),
+         filename = "#{id}_#{System.os_time(:millisecond)}",
+         {:ok, url} <-
+           Udo.Upload.UploadImage.upload(params["image"], folder,
+             filename: filename,
+             allowed_types: @image_types,
+             max_bytes: 10_000_000
+           ),
+         {:ok, item} <- Udo.Products.add_product_image(brand_id, id, url, "self_uploaded") do
+      json(conn, %{url: url, item: ProductJSON.item(item)})
+    else
+      nil -> conn |> put_status(:not_found) |> json(%{error: "Brand or product not found"})
+      {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Product not found"})
+      {:error, reason} -> UdoWeb.Api.UploadErrors.render(conn, reason)
+    end
+  end
+
+  # PUT /api/v1/admin/brands/:brand_id/products/:id/primary-image   body: {url}
+  def set_primary_image(conn, %{"brand_id" => brand_id, "id" => id, "url" => url}) when is_binary(url) do
+    case Udo.Products.set_primary_image(brand_id, id, url) do
+      {:ok, item} -> json(conn, %{item: ProductJSON.item(item)})
+      {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Image not found on this product"})
+    end
+  end
+
+  def set_primary_image(conn, _params),
+    do: conn |> put_status(422) |> json(%{error: "url is required"})
 
 
 

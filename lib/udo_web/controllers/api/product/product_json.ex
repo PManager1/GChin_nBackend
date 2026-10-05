@@ -11,7 +11,7 @@ defmodule UdoWeb.Admin.ProductJSON do
       |> Enum.map(fn {category, items} ->
         %{
           category: category,
-          items: Enum.map(items, &data/1)
+          items: Enum.map(items, &item/1)
         }
       end)
 
@@ -22,7 +22,8 @@ defmodule UdoWeb.Admin.ProductJSON do
     }
   end
 
-  defp data(product) do
+  @doc "One store item (also used by the create/update/image endpoints)."
+  def item(product) do
     %{
       id: product.id,
       name: product.name,

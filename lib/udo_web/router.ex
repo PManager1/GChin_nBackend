@@ -69,6 +69,10 @@ end
     pipe_through :api
 
     get "/brands/:brand_id/products", ProductController, :index
+    # iOS aisle items: add one item, upload a photo (R2, becomes primary), pick the primary image
+    post "/brands/:brand_id/products", ProductController, :create
+    post "/brands/:brand_id/products/:id/image", ProductController, :upload_image
+    put "/brands/:brand_id/products/:id/primary-image", ProductController, :set_primary_image
     post "/brands/:brand_id/upload_products", ProductController, :upload_products
     delete "/brands/:brand_id/products", ProductController, :delete_all
     patch "/brands/:brand_id/products/:id", ProductController, :update

@@ -4,6 +4,7 @@
 
 > Big - finish merging the store branch on git.  & finalize the UI of stores. 
 
+> big - finish teh instcar like offer screen ( order ) on the phone. 
 
 
 
