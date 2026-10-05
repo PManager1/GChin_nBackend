@@ -8,11 +8,16 @@ defmodule Udo.Geofencing do
       %{"name" => "DC Hotspot", "color" => "#f59e0b", "active" => true,
         "coordinates" => [%{"lat" => 38.86, "lng" => -77.02}, ...]}
 
-  Used by the admin GeoFencing screen (create/edit/delete) and by
-  Udo.Brands.list_public_brands/1 (which brands to show customers).
+  Used by the admin GeoFencing screen (create/edit/delete), by
+  Udo.Brands.list_public_brands/1 (which brands to show customers), and by the
+  service-area check on address save and checkout (`check_location/2`).
+
+  Zero active polygons means service is paused: nowhere is served.
   """
   import Ecto.Query, warn: false
   import Ecto.Changeset
+
+  require Logger
 
   alias Udo.{Metadata, Repo}
 
@@ -81,6 +86,38 @@ defmodule Udo.Geofencing do
       %{id: row.id, name: row.data["name"], coordinates: to_tuples(row.data["coordinates"])}
     end)
     |> Enum.reject(&(length(&1.coordinates) < 3))
+  end
+
+  # ── Service-area check ──
+
+  @doc "`:paused` when no polygon is active (nobody can order), otherwise `:active`."
+  def service_status do
+    if list_active_polygons() == [], do: log_paused(), else: :active
+  end
+
+  @doc "True when the point is inside any active polygon. False while paused."
+  def in_service_area?(lat, lng), do: check_location(lat, lng) == :ok
+
+  @doc "Checks a point against the active polygons."
+  @spec check_location(number() | nil, number() | nil) :: :ok | {:error, :out_of_zone | :paused}
+  def check_location(lat, lng) do
+    case list_active_polygons() do
+      [] ->
+        log_paused()
+        {:error, :paused}
+
+      polygons ->
+        inside? =
+          is_number(lat) and is_number(lng) and
+            Enum.any?(polygons, &point_in_polygon?(lat, lng, &1.coordinates))
+
+        if inside?, do: :ok, else: {:error, :out_of_zone}
+    end
+  end
+
+  defp log_paused do
+    Logger.warning("[Geofencing] No active service polygons — all orders blocked")
+    :paused
   end
 
   # ── Geometry ──

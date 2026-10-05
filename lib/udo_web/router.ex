@@ -58,6 +58,9 @@ end
 
     # iOS home screen feed (All / Food / Drinks tabs)
     get "/homefeed", HomeFeedController, :index
+
+    # Legacy point check (old app builds call it without a token). Informational only.
+    post "/check-zone", ZoneController, :check_zone
   end
 
 
@@ -196,6 +199,17 @@ end
     get    "/search", SearchController, :index
     post   "/search/history", SearchController, :record
     delete "/search/history", SearchController, :clear
+
+    # Service-area check before payment. Saves and orders re-check on the server anyway.
+    post "/orders/check-address", OrderController, :check_address
+
+    get  "/orders", OrderController, :index
+    post "/orders", OrderController, :create
+    get  "/orders/:id", OrderController, :show
+
+    # Same flow as the web address modal: check right after picking, then the waitlist
+    post "/addresses/check", ZoneController, :check_address
+    post "/zone-interest", ZoneController, :join
 
     get "/chat/threads", MessageController, :threads
     get "/orders/:order_id/messages", MessageController, :index

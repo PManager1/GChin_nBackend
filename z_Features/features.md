@@ -1,5 +1,16 @@
 **_FEATURES _**
 
+> Imp after user logs in before he can checkout , make sure he provides his address so we can filter out if he lives in the right neighbrohood 
+
+Also as soon as user logins , he should be directed to provide his address so he doesnt waste his time. 
+
+> small ??? Smaller notes
+
+Empty home feed during a pause. With [] brands, iOS and web would show a blank screen. Give both an empty state that uses paused_message(), ideally with the notify option.
+
+
+
+
 
 > Finish the restaurant/ store  page.  thats like teh gstore but this one is different one. 
 Like its dnne for the Alfredo restaurant on here 
@@ -104,6 +115,7 @@ Does the customer see worker names? With the pool model, no, and that matches wh
 
 
 
+> Later - routes optimization for each worker. Maybe give them double orders to do if its on the route. 
 
 
 

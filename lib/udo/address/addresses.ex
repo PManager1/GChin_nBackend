@@ -6,6 +6,7 @@ defmodule Udo.Addresses do
   import Ecto.Query, warn: false
 
   alias Udo.Address
+  alias Udo.{Geocoding, Geofencing}
   alias Udo.Repo
 
   @spec list_user_addresses(Ecto.UUID.t()) :: [Address.t()]
@@ -36,10 +37,29 @@ defmodule Udo.Addresses do
     end
   end
 
-  @spec create_address(Ecto.UUID.t(), map()) ::
-          {:ok, Address.t()} | {:error, Ecto.Changeset.t()}
-  def create_address(user_id, attrs) do
+  @typedoc "Why an address can't be used: outside the polygons, service paused, or not geocodable."
+  @type zone_error :: {:out_of_zone, Geocoding.place()} | :paused | :geocode_failed
+
+  @doc """
+  Saves an address after checking it's inside the service area.
+
+  Coordinates come from the server, never the client: by default any incoming
+  latitude/longitude is dropped and the address is resolved from `place_id`
+  (Places Details) or the `display` text (Geocoding). Pass `trusted_coords: true`
+  only when the coordinates came from our own `place_details/2` call (the web modal).
+  """
+  @spec create_address(Ecto.UUID.t(), map(), keyword()) ::
+          {:ok, Address.t()} | {:error, Ecto.Changeset.t() | zone_error()}
+  def create_address(user_id, attrs, opts \\ []) do
     attrs = normalize_attrs(attrs)
+
+    with {:ok, place} <- resolve_location(attrs, opts),
+         :ok <- check_zone(place) do
+      insert_address(user_id, put_coordinates(attrs, place))
+    end
+  end
+
+  defp insert_address(user_id, attrs) do
     # If is_default isn't specified, automatically make the first saved address default
     requested_default? = truthy?(Map.get(attrs, "is_default"))
     make_default? = requested_default? or not has_addresses?(user_id)
@@ -64,17 +84,122 @@ defmodule Udo.Addresses do
     end)
   end
 
-  @doc "Updates one of the user's addresses. user_id and is_default can't be changed here."
-  @spec update_address(Ecto.UUID.t(), String.t(), map()) ::
-          {:ok, Address.t()} | {:error, :not_found | Ecto.Changeset.t()}
-  def update_address(user_id, address_id, attrs) do
+  @doc """
+  Updates one of the user's addresses. user_id and is_default can't be changed here.
+  Client coordinates are ignored; a changed `display` is re-resolved and re-checked.
+  """
+  @spec update_address(Ecto.UUID.t(), String.t(), map(), keyword()) ::
+          {:ok, Address.t()} | {:error, :not_found | Ecto.Changeset.t() | zone_error()}
+  def update_address(user_id, address_id, attrs, opts \\ []) do
     attrs = attrs |> normalize_attrs() |> Map.drop(["user_id", "is_default"])
 
     case get_user_address(user_id, address_id) do
-      nil -> {:error, :not_found}
-      address -> address |> Address.changeset(attrs) |> Repo.update()
+      nil ->
+        {:error, :not_found}
+
+      address ->
+        if relocating?(address, attrs) do
+          with {:ok, place} <- resolve_location(Map.put_new(attrs, "display", address.display), opts),
+               :ok <- check_zone(place) do
+            address |> Address.changeset(put_coordinates(attrs, place)) |> Repo.update()
+          end
+        else
+          address |> Address.changeset(drop_coordinates(attrs)) |> Repo.update()
+        end
     end
   end
+
+  # A new display text or place means a new location to resolve and check.
+  defp relocating?(address, attrs) do
+    Map.has_key?(attrs, "place_id") or
+      (Map.has_key?(attrs, "display") and attrs["display"] != address.display)
+  end
+
+  # ── Service-area check ──
+
+  @doc """
+  Makes sure a saved address has coordinates, geocoding its `display` text and
+  saving the result when they're missing (addresses saved before the zone check).
+  """
+  @spec ensure_coordinates(Address.t()) :: {:ok, Address.t()} | {:error, :geocode_failed}
+  def ensure_coordinates(%Address{latitude: lat, longitude: lng} = address)
+      when is_number(lat) and is_number(lng),
+      do: {:ok, address}
+
+  def ensure_coordinates(%Address{} = address) do
+    with {:ok, place} <- Geocoding.geocode_text(address.display) do
+      address
+      |> Address.changeset(%{"latitude" => place.lat, "longitude" => place.lng})
+      |> Repo.update()
+      |> case do
+        {:ok, updated} -> {:ok, updated}
+        {:error, _changeset} -> {:error, :geocode_failed}
+      end
+    end
+  end
+
+  @doc "Checks a saved address against the service area, backfilling its coordinates if needed."
+  @spec check_saved_address(Address.t()) :: {:ok, Address.t()} | {:error, zone_error()}
+  def check_saved_address(%Address{} = address) do
+    with {:ok, address} <- ensure_coordinates(address) do
+      case Geofencing.check_location(address.latitude, address.longitude) do
+        :ok -> {:ok, address}
+        {:error, :paused} -> {:error, :paused}
+        {:error, :out_of_zone} -> {:error, {:out_of_zone, out_of_zone_place(address)}}
+      end
+    end
+  end
+
+  @doc "Checks an already-resolved place against the service area."
+  @spec check_zone(Geocoding.place()) :: :ok | {:error, zone_error()}
+  def check_zone(place) do
+    case Geofencing.check_location(place.lat, place.lng) do
+      :ok -> :ok
+      {:error, :paused} -> {:error, :paused}
+      {:error, :out_of_zone} -> {:error, {:out_of_zone, place}}
+    end
+  end
+
+  # Saved rows don't store city/zip, so look them up for the "not in <city> yet" copy.
+  # Only runs on the (rare) out-of-zone path; falls back to coordinates alone.
+  defp out_of_zone_place(address) do
+    base = %{lat: address.latitude, lng: address.longitude, city: nil, zip: nil, formatted: address.display}
+
+    case Geocoding.geocode_text(address.display) do
+      {:ok, place} -> %{base | city: place.city, zip: place.zip}
+      {:error, _} -> base
+    end
+  end
+
+  @doc """
+  Resolves where an address is. Trusted coordinates (from our own Places Details
+  call) are used as-is; otherwise `place_id` or the `display` text is looked up.
+  """
+  @spec resolve_location(map(), keyword()) :: {:ok, Geocoding.place()} | {:error, :geocode_failed}
+  def resolve_location(attrs, opts \\ []) do
+    attrs = normalize_attrs(attrs)
+    lat = attrs["latitude"]
+    lng = attrs["longitude"]
+
+    cond do
+      Keyword.get(opts, :trusted_coords, false) and is_number(lat) and is_number(lng) ->
+        {:ok, %{lat: lat * 1.0, lng: lng * 1.0, city: attrs["city"], zip: attrs["zip"], formatted: attrs["display"]}}
+
+      is_binary(attrs["place_id"]) and attrs["place_id"] != "" ->
+        Geocoding.place_details(attrs["place_id"], nil)
+
+      true ->
+        Geocoding.geocode_text(attrs["display"])
+    end
+  end
+
+  defp put_coordinates(attrs, place) do
+    attrs
+    |> drop_coordinates()
+    |> Map.merge(%{"latitude" => place.lat, "longitude" => place.lng})
+  end
+
+  defp drop_coordinates(attrs), do: Map.drop(attrs, ["latitude", "longitude", "place_id", "city", "zip"])
 
   @spec delete_address(Ecto.UUID.t(), String.t()) ::
           {:ok, Address.t()} | {:error, :not_found | Ecto.Changeset.t()}

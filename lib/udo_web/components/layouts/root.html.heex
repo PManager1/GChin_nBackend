@@ -12,11 +12,8 @@
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
-     <!-- ADD THE GOOGLE MAPS PLACES API SCRIPT HERE -->
-    
-    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDMv-wxsTMTEAgpYFpUwv1vA4KzXpZIV2E&libraries=places" async defer></script>
-
-    
+    <%!-- No Google Maps JS here: address search runs server-side (Udo.Geocoding),
+         so the API key never reaches the browser. --%>
     <script>
       (() => {
         const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";

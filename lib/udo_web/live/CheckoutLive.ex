@@ -129,9 +129,45 @@ defmodule UdoWeb.CheckoutLive do
         current_address: display_address,
       )
       |> load_cart(brand_id)
+      |> check_address_zone()
 
     {:ok, socket, layout: {UdoWeb.Layouts, :app}}
   end
+
+  # Zone check for the default address. assign_async only runs on the connected
+  # mount, so the (possible) geocode call doesn't run twice or block first paint.
+  # submit_order re-checks on the server either way.
+  defp check_address_zone(socket) do
+    user = socket.assigns[:current_user]
+
+    assign_async(socket, :address_zone, fn ->
+      result =
+        case user && Udo.Addresses.get_default_address(user.id) do
+          nil ->
+            :no_address
+
+          address ->
+            case Udo.Addresses.check_saved_address(address) do
+              {:ok, _address} -> :ok
+              {:error, reason} -> reason
+            end
+        end
+
+      {:ok, %{address_zone: result}}
+    end)
+  end
+
+  defp zone_notice(:paused), do: Udo.ServiceArea.Copy.paused_message()
+  defp zone_notice({:out_of_zone, place}), do: Udo.ServiceArea.Copy.out_of_zone_message(place[:city]) <> ". Pick an address in our delivery area."
+  defp zone_notice(:geocode_failed), do: "We couldn't verify this address. Try picking it again."
+  defp zone_notice(_), do: nil
+
+  defp order_error_message({:out_of_zone, place}),
+    do: Udo.ServiceArea.Copy.out_of_zone_message(place[:city]) <> " — pick another address to order."
+
+  defp order_error_message(:paused), do: Udo.ServiceArea.Copy.paused_message()
+  defp order_error_message(:geocode_failed), do: Udo.ServiceArea.Copy.geocode_failed_message()
+  defp order_error_message(_), do: "Could not place order. Please try again."
 
 
   @impl true
@@ -261,9 +297,14 @@ defmodule UdoWeb.CheckoutLive do
       {:ok, _order} ->
         {:noreply, assign(socket, placed: true)}
 
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, "Could not place order. Please try again.")}
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, order_error_message(reason))}
     end
+  end
+
+  def handle_event("change_address", _params, socket) do
+    send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: true)
+    {:noreply, socket}
   end
 
 
@@ -286,7 +327,7 @@ defmodule UdoWeb.CheckoutLive do
 
    @impl true
    def handle_info({:address_selected, %{display: display}}, socket) do
-     {:noreply, assign(socket, address: display, current_address: display)}
+     {:noreply, socket |> assign(address: display, current_address: display) |> check_address_zone()}
    end
 
       # Handles clicking the close button or backdrop in PaymentModal
@@ -356,6 +397,19 @@ defmodule UdoWeb.CheckoutLive do
               <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
                 <p class="text-sm font-semibold text-black">Deliver to</p>
                 <p class="mt-1 text-sm text-gray-700">{@address}</p>
+                <div
+                  :if={@address_zone.ok? && zone_notice(@address_zone.result)}
+                  role="status"
+                  class="mt-3 flex items-start gap-3 rounded-xl bg-orange-50 border border-orange-100 p-3"
+                >
+                  <svg class="w-5 h-5 text-orange-500 flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a8 8 0 00-8 8c0 5.4 7 11.5 7.3 11.8a1 1 0 001.4 0C13 21.5 20 15.4 20 10a8 8 0 00-8-8zm0 11a3 3 0 110-6 3 3 0 010 6z" /></svg>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm text-gray-900">{zone_notice(@address_zone.result)}</p>
+                    <button type="button" phx-click="change_address" class="mt-1 text-sm font-semibold text-orange-600 hover:text-orange-700">
+                      Change address
+                    </button>
+                  </div>
+                </div>
                 <button phx-click="toggle_delivery_mode" class="mt-3 text-sm font-semibold text-orange-600 hover:text-orange-700">
                   Switch to <%= if @delivery_mode == "delivery", do: "pickup", else: "delivery" %>
                 </button>

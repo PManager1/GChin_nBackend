@@ -26,6 +26,11 @@ config :udo, Udo.Mailer, adapter: Swoosh.Adapters.Test
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
 
+# Google Places/Geocoding is stubbed in tests (see Udo.Geocoding)
+config :udo, :geocoding_req_options, plug: {Req.Test, Udo.Geocoding}, retry: false
+config :udo, :google_maps_api_key, "test-key"
+config :udo, :google_places, api_key: "test-key"
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 

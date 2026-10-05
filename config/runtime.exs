@@ -43,7 +43,19 @@ end
 
 config :udo, UdoWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
-config :udo, :google_places, api_key: System.get_env("GOOGLE_PLACES_API_KEY", "AIzaSyDMv-wxsTMTEAgpYFpUwv1vA4KzXpZIV2E")
+# Google Places / Geocoding key. Dev: udo3/.env. Prod: gigalixir config:set GOOGLE_MAPS_API_KEY=...
+# Without it, address search returns nothing and address saves/orders fail closed.
+google_maps_api_key = System.get_env("GOOGLE_MAPS_API_KEY") || System.get_env("GOOGLE_PLACES_API_KEY")
+
+# Tests set a dummy key in config/test.exs and stub Google.
+if config_env() != :test do
+  if is_nil(google_maps_api_key) do
+    IO.warn("GOOGLE_MAPS_API_KEY is not set: address search and the service-area check will fail")
+  end
+
+  config :udo, :google_maps_api_key, google_maps_api_key
+  config :udo, :google_places, api_key: google_maps_api_key
+end
 
 # Image uploads (Udo.Upload.UploadImage) go to this R2 bucket.
 config :udo, :cloudflare_r2,

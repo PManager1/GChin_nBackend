@@ -10,11 +10,14 @@ defmodule UdoWeb.Api.AddressController do
   use UdoWeb, :controller
 
   alias Udo.Addresses
+  alias UdoWeb.Api.ServiceAreaErrors
 
-  # Mobile key => schema field
+  # Mobile key => schema field.
+  # latitude/longitude are still accepted but ignored: the server resolves
+  # coordinates itself (placeId, else the street/cityStateZip text) and checks
+  # them against the service area. Out-of-zone saves get a 422, see ServiceAreaErrors.
   @api_to_field %{
-    "latitude" => "latitude",
-    "longitude" => "longitude",
+    "placeId" => "place_id",
     "gateCode" => "gate_code",
     "label" => "label",
     "addressType" => "address_type",
@@ -92,6 +95,14 @@ defmodule UdoWeb.Api.AddressController do
 
   defp send_error(conn, :not_found) do
     conn |> put_status(:not_found) |> json(%{error: "Address not found"})
+  end
+
+  defp send_error(conn, reason) when not is_struct(reason, Ecto.Changeset) do
+    if ServiceAreaErrors.handles?(reason) do
+      ServiceAreaErrors.render(conn, reason)
+    else
+      conn |> put_status(:unprocessable_entity) |> json(%{error: "Could not save address"})
+    end
   end
 
   defp send_error(conn, %Ecto.Changeset{} = changeset) do

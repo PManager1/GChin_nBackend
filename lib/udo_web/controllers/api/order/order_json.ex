@@ -6,9 +6,12 @@ defmodule UdoWeb.Api.OrderJSON do
     }
   end
 
+  # id/orderNumber are also top-level because the iOS checkout reads them there.
   def show(%{order: order}) do
     %{
       success: true,
+      id: order.id,
+      orderNumber: order.order_number,
       data: data(order)
     }
   end

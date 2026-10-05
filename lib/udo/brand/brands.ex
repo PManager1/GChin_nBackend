@@ -32,14 +32,15 @@ defmodule Udo.Brands do
   defp filter_type(query, type) when type in [nil, ""], do: query
   defp filter_type(query, type), do: where(query, [b], b.brand_type == ^type)
 
-  # Like Go: if there are no active polygons, don't filter at all.
+  # No active polygons means service is paused, so no brands are shown. This matches
+  # the address/checkout check (the Go API showed everything here instead).
   defp maybe_filter_by_polygons(brands, false), do: brands
   defp maybe_filter_by_polygons([], _), do: []
 
   defp maybe_filter_by_polygons(brands, true) do
     case Geofencing.list_active_polygons() do
       [] ->
-        brands
+        []
 
       polygons ->
         keep_brands_with_location(brands, fn {lat, lng} ->
