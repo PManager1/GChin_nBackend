@@ -259,9 +259,9 @@ defmodule UdoWeb.CategoryConfig do
         api_key: "personal-care"
       },
       %{
-        label: "House hold items",
+        label: "House hold",
         img: "/images/ribbon-images/tide2.jpg",
-        keywords: ["frozenHouse hold items"],
+        keywords: ["household", "household items", "household essentials"],
         rounded: false,
         fit: nil,
         subcategories: [
