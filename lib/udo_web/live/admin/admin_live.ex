@@ -1,46 +1,101 @@
 defmodule UdoWeb.AdminLive do
   use UdoWeb, :live_view
 
-  # Dummy data: 12 cards -> 4 rows of 3
-  @cards [
-    %{id: 1, icon: "📦", title: "Orders Today", value: "128", trend: "+12%", color: "orange",
-      details: ["Pending: 23", "In transit: 41", "Completed: 64"], note: "Peak hour was 6–7 PM."},
-    %{id: 2, icon: "💵", title: "Send Text Notifications to All Providers", value: "Hello, how you doing", trend: "+8%", type: "grocery",
-      details: ["Groceries: $5,120", "Restaurants: $2,780", "Tips: $520"], note: "Average order value is $65.78."},
-    %{id: 3, icon: "🧑‍🤝‍🧑", title: "Active Users", value: "1,942", trend: "+3%", color: "blue",
-      details: ["New signups: 87", "Returning: 1,855", "Churned: 12"], note: "Most active area: Washington, DC."},
-    %{id: 4, icon: "🛵", title: "Drivers Online", value: "56", trend: "-2%", color: "purple",
-      details: ["On delivery: 38", "Idle: 18", "Avg rating: 4.8"], note: "3 drivers flagged for late deliveries."},
-    %{id: 5, icon: "🏬", title: "Stores", value: "73", trend: "+1", color: "amber",
-      details: ["Open now: 61", "Closed: 12", "Pending approval: 4"], note: "Newest store: Fresh Mart."},
-    %{id: 6, icon: "⏱️", title: "Avg Delivery Time", value: "32 min", trend: "-4 min", color: "teal",
-      details: ["Standard: 38 min", "Priority: 24 min", "Scheduled: on time 96%"], note: "Improved since last week."},
-    %{id: 7, icon: "⭐", title: "Reviews", value: "4.7", trend: "+0.1", color: "yellow",
-      details: ["5 stars: 812", "4 stars: 203", "1–3 stars: 41"], note: "Top complaint: missing items."},
-    %{id: 8, icon: "🔁", title: "Refunds", value: "9", trend: "-3", color: "red",
-      details: ["Approved: 6", "Pending: 2", "Denied: 1"], note: "Total refunded: $214.50."},
-    %{id: 9, icon: "💬", title: "Support Chats", value: "34", trend: "+5", color: "pink",
-      details: ["Open: 7", "Resolved: 27", "Avg response: 2 min"], note: "Most chats are about delivery ETA."},
-    %{id: 10, icon: "🏷️", title: "Promos Used", value: "211", trend: "+19%", color: "indigo",
-      details: ["WELCOME10: 120", "FREESHIP: 64", "FALL25: 27"], note: "FALL25 expires Oct 31."},
-    %{id: 11, icon: "🛒", title: "Abandoned Carts", value: "47", trend: "-6%", color: "gray",
-      details: ["Avg cart value: $42", "Recovered: 11", "Reminder emails sent: 36"], note: "Most abandoned at checkout step."},
-    %{id: 12, icon: "📍", title: "Delivery Zones", value: "8", trend: "0", color: "cyan",
-      details: ["Busiest: Downtown", "Slowest: Northeast", "New zone planned: Arlington"], note: "Coverage expansion in review."}
-  ]
+  # Each card below is its own function component, so each one can show
+  # whatever it needs. They all share the same expandable shell (`card/1`).
+
+  on_mount {__MODULE__, :require_admin}
+
+  # Admins: profile has an "admin" role, or the user's email/phone is listed in
+  # the ADMIN_USERS env var (comma-separated). Everyone else is sent home.
+  def on_mount(:require_admin, _params, _session, socket) do
+    if admin?(socket.assigns[:current_user]) do
+      {:cont, socket}
+    else
+      {:halt,
+       socket
+       |> Phoenix.LiveView.put_flash(:error, "You don't have access to that page.")
+       |> Phoenix.LiveView.redirect(to: ~p"/")}
+    end
+  end
+
+  defp admin?(nil), do: false
+
+  defp admin?(user) do
+    allowlist =
+      System.get_env("ADMIN_USERS", "")
+      |> String.split(",", trim: true)
+      |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
+
+    profile = Udo.Repo.get(Udo.Admin.AdminProfile, user.id)
+    roles = (profile && profile.roles) || []
+
+    Enum.any?(roles, &(String.downcase(&1) == "admin")) or
+      Enum.any?([user.email, user.phone], &(&1 && String.downcase(&1) in allowlist))
+  end
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
-     assign(socket, page_title: "Admin · U-DO", cards: @cards, expanded_id: nil),
-     layout: {UdoWeb.Layouts, :app}}
+     assign(socket,
+       page_title: "Admin · U-DO",
+       expanded_id: nil,
+       notification_text: "",
+       sending: false,
+       sent_notifications: []
+     ), layout: {UdoWeb.Layouts, :app}}
   end
 
   @impl true
   def handle_event("toggle_card", %{"id" => id}, socket) do
-    id = String.to_integer(id)
     expanded_id = if socket.assigns.expanded_id == id, do: nil, else: id
     {:noreply, assign(socket, expanded_id: expanded_id)}
+  end
+
+  def handle_event("notification_change", %{"message" => text}, socket) do
+    {:noreply, assign(socket, notification_text: text)}
+  end
+
+  def handle_event("send_provider_notification", %{"message" => text}, socket) do
+    case String.trim(text) do
+      "" ->
+        {:noreply, put_flash(socket, :error, "Type a message before sending.")}
+
+      _message when socket.assigns.sending ->
+        {:noreply, socket}
+
+      message ->
+        {:noreply,
+         socket
+         |> assign(sending: true)
+         |> start_async(:push, fn -> {message, Udo.Push.send_to_providers(message)} end)}
+    end
+  end
+
+  @impl true
+  def handle_async(:push, {:ok, {message, result}}, socket) do
+    sent = %{body: message, sent_at: DateTime.utc_now(), result: result}
+
+    {:noreply,
+     socket
+     |> assign(sending: false, notification_text: "", sent_notifications: [sent | socket.assigns.sent_notifications])
+     |> put_flash(if(result.sent > 0, do: :info, else: :error), push_summary(result))}
+  end
+
+  def handle_async(:push, {:exit, reason}, socket) do
+    {:noreply,
+     socket
+     |> assign(sending: false)
+     |> put_flash(:error, "Sending failed: #{inspect(reason)}")}
+  end
+
+  defp push_summary(%{total: 0}), do: "No providers are logged into U-DO Pro right now."
+
+  defp push_summary(r) do
+    "Sent to #{r.sent} of #{r.total} devices (#{r.ios} iOS, #{r.android} Android)" <>
+      if(r.failed > 0, do: ", #{r.failed} failed", else: "") <>
+      if(r.skipped > 0, do: ", #{r.skipped} skipped (push keys not configured)", else: "") <>
+      "."
   end
 
   @impl true
@@ -53,72 +108,262 @@ defmodule UdoWeb.AdminLive do
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-        <%= for card <- @cards do %>
-          <% expanded = @expanded_id == card.id %>
-          <div
-            phx-click="toggle_card"
-            phx-value-id={card.id}
-            class={[
-              "cursor-pointer bg-white rounded-2xl border shadow-sm p-6 transition-all duration-300 hover:shadow-lg",
-              if(expanded,
-                do: "border-orange-400 ring-2 ring-orange-200",
-                else: "border-gray-200"
-              )
-            ]}
-          >
-            <div class="flex items-start justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center text-2xl">
-                  {card.icon}
-                </div>
-                <div>
-                  <p class="text-sm font-medium text-gray-500">{card.title}</p>
-                  <p class="text-2xl font-bold text-gray-900">{card.value}</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class={[
-                  "px-2 py-0.5 rounded-full text-xs font-semibold",
-                  if(String.starts_with?(card.trend, "-"),
-                    do: "bg-red-50 text-red-600",
-                    else: "bg-green-50 text-green-600"
-                  )
-                ]}>
-                  {card.trend}
-                </span>
-                <svg
-                  class={["w-5 h-5 text-gray-400 transition-transform", expanded && "rotate-180"]}
-                  fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </div>
-            </div>
+        <.orders_card expanded_id={@expanded_id} />
+        <.notify_providers_card
+          expanded_id={@expanded_id}
+          text={@notification_text}
+          sending={@sending}
+          sent={@sent_notifications}
+        />
+        <.active_users_card expanded_id={@expanded_id} />
 
-            <%!-- Details live inside the same card; grid-rows 0fr -> 1fr animates the height --%>
-            <div class={[
-              "grid transition-all duration-300 ease-in-out",
-              if(expanded, do: "grid-rows-[1fr] opacity-100", else: "grid-rows-[0fr] opacity-0")
-            ]}>
-              <div class="overflow-hidden">
-                <div class="mt-5 pt-5 border-t border-gray-100 space-y-2">
-                  <%= for detail <- card.details do %>
-                    <div class="rounded-lg bg-gray-50 px-3 py-2 text-sm font-medium text-gray-800">
-                      {detail}
-                    </div>
-                  <% end %>
-                  <p class="pt-1 text-sm text-gray-600">{card.note}</p>
-                  <div class="h-20 rounded-xl bg-gradient-to-r from-orange-50 to-orange-100 flex items-end gap-1.5 p-2">
-                    <%= for h <- [40, 65, 30, 80, 55, 90, 70] do %>
-                      <div class="flex-1 rounded-t bg-orange-400" style={"height: #{h}%"}></div>
-                    <% end %>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        <% end %>
+        <.drivers_card expanded_id={@expanded_id} />
+        <.stores_card expanded_id={@expanded_id} />
+        <.delivery_time_card expanded_id={@expanded_id} />
+
+        <.reviews_card expanded_id={@expanded_id} />
+        <.refunds_card expanded_id={@expanded_id} />
+        <.support_card expanded_id={@expanded_id} />
+
+        <.promos_card expanded_id={@expanded_id} />
+        <.abandoned_carts_card expanded_id={@expanded_id} />
+        <.zones_card expanded_id={@expanded_id} />
       </div>
+    </div>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
+  # Cards
+  # ---------------------------------------------------------------------------
+
+  defp orders_card(assigns) do
+    ~H"""
+    <.card id="orders" icon="📦" title="Orders Today" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">128</p></:summary>
+      <.rows items={["Pending: 23", "In transit: 41", "Completed: 64"]} />
+      <p class="text-sm text-gray-600">Peak hour was 6–7 PM.</p>
+      <.bars />
+    </.card>
+    """
+  end
+
+  attr :expanded_id, :string
+  attr :text, :string
+  attr :sending, :boolean, default: false
+  attr :sent, :list
+
+  defp notify_providers_card(assigns) do
+    ~H"""
+    <.card id="notify-providers" icon="🔔" title="Send Notification to All Providers" expanded_id={@expanded_id}>
+      <:summary>
+        <p class="text-sm text-gray-600">
+          {length(@sent)} sent this session
+        </p>
+      </:summary>
+
+      <form phx-submit="send_provider_notification" phx-change="notification_change" class="space-y-3">
+        <textarea
+          name="message"
+          rows="4"
+          placeholder="Type your message to all providers…"
+          class="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 focus:border-orange-400 focus:ring-2 focus:ring-orange-200 focus:outline-none"
+        >{@text}</textarea>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-gray-400">{String.length(@text)} characters</span>
+          <button
+            type="submit"
+            disabled={@sending or String.trim(@text) == ""}
+            class="px-4 py-2 rounded-lg bg-orange-500 text-white text-sm font-semibold shadow-sm hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          >
+            {if @sending, do: "Sending…", else: "Send"}
+          </button>
+        </div>
+      </form>
+
+      <div :if={@sent != []} class="pt-2">
+        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">Recently sent</p>
+        <div class="space-y-2 max-h-40 overflow-y-auto">
+          <div :for={n <- @sent} class="rounded-lg bg-gray-50 px-3 py-2">
+            <p class="text-sm text-gray-800">{n.body}</p>
+            <p class="text-[11px] text-gray-400">
+              {Calendar.strftime(n.sent_at, "%b %d, %I:%M %p")} UTC · {n.result.sent}/{n.result.total} devices
+            </p>
+          </div>
+        </div>
+      </div>
+    </.card>
+    """
+  end
+
+  defp active_users_card(assigns) do
+    ~H"""
+    <.card id="active-users" icon="🧑‍🤝‍🧑" title="Active Users" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">1,942</p></:summary>
+      <.rows items={["New signups: 87", "Returning: 1,855", "Churned: 12"]} />
+      <p class="text-sm text-gray-600">Most active area: Washington, DC.</p>
+    </.card>
+    """
+  end
+
+  defp drivers_card(assigns) do
+    ~H"""
+    <.card id="drivers" icon="🛵" title="Drivers Online" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">56</p></:summary>
+      <.rows items={["On delivery: 38", "Idle: 18", "Avg rating: 4.8"]} />
+      <p class="text-sm text-gray-600">3 drivers flagged for late deliveries.</p>
+    </.card>
+    """
+  end
+
+  defp stores_card(assigns) do
+    ~H"""
+    <.card id="stores" icon="🏬" title="Stores" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">73</p></:summary>
+      <.rows items={["Open now: 61", "Closed: 12", "Pending approval: 4"]} />
+      <p class="text-sm text-gray-600">Newest store: Fresh Mart.</p>
+    </.card>
+    """
+  end
+
+  defp delivery_time_card(assigns) do
+    ~H"""
+    <.card id="delivery-time" icon="⏱️" title="Avg Delivery Time" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">32 min</p></:summary>
+      <.rows items={["Standard: 38 min", "Priority: 24 min", "Scheduled: on time 96%"]} />
+      <.bars />
+    </.card>
+    """
+  end
+
+  defp reviews_card(assigns) do
+    ~H"""
+    <.card id="reviews" icon="⭐" title="Reviews" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">4.7</p></:summary>
+      <.rows items={["5 stars: 812", "4 stars: 203", "1–3 stars: 41"]} />
+      <p class="text-sm text-gray-600">Top complaint: missing items.</p>
+    </.card>
+    """
+  end
+
+  defp refunds_card(assigns) do
+    ~H"""
+    <.card id="refunds" icon="🔁" title="Refunds" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">9</p></:summary>
+      <.rows items={["Approved: 6", "Pending: 2", "Denied: 1"]} />
+      <p class="text-sm text-gray-600">Total refunded: $214.50.</p>
+    </.card>
+    """
+  end
+
+  defp support_card(assigns) do
+    ~H"""
+    <.card id="support" icon="💬" title="Support Chats" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">34</p></:summary>
+      <.rows items={["Open: 7", "Resolved: 27", "Avg response: 2 min"]} />
+    </.card>
+    """
+  end
+
+  defp promos_card(assigns) do
+    ~H"""
+    <.card id="promos" icon="🏷️" title="Promos Used" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">211</p></:summary>
+      <.rows items={["WELCOME10: 120", "FREESHIP: 64", "FALL25: 27"]} />
+      <p class="text-sm text-gray-600">FALL25 expires Oct 31.</p>
+    </.card>
+    """
+  end
+
+  defp abandoned_carts_card(assigns) do
+    ~H"""
+    <.card id="abandoned-carts" icon="🛒" title="Abandoned Carts" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">47</p></:summary>
+      <.rows items={["Avg cart value: $42", "Recovered: 11", "Reminder emails sent: 36"]} />
+    </.card>
+    """
+  end
+
+  defp zones_card(assigns) do
+    ~H"""
+    <.card id="zones" icon="📍" title="Delivery Zones" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">8</p></:summary>
+      <.rows items={["Busiest: Downtown", "Slowest: Northeast", "New zone planned: Arlington"]} />
+    </.card>
+    """
+  end
+
+  # ---------------------------------------------------------------------------
+  # Shared building blocks
+  # ---------------------------------------------------------------------------
+
+  attr :id, :string, required: true
+  attr :icon, :string, required: true
+  attr :title, :string, required: true
+  attr :expanded_id, :string, default: nil
+  slot :summary
+  slot :inner_block, required: true
+
+  # Only the header toggles the card, so inputs inside the body stay clickable.
+  defp card(assigns) do
+    assigns = assign(assigns, :expanded, assigns.expanded_id == assigns.id)
+
+    ~H"""
+    <div class={[
+      "bg-white rounded-2xl border shadow-sm p-6 transition-all duration-300 hover:shadow-lg",
+      if(@expanded, do: "border-orange-400 ring-2 ring-orange-200", else: "border-gray-200")
+    ]}>
+      <div
+        phx-click="toggle_card"
+        phx-value-id={@id}
+        class="flex items-start justify-between gap-3 cursor-pointer select-none"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-12 h-12 flex-shrink-0 rounded-xl bg-orange-50 flex items-center justify-center text-2xl">
+            {@icon}
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-gray-500">{@title}</p>
+            {render_slot(@summary)}
+          </div>
+        </div>
+        <svg
+          class={["w-5 h-5 flex-shrink-0 text-gray-400 transition-transform", @expanded && "rotate-180"]}
+          fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
+
+      <%!-- grid-rows 0fr -> 1fr animates the height within the same card --%>
+      <div class={[
+        "grid transition-all duration-300 ease-in-out",
+        if(@expanded, do: "grid-rows-[1fr] opacity-100", else: "grid-rows-[0fr] opacity-0")
+      ]}>
+        <div class="overflow-hidden">
+          <div class="mt-5 pt-5 border-t border-gray-100 space-y-2">
+            {render_slot(@inner_block)}
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  attr :items, :list, required: true
+
+  defp rows(assigns) do
+    ~H"""
+    <div :for={item <- @items} class="rounded-lg bg-gray-50 px-3 py-2 text-sm font-medium text-gray-800">
+      {item}
+    </div>
+    """
+  end
+
+  defp bars(assigns) do
+    ~H"""
+    <div class="h-20 rounded-xl bg-gradient-to-r from-orange-50 to-orange-100 flex items-end gap-1.5 p-2">
+      <div :for={h <- [40, 65, 30, 80, 55, 90, 70]} class="flex-1 rounded-t bg-orange-400" style={"height: #{h}%"}></div>
     </div>
     """
   end
