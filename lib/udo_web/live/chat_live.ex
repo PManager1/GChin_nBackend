@@ -39,7 +39,7 @@ defmodule UdoWeb.ChatLive do
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-gray-50">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-1">
         <div class="mb-6">
           <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Chat</h1>
           <p class="text-sm text-gray-500 mt-1">Messages from customers about their orders</p>

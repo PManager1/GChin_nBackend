@@ -257,7 +257,7 @@ If you focus strictly on a tight closed beta first—launching to a small cohort
 Which payment provider are you planning to integrate with the Phoenix backend first?
 
 **_Small  _**
-on IC & on other apps, on the top of the chat window it says the 
+on IC & on IP, on the top of the chat window it says the 
 order number we want it to be the customers name and driver name on each other's chat windows. then hyphen adn then the order number. 
 
 
