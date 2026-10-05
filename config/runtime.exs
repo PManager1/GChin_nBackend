@@ -52,6 +52,37 @@ config :udo, :cloudflare_r2,
   bucket: System.get_env("CLOUDFLARE_R2_BUCKET"),
   public_url: System.get_env("CLOUDFLARE_R2_PUBLIC_URL")
 
+# Push notifications (Udo.Push). Each side is only started when its keys are set.
+# Keys can be given inline (APNS_KEY with "\n" for newlines, FCM_SERVICE_ACCOUNT_JSON on one line)
+# or as file paths (APNS_KEY_PATH, FCM_SERVICE_ACCOUNT_PATH).
+read_secret = fn inline_var, path_var ->
+  cond do
+    path = System.get_env(path_var) -> File.read!(path)
+    value = System.get_env(inline_var) -> String.replace(value, "\\n", "\n")
+    true -> nil
+  end
+end
+
+if apns_key = read_secret.("APNS_KEY", "APNS_KEY_PATH") do
+  config :udo, Udo.Push.APNS,
+    adapter: Pigeon.APNS,
+    key: apns_key,
+    key_identifier: System.fetch_env!("APNS_KEY_ID"),
+    team_id: System.fetch_env!("APNS_TEAM_ID"),
+    # "dev" for Xcode builds, "prod" for TestFlight / App Store builds
+    mode: if(System.get_env("APNS_MODE", "prod") == "dev", do: :dev, else: :prod)
+end
+
+if fcm_json = read_secret.("FCM_SERVICE_ACCOUNT_JSON", "FCM_SERVICE_ACCOUNT_PATH") do
+  credentials = Jason.decode!(fcm_json)
+  config :udo, :fcm_service_account, credentials
+
+  config :udo, Udo.Push.FCM,
+    adapter: Pigeon.FCM,
+    auth: Udo.Goth,
+    project_id: System.get_env("FCM_PROJECT_ID", credentials["project_id"])
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :udo, UdoWeb.Endpoint,

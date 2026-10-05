@@ -42,3 +42,6 @@ npm-debug.log
 .kilo/*
 
 
+
+# Apple push keys (APNs .p8) — never commit
+*.p8

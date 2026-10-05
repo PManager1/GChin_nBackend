@@ -16,7 +16,7 @@ defmodule Udo.Application do
       # {Udo.Worker, arg},
       # Start to serve requests, typically the last entry
       UdoWeb.Endpoint
-    ]
+    ] ++ Udo.Push.children()
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options

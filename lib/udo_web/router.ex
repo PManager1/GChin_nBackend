@@ -163,6 +163,9 @@ end
 
     get "/me", ProfileController, :show
 
+    # Push notifications: apps register their device token after login
+    post "/saveDeviceToken", DeviceTokenController, :create
+
     get "/profile", ProfileController, :show
     patch "/profile", ProfileController, :update
     patch "/profile/image", ProfileController, :update_profile_image

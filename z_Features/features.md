@@ -27,6 +27,7 @@ show the whole UI to interrupt until the user updates the app.
 
 > Small when user is typing use the sound in teh background of the app that lets them know the other person is typing ?? 
 
+> Small - messgaes, when i've read the message remove the notification 1 or 2 from the apps. 
 
 
 > check on reddit where you can find the restaurnat owners. 
