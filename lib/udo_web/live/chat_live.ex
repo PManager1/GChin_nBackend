@@ -161,15 +161,16 @@ defmodule UdoWeb.ChatLive do
                       rel="noopener"
                       class="block mb-1"
                     >
+                      <%!-- Fixed box so the thumbnail can't collapse while loading --%>
                       <img
                         src={msg.image_url}
-                        alt="Photo"
+                        alt="📷 Photo"
                         loading="lazy"
-                        class="max-w-[220px] max-h-[220px] rounded-2xl object-cover border border-gray-200 shadow-sm"
+                        class="w-[220px] h-[220px] rounded-2xl object-cover border border-gray-200 shadow-sm bg-gray-100"
                       />
                     </a>
                     <div
-                      :if={msg.body}
+                      :if={msg.body not in [nil, ""]}
                       class={[
                         "px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm",
                         if(msg.sender_id == @current_user.id,
