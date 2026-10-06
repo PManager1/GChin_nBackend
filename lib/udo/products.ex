@@ -210,19 +210,28 @@ defmodule Udo.Products do
         {:error, :already_in_store}
       else
         now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
+        # The customer gstore groups by products.category_id (not the aisle), so it must be set.
+        category_id = aisle_category_id(aisle)
 
         Repo.transaction(fn ->
-          unless Repo.get(Product, product_id) do
-            Repo.insert!(%Product{
-              id: product_id,
-              name: name,
-              description: params["description"] || "",
-              category_id: aisle && aisle.category_id,
-              tags: [],
-              images: [],
-              inserted_at: now,
-              updated_at: now
-            })
+          case Repo.get(Product, product_id) do
+            nil ->
+              Repo.insert!(%Product{
+                id: product_id,
+                name: name,
+                description: params["description"] || "",
+                category_id: category_id,
+                tags: [],
+                images: [],
+                inserted_at: now,
+                updated_at: now
+              })
+
+            %Product{category_id: nil} = existing when not is_nil(category_id) ->
+              existing |> Ecto.Changeset.change(%{category_id: category_id}) |> Repo.update!()
+
+            _existing ->
+              :ok
           end
 
           Repo.insert!(%BrandProduct{
@@ -242,6 +251,23 @@ defmodule Udo.Products do
         end)
       end
     end
+  end
+
+  # Category for a new item in this aisle: the aisle's own category_id, otherwise the one most
+  # of its products use (imported aisles don't store category_id; their products do).
+  defp aisle_category_id(nil), do: nil
+  defp aisle_category_id(%BrandAisle{category_id: id}) when is_binary(id) and id != "", do: id
+
+  defp aisle_category_id(%BrandAisle{id: aisle_id}) do
+    from(bp in BrandProduct,
+      join: p in Product, on: p.id == bp.product_id,
+      where: bp.brand_aisle_id == ^aisle_id and not is_nil(p.category_id),
+      group_by: p.category_id,
+      order_by: [desc: count(p.id)],
+      limit: 1,
+      select: p.category_id
+    )
+    |> Repo.one()
   end
 
   @doc """
@@ -504,8 +530,8 @@ end
           # 1. Upsert store aisle
           aisle =
             Repo.insert!(
-              %BrandAisle{id: aisle_id, brand_id: brand_id, name: category_name},
-              on_conflict: {:replace, [:name, :updated_at]},
+              %BrandAisle{id: aisle_id, brand_id: brand_id, name: category_name, category_id: category_id},
+              on_conflict: {:replace, [:name, :category_id, :updated_at]},
               conflict_target: :id
             )
 

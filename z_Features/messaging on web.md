@@ -53,3 +53,29 @@ Which will explode the business model in the universe ?
 
 Like doordash provides the feature for the owners to run their own thing, maybe i should also let them and only charge $10 per month or something ?
 
+
+https://youtu.be/ItLXw7WXM2Y?t=57
+Denzel - if you cant help other people then what have you done in life ???
+
+
+
+
+**_Imp Errors to fix  ?? _**
+ 
+
+So here's the issue. Sometimes I would load the app after reinstalling the latest version and I would try to click on the input box and it will not let me do that because I know that it takes a little bit, a minute or two for the app to settle down and then after a while it will let me do that. Question is, can this be fixed so that hopefully this issue is not in the production? So can this issue be fixed in the iOS app?
+
+That frustrating freeze or input delay right after launching a fresh install usually happens because the app is aggressively doing heavy initial work on the main thread—such as loading local stores, syncing caches, decoding large datasets, or setting up network listeners before the UI is fully interactive.
+
+Yes, this can and should be fixed before production, because real users will delete the app immediately if it feels unresponsive on first launch.
+
+Why It Happens & How to Fix It (For Your Developer)
+Issue: Right after launch, UI input boxes (like search bars or text fields) are unresponsive for 1–2 minutes because heavy initialization tasks are blocking the main thread.
+
+Required Fixes:
+
+Audit the Main Thread (@MainActor / Dispatch): Ensure that heavy decoding, database seeding, or network calls on app startup are strictly pushed off the main thread onto background threads (Task.detached or DispatchQueue.global).
+
+Lazy Loading: Defer loading non-critical aisle/product caches until the initial view actually appears on screen, rather than forcing everything synchronously during app delegate launch.
+
+UI Responsiveness First: Ensure the navigation hierarchy and views render and accept user input instantly, showing a lightweight loading skeleton or progress indicator only for the specific data that is still fetching in the background.
