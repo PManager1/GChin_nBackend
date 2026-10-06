@@ -172,6 +172,8 @@ defmodule Udo.Products do
       images =
         cond do
           not is_binary(raw) or raw == "" -> images
+          # SUS sends the current raw_image_url with every save; only a different one moves to #1.
+          raw == primary_url(images) -> images
           Enum.any?(images, &(&1["url"] == raw)) -> mark_primary(images, raw)
           true -> mark_primary(images ++ [new_image(raw, "imported")], raw)
         end
@@ -242,30 +244,75 @@ defmodule Udo.Products do
     end
   end
 
-  @doc "Adds an uploaded image to a product and makes it the primary one. Returns {:ok, item}."
+  @doc """
+  Adds an uploaded image to a product's gallery. Existing images are always kept.
+  The product's first app ("self_uploaded") photo goes to position #1 (it becomes the
+  thumbnail); later ones are appended at the end. Returns {:ok, item}.
+  """
   def add_product_image(brand_id, product_id, url, source) do
     case Repo.get(Product, product_id) do
       nil ->
         {:error, :not_found}
 
       p ->
-        # Appended: earlier images (including a catalog image only in image_url) are kept.
-        images = mark_primary(with_current_image(p, p.images) ++ [new_image(url, source)], url)
-        p |> Ecto.Changeset.change(%{images: images, image_url: url}) |> Repo.update!()
+        current = with_current_image(p, p.images)
+        first_app_photo = source == "self_uploaded" and not Enum.any?(current, &(&1["source"] == "self_uploaded"))
+        new = new_image(url, source)
+        images = normalize_images(if first_app_photo, do: [new | current], else: current ++ [new])
+        save_images!(p, images)
         {:ok, get_brand_product(brand_id, product_id)}
     end
   end
 
-  @doc "Makes one of the product's images the primary one. Returns {:ok, item} or {:error, :not_found}."
+  @doc "Moves one of the product's images to position #1 and unhides it. Returns {:ok, item} or {:error, :not_found}."
   def set_primary_image(brand_id, product_id, url) do
     with %Product{} = p <- Repo.get(Product, product_id),
          images = with_current_image(p, p.images),
          true <- Enum.any?(images, &(&1["url"] == url)) do
-      p |> Ecto.Changeset.change(%{images: mark_primary(images, url), image_url: url}) |> Repo.update!()
+      save_images!(p, mark_primary(images, url))
       {:ok, get_brand_product(brand_id, product_id)}
     else
       _ -> {:error, :not_found}
     end
+  end
+
+  @doc """
+  Sets the whole gallery at once: `entries` is the desired order as [%{"url", "hidden"}].
+  Only urls the product already has are used. Images left out are deleted, and their R2
+  files are removed when no product or store uses them any more. Returns {:ok, item}.
+  """
+  def update_product_images(brand_id, product_id, entries) when is_list(entries) do
+    with %Product{} = p <- Repo.get(Product, product_id),
+         %{} <- get_brand_product(brand_id, product_id) do
+      current = with_current_image(p, p.images)
+      by_url = Map.new(current, &{&1["url"], &1})
+
+      images =
+        entries
+        |> Enum.filter(&is_map/1)
+        |> Enum.uniq_by(& &1["url"])
+        |> Enum.flat_map(fn entry ->
+          case by_url[entry["url"]] do
+            nil -> []
+            img -> [Map.put(img, "hidden", entry["hidden"] == true)]
+          end
+        end)
+        |> normalize_images()
+
+      kept = MapSet.new(images, & &1["url"])
+      removed = current |> Enum.map(& &1["url"]) |> Enum.reject(&MapSet.member?(kept, &1))
+
+      save_images!(p, images)
+      # After the update, so the "still in use?" check no longer sees this product.
+      delete_unused_images(removed)
+      {:ok, get_brand_product(brand_id, product_id)}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp save_images!(p, images) do
+    p |> Ecto.Changeset.change(%{images: images, image_url: primary_url(images)}) |> Repo.update!()
   end
 
   # Most imported products have their catalog image only in image_url (images is empty).
@@ -276,7 +323,7 @@ defmodule Udo.Products do
     if Enum.any?(images, &(&1["url"] == current)) do
       images
     else
-      normalize_images([Map.put(new_image(current, "imported"), "isPrimary", true) | images])
+      normalize_images([new_image(current, "imported") | images])
     end
   end
 
@@ -302,35 +349,38 @@ defmodule Udo.Products do
   end
 
   defp new_image(url, source),
-    do: %{"url" => url, "source" => source, "isPrimary" => false, "size" => "original", "version" => ""}
+    do: %{"url" => url, "source" => source, "hidden" => false, "isPrimary" => false, "size" => "original", "version" => ""}
 
-  # String keys, a url on every image, a default "imported" source, and exactly one primary.
+  # Gallery order = array order. String keys, a url on every image, default "imported" source
+  # and hidden false. isPrimary is derived: true only on the first image that isn't hidden
+  # (position #1, the thumbnail customers see). Never reorders.
   defp normalize_images(images) do
-    images =
+    {out, _} =
       (images || [])
       |> Enum.filter(&is_map/1)
       |> Enum.map(fn img -> Map.new(img, fn {k, v} -> {to_string(k), v} end) end)
       |> Enum.filter(fn img -> is_binary(img["url"]) and img["url"] != "" end)
-      |> Enum.map(fn img ->
-        img
-        |> Map.put_new("source", "imported")
-        |> Map.update("isPrimary", false, &(&1 == true))
-      end)
+      |> Enum.uniq_by(& &1["url"])
+      |> Enum.map_reduce(false, fn img, found ->
+        hidden = img["hidden"] == true
+        primary = not found and not hidden
 
-    case Enum.find(images, & &1["isPrimary"]) || List.first(images) do
-      nil -> []
-      primary -> mark_primary(images, primary["url"])
-    end
-  end
+        img =
+          img
+          |> Map.put_new("source", "imported")
+          |> Map.put("hidden", hidden)
+          |> Map.put("isPrimary", primary)
 
-  defp mark_primary(images, url) do
-    {out, _} =
-      Enum.map_reduce(images, false, fn img, done ->
-        primary = not done and img["url"] == url
-        {Map.put(img, "isPrimary", primary), done or primary}
+        {img, found or primary}
       end)
 
     out
+  end
+
+  # Moves `url` to position #1 and unhides it.
+  defp mark_primary(images, url) do
+    {match, rest} = Enum.split_with(normalize_images(images), &(&1["url"] == url))
+    normalize_images(Enum.map(match, &Map.put(&1, "hidden", false)) ++ rest)
   end
 
   defp primary_url(images) do

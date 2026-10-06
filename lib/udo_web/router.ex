@@ -73,6 +73,7 @@ end
     post "/brands/:brand_id/products", ProductController, :create
     post "/brands/:brand_id/products/:id/image", ProductController, :upload_image
     put "/brands/:brand_id/products/:id/primary-image", ProductController, :set_primary_image
+    put "/brands/:brand_id/products/:id/images", ProductController, :update_images
     delete "/brands/:brand_id/products/:id", ProductController, :delete
     post "/brands/:brand_id/upload_products", ProductController, :upload_products
     delete "/brands/:brand_id/products", ProductController, :delete_all

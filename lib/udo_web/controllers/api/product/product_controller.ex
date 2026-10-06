@@ -79,6 +79,18 @@ defmodule UdoWeb.Admin.ProductController do
     end
   end
 
+  # PUT /api/v1/admin/brands/:brand_id/products/:id/images   body: {images: [{url, hidden}]} in display order.
+  # Reorder / hide / delete in one call; images left out are deleted (and their R2 files if unused).
+  def update_images(conn, %{"brand_id" => brand_id, "id" => id, "images" => entries}) when is_list(entries) do
+    case Udo.Products.update_product_images(brand_id, id, entries) do
+      {:ok, item} -> json(conn, %{item: ProductJSON.item(item)})
+      {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Product not found in this store"})
+    end
+  end
+
+  def update_images(conn, _params),
+    do: conn |> put_status(422) |> json(%{error: "images must be a list"})
+
   # DELETE /api/v1/admin/brands/:brand_id/products/:id
   # Removes the item from this store only; the master product and its images are kept.
   def delete(conn, %{"brand_id" => brand_id, "id" => id}) do
