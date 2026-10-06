@@ -160,18 +160,23 @@ def render(assigns) do
         </div>
 
         <!-- Cart -->
-        <div class="flex items-center flex-shrink-0">
-          <button type="button" phx-click="open_cart" phx-target={@myself}
-            class="relative p-2.5 rounded-full text-gray-600 hover:bg-gray-100 hover:text-orange-500 transition cursor-pointer">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            <span :if={@cart_count > 0} class="absolute top-0.5 right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
-              {@cart_count > 99 && "99+" || @cart_count}
-            </span>
-          </button>
 
-        </div>
+
+       <div class="flex items-center flex-shrink-0">
+        <button type="button" phx-click="open_cart" phx-target={@myself}
+          class={[
+            "flex items-center justify-center gap-1.5 rounded-full transition cursor-pointer h-10",
+            @cart_count > 0 && "bg-orange-500 hover:bg-orange-600 text-white px-4",
+            @cart_count == 0 && "text-gray-600 hover:bg-gray-100 hover:text-orange-500 w-10"
+          ]}>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span :if={@cart_count > 0} class="text-sm font-bold leading-none">
+            {@cart_count > 99 && "99+" || @cart_count}
+          </span>
+        </button>
+      </div>
 
         <!-- Account -->
         <div class="relative flex-shrink-0">
