@@ -70,10 +70,16 @@ def render(assigns) do
         <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4 space-y-6 sm:space-y-10 pb-16 sm:pb-4">
 
           <%!-- 1. Main Grid (Image on left, details on right) --%>
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 items-start">
             <div>
-              <div class="bg-gray-50 rounded-2xl p-4 sm:p-8 flex items-center justify-center min-h-[200px] sm:min-h-[300px] md:min-h-[360px]">
-                <img :if={@item.image_url != ""} src={@item.image_url} alt={@item.name} class="max-h-[180px] sm:max-h-[300px] w-auto object-contain" />
+              <div class="bg-gray-50 rounded-2xl p-2 sm:p-4 flex items-center justify-center aspect-square md:aspect-[4/5] w-full overflow-hidden">
+                <img
+                  :if={@item.image_url != ""}
+                  src={@item.image_url}
+                  alt={@item.name}
+                  class="w-full h-full object-contain"
+                />
                 <div :if={@item.image_url == ""} class="text-6xl text-gray-300">🫐</div>
               </div>
             </div>
