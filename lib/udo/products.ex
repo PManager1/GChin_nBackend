@@ -146,11 +146,24 @@ defmodule Udo.Products do
           end)
           |> then(fn m -> if is_boolean(params["available"]), do: Map.put(m, :is_available, params["available"]), else: m end)
 
-        Repo.transaction(fn ->
-          if map_size(product_changes) > 0, do: p |> Ecto.Changeset.change(product_changes) |> Repo.update!()
-          if map_size(bp_changes) > 0, do: bp |> Ecto.Changeset.change(bp_changes) |> Repo.update!()
-          get_brand_product(brand_id, product_id)
-        end)
+        result =
+          Repo.transaction(fn ->
+            if map_size(product_changes) > 0, do: p |> Ecto.Changeset.change(product_changes) |> Repo.update!()
+            if map_size(bp_changes) > 0, do: bp |> Ecto.Changeset.change(bp_changes) |> Repo.update!()
+            get_brand_product(brand_id, product_id)
+          end)
+
+        # Images dropped by this save (e.g. SUS-this's Delete buttons): remove their R2 files
+        # once nothing else uses them. Runs after the commit so the in-use check sees the new state.
+        with {:ok, _} <- result, %{images: new_images} <- product_changes do
+          kept = MapSet.new([product_changes[:image_url] | Enum.map(new_images, & &1["url"])])
+
+          [p.image_url | Enum.map(with_current_image(p, p.images), & &1["url"])]
+          |> Enum.reject(&(is_nil(&1) or MapSet.member?(kept, &1)))
+          |> delete_unused_images()
+        end
+
+        result
     end
   end
 
@@ -363,14 +376,41 @@ defmodule Udo.Products do
   end
 
   @doc """
-  Removes a product from one brand's store (its brand_products row). The master product and
-  its images are kept, so other stores are unaffected and re-adding it brings the photos back.
-  Returns {:ok, %{id: product_id}} or {:error, :not_found}.
+  Removes a product from one brand's store. If no other store sells it, the master product is
+  deleted too, and its photos are removed from Cloudflare R2 (only files nothing else uses;
+  non-R2 urls are left alone). A product other stores still sell keeps its photos.
+  Returns {:ok, %{id: product_id, images_deleted: n}} or {:error, :not_found}.
   """
   def delete_brand_product(brand_id, product_id) do
-    case Repo.delete_all(from bp in BrandProduct, where: bp.brand_id == ^brand_id and bp.product_id == ^product_id) do
-      {0, _} -> {:error, :not_found}
-      {_, _} -> {:ok, %{id: product_id}}
+    result =
+      Repo.transaction(fn ->
+        case Repo.get_by(BrandProduct, brand_id: brand_id, product_id: product_id) do
+          nil ->
+            Repo.rollback(:not_found)
+
+          bp ->
+            Repo.delete!(bp)
+            store_urls = image_list_urls(bp.store_images)
+
+            # Still sold by another store: keep the master product and its photos.
+            if Repo.exists?(from x in BrandProduct, where: x.product_id == ^product_id) do
+              store_urls
+            else
+              case Repo.get(Product, product_id) do
+                nil ->
+                  store_urls
+
+                p ->
+                  Repo.delete!(p)
+                  [p.image_url | image_list_urls(p.images)] ++ store_urls
+              end
+            end
+        end
+      end)
+
+    with {:ok, urls} <- result do
+      # After the commit, so the "still in use?" check no longer sees the deleted rows.
+      {:ok, %{id: product_id, images_deleted: delete_unused_images(urls)}}
     end
   end
 
