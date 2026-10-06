@@ -8,7 +8,7 @@
 
 > Big - synch worker progress on cart in real time so that so that customer can see it. 
 
-
+> Big - call between customer and driver. 
 
 > you need to add one of the baby items back to the list of baby on Aldi.  
 
@@ -262,7 +262,11 @@ show the screenshots of the app so users & restaurant owners can see, all the fe
 
 **_Before Launch _**
 
-the chat / message functionaity currenlty anybody with provider and customer role can chat with each other 
+The chat / message functionaity currenlty anybody with provider and customer role can chat with each other 
 But in real world we should only let them chat if they are matched i.e. ONLY if the driver has accepted that order not otherwise. 
+
+
+Make sure the price / numbers are what they need to be like integers or whatver  , bc that could scew us big time. 
+also create the UI for the worker, if you see too much price , or an anomaly please report it. 
 
 
