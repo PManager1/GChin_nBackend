@@ -73,7 +73,7 @@ def render(assigns) do
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 items-start">
             <div>
-              <div class="bg-gray-50 rounded-2xl p-2 sm:p-4 flex items-center justify-center aspect-square md:aspect-[4/5] w-full overflow-hidden">
+              <div class="flex items-center justify-center aspect-square w-full max-h-[45vh] md:max-h-none overflow-hidden">
                 <img
                   :if={@item.image_url != ""}
                   src={@item.image_url}

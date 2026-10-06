@@ -79,3 +79,22 @@ Audit the Main Thread (@MainActor / Dispatch): Ensure that heavy decoding, datab
 Lazy Loading: Defer loading non-critical aisle/product caches until the initial view actually appears on screen, rather than forcing everything synchronously during app delegate launch.
 
 UI Responsiveness First: Ensure the navigation hierarchy and views render and accept user input instantly, showing a lightweight loading skeleton or progress indicator only for the specific data that is still fetching in the background.
+
+
+
+
+**_on website on owners - OWNERS  ?? _**
+
+Say a lot of restauratns go under and on top of thta they have to pay so much on these apps is like highway robbery. 
+
+
+
+•	Fee lock in the contract. Founding members' price is written into their agreement for life, not just posted on a website.
+	•	Founders vote on fee changes. Any fee increase needs approval from founding restaurants. If you ever go greedy, they can block it.
+	•	They own their customers. Give restaurants their customers' names and contacts. The big apps hide this, which is how they trap restaurants. If owners can leave anytime and take their customers with them, you can't trap them, and they'll know it.
+	•	No contract lock-in. No exclusivity and no cancellation fees. They keep DoorDash running alongside you, so trying you costs them nothing.
+Show, don't promise
+	•	Open books on every order: "Customer paid $30. You got $29. Driver got $8 + tip. U-DO got $1." Never hide the math.
+	•	Your face and your story. A short video: "I'm Jay, one guy in DC, I built this because 30% is robbery." A real person feels less like a corporation.
+The strongest move: give founding restaurants a small share of profits. Then if U-DO ever gets big, they win too. Owners stop thinking "this guy will screw me later" when they personally benefit from your success. You already use a profit-share model for your board, so the same structure could work here.
+Get a lawyer to check the contract wording before you promise any of this in writing.

@@ -6,6 +6,11 @@
 
 > big - finish teh instcar like offer screen ( order ) on the phone. 
 
+> Big - synch worker progress on cart in real time so that so that customer can see it. 
+
+
+
+> you need to add one of the baby items back to the list of baby on Aldi.  
 
 
 **_FEATURES _**
