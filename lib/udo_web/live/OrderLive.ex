@@ -181,7 +181,7 @@ defmodule UdoWeb.OrderLive do
                             </p>
                           </.link>
 
-                          <%= if editable?(order.status) do %>
+                          <%= if editable?(order) do %>
                             <.link
                               navigate={~p"/gstore/#{order.brand_id}"}
                               class="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-lg transition"
@@ -201,7 +201,7 @@ defmodule UdoWeb.OrderLive do
                           </p>
                         </div>
                          <div class="space-y-2">
-                          <%= for {item, item_idx} <- Enum.with_index(order.items_snapshot || []) do %>
+                          <%= for item <- order.items_snapshot || [] do %>
                             <%
                               image_url = item["image_url"] || item[:image_url] || item["image"] || item[:image]
                               name = item["name"] || item[:name] || "Item"
@@ -232,14 +232,14 @@ defmodule UdoWeb.OrderLive do
                                   </div>
 
                                 <div class="text-right flex-shrink-0 flex items-center gap-3">
-                                  <%= if editable?(order.status) do %>
+                                  <%= if Udo.Picking.can_edit_item?(order, item) do %>
                                     <!-- Item Quantity Stepper -->
                                     <div class="flex items-center border border-gray-200 bg-white rounded-lg p-0.5">
                                       <button
                                         type="button"
                                         phx-click="update_item_qty"
                                         phx-value-order-id={order.id}
-                                        phx-value-item-index={item_idx}
+                                        phx-value-line-id={item["line_id"]}
                                         phx-value-action="dec"
                                         disabled={qty <= 1}
                                         class="w-6 h-6 flex items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
@@ -251,7 +251,7 @@ defmodule UdoWeb.OrderLive do
                                         type="button"
                                         phx-click="update_item_qty"
                                         phx-value-order-id={order.id}
-                                        phx-value-item-index={item_idx}
+                                        phx-value-line-id={item["line_id"]}
                                         phx-value-action="inc"
                                         class="w-6 h-6 flex items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 cursor-pointer"
                                       >
@@ -264,7 +264,7 @@ defmodule UdoWeb.OrderLive do
                                       type="button"
                                       phx-click="delete_item"
                                       phx-value-order-id={order.id}
-                                      phx-value-item-index={item_idx}
+                                      phx-value-line-id={item["line_id"]}
                                       class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
                                       title="Remove item"
                                     >
@@ -617,19 +617,14 @@ def handle_info(:clear_typing, socket) do
   defp status_color(status) do
     case String.downcase(to_string(status || "pending")) do
       "completed" -> "bg-green-100 text-green-700"
-      "in_transit" -> "bg-blue-100 text-blue-700"
-      "accepted" -> "bg-amber-100 text-amber-700"
+      s when s in ["in_transit", "picked"] -> "bg-blue-100 text-blue-700"
+      s when s in ["accepted", "confirmed", "picking"] -> "bg-amber-100 text-amber-700"
       "cancelled" -> "bg-red-100 text-red-700"
       _ -> "bg-gray-100 text-gray-700"
     end
   end
 
-  defp format_status(status) do
-    status
-    |> to_string()
-    |> String.replace("_", " ")
-    |> String.capitalize()
-  end
+  defp format_status(status), do: Udo.Orders.Status.label(status)
 
   defp to_money(nil), do: "0.00"
   defp to_money(%Decimal{} = val), do: :erlang.float_to_binary(Decimal.to_float(val), decimals: 2)
@@ -659,70 +654,40 @@ def handle_info(:clear_typing, socket) do
 
 
   @impl true
-  def handle_event("delete_item", %{"order-id" => order_id, "item-index" => idx_str}, socket) do
-    idx = String.to_integer(idx_str)
-
-    orders =
-      Enum.map(socket.assigns.orders, fn order ->
-        if to_string(order.id) == to_string(order_id) do
-          updated_items = List.delete_at(order.items_snapshot || [], idx)
-
-          # 1. Update in DB
-          case Orders.update_order(order, %{items_snapshot: updated_items}) do
-            {:ok, updated_order} ->
-              updated_order
-
-            {:error, _changeset} ->
-              order
-          end
-        else
-          order
-        end
-      end)
-
-    {:noreply, assign(socket, orders: orders, filtered_orders: orders)}
+  def handle_event("delete_item", %{"order-id" => order_id, "line-id" => line_id}, socket) do
+    {:noreply, edit_item(socket, order_id, line_id, :remove)}
   end
 
   @impl true
-  def handle_event("update_item_qty", %{"order-id" => order_id, "item-index" => idx_str, "action" => action}, socket) do
-    idx = String.to_integer(idx_str)
+  def handle_event("update_item_qty", %{"order-id" => order_id, "line-id" => line_id, "action" => action}, socket) do
+    {:noreply, edit_item(socket, order_id, line_id, if(action == "inc", do: :inc, else: :dec))}
+  end
+
+  # Edits go through Udo.Picking (locked, totals recomputed). Once a shopper
+  # holds the order the line can't be edited; show the order as it is now.
+  defp edit_item(socket, order_id, line_id, action) do
+    user = socket.assigns.current_user
+
+    {socket, updated} =
+      case Udo.Picking.customer_edit(order_id, user, line_id, action) do
+        {:ok, order} ->
+          {socket, order}
+
+        {:error, _reason} ->
+          {put_flash(socket, :error, "This order can't be changed anymore."),
+           Orders.get_user_order(user.id, order_id)}
+      end
 
     orders =
       Enum.map(socket.assigns.orders, fn order ->
-        if to_string(order.id) == to_string(order_id) do
-          updated_items =
-            List.update_at(order.items_snapshot || [], idx, fn item ->
-              current_qty = Map.get(item, "qty") || Map.get(item, :qty) || 1
-              new_qty = if action == "inc", do: current_qty + 1, else: max(1, current_qty - 1)
-
-              if is_map(item) && Map.has_key?(item, "qty") do
-                Map.put(item, "qty", new_qty)
-              else
-                Map.put(item, :qty, new_qty)
-              end
-            end)
-
-          # 1. Update in DB
-          case Orders.update_order(order, %{items_snapshot: updated_items}) do
-            {:ok, updated_order} ->
-              updated_order
-
-            {:error, _changeset} ->
-              order
-          end
-        else
-          order
-        end
+        if updated && order.id == updated.id, do: updated, else: order
       end)
 
-    {:noreply, assign(socket, orders: orders, filtered_orders: orders)}
+    assign(socket, orders: orders, filtered_orders: orders)
   end
 
-
-  defp editable?(status) do
-    status_str = status |> to_string() |> String.downcase()
-    status_str in ["pending", "placed", "confirmed"]
-  end
+  # The order can still be changed in the store: no shopper has it yet.
+  defp editable?(order), do: Udo.Orders.Status.claimable?(order.status) and is_nil(order.shopper_id)
 
 
 

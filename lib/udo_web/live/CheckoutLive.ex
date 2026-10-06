@@ -7,7 +7,8 @@ defmodule UdoWeb.CheckoutLive do
 
   @delivery_fee 2.99
   @service_fee 1.5
-  @tax_rate 0.08
+  # Same rate as Udo.Picking.Totals (config :udo, :tax_rate).
+  @tax_rate Application.compile_env(:udo, :tax_rate, "0.08") |> String.to_float()
 
 
   defp load_cart(socket, brand_id) do
@@ -248,43 +249,38 @@ defmodule UdoWeb.CheckoutLive do
         _ -> []
       end
 
-    items_snapshot =
-    Enum.map(cart_items, fn item ->
-      raw_price = Map.get(item, :price) || Map.get(item, "price") || 0.00
+    lines =
+      Enum.map(cart_items, fn item ->
+        %{
+          "product_id" => Map.get(item, :product_id) || Map.get(item, "product_id"),
+          "name" => Map.get(item, :name) || Map.get(item, "name") || "Item",
+          "price" => Map.get(item, :price) || Map.get(item, "price") || 0,
+          "qty" => Map.get(item, :quantity) || Map.get(item, :qty) || Map.get(item, "quantity") || 1,
+          "image_url" => Map.get(item, :image_url) || Map.get(item, "image_url") || "",
+          "note" => Map.get(item, :note) || Map.get(item, "note") || "",
+          "description" => Map.get(item, :description) || Map.get(item, "description") || ""
+        }
+      end)
 
-      price_float =
-        case raw_price do
-          %Decimal{} = d -> Decimal.to_float(d)
-          f when is_float(f) -> f
-          i when is_integer(i) -> i * 1.0
-          s when is_binary(s) ->
-            case Float.parse(s) do
-              {parsed, _} -> parsed
-              :error -> 0.0
-            end
-          _ -> 0.0
-        end
+    info = Udo.Products.line_info(Enum.map(lines, & &1["product_id"]))
+    items_snapshot = Enum.map(lines, &Udo.Picking.Items.new_line(&1, Map.get(info, &1["product_id"], %{})))
 
-      %{
-        "name" => Map.get(item, :name) || Map.get(item, "name") || "Item",
-        "price" => price_float,
-        "qty" => Map.get(item, :quantity) || Map.get(item, :qty) || Map.get(item, "quantity") || 1,
-        "image_url" => Map.get(item, :image_url) || Map.get(item, "image_url") || "",
-        "note" => Map.get(item, :note) || Map.get(item, "note") || "",
-        "description" => Map.get(item, :description) || Map.get(item, "description") || ""
-      }
-    end)
+    # 2. Money in Decimal from the lines (the page shows the same numbers as floats)
+    subtotal = items_snapshot |> Enum.map(& &1["line_total"]) |> Udo.Money.sum()
+    tax = Udo.Picking.Totals.tax(subtotal)
+    delivery_fee = Udo.Money.new(socket.assigns.delivery_fee)
+    service_fee = Udo.Money.new(socket.assigns.service_fee)
+    tip = Udo.Money.new(socket.assigns.tip)
 
-    # 2. Build explicit order attributes
     order_attrs = %{
       "brand_id" => to_string(socket.assigns.brand_id || "store"),
       "brand_name" => socket.assigns.store_name, # <-- Passes store name
-      "subtotal" => socket.assigns.subtotal,
-      "delivery_fee" => socket.assigns.delivery_fee,
-      "service_fee" => socket.assigns.service_fee,
-      "tax" => socket.assigns.taxes,
-      "tip" => socket.assigns.tip,
-      "total_amount" => socket.assigns.total,
+      "subtotal" => subtotal,
+      "delivery_fee" => delivery_fee,
+      "service_fee" => service_fee,
+      "tax" => tax,
+      "tip" => tip,
+      "total_amount" => Udo.Money.sum([subtotal, delivery_fee, service_fee, tax, tip]),
       "item_count" => socket.assigns.item_count,
       "delivery_address" => %{"street" => socket.assigns.address},
       "items_snapshot" => items_snapshot,

@@ -1,0 +1,101 @@
+defmodule UdoWeb.Api.PickingJSON do
+  @moduledoc """
+  An order as each side of live picking sees it. Used by the worker REST API
+  and pushed over `UdoWeb.OrderChannel`. Money is two-decimal strings.
+
+    * `:customer`: the order's owner. Items, totals, shopper first name, cancel rules.
+    * `:worker`: the shopper holding the order. Adds store details per item and
+      the customer's first name; the delivery address once picking is done.
+    * `:preview`: any provider, before anyone claims it. No customer details.
+  """
+
+  alias Udo.{Money, Picking, Products, Repo}
+  alias Udo.Orders.{Order, Status}
+
+  @item_keys ~w(line_id product_id name qty unit_price line_total sold_by_weight unit image_url note
+                pick_status quantity_picked weight weight_flag reason worker_note picked_at updated_at
+                version substitute price_diff substitution_deadline decided_by)
+
+  def order(%Order{} = order, role) when role in [:customer, :worker, :preview] do
+    order
+    |> base()
+    |> Map.merge(extra(order, role))
+    |> Map.put(:items, items(order, role))
+  end
+
+  defp base(order) do
+    %{
+      id: order.id,
+      order_number: order.order_number,
+      brand_id: order.brand_id,
+      brand_name: order.brand_name,
+      status: order.status,
+      status_label: Status.label(order.status),
+      rev: order.rev || 0,
+      estimated_total: Money.to_string(order.estimated_total || order.total_amount),
+      totals: Udo.Picking.Totals.snapshot(order),
+      item_count: order.item_count,
+      inserted_at: order.inserted_at
+    }
+  end
+
+  defp extra(order, :customer) do
+    %{
+      shopper_state: Picking.shopper_state(order),
+      shopper: order.shopper_id && person(order.shopper_id),
+      can_cancel: Picking.can_cancel?(order),
+      cancel_route: Picking.cancel_route(order)
+    }
+  end
+
+  defp extra(order, :worker) do
+    %{
+      customer: person(order.user_id),
+      delivery_address: if((Status.rank(order.status) || 0) >= 3, do: order.delivery_address),
+      delivery_notes: order.delivery_notes
+    }
+  end
+
+  defp extra(_order, :preview), do: %{}
+
+  defp items(order, role) do
+    items = Enum.map(order.items_snapshot || [], &Udo.Picking.Items.normalize/1)
+    info = if role == :customer, do: %{}, else: Products.picking_info(order.brand_id, Enum.map(items, & &1["product_id"]))
+
+    Enum.map(items, fn item ->
+      view = Map.take(item, @item_keys)
+      if role == :customer, do: view, else: Map.merge(view, store_details(info[item["product_id"]], item))
+    end)
+  end
+
+  defp store_details(nil, item), do: %{"photos" => photos([item["image_url"]])}
+
+  defp store_details(info, item) do
+    %{
+      "brand" => info.brand,
+      "size" => size(info.unit_size, info.unit_of_measure),
+      "aisle" => info.aisle,
+      "upc" => info.upc,
+      "photos" => photos([info.image_url || item["image_url"]] ++ urls(info.store_images) ++ urls(info.images))
+    }
+  end
+
+  defp size(nil, _uom), do: nil
+  defp size(amount, uom), do: String.trim("#{Decimal.normalize(amount) |> Decimal.to_string(:normal)} #{uom}")
+
+  defp urls(nil), do: []
+  defp urls(list), do: Enum.map(list, &(is_map(&1) && (&1["url"] || &1["image_url"])))
+
+  defp photos(urls), do: urls |> Enum.filter(&(is_binary(&1) and &1 != "")) |> Enum.uniq()
+
+  # First name and initial only: never a last name or phone.
+  defp person(user_id) do
+    case Repo.get(Udo.Accounts.Profile, user_id) do
+      %{first_name: first} when is_binary(first) and first != "" ->
+        %{first_name: first, initial: String.first(first) |> String.upcase()}
+
+      _ ->
+        %{first_name: nil, initial: nil}
+    end
+  end
+end

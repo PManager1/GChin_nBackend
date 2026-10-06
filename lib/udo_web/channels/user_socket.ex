@@ -3,6 +3,8 @@ defmodule UdoWeb.UserSocket do
 
   # Native apps (IP) connect here for live chat.
   channel "chat:*", UdoWeb.ChatChannel
+  # Live picking: worker app and customer tracking screen.
+  channel "order:*", UdoWeb.OrderChannel
 
   # The session token comes in an `x-auth-token` header (not the URL, so it stays out of logs).
   # Same token and lookup as the ApiAuth plug's Bearer header.

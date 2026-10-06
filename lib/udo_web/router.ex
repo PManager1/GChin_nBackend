@@ -223,6 +223,12 @@ end
     # Chat image: multipart "image" + optional "body", "sender_lat", "sender_lng", "sender_accuracy_m"
     post "/orders/:order_id/messages/image", MessageController, :create_image
 
+    # Live picking, worker side (providers only). Live updates: channel "order:<id>".
+    get   "/worker/orders", WorkerOrderController, :index
+    get   "/worker/orders/:id", WorkerOrderController, :show
+    post  "/worker/orders/:id/claim", WorkerOrderController, :claim
+    post  "/worker/orders/:id/unclaim", WorkerOrderController, :unclaim
+    patch "/worker/orders/:id/items/:line_id", WorkerOrderController, :update_item
 
   end
 

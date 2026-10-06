@@ -82,6 +82,7 @@ end
         |> CartItem.changeset(%{
           cart_id: cart.id,
           product_key: key,
+          product_id: Map.get(product_attrs, :product_id) || Map.get(product_attrs, "product_id"),
           name: fetch(product_attrs, :name),
           description: fetch(product_attrs, :description),
           price: fetch(product_attrs, :price),

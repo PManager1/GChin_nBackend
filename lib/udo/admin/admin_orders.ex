@@ -44,10 +44,15 @@ defmodule Udo.Admin.AdminOrders do
 
   @doc """
   Permanently deletes an order and its chat messages in one transaction.
+
+  Only for orders no shopper ever claimed, or ones that are finished
+  (cancelled / completed). An order in progress must be cancelled first
+  (`Udo.Picking.admin_cancel/2`): `{:error, :use_admin_cancel}`.
   """
   def delete_order(id) do
     with {:ok, uuid} <- Ecto.UUID.cast(id),
-         %Order{} <- Repo.get(Order, uuid) do
+         %Order{} = order <- Repo.get(Order, uuid),
+         :ok <- deletable(order) do
       Multi.new()
       |> Multi.delete_all(:messages, from(m in Message, where: m.order_id == ^uuid))
       |> Multi.delete_all(:order, from(o in Order, where: o.id == ^uuid))
@@ -57,9 +62,16 @@ defmodule Udo.Admin.AdminOrders do
         {:error, _step, reason, _} -> {:error, reason}
       end
     else
+      {:error, reason} -> {:error, reason}
       _ -> {:error, :not_found}
     end
   rescue
     e in Postgrex.Error -> {:error, Exception.message(e)}
+  end
+
+  defp deletable(%Order{} = order) do
+    if is_nil(order.claimed_at) or Udo.Orders.Status.terminal?(order.status),
+      do: :ok,
+      else: {:error, :use_admin_cancel}
   end
 end

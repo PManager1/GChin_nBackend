@@ -1,0 +1,96 @@
+defmodule UdoWeb.Api.WorkerOrderControllerTest do
+  use UdoWeb.ConnCase, async: true
+
+  import Udo.ChatFixtures, only: [user!: 0]
+  import Udo.PickingFixtures
+
+  defp authed(conn, user) do
+    put_req_header(conn, "authorization", "Bearer " <> Udo.Accounts.generate_user_session_token(user))
+  end
+
+  setup %{conn: conn} do
+    customer = user!()
+    worker = provider!("Maria")
+    order = order!(customer)
+    {:ok, conn: conn, customer: customer, worker: worker, order: order}
+  end
+
+  test "customers can't use worker endpoints", %{conn: conn, customer: customer} do
+    assert %{"error" => "providers_only"} =
+             conn |> authed(customer) |> get(~p"/api/v1/worker/orders") |> json_response(403)
+  end
+
+  test "available orders are previews without customer details; claimed ones move to 'mine'", ctx do
+    %{conn: conn, worker: worker, order: order} = ctx
+
+    %{"data" => [preview]} = conn |> authed(worker) |> get(~p"/api/v1/worker/orders") |> json_response(200)
+    assert preview["id"] == order.id
+    refute Map.has_key?(preview, "customer")
+    refute Map.has_key?(preview, "delivery_address")
+    assert length(preview["items"]) == 3
+
+    %{"data" => claimed} =
+      conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/claim") |> json_response(200)
+
+    assert claimed["status"] == "picking"
+    assert claimed["customer"]["first_name"] == nil
+    # The address only shows once picking is done.
+    assert claimed["delivery_address"] == nil
+
+    assert %{"data" => []} = conn |> authed(worker) |> get(~p"/api/v1/worker/orders") |> json_response(200)
+    assert %{"data" => [_]} = conn |> authed(worker) |> get(~p"/api/v1/worker/orders?scope=mine") |> json_response(200)
+
+    # Another provider can no longer see it.
+    other = provider!("Other")
+    conn |> authed(other) |> get(~p"/api/v1/worker/orders/#{order.id}") |> json_response(404)
+    assert %{"error" => "claimed_by_other"} =
+             conn |> authed(other) |> post(~p"/api/v1/worker/orders/#{order.id}/claim") |> json_response(409)
+  end
+
+  test "picking an item answers with the whole order; a stale write gets 409 and the current order", ctx do
+    %{conn: conn, worker: worker, order: order} = ctx
+    conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/claim") |> json_response(200)
+    milk = line(order, "Milk")
+
+    %{"data" => data} =
+      conn
+      |> authed(worker)
+      |> patch(~p"/api/v1/worker/orders/#{order.id}/items/#{milk["line_id"]}", %{
+        "status" => "found",
+        "quantity_picked" => 1,
+        "base_version" => 0,
+        "client_op_id" => "a"
+      })
+      |> json_response(200)
+
+    picked = Enum.find(data["items"], &(&1["name"] == "Milk"))
+    assert picked["pick_status"] == "short"
+    assert picked["version"] == 1
+    assert is_binary(data["estimated_total"])
+
+    body =
+      conn
+      |> authed(worker)
+      |> patch(~p"/api/v1/worker/orders/#{order.id}/items/#{milk["line_id"]}", %{
+        "status" => "out_of_stock",
+        "base_version" => 0,
+        "client_op_id" => "b"
+      })
+      |> json_response(409)
+
+    assert body["error"] == "stale"
+    assert Enum.find(body["data"]["items"], &(&1["name"] == "Milk"))["pick_status"] == "short"
+  end
+
+  test "a bad weight is a 422 with a reason the app can show", ctx do
+    %{conn: conn, worker: worker, order: order} = ctx
+    conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/claim") |> json_response(200)
+    bananas = line(order, "Bananas")
+
+    assert %{"error" => "weight_out_of_range"} =
+             conn
+             |> authed(worker)
+             |> patch(~p"/api/v1/worker/orders/#{order.id}/items/#{bananas["line_id"]}", %{"status" => "found", "weight" => "40"})
+             |> json_response(422)
+  end
+end

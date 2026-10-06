@@ -48,7 +48,13 @@ defmodule UdoWeb.Api.OrderJSON do
       delivery_address: order.delivery_address,
       items_snapshot: order.items_snapshot,
       delivery_notes: order.delivery_notes,
-      inserted_at: order.inserted_at
+      inserted_at: order.inserted_at,
+      # Live picking (new clients); old clients ignore these.
+      rev: order.rev,
+      estimated_total: order.estimated_total,
+      can_cancel: Udo.Picking.can_cancel?(order),
+      cancel_route: Udo.Picking.cancel_route(order),
+      shopper_state: Udo.Picking.shopper_state(order)
     }
   end
 end

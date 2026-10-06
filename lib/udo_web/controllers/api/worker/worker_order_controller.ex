@@ -1,0 +1,123 @@
+defmodule UdoWeb.Api.WorkerOrderController do
+  @moduledoc """
+  Worker (U-DO Pro) side of live picking. Providers only.
+
+    GET   /api/v1/worker/orders?scope=available|mine
+    GET   /api/v1/worker/orders/:id
+    POST  /api/v1/worker/orders/:id/claim
+    POST  /api/v1/worker/orders/:id/unclaim
+    PATCH /api/v1/worker/orders/:id/items/:line_id
+
+  Every write answers with the whole order (worker view) so the app can
+  replace its state; a conflict (409) carries the current order too.
+  """
+  use UdoWeb, :controller
+
+  import Ecto.Query
+
+  alias Udo.{Picking, Repo}
+  alias Udo.Orders.{Order, Status}
+  alias UdoWeb.Api.PickingJSON
+
+  plug :require_provider
+
+  @active ~w(picking picked in_transit)
+
+  def index(conn, params) do
+    me = conn.assigns.current_user
+
+    {orders, role} =
+      case params["scope"] do
+        "mine" ->
+          {Order |> where([o], o.shopper_id == ^me.id and o.status in @active), :worker}
+
+        _ ->
+          {Order |> where([o], is_nil(o.shopper_id) and o.status in ~w(pending placed confirmed accepted)),
+           :preview}
+      end
+
+    orders = orders |> order_by([o], desc: o.inserted_at) |> limit(50) |> Repo.all()
+    json(conn, %{data: Enum.map(orders, &PickingJSON.order(&1, role))})
+  end
+
+  def show(conn, %{"id" => id}) do
+    me = conn.assigns.current_user
+
+    case get(id) do
+      %Order{shopper_id: shopper_id} = order when shopper_id == me.id ->
+        json(conn, %{data: PickingJSON.order(order, :worker)})
+
+      %Order{shopper_id: nil} = order ->
+        if Status.claimable?(order.status),
+          do: json(conn, %{data: PickingJSON.order(order, :preview)}),
+          else: not_found(conn)
+
+      _ ->
+        not_found(conn)
+    end
+  end
+
+  def claim(conn, %{"id" => id}), do: reply(conn, id, Picking.claim(id, conn.assigns.current_user))
+
+  def unclaim(conn, %{"id" => id}) do
+    case Picking.unclaim(id, conn.assigns.current_user) do
+      {:ok, order} -> json(conn, %{data: PickingJSON.order(order, :preview)})
+      error -> reply(conn, id, error)
+    end
+  end
+
+  def update_item(conn, %{"id" => id, "line_id" => line_id} = params) do
+    reply(conn, id, Picking.update_item(id, conn.assigns.current_user, line_id, params))
+  end
+
+  # MARK: helpers
+
+  defp reply(conn, _id, {:ok, order}), do: json(conn, %{data: PickingJSON.order(order, :worker)})
+
+  defp reply(conn, id, {:error, reason}) do
+    {status, code} = error_status(reason)
+    current = get(id)
+
+    body =
+      %{error: code}
+      |> maybe_put(:data, current && current.shopper_id == conn.assigns.current_user.id &&
+           PickingJSON.order(current, :worker))
+
+    conn |> put_status(status) |> json(body)
+  end
+
+  defp error_status(:not_found), do: {:not_found, "not_found"}
+  defp error_status(:line_not_found), do: {:not_found, "line_not_found"}
+  defp error_status(:not_your_order), do: {:forbidden, "not_your_order"}
+  defp error_status(:claimed_by_other), do: {:conflict, "claimed_by_other"}
+  defp error_status(:not_claimable), do: {:conflict, "not_claimable"}
+  defp error_status(:not_picking), do: {:conflict, "not_picking"}
+  defp error_status(:use_admin_reassign), do: {:conflict, "use_admin_reassign"}
+  defp error_status({:stale, _item}), do: {:conflict, "stale"}
+  defp error_status({:decided, _item}), do: {:conflict, "customer_decided"}
+  defp error_status(:invalid_quantity), do: {:unprocessable_entity, "invalid_quantity"}
+  defp error_status(:weight_required), do: {:unprocessable_entity, "weight_required"}
+  defp error_status(:weight_out_of_range), do: {:unprocessable_entity, "weight_out_of_range"}
+  defp error_status(:invalid_status), do: {:unprocessable_entity, "invalid_status"}
+  defp error_status(_), do: {:unprocessable_entity, "invalid"}
+
+  defp maybe_put(map, _key, value) when value in [nil, false], do: map
+  defp maybe_put(map, key, value), do: Map.put(map, key, value)
+
+  defp get(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, uuid} -> Repo.get(Order, uuid)
+      :error -> nil
+    end
+  end
+
+  defp not_found(conn), do: conn |> put_status(:not_found) |> json(%{error: "not_found"})
+
+  defp require_provider(conn, _opts) do
+    if Udo.Messages.provider?(conn.assigns.current_user) do
+      conn
+    else
+      conn |> put_status(:forbidden) |> json(%{error: "providers_only"}) |> halt()
+    end
+  end
+end

@@ -23,6 +23,9 @@ defmodule UdoWeb.Admin.AdminOrderController do
   end
 
   defp error(conn, :not_found), do: send_error(conn, :not_found, "Order not found")
+
+  defp error(conn, :use_admin_cancel),
+    do: send_error(conn, :conflict, "Order is in progress; cancel it before deleting")
   defp error(conn, reason) when is_binary(reason), do: send_error(conn, :unprocessable_entity, reason)
   defp error(conn, reason), do: send_error(conn, :unprocessable_entity, inspect(reason))
 

@@ -27,10 +27,57 @@ defmodule Udo.Orders.Order do
     field :items_snapshot, {:array, :map}, default: []
     field :delivery_notes, :string
 
+    # Live picking (Udo.Picking). Money in maps is two-decimal strings.
+    field :claimed_at, :utc_datetime
+    field :released_at, :utc_datetime
+    field :release_reason, :string
+    field :last_pick_activity_at, :utc_datetime
+    field :picking_completed_at, :utc_datetime
+    field :delivered_at, :utc_datetime
+    field :cancelled_at, :utc_datetime
+    field :cancel_reason, :string
+    field :cancelled_by, :string
+    field :next_deadline_at, :utc_datetime
+    field :repush_at, :utc_datetime
+    field :estimated_total, :decimal
+    field :checkout_totals, :map
+    field :final_adjustments, {:array, :map}, default: []
+    field :rev, :integer, default: 0
+
     belongs_to :user, Udo.Accounts.User
+    belongs_to :shopper, Udo.Accounts.User
 
     timestamps()
   end
+
+  # Once an order exists these change only through Udo.Picking (pick_changeset/2),
+  # so no other code path can bypass the picking rules.
+  @guarded [:status, :items_snapshot, :subtotal, :tax, :total_amount]
+
+  @pick_fields [
+    :status,
+    :items_snapshot,
+    :item_count,
+    :subtotal,
+    :tax,
+    :total_amount,
+    :estimated_total,
+    :shopper_id,
+    :claimed_at,
+    :released_at,
+    :release_reason,
+    :last_pick_activity_at,
+    :picking_completed_at,
+    :delivered_at,
+    :cancelled_at,
+    :cancel_reason,
+    :cancelled_by,
+    :next_deadline_at,
+    :repush_at,
+    :checkout_totals,
+    :final_adjustments,
+    :rev
+  ]
 
   def changeset(order, attrs) do
     order
@@ -67,6 +114,36 @@ defmodule Udo.Orders.Order do
     ])
     |> generate_order_number()
     |> unique_constraint(:order_number)
+    |> guard_picking_fields()
+  end
+
+  @doc "The only changeset for status, items and money after an order is placed. Used by Udo.Picking."
+  def pick_changeset(order, attrs) do
+    order
+    |> cast(attrs, @pick_fields)
+    |> validate_status_move(order.status)
+  end
+
+  defp guard_picking_fields(%{data: %{__meta__: %{state: :loaded}}} = changeset) do
+    Enum.reduce(@guarded, changeset, fn field, cs ->
+      if Map.has_key?(cs.changes, field),
+        do: add_error(cs, field, "is managed by Udo.Picking", reason: :use_picking_module),
+        else: cs
+    end)
+  end
+
+  defp guard_picking_fields(changeset), do: changeset
+
+  defp validate_status_move(changeset, from) do
+    case fetch_change(changeset, :status) do
+      {:ok, to} ->
+        if Udo.Orders.Status.advance?(from, to),
+          do: changeset,
+          else: add_error(changeset, :status, "cannot move from %{from} to %{to}", from: from, to: to)
+
+      :error ->
+        changeset
+    end
   end
 
   defp generate_order_number(changeset) do

@@ -5,6 +5,26 @@ defmodule Udo.Repo.Migrations.BackfillBrandAisleCategoryIds do
   # so items added from the iOS app got products.category_id = NULL and showed under "Other"
   # on the customer gstore, which groups by products.category_id. Safe to re-run.
   def up do
+    # The catalog tables come from Supabase; the test database only has stubs without these columns.
+    if catalog_columns?(), do: backfill()
+  end
+
+  def down, do: :ok
+
+  defp catalog_columns? do
+    %{rows: [[n]]} =
+      repo().query!("""
+      SELECT count(*) FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND ((table_name = 'brand_products' AND column_name IN ('product_id', 'brand_aisle_id'))
+          OR (table_name = 'products' AND column_name = 'category_id')
+          OR (table_name = 'brand_aisles' AND column_name = 'category_id'))
+      """)
+
+    n == 4
+  end
+
+  defp backfill do
     # 1. Each aisle takes the category most of its products use.
     execute("""
     UPDATE brand_aisles a
@@ -29,6 +49,4 @@ defmodule Udo.Repo.Migrations.BackfillBrandAisleCategoryIds do
     WHERE bp.product_id = p.id AND p.category_id IS NULL AND a.category_id IS NOT NULL
     """)
   end
-
-  def down, do: :ok
 end

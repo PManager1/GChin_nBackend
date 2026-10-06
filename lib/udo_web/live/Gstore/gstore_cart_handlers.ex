@@ -32,7 +32,8 @@ defmodule UdoWeb.GStoreCartHandlers do
               name: item.name,
               description: item.description,
               price: item.price,
-              image_url: item.image_url
+              image_url: item.image_url,
+              product_id: Map.get(item, :product_id)
             }
 
             {:ok, cart_item} = Udo.Carts.add_item(user.id, socket.assigns.brand_id, attrs)
@@ -105,7 +106,8 @@ defmodule UdoWeb.GStoreCartHandlers do
               name: params["name"],
               description: params["description"],
               price: params["price"],
-              image_url: params["image_url"]
+              image_url: params["image_url"],
+              product_id: params["product_id"]
             }
 
             {:ok, item} = Udo.Carts.add_item(user.id, socket.assigns.brand_id, attrs)
@@ -141,7 +143,7 @@ defmodule UdoWeb.GStoreCartHandlers do
 
       @impl true
       def handle_event("open_item", params, socket) do
-        item = %{name: params["name"], description: params["description"], price: params["price"], image_url: params["image_url"]}
+        item = %{name: params["name"], description: params["description"], price: params["price"], image_url: params["image_url"], product_id: params["product_id"]}
         {:noreply, assign(socket, :selected_item, item)}
       end
 

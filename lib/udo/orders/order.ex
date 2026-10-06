@@ -117,9 +117,5 @@ defmodule Udo.Orders do
     Map.put(attrs, "delivery_address", delivery)
   end
 
-  def update_order(%Order{} = order, attrs) do
-    order
-    |> Order.changeset(attrs)
-    |> Repo.update()
-  end
+  # Status, items and money change only through Udo.Picking after an order is placed.
 end

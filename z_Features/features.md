@@ -1,16 +1,23 @@
 **_Big ones _**
 
+> Big - Show the driver live locatoin. 
+
+Lets use the word gigRequest  or gigOffer to send out the offers to the nearby workers. 
+
+
 > Big ones - Google and apple auth. 
 
 > Big - finish merging the store branch on git.  & finalize the UI of stores. 
 
 > big - finish teh instcar like offer screen ( order ) on the phone. 
 
-> Big - synch worker progress on cart in real time so that so that customer can see it. 
+> you need to re-upload the baby items on Aldi.  
 
-> Big - call between customer and driver. 
+> Big - Payments Stripe.
 
-> you need to add one of the baby items back to the list of baby on Aldi.  
+> Big - Call between customer and driver. 
+
+> Done - synch worker progress on cart in real time so that so that customer can see it. 
 
 
 **_FEATURES _**

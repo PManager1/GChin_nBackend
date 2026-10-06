@@ -13,6 +13,7 @@ defmodule UdoWeb.ItemCard do
       phx-value-description={@item.description}
       phx-value-price={@item.price}
       phx-value-image_url={@item.image_url}
+      phx-value-product_id={Map.get(@item, :product_id)}
       class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition cursor-pointer">
 
       <% key = Udo.Carts.product_key(%{brand_id: @brand_id, name: @item.name, description: @item.description}) %>
@@ -24,6 +25,7 @@ defmodule UdoWeb.ItemCard do
           phx-value-description={@item.description}
           phx-value-price={@item.price}
           phx-value-image_url={@item.image_url}
+          phx-value-product_id={Map.get(@item, :product_id)}
           aria-label={"Add #{@item.name} to cart"}
           class="absolute top-2 right-2 z-10 inline-flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-[18px] py-2 text-[15px] font-semibold text-white shadow-md transition hover:bg-orange-600 active:scale-95 cursor-pointer select-none">
           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

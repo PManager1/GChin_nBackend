@@ -74,7 +74,7 @@ defmodule UdoWeb.Api.OrderController do
       "tip" => p["tip"],
       "total_amount" => p["total"],
       "item_count" => Enum.reduce(items, 0, &(to_int(&1["quantity"]) + &2)),
-      "items_snapshot" => Enum.map(items, &item_snapshot/1),
+      "items_snapshot" => items_snapshot(items),
       "delivery_address" => if(is_map(p["deliveryAddress"]), do: p["deliveryAddress"], else: %{}),
       "delivery_notes" => if(p["leaveAtDoor"] in [true, "true"], do: "Leave at door"),
       "address_id" => p["addressId"],
@@ -86,9 +86,16 @@ defmodule UdoWeb.Api.OrderController do
 
   defp to_order_attrs(params), do: params
 
-  defp item_snapshot(item) when is_map(item) do
+  defp items_snapshot(items) do
+    lines = Enum.map(items, &item_line/1)
+    info = Udo.Products.line_info(Enum.map(lines, & &1["product_id"]))
+    Enum.map(lines, &Udo.Picking.Items.new_line(&1, Map.get(info, &1["product_id"], %{})))
+  end
+
+  defp item_line(item) when is_map(item) do
     %{
       "item_id" => item["itemId"],
+      "product_id" => item["productId"] || item["itemId"],
       "name" => item["itemName"] || "Item",
       "price" => item["price"],
       "qty" => to_int(item["quantity"]),
@@ -98,7 +105,7 @@ defmodule UdoWeb.Api.OrderController do
     }
   end
 
-  defp item_snapshot(_item), do: %{"name" => "Item", "qty" => 1}
+  defp item_line(_item), do: %{"name" => "Item", "qty" => 1}
 
   defp to_int(n) when is_integer(n), do: n
   defp to_int(n) when is_float(n), do: round(n)

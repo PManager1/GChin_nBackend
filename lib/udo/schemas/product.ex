@@ -15,6 +15,8 @@ defmodule Udo.Products.Product do
     field :pack_count, :integer
     field :unit_size, :decimal
     field :unit_of_measure, :string
+    # Loose-weight item (priced per lb/kg): the shopper enters a weight when picking.
+    field :sold_by_weight, :boolean, default: false
     field :discontinued_at, :naive_datetime
     field :tags, {:array, :string}, default: []
     field :images, {:array, :map}, default: []

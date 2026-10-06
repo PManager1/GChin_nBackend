@@ -7,6 +7,8 @@ defmodule Udo.Carts.CartItem do
   schema "cart_items" do
     belongs_to :cart, Udo.Carts.Cart
     field :product_key, :string
+    # Catalog product (products.id), when the item came from a store page.
+    field :product_id, :string
     field :name, :string
     field :description, :string
     field :price, :decimal
@@ -17,7 +19,7 @@ defmodule Udo.Carts.CartItem do
 
   def changeset(item, attrs) do
     item
-    |> cast(attrs, [:cart_id, :product_key, :name, :description, :price, :image_url, :quantity])
+    |> cast(attrs, [:cart_id, :product_key, :product_id, :name, :description, :price, :image_url, :quantity])
     |> validate_required([:cart_id, :product_key])
     |> validate_number(:quantity, greater_than_or_equal_to: 0)
   end

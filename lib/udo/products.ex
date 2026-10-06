@@ -27,6 +27,7 @@ defmodule Udo.Products do
       select: %{
         # category: p.category_id,
         category: coalesce(c.name, p.category_id),
+        product_id: p.id,
         name: p.name,
         description: p.description,
         price: bp.price,
@@ -44,6 +45,59 @@ defmodule Udo.Products do
   end
 
 
+
+  @doc """
+  Catalog facts an order line needs, by product id: `%{id => %{sold_by_weight:, unit:}}`.
+  """
+  def line_info(product_ids) do
+    case product_ids |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq() do
+      [] ->
+        %{}
+
+      ids ->
+        from(p in Product,
+          where: p.id in ^ids,
+          select: {p.id, %{sold_by_weight: p.sold_by_weight, unit: p.unit_of_measure}}
+        )
+        |> Repo.all()
+        |> Map.new()
+    end
+  end
+
+  @doc """
+  What a shopper needs to find each product in this store: brand, size, aisle,
+  barcode and photos, by product id.
+  """
+  def picking_info(brand_id, product_ids) do
+    case product_ids |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq() do
+      [] -> %{}
+      ids -> picking_info_query(brand_id, ids)
+    end
+  end
+
+  defp picking_info_query(brand_id, ids) do
+    from(p in Product,
+      left_join: bp in BrandProduct,
+      on: bp.product_id == p.id and bp.brand_id == ^brand_id,
+      left_join: a in BrandAisle,
+      on: a.id == bp.brand_aisle_id,
+      where: p.id in ^ids,
+      select:
+        {p.id,
+         %{
+           brand: p.brand_name,
+           unit_size: p.unit_size,
+           unit_of_measure: p.unit_of_measure,
+           aisle: a.name,
+           upc: p.upc_barcode,
+           image_url: p.image_url,
+           images: p.images,
+           store_images: bp.store_images
+         }}
+    )
+    |> Repo.all()
+    |> Map.new()
+  end
 
   @doc """
   Fetches all products for a specific brand alongside master details, aisle name, and custom fields.
@@ -579,6 +633,8 @@ end
           Enum.each(items, fn item ->
             product_id = "prod_" <> slugify(item["name"])
             image_url = item["raw_image_url"] || item["image_url"] || item["imageUrl"]
+            sold_by_weight = sold_by_weight_flag(item)
+            warn_missing_weight_flag(product_id, item, sold_by_weight)
 
             # Full master record insert into `products` table
             Repo.insert!(
@@ -594,6 +650,7 @@ end
                 pack_count: parse_integer(item["pack_count"]),
                 unit_size: parse_decimal(item["unit_size"]),
                 unit_of_measure: item["unit_of_measure"] || item["uom"],
+                sold_by_weight: sold_by_weight == true,
                 tags: item["tags"] || [],
                 images: item["images"] || [],
                 inserted_at: now,
@@ -612,7 +669,7 @@ end
                 :tags,
                 :images,
                 :updated_at
-              ]},
+              ] ++ if(is_nil(sold_by_weight), do: [], else: [:sold_by_weight])},
               conflict_target: :id
             )
 
@@ -748,6 +805,25 @@ end
       :error -> nil
     end
   end
+
+  # nil when the upload doesn't say, so re-imports keep a flag set by hand.
+  defp sold_by_weight_flag(item) do
+    case Map.get(item, "sold_by_weight", Map.get(item, "soldByWeight")) do
+      v when v in [true, "true", 1, "1"] -> true
+      v when v in [false, "false", 0, "0"] -> false
+      _ -> nil
+    end
+  end
+
+  defp warn_missing_weight_flag(product_id, item, nil) do
+    uom = (item["unit_of_measure"] || item["uom"] || "") |> to_string() |> String.downcase() |> String.trim()
+
+    if uom in ~w(lb lbs kg kgs) do
+      Logger.warning("[Products] #{product_id} is sold per #{uom} but the upload has no sold_by_weight flag")
+    end
+  end
+
+  defp warn_missing_weight_flag(_product_id, _item, _flag), do: :ok
 
   defp parse_integer(nil), do: nil
   defp parse_integer(val) when is_integer(val), do: val

@@ -11,12 +11,13 @@ import Config
 #   pool_size: 10
 
 config :udo, Udo.Repo,
+  # DEV_DATABASE_URL points dev at another database (e.g. a local demo copy).
   url:
-    "postgresql://postgres.vpunfymjuwypwbrrkroa:JalliSupa999777@aws-0-us-east-1.pooler.supabase.com:5432/postgres",
+    System.get_env("DEV_DATABASE_URL") ||
+      "postgresql://postgres.vpunfymjuwypwbrrkroa:JalliSupa999777@aws-0-us-east-1.pooler.supabase.com:5432/postgres",
   pool_size: 5,
-  ssl: [
-    verify: :verify_none
-  ]
+  # Supabase needs SSL; a local override usually has none.
+  ssl: if(System.get_env("DEV_DATABASE_URL"), do: false, else: [verify: :verify_none])
 
 # For development, we disable any cache and enable
 # debugging and code reloading.
