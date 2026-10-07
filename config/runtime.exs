@@ -53,6 +53,10 @@ if config_env() != :test do
     origination_number: System.get_env("SNS_ORIGINATION_NUMBER", "+12704861230")
 end
 
+# Brand name used in customer-facing text (SMS, etc). Read via Udo.company_name/0.
+# Prod: gigalixir config:set COMPANY_NAME=BigShift
+config :udo, :company_name, System.get_env("COMPANY_NAME", "BigShift")
+
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
 # system starts, so it is typically used to load production configuration

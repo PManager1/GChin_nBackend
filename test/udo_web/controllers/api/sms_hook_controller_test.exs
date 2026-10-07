@@ -67,6 +67,17 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
     refute_received {:sns, _, _}
   end
 
+  test "the SMS uses the configured company name" do
+    stub_sns()
+    previous = Application.get_env(:udo, :company_name)
+    Application.put_env(:udo, :company_name, "Acme")
+    on_exit(fn -> Application.put_env(:udo, :company_name, previous) end)
+
+    assert post_hook(payload()).status == 200
+    assert_received {:sns, form, _}
+    assert form["Message"] =~ ~r/^Acme: Your verification code is 571350\./
+  end
+
   test "the log says why a request was refused, without the secret" do
     stub_sns()
     secret = Application.get_env(:udo, :sms)[:hook_secret]
