@@ -145,19 +145,38 @@ end
     timestamp = headers["webhook-timestamp"]
     signatures = (headers["webhook-signature"] || "") |> String.split(" ", trim: true)
 
-    with true <- is_binary(id) and is_binary(timestamp),
-         {t, ""} <- Integer.parse(timestamp),
-         true <- abs(now - t) <= @sms_hook_tolerance_s,
+    with {:headers, true} <- {:headers, is_binary(id) and is_binary(timestamp) and signatures != []},
+         {:headers, {t, ""}} <- {:headers, Integer.parse(timestamp)},
+         {:fresh, true, _} <- {:fresh, abs(now - t) <= @sms_hook_tolerance_s, now - t},
          expected = sign_sms_hook(secret, "#{id}.#{timestamp}.#{payload}"),
-         true <- Enum.any?(signatures, &sms_hook_signature?(&1, expected)),
-         {:ok, body} <- Jason.decode(payload) do
+         {:sig, true} <- {:sig, Enum.any?(signatures, &sms_hook_signature?(&1, expected))},
+         {:json, {:ok, body}} <- {:json, Jason.decode(payload)} do
       {:ok, body}
     else
-      _ -> {:error, :invalid_signature}
+      {:headers, _} -> refuse_sms_hook("missing webhook headers (id/timestamp/signature)")
+      {:fresh, false, skew} -> refuse_sms_hook("timestamp off by #{skew}s")
+      {:sig, false} -> refuse_sms_hook("signature mismatch: configured secret #{fingerprint(secret)}")
+      {:json, _} -> refuse_sms_hook("body is not valid JSON")
     end
   end
 
-  def verify_sms_hook(_payload, _headers, _secret, _now), do: {:error, :invalid_signature}
+  def verify_sms_hook(_payload, _headers, secret, _now) when secret in [nil, ""],
+    do: refuse_sms_hook("SUPABASE_SMS_HOOK_SECRET is not set")
+
+  def verify_sms_hook(_payload, _headers, _secret, _now),
+    do: refuse_sms_hook("missing webhook headers (id/timestamp/signature)")
+
+  # Logs why (never the secret or signature) and gives the one error the controller knows.
+  defp refuse_sms_hook(reason) do
+    Logger.warning("[sms-hook] refused: #{reason}")
+    {:error, :invalid_signature}
+  end
+
+  # Safe to log: compare with `printf %s '<secret>' | shasum -a 256 | cut -c1-8`.
+  defp fingerprint(secret) do
+    hash = :crypto.hash(:sha256, secret) |> Base.encode16(case: :lower) |> binary_part(0, 8)
+    "sha256=#{hash} len=#{byte_size(secret)}"
+  end
 
   # ---- internals ----
 

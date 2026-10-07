@@ -16,7 +16,7 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
   defp post_hook(body, opts \\ []) do
     id = "msg_1"
     t = Keyword.get(opts, :t, System.os_time(:second))
-    sig = Keyword.get(opts, :sig, sign("#{id}.#{t}.#{body}"))
+    sig = Keyword.get_lazy(opts, :sig, fn -> sign("#{id}.#{t}.#{body}") end)
 
     Phoenix.ConnTest.build_conn()
     |> put_req_header("content-type", "application/json")
@@ -65,6 +65,24 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
 
     assert json_response(unsigned, 401)["error"]["http_code"] == 401
     refute_received {:sns, _, _}
+  end
+
+  test "the log says why a request was refused, without the secret" do
+    stub_sns()
+    secret = Application.get_env(:udo, :sms)[:hook_secret]
+
+    log = ExUnit.CaptureLog.capture_log(fn -> post_hook(payload(), sig: "nope") end)
+    assert log =~ "[sms-hook] refused: signature mismatch: configured secret sha256="
+    refute log =~ secret
+
+    log = ExUnit.CaptureLog.capture_log(fn -> post_hook(payload(), t: System.os_time(:second) - 600) end)
+    assert log =~ "refused: timestamp off by"
+
+    Application.put_env(:udo, :sms, Keyword.put(Application.get_env(:udo, :sms), :hook_secret, nil))
+    on_exit(fn -> Application.put_env(:udo, :sms, Keyword.put(Application.get_env(:udo, :sms), :hook_secret, secret)) end)
+
+    log = ExUnit.CaptureLog.capture_log(fn -> assert post_hook(payload(), sig: "nope").status == 401 end)
+    assert log =~ "refused: SUPABASE_SMS_HOOK_SECRET is not set"
   end
 
   test "a payload without phone or code is a 400" do
