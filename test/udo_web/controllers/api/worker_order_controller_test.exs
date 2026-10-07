@@ -93,4 +93,59 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
              |> patch(~p"/api/v1/worker/orders/#{order.id}/items/#{bananas["line_id"]}", %{"status" => "found", "weight" => "40"})
              |> json_response(422)
   end
+
+  describe "finishing and delivery" do
+    test "complete is refused with the unfinished lines; then picked, on the way, delivered", ctx do
+      %{conn: conn, worker: worker, order: order} = ctx
+      {:ok, order} = Udo.Picking.claim(order.id, worker)
+
+      body = conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/complete") |> json_response(409)
+      assert %{"error" => "unfinished", "line_ids" => ids, "data" => %{"status" => "picking"}} = body
+      assert length(ids) == 3
+
+      order =
+        Enum.reduce(order.items_snapshot, order, fn item, acc ->
+          line = line(acc, item["name"])
+          extra = if line["sold_by_weight"], do: %{"weight" => "2"}, else: %{}
+          params = Map.merge(%{"status" => "found", "base_version" => line["version"]}, extra)
+          {:ok, acc} = Udo.Picking.update_item(acc.id, worker, line["line_id"], params)
+          acc
+        end)
+
+      %{"data" => picked} =
+        conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/complete") |> json_response(200)
+
+      assert picked["status"] == "picked"
+      # Now the shopper needs the address.
+      assert picked["delivery_address"]["street"] == "1 Main St"
+
+      %{"data" => %{"status" => "in_transit"}} =
+        conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/start_delivery") |> json_response(200)
+
+      %{"data" => %{"status" => "completed", "chat" => %{"state" => "read_only"}}} =
+        conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/deliver") |> json_response(200)
+    end
+  end
+
+  describe "customer cancel" do
+    test "allowed before anything is in the cart, then refused with where to go", ctx do
+      %{conn: conn, customer: customer, worker: worker, order: order} = ctx
+
+      %{"data" => cancelled} =
+        conn |> authed(customer) |> post(~p"/api/v1/orders/#{order.id}/cancel") |> json_response(200)
+
+      assert cancelled["status"] == "cancelled"
+
+      other = order!(customer)
+      {:ok, other} = Udo.Picking.claim(other.id, worker)
+      milk = line(other, "Milk")
+      {:ok, _} = Udo.Picking.update_item(other.id, worker, milk["line_id"], %{"status" => "found", "base_version" => milk["version"]})
+
+      assert %{"error" => "cannot_cancel", "cancel_route" => "message_shopper"} =
+               conn |> authed(customer) |> post(~p"/api/v1/orders/#{other.id}/cancel") |> json_response(409)
+
+      assert %{"error" => "not_found"} =
+               conn |> authed(user!()) |> post(~p"/api/v1/orders/#{other.id}/cancel") |> json_response(404)
+    end
+  end
 end

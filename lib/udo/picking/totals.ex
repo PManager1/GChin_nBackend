@@ -79,6 +79,12 @@ defmodule Udo.Picking.Totals do
     total
   end
 
+  @doc "Final subtotal, tax and total from the picked lines (written at complete)."
+  def final(order, items) do
+    {subtotal, tax, total} = sum(order, Enum.map(items, &put_line_money/1))
+    %{subtotal: subtotal, tax: tax, total_amount: total, estimated_total: total}
+  end
+
   defp as_if_approved(%{"pick_status" => "replacement_pending"} = item), do: Map.put(item, "pick_status", "replaced")
   defp as_if_approved(item), do: item
 

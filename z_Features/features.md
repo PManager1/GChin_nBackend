@@ -22,6 +22,38 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 **_FEATURES _**
 
+>  Current order number is UDO-5BB80E   make them like ALDI-89EC78  , so we can easily know which store the order was from. 
+
+
+
+> on the address modal give user the ability to delete the address and do teh same on teh IC and AC. 
+
+> Small contact page that have option to send email and it shoudl auto populat the user and give user the option to select the recent order that tells him helpfully i.e 
+let easily pick the order was from aldi or which store , and teh date and time on it. 
+Email shoudl go and the number shoudl also show up in the /admin page & show an outstanidng ticket or something. 
+
+
+
+> Ask claude to improve the food icons on the ic or ac app on teh home page. 
+
+
+> Since we impelementd the stripe test thing, are we saving the people's credit cards in teh stripe now or not ?
+Make sure this is working on web and also on IC and AC
+
+
+> STRIPE   - you need to take the money and show the money that comes to the worker's account once the work is done immidiately so he can take the money out bla bla 
+
+> Stripe - save the worker's way to save his bank account info on  both  IC AND AC. 
+
+> STRIPE TIPS   - when the customer picks tip that tip info has to be seperated out and displayed on the activity tab of the IC and AC and that information needs to be showed there, so you need to stich this fucnitoality with stripe. 
+
+
+
+
+
+
+
+
 > Imp after user logs in before he can checkout , make sure he provides his address so we can filter out if he lives in the right neighbrohood 
 
 Also as soon as user logins , he should be directed to provide his address so he doesnt waste his time. 
@@ -264,6 +296,9 @@ show the screenshots of the app so users & restaurant owners can see, all the fe
 > when the driver takes picture of the products or whatever we want to use the metadata on that picture & check that if the user is at the right retailer location or not if not alert that we are detecting issue with your location. 
 
 > Also when at the tiem of checkout we first watn to detect if he is at the store location or not , if hes not we should not let him continue with the transaction. 
+
+> on teh chat message show the user the option to reply back , 
+its already showing some hints but maybe we could do better. 
 
 
 

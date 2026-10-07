@@ -42,6 +42,17 @@ if config_env() != :test do
     webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET")
 end
 
+# SMS OTP delivery (Udo.Auth.SnsClient via the Supabase "Send SMS" hook, /api/v1/auth/sms-hook).
+# Dev: udo3/.env. Prod: gigalixir config:set SUPABASE_SMS_HOOK_SECRET=v1,whsec_… AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=…
+# The AWS key needs sns:Publish.
+if config_env() != :test do
+  config :udo, :sms,
+    hook_secret: System.get_env("SUPABASE_SMS_HOOK_SECRET"),
+    aws_access_key_id: System.get_env("AWS_ACCESS_KEY_ID"),
+    aws_secret_access_key: System.get_env("AWS_SECRET_ACCESS_KEY"),
+    origination_number: System.get_env("SNS_ORIGINATION_NUMBER", "+12704861230")
+end
+
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
 # system starts, so it is typically used to load production configuration

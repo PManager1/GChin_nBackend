@@ -39,9 +39,13 @@ defmodule UdoWeb.Api.MessageJSON do
   defp line(%{line_id: line_id, order: %Udo.Orders.Order{items_snapshot: items}}) when is_binary(line_id) do
     case Enum.find(items || [], &(&1["line_id"] == line_id)) do
       nil -> nil
-      item -> %{name: item["name"], image_url: item["image_url"]}
+      item -> %{name: item["name"], image_url: item["image_url"], substitute: substitute(item["substitute"])}
     end
   end
 
   defp line(_message), do: nil
+
+  # The product offered instead, so a replacement line shows both photos.
+  defp substitute(%{} = sub), do: %{name: sub["name"], image_url: sub["image_url"]}
+  defp substitute(_), do: nil
 end

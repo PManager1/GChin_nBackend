@@ -7,6 +7,9 @@ defmodule UdoWeb.Api.WorkerOrderController do
     POST  /api/v1/worker/orders/:id/claim
     POST  /api/v1/worker/orders/:id/unclaim
     PATCH /api/v1/worker/orders/:id/items/:line_id
+    POST  /api/v1/worker/orders/:id/complete         (done picking: final total, card charged)
+    POST  /api/v1/worker/orders/:id/start_delivery   (picked → on the way)
+    POST  /api/v1/worker/orders/:id/deliver          (→ delivered)
     GET   /api/v1/worker/brands/:brand_id/products?q=   (substitute search)
 
   Every write answers with the whole order (worker view) so the app can
@@ -73,6 +76,12 @@ defmodule UdoWeb.Api.WorkerOrderController do
     reply(conn, id, Picking.update_item(id, conn.assigns.current_user, line_id, params))
   end
 
+  def complete(conn, %{"id" => id}), do: reply(conn, id, Picking.complete(id, conn.assigns.current_user))
+
+  def start_delivery(conn, %{"id" => id}), do: reply(conn, id, Picking.start_delivery(id, conn.assigns.current_user))
+
+  def deliver(conn, %{"id" => id}), do: reply(conn, id, Picking.deliver(id, conn.assigns.current_user))
+
   def search_products(conn, %{"brand_id" => brand_id} = params) do
     json(conn, %{data: Udo.Products.search_store(brand_id, params["q"])})
   end
@@ -87,6 +96,7 @@ defmodule UdoWeb.Api.WorkerOrderController do
 
     body =
       %{error: code}
+      |> maybe_put(:line_ids, match?({:unfinished, _}, reason) && elem(reason, 1))
       |> maybe_put(:data, current && current.shopper_id == conn.assigns.current_user.id &&
            PickingJSON.order(current, :worker))
 
@@ -110,6 +120,8 @@ defmodule UdoWeb.Api.WorkerOrderController do
   defp error_status(:replacements_off), do: {:unprocessable_entity, "replacements_off"}
   defp error_status(:invalid_substitute), do: {:unprocessable_entity, "invalid_substitute"}
   defp error_status(:payment_not_authorized), do: {:conflict, "payment_not_authorized"}
+  defp error_status({:unfinished, _line_ids}), do: {:conflict, "unfinished"}
+  defp error_status(:not_picked), do: {:conflict, "not_picked"}
   defp error_status(_), do: {:unprocessable_entity, "invalid"}
 
   defp maybe_put(map, _key, value) when value in [nil, false], do: map

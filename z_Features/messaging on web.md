@@ -106,6 +106,9 @@ Skip the Middle man.
  oc restaurant page do i need totell the owners that either work with us or even with robot they wont cut you the slack ???
 
  
+ Do i write that its time that we get back from AI , bc it  will help small people like me to build companies and we can give back to the customers ?
+
+ 
 
 
 

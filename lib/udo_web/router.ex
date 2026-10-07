@@ -57,6 +57,9 @@ end
     # Stripe → us. Authenticated by its signature, not a session.
     post "/stripe/webhook", StripeWebhookController, :create
 
+    # Supabase Auth → us: deliver the OTP it generated, via AWS SNS. Signed, no session.
+    post "/auth/sms-hook", SmsHookController, :create
+
     post "/auth/send-otp", AuthControllerM, :send_otp
     post "/auth/verify-otp", AuthControllerM, :verify_otp
 
@@ -237,9 +240,13 @@ end
     post  "/worker/orders/:id/claim", WorkerOrderController, :claim
     post  "/worker/orders/:id/unclaim", WorkerOrderController, :unclaim
     patch "/worker/orders/:id/items/:line_id", WorkerOrderController, :update_item
+    post  "/worker/orders/:id/complete", WorkerOrderController, :complete
+    post  "/worker/orders/:id/start_delivery", WorkerOrderController, :start_delivery
+    post  "/worker/orders/:id/deliver", WorkerOrderController, :deliver
     get   "/worker/brands/:brand_id/products", WorkerOrderController, :search_products
     # The customer's answer to a proposed replacement.
     post  "/orders/:id/items/:line_id/review", OrderController, :review
+    post  "/orders/:id/cancel", OrderController, :cancel
 
   end
 

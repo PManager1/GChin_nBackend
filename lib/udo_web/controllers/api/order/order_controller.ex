@@ -97,6 +97,31 @@ defmodule UdoWeb.Api.OrderController do
 
   def review(conn, _params), do: conn |> put_status(:unprocessable_entity) |> json(%{error: "invalid_action"})
 
+  @doc """
+  POST /api/v1/orders/:id/cancel  {"reason": optional}
+  The customer cancels. Allowed until the shopper puts something in the cart;
+  after that it's a 409 with `cancel_route` ("message_shopper" or "support").
+  The card hold is released. Answers with the order as the customer sees it.
+  """
+  def cancel(conn, %{"id" => id}) do
+    user = conn.assigns.current_user
+
+    case Udo.Picking.customer_cancel(id, user) do
+      {:ok, order} ->
+        json(conn, %{data: UdoWeb.Api.PickingJSON.order(order, :customer)})
+
+      {:error, {:cannot_cancel, route}} ->
+        current = Udo.Orders.get_user_order(user.id, id)
+
+        conn
+        |> put_status(:conflict)
+        |> json(%{error: "cannot_cancel", cancel_route: route, data: current && UdoWeb.Api.PickingJSON.order(current, :customer)})
+
+      {:error, _reason} ->
+        conn |> put_status(:not_found) |> json(%{error: "not_found"})
+    end
+  end
+
   defp render_reason(conn, reason) do
     cond do
       ServiceAreaErrors.handles?(reason) -> ServiceAreaErrors.render(conn, reason)

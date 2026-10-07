@@ -119,8 +119,79 @@ end
 
   def logout(user), do: user |> Ecto.Changeset.change(session_token: nil) |> Repo.update()
 
+  # ---- Supabase Send SMS hook ----
+  # Supabase makes the phone OTP, then POSTs it to /api/v1/auth/sms-hook for us
+  # to deliver. Requests are signed per Standard Webhooks (webhook-id,
+  # webhook-timestamp, webhook-signature) with SUPABASE_SMS_HOOK_SECRET ("v1,whsec_<base64>").
+
+  @sms_hook_tolerance_s 300
+
+  @doc "Verifies a Send SMS hook request and texts the code. `headers` is a map of lowercase names."
+  def deliver_sms_otp(raw_body, headers) do
+    secret = Application.get_env(:udo, :sms, [])[:hook_secret]
+
+    with {:ok, payload} <- verify_sms_hook(raw_body, headers, secret),
+         {:ok, phone, otp} <- extract_sms_hook(payload) do
+      Udo.Auth.SnsClient.send_otp(phone, otp)
+    end
+  end
+
+  @doc "Checks the hook signature over the raw body; returns the decoded payload."
+  def verify_sms_hook(payload, headers, secret, now \\ System.os_time(:second))
+
+  def verify_sms_hook(payload, %{} = headers, secret, now)
+      when is_binary(payload) and is_binary(secret) and secret != "" do
+    id = headers["webhook-id"]
+    timestamp = headers["webhook-timestamp"]
+    signatures = (headers["webhook-signature"] || "") |> String.split(" ", trim: true)
+
+    with true <- is_binary(id) and is_binary(timestamp),
+         {t, ""} <- Integer.parse(timestamp),
+         true <- abs(now - t) <= @sms_hook_tolerance_s,
+         expected = sign_sms_hook(secret, "#{id}.#{timestamp}.#{payload}"),
+         true <- Enum.any?(signatures, &sms_hook_signature?(&1, expected)),
+         {:ok, body} <- Jason.decode(payload) do
+      {:ok, body}
+    else
+      _ -> {:error, :invalid_signature}
+    end
+  end
+
+  def verify_sms_hook(_payload, _headers, _secret, _now), do: {:error, :invalid_signature}
+
   # ---- internals ----
 
+
+  # Phone and code out of the hook payload (same fallbacks as the old Go hook).
+  defp extract_sms_hook(payload) do
+    phone = present(get_in(payload, ["user", "phone"])) || present(payload["phone"])
+    otp = present(get_in(payload, ["sms", "otp"])) || present(payload["otp"])
+
+    cond do
+      is_nil(phone) -> {:error, :missing_phone}
+      is_nil(otp) -> {:error, :missing_otp}
+      true -> {:ok, phone, otp}
+    end
+  end
+
+  # Base64 HMAC-SHA256 with the hook secret (prefixes stripped, base64-decoded).
+  defp sign_sms_hook(secret, content) do
+    clean = secret |> String.replace_prefix("v1,", "") |> String.replace_prefix("whsec_", "")
+
+    key =
+      case Base.decode64(clean) do
+        {:ok, key} -> key
+        :error -> clean
+      end
+
+    :crypto.mac(:hmac, :sha256, key, content) |> Base.encode64()
+  end
+
+  defp sms_hook_signature?("v1," <> sig, expected), do: Plug.Crypto.secure_compare(sig, expected)
+  defp sms_hook_signature?(_sig, _expected), do: false
+
+  defp present(v) when is_binary(v) and v != "", do: v
+  defp present(_), do: nil
 
   defp normalize(:email, email), do: String.downcase(String.trim(email))
   defp normalize(:phone, phone), do: Udo.Auth.SupabaseClient.format_phone(phone)

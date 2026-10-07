@@ -38,6 +38,15 @@ config :udo, :stripe_req_options, plug: {Req.Test, Udo.Payments.Stripe}, retry: 
 config :udo, :stripe, secret_key: "sk_test_fake", publishable_key: "pk_test_fake", webhook_secret: "whsec_test"
 config :udo, :sweeper, false
 
+# SMS (Udo.Auth.SnsClient / Supabase SMS hook): AWS SNS is stubbed with Req.Test.
+config :udo, :sns_req_options, plug: {Req.Test, Udo.Auth.SnsClient}, retry: false
+
+config :udo, :sms,
+  hook_secret: "v1,whsec_" <> Base.encode64("test-hook-secret"),
+  aws_access_key_id: "AKIATEST",
+  aws_secret_access_key: "test-secret",
+  origination_number: "+12704861230"
+
 # Cloudflare R2 is stubbed in tests (see Udo.Upload.UploadImage)
 config :udo, :r2_req_options, plug: {Req.Test, Udo.Upload.UploadImage}, retry: false
 

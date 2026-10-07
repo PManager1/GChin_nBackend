@@ -68,6 +68,33 @@ defmodule Udo.Payments do
     end)
   end
 
+  ## Charging
+
+  @doc """
+  Captures the order's final total from the hold; Stripe releases the rest.
+  Safe to repeat (same idempotency key; a captured order is done). If the hold
+  is gone (canceled or expired), the payment is marked failed and logged so
+  someone can follow up with the customer.
+  """
+  def capture(%Order{payment_intent_id: nil}), do: :ok
+  def capture(%Order{payment_status: "captured"}), do: :ok
+
+  def capture(%Order{payment_status: "authorized"} = order) do
+    case adapter().capture_intent(order.payment_intent_id, cents(order.total_amount), "capture:#{order.id}") do
+      {:ok, _intent} ->
+        put_status(order, "captured")
+        :ok
+
+      {:error, reason} ->
+        sync_after_error(order, :capture, reason)
+    end
+  end
+
+  def capture(%Order{} = order) do
+    Logger.error("[payments] order #{order.order_number} can't be charged: payment is #{order.payment_status}")
+    {:error, {:not_capturable, order.payment_status}}
+  end
+
   ## Releasing a hold
 
   @doc """
@@ -105,6 +132,15 @@ defmodule Udo.Payments do
       {:ok, %{status: "canceled"}} when action == :release ->
         put_status(order, "canceled")
         :ok
+
+      {:ok, %{status: "succeeded"}} when action == :capture ->
+        put_status(order, "captured")
+        :ok
+
+      {:ok, %{status: "canceled"}} when action == :capture ->
+        Logger.error("[payments] order #{order.order_number} was picked but its card hold is gone; collect payment manually")
+        put_status(order, "failed")
+        {:error, :hold_canceled}
 
       {:ok, %{status: "succeeded"}} when action == :release ->
         Logger.error("[payments] order #{order.order_number} was cancelled but its payment was captured; refund needed")

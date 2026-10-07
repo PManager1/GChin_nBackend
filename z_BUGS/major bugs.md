@@ -1,3 +1,12 @@
+========
+
+So i am logged in as same user on the web and also on teh IC 
+on Web it shows i have items in teh cart but on the IC's home page it doesnt show the items. 
+We need to fix this.
+ do the fix on teh AC too. 
+
+
+========
 Real issue:   **_not updating the phone number on update on the admin users table. _**
 
 i noticed when i chagnd the pohne number from my web 's. /profile it changed the number in public usres tablut but not from the supabase's  users table.  why ?
@@ -57,6 +66,20 @@ Did i miss soething here, how can we make it better ?
 
 =======
 =======
+
+on checkout page before the user could click pay & place order when it show the credit card information place, 
+it needs to check in the backend that if the address listed is inside our polygons that are turned on , if not 
+Do not let the order to take place. 
+
+
+
+=======
+=======
+
+
+=======
+=======
+
 
 on IC it shows that Jay/ ( user name)  is your shopper, adn it has that chat icon but that chat icon doesnt work when i click. 
 How can we make this UI better like where will the chat window show up so that its the best UX ?

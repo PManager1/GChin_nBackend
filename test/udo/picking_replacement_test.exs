@@ -74,6 +74,11 @@ defmodule Udo.PickingReplacementTest do
                Udo.Messages.list_messages(order.id)
 
       assert line_id == line(order, "Bread")["line_id"]
+
+      # The chat line carries both items, for both photos.
+      [message] = Udo.Messages.list_messages(order.id)
+      assert %{line: %{name: "Bread", substitute: %{name: "Kerrygold Unsalted Butter"}}} =
+               UdoWeb.Api.MessageJSON.show(%{message: message}).data
       # Nobody is pushed for it (the order-status push covers replacements).
       assert Udo.Messages.push_target(hd(Udo.Messages.list_messages(order.id)), order) == nil
     end

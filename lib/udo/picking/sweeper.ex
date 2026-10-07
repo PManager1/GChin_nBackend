@@ -5,6 +5,7 @@ defmodule Udo.Picking.Sweeper do
     * replacements nobody answered: removed after their deadline plus grace
     * missed voids: a cancelled order whose card is still held (the release
       after cancel failed, or the server stopped first) is released again
+    * missed captures: a picked order whose card is still only held is charged again
     * orphaned holds (every 5 minutes): a card held more than 30 minutes ago
       with no order (checkout abandoned after paying) is released
 
@@ -59,8 +60,9 @@ defmodule Udo.Picking.Sweeper do
   def sweep(now \\ DateTime.utc_now(), opts \\ []) do
     expired = expire_replacements(now)
     voids = retry_voids(now)
+    captures = retry_captures(now)
     orphans = if Keyword.get(opts, :orphans, true), do: release_orphans(now), else: 0
-    %{expired: expired, voids: voids, orphans: orphans}
+    %{expired: expired, voids: voids, captures: captures, orphans: orphans}
   end
 
   # Replacements nobody answered: removed once their deadline (plus grace) passes.
@@ -84,6 +86,17 @@ defmodule Udo.Picking.Sweeper do
     |> limit(100)
     |> Repo.all()
     |> Enum.count(&(Payments.release(&1) == :ok))
+  end
+
+  defp retry_captures(now) do
+    cutoff = DateTime.add(now, -@settle_after_s, :second)
+
+    Order
+    |> where([o], o.status in ~w(picked in_transit completed) and o.payment_status == "authorized")
+    |> where([o], not is_nil(o.payment_intent_id) and o.picking_completed_at < ^cutoff)
+    |> limit(100)
+    |> Repo.all()
+    |> Enum.count(&(Payments.capture(&1) == :ok))
   end
 
   defp release_orphans(now) do

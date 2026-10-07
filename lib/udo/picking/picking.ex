@@ -223,6 +223,111 @@ defmodule Udo.Picking do
     end)
   end
 
+  ## Finishing the order (the shopper)
+
+  # Lines the shopper still has to deal with before checkout.
+  @unfinished ~w(pending picking replacement_pending)
+  # Lines the customer gets.
+  @delivered ~w(found short replaced)
+
+  @doc """
+  The shopper is done picking. Every line must be handled: nothing pending or
+  being picked, no replacement waiting for the customer, and no approved
+  replacement still to put in the cart (after a hand-over). Otherwise
+  `{:error, {:unfinished, line_ids}}`.
+
+  Writes the final subtotal, tax and total, moves the order to `picked`, then
+  captures the final total from the card hold (Stripe releases the rest). A
+  missed capture is retried by the sweeper. Repeating it is a no-op.
+
+  If nothing could be found, the order is cancelled instead and the hold released.
+  """
+  def complete(order_id, worker, opts \\ []) do
+    now = now(opts)
+
+    mutate(order_id, :completed, fn order ->
+      items = order.items_snapshot
+      open = items |> Enum.filter(&unfinished?/1) |> Enum.map(& &1["line_id"])
+
+      cond do
+        order.shopper_id != worker.id ->
+          {:error, :not_your_order}
+
+        Status.cancelled?(order.status) or (Status.rank(order.status) || 0) >= 3 ->
+          :noop
+
+        not Status.pickable?(order.status) ->
+          {:error, :not_picking}
+
+        open != [] ->
+          {:error, {:unfinished, open}}
+
+        not Enum.any?(items, &(&1["pick_status"] in @delivered)) ->
+          {:ok, cancel_attrs("shopper", "None of the items were available"), &Udo.Payments.release/1}
+
+        true ->
+          finish(order, items, now)
+      end
+    end)
+  end
+
+  defp finish(order, items, now) do
+    totals = Totals.final(order, items)
+
+    if over_hold?(order, totals.total_amount) do
+      {:error, :over_authorization}
+    else
+      summary = %{
+        "type" => "picked",
+        "at" => DateTime.to_iso8601(now),
+        "checkout_total" => order.checkout_totals && order.checkout_totals["total_amount"],
+        "final_total" => Udo.Money.to_string(totals.total_amount)
+      }
+
+      {:ok,
+       Map.merge(totals, %{
+         status: "picked",
+         picking_completed_at: now,
+         last_pick_activity_at: now,
+         next_deadline_at: nil,
+         final_adjustments: (order.final_adjustments || []) ++ [summary]
+       }), &Udo.Payments.capture/1}
+    end
+  end
+
+  defp unfinished?(item) do
+    item["pick_status"] in @unfinished or (item["pick_status"] == "replaced" and item["substitute_picked"] == false)
+  end
+
+  @doc "The shopper leaves the store with the order (`picked` → `in_transit`)."
+  def start_delivery(order_id, worker) do
+    mutate(order_id, :in_transit, fn order ->
+      cond do
+        order.shopper_id != worker.id -> {:error, :not_your_order}
+        order.status in ["in_transit", "completed"] -> :noop
+        order.status != "picked" -> {:error, :not_picked}
+        true -> {:ok, %{status: "in_transit"}}
+      end
+    end)
+  end
+
+  @doc """
+  Handed to the customer (`picked` or `in_transit` → `completed`). The chat goes
+  read-only from here. Retries the capture if it hasn't gone through yet.
+  """
+  def deliver(order_id, worker, opts \\ []) do
+    now = now(opts)
+
+    mutate(order_id, :delivered, fn order ->
+      cond do
+        order.shopper_id != worker.id -> {:error, :not_your_order}
+        order.status == "completed" -> :noop
+        order.status not in ["picked", "in_transit"] -> {:error, :not_picked}
+        true -> {:ok, %{status: "completed", delivered_at: now}, &Udo.Payments.capture/1}
+      end
+    end)
+  end
+
   defp release_changes(order, reason) do
     items =
       Enum.map(order.items_snapshot, fn item ->
@@ -349,6 +454,7 @@ defmodule Udo.Picking do
   defp announce_replacement(order, item) do
     shopper = Udo.Messages.display_name(Repo.get(Udo.Accounts.Profile, order.shopper_id)) || "Your shopper"
     Udo.Messages.post_system(order, item["line_id"], "#{shopper} suggested a replacement for #{item["name"]}")
+    Udo.Picking.Notify.replacement(order, item)
   end
 
   defp stale?(_item, nil), do: false
@@ -627,6 +733,8 @@ defmodule Udo.Picking do
 
     # Other providers who had this order's chat open lose it now.
     if kind == :claimed, do: Udo.Messages.revoke(order.id)
+
+    Udo.Picking.Notify.order_event(order, kind)
   end
 
   defp now(opts \\ []), do: (opts[:now] || DateTime.utc_now()) |> DateTime.truncate(:second)
