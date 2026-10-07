@@ -29,7 +29,7 @@ defmodule Udo.Picking.Totals do
 
       "replaced" ->
         sub = item["substitute"] || %{}
-        amount = if sub["sold_by_weight"], do: item["weight"], else: item["quantity_picked"] || qty
+        amount = if sub["sold_by_weight"], do: item["weight"] || qty, else: item["quantity_picked"] || qty
         Money.mult(sub["unit_price"], amount)
 
       "short" ->
@@ -51,12 +51,8 @@ defmodule Udo.Picking.Totals do
   fields to write.
   """
   def apply(order, items) do
-    items = Enum.map(items, &Map.put(&1, "line_total", Money.to_string(line_total(&1))))
-    subtotal = items |> Enum.map(& &1["line_total"]) |> Money.sum()
-    tax = tax(subtotal)
-
-    total =
-      Money.sum([subtotal, tax, order.delivery_fee, order.service_fee, order.tip])
+    items = Enum.map(items, &put_line_money/1)
+    {subtotal, tax, total} = sum(order, items)
 
     attrs =
       if is_nil(order.claimed_at) do
@@ -72,6 +68,39 @@ defmodule Udo.Picking.Totals do
       end
 
     {items, attrs}
+  end
+
+  @doc """
+  The most this basket can cost: every pending replacement priced as if the
+  customer approves it. The card hold must cover this.
+  """
+  def max_total(order, items) do
+    {_subtotal, _tax, total} = sum(order, Enum.map(items, &(&1 |> as_if_approved() |> put_line_money())))
+    total
+  end
+
+  defp as_if_approved(%{"pick_status" => "replacement_pending"} = item), do: Map.put(item, "pick_status", "replaced")
+  defp as_if_approved(item), do: item
+
+  defp sum(order, items) do
+    subtotal = items |> Enum.map(& &1["line_total"]) |> Money.sum()
+    tax = tax(subtotal)
+    {subtotal, tax, Money.sum([subtotal, tax, order.delivery_fee, order.service_fee, order.tip])}
+  end
+
+  # line_total for every line; price_diff (replacement − original) where there's a substitute.
+  defp put_line_money(item) do
+    item = Map.put(item, "line_total", Money.to_string(line_total(item)))
+
+    case item["substitute"] do
+      %{} ->
+        as_replaced = line_total(Map.put(item, "pick_status", "replaced"))
+        original = Money.mult(item["unit_price"] || item["price"], item["qty"] || 0)
+        Map.put(item, "price_diff", Decimal.sub(as_replaced, original) |> Money.to_string())
+
+      _ ->
+        Map.delete(item, "price_diff")
+    end
   end
 
   @doc "The order's money as strings, for `checkout_totals` and adjustments."

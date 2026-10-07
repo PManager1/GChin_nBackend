@@ -58,6 +58,16 @@ config :phoenix_live_view,
 # at the `config/runtime.exs`.
 config :udo, Udo.Mailer, adapter: Swoosh.Adapters.Local
 
+# Card holds (Udo.Payments). Keys come from the environment in runtime.exs.
+# The hold is the order total plus this buffer, so weighed items and approved
+# replacements still fit; picking can't go over it.
+config :udo, :payments_adapter, Udo.Payments.Stripe
+config :udo, :auth_buffer, "0.15"
+
+# Background jobs for picking and payments: set per environment in runtime.exs
+# (SWEEPER_ENABLED). Dev shares the Supabase DB with production, so it's off there.
+config :udo, :sweeper, false
+
 # Configure esbuild (the version is required)
 
 # config :esbuild,

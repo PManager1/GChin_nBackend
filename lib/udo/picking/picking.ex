@@ -93,9 +93,8 @@ defmodule Udo.Picking do
 
   @doc """
   Customer cancel. Allowed while `can_cancel?/1`; otherwise
-  `{:error, {:cannot_cancel, cancel_route}}`.
-
-  Payments: once capture exists, this must void the authorization.
+  `{:error, {:cannot_cancel, cancel_route}}`. Releases the card hold after
+  commit (the sweeper retries if that fails).
   """
   def customer_cancel(order_id, user) do
     mutate(order_id, :cancelled, fn order ->
@@ -106,13 +105,12 @@ defmodule Udo.Picking do
         true -> {:error, {:cannot_cancel, cancel_route(order)}}
       end
     end)
+    |> release_hold()
   end
 
   @doc """
   Admin cancel, from any non-terminal status. The caller checks the admin role.
-
-  Payments: once capture exists, this must void the authorization, or refund
-  if already captured.
+  Releases the card hold after commit (refunds after capture are next phase).
   """
   def admin_cancel(order_id, reason \\ nil) do
     mutate(order_id, :cancelled, fn order ->
@@ -122,7 +120,30 @@ defmodule Udo.Picking do
         true -> {:ok, cancel_attrs("admin", reason)}
       end
     end)
+    |> release_hold()
   end
+
+  @doc """
+  The card hold is gone (expired, released elsewhere, canceled in the Stripe
+  dashboard). An open order can't be paid for anymore, so it's cancelled and
+  both sides are told. From picked on, the order stays and the capture fails.
+  """
+  def payment_lost(order_id) do
+    mutate(order_id, :cancelled, fn order ->
+      cond do
+        order.payment_status == "canceled" and Status.cancelled?(order.status) -> :noop
+        Status.cancelled?(order.status) or (Status.rank(order.status) || 0) >= 3 -> {:ok, %{payment_status: "canceled"}}
+        true -> {:ok, Map.put(cancel_attrs("payment", "Payment hold released"), :payment_status, "canceled")}
+      end
+    end)
+  end
+
+  defp release_hold({:ok, %Order{status: "cancelled"} = order} = result) do
+    Udo.Payments.release(order)
+    result
+  end
+
+  defp release_hold(result), do: result
 
   defp cancel_attrs(by, reason) do
     %{
@@ -138,6 +159,18 @@ defmodule Udo.Picking do
 
   # Pick fields a release or an undo clears.
   @pick_keys ~w(quantity_picked weight weight_flag reason worker_note picked_at)
+
+  # A proposed replacement; a withdraw clears these.
+  @sub_keys ~w(substitute substitution_deadline substitute_picked price_diff decided_by decided_at)
+
+  # How long the customer has to answer a replacement, and how long past that a
+  # tap still counts (clock differences, the network).
+  @reply_window_s 120
+  @grace_s 15
+
+  def grace_seconds, do: @grace_s
+
+  def replacements_enabled?, do: Application.get_env(:udo, :replacements_enabled, true)
 
   # A release resets what only the old shopper's cart holds; the customer's
   # decisions (replaced, removed, a pending replacement) stay.
@@ -160,6 +193,9 @@ defmodule Udo.Picking do
 
         not Status.claimable?(order.status) ->
           {:error, :not_claimable}
+
+        not Udo.Payments.payment_ok?(order) ->
+          {:error, :payment_not_authorized}
 
         true ->
           {:ok,
@@ -190,9 +226,18 @@ defmodule Udo.Picking do
   defp release_changes(order, reason) do
     items =
       Enum.map(order.items_snapshot, fn item ->
-        if item["pick_status"] in @released_statuses,
-          do: item |> Map.drop(@pick_keys) |> Map.put("pick_status", "pending"),
-          else: item
+        cond do
+          item["pick_status"] in @released_statuses ->
+            item |> Map.drop(@pick_keys) |> Map.put("pick_status", "pending")
+
+          # The customer's decision stays, but the substitute is in the old
+          # shopper's cart: the next shopper has to pick it again.
+          item["pick_status"] in ["replacement_pending", "replaced"] ->
+            Map.put(item, "substitute_picked", false)
+
+          true ->
+            item
+        end
       end)
 
     %{
@@ -207,7 +252,10 @@ defmodule Udo.Picking do
   @doc """
   The shopper records what happened to one line. `params` (string keys):
 
-    * `"status"`: `found` | `short` | `out_of_stock` | `picking` | `pending` (undo)
+    * `"status"`: `found` | `short` | `out_of_stock` | `picking` | `pending` (undo,
+      or withdraw a replacement the customer hasn't answered)
+    * `"substitute_product_id"` with `out_of_stock`: offer that product instead; the
+      customer has #{@reply_window_s}s to approve or remove it
     * `"quantity_picked"`, `"weight"` (by-weight lines), `"reason"`, `"note"`
     * `"base_version"`: the line's `version` the app last saw
     * `"client_op_id"`: unique per tap, so a retried request is applied once
@@ -215,8 +263,9 @@ defmodule Udo.Picking do
   Errors that carry the current line, so the app can reconcile:
   `{:error, {:stale, item}}`, `{:error, {:decided, item}}`.
   """
-  def update_item(order_id, worker, line_id, params) do
+  def update_item(order_id, worker, line_id, params, opts \\ []) do
     op_id = params["client_op_id"]
+    now = now(opts)
 
     mutate(order_id, :item_updated, fn order ->
       item = Items.find(order.items_snapshot, line_id)
@@ -239,7 +288,7 @@ defmodule Udo.Picking do
           {:error, {:stale, item}}
 
         true ->
-          with {:ok, updated} <- apply_pick(item, params) do
+          with {:ok, updated} <- pick_or_propose(item, order, params, now) do
             {:ok,
              %{
                items_snapshot: put_line(order.items_snapshot, remember_op(updated, op_id), params["status"]),
@@ -259,14 +308,53 @@ defmodule Udo.Picking do
     end)
   end
 
+  defp pick_or_propose(item, order, %{"status" => "out_of_stock", "substitute_product_id" => product_id} = params, now)
+       when product_id not in [nil, ""] do
+    cond do
+      not replacements_enabled?() ->
+        {:error, :replacements_off}
+
+      item["decided_by"] ->
+        {:error, {:decided, item}}
+
+      true ->
+        case Udo.Products.substitute(order.brand_id, product_id) do
+          nil ->
+            {:error, :invalid_substitute}
+
+          substitute ->
+            {:ok,
+             item
+             |> Map.drop(@pick_keys ++ @sub_keys)
+             |> Map.merge(%{
+               "pick_status" => "replacement_pending",
+               "substitute" => substitute,
+               # The shopper is holding it.
+               "substitute_picked" => true,
+               "substitution_deadline" => now |> DateTime.add(@reply_window_s, :second) |> DateTime.to_iso8601(),
+               "reason" => text(params["reason"], 200) || "Out of stock",
+               "worker_note" => text(params["note"], 500),
+               "picked_at" => DateTime.to_iso8601(now)
+             })}
+        end
+    end
+  end
+
+  defp pick_or_propose(item, _order, params, _now), do: apply_pick(item, params)
+
   defp stale?(_item, nil), do: false
   defp stale?(item, base), do: Items.to_int(base) != (item["version"] || 0)
 
+  # Undo; on a replacement the customer hasn't answered, this withdraws it.
   defp apply_pick(item, %{"status" => "pending"}) do
     if item["decided_by"],
       do: {:error, {:decided, item}},
-      else: {:ok, item |> Map.drop(@pick_keys) |> Map.put("pick_status", "pending")}
+      else: {:ok, item |> Map.drop(@pick_keys ++ @sub_keys) |> Map.put("pick_status", "pending")}
   end
+
+  # An approved replacement the shopper has to pick again (after a release).
+  defp apply_pick(%{"pick_status" => "replaced"} = item, %{"status" => s}) when s in ["found", "short"],
+    do: {:ok, Map.put(item, "substitute_picked", true)}
 
   defp apply_pick(item, %{"status" => "picking"}) do
     if item["pick_status"] in ["pending", "picking"],
@@ -357,6 +445,85 @@ defmodule Udo.Picking do
     end
   end
 
+  ## Replacements: the customer's answer, or the clock's
+
+  @doc """
+  The customer approves (`:approve` → `replaced`) or removes (`:remove` →
+  `removed`) a proposed replacement. Repeating the same answer is a no-op.
+  Accepted until the deadline plus #{@grace_s}s; later than that the line is
+  removed as unanswered and the result is `{:error, {:expired, order}}`.
+  """
+  def review(order_id, user, line_id, action, opts \\ []) when action in [:approve, :remove] do
+    now = now(opts)
+    target = if action == :approve, do: "replaced", else: "removed"
+
+    mutate(order_id, :item_updated, fn order ->
+      item = Items.find(order.items_snapshot, line_id)
+
+      cond do
+        order.user_id != user.id -> {:error, :forbidden}
+        is_nil(item) -> {:error, :line_not_found}
+        item["pick_status"] == target and item["decided_by"] == "customer" -> :noop
+        item["pick_status"] != "replacement_pending" -> {:error, {:decided, item}}
+        past_deadline?(item, now) -> {:ok, %{items_snapshot: replace_line(order.items_snapshot, expire_line(item, now))}}
+        true -> {:ok, %{items_snapshot: replace_line(order.items_snapshot, decide(item, target, "customer", now))}}
+      end
+    end)
+    |> case do
+      {:ok, order} ->
+        if Items.find(order.items_snapshot, line_id)["decided_by"] == "timeout",
+          do: {:error, {:expired, order}},
+          else: {:ok, order}
+
+      error ->
+        error
+    end
+  end
+
+  @doc "Removes every replacement on the order nobody answered in time. No-op if none."
+  def expire(order_id, opts \\ []) do
+    now = now(opts)
+
+    mutate(order_id, :item_updated, fn order ->
+      overdue = Enum.filter(order.items_snapshot, &(&1["pick_status"] == "replacement_pending" and past_deadline?(&1, now)))
+
+      if overdue == [] or Status.cancelled?(order.status) do
+        :noop
+      else
+        items = Enum.reduce(overdue, order.items_snapshot, &replace_line(&2, expire_line(&1, now)))
+        {:ok, %{items_snapshot: items}}
+      end
+    end)
+  end
+
+  defp past_deadline?(item, now) do
+    case DateTime.from_iso8601(item["substitution_deadline"] || "") do
+      {:ok, deadline, _} -> DateTime.compare(now, DateTime.add(deadline, @grace_s, :second)) == :gt
+      _ -> false
+    end
+  end
+
+  defp expire_line(item, now), do: decide(item, "removed", "timeout", now)
+
+  defp decide(item, status, by, now),
+    do: Map.merge(item, %{"pick_status" => status, "decided_by" => by, "decided_at" => DateTime.to_iso8601(now)})
+
+  defp replace_line(items, %{"line_id" => line_id} = updated),
+    do: Enum.map(items, &if(&1["line_id"] == line_id, do: updated, else: &1))
+
+  # The earliest open replacement deadline, for the sweeper's index.
+  defp next_deadline(items) do
+    items
+    |> Enum.filter(&(&1["pick_status"] == "replacement_pending"))
+    |> Enum.flat_map(fn item ->
+      case DateTime.from_iso8601(item["substitution_deadline"] || "") do
+        {:ok, deadline, _} -> [DateTime.truncate(deadline, :second)]
+        _ -> []
+      end
+    end)
+    |> Enum.min(DateTime, fn -> nil end)
+  end
+
   @doc "Keeps a claim alive while the app is open. No rev bump, no broadcast."
   def touch(order_id, worker) do
     with {:ok, id} <- Ecto.UUID.cast(order_id) do
@@ -421,6 +588,12 @@ defmodule Udo.Picking do
       changes
       |> Map.merge(totals)
       |> Map.merge(%{items_snapshot: items, rev: (order.rev || 0) + 1})
+      |> Map.put_new(:next_deadline_at, next_deadline(items))
+
+    # A changed basket can't cost more than the card hold (weights, replacements, edits).
+    # (a pending replacement counts as approved: the hold must cover that too)
+    if Map.has_key?(changes, :items_snapshot) and over_hold?(order, Totals.max_total(order_after, items)),
+      do: Repo.rollback(:over_authorization)
 
     # The struct holds the normalized items, which can differ from what is stored
     # (new line_ids, string money); clear them so the cast always writes the list.
@@ -434,9 +607,12 @@ defmodule Udo.Picking do
     end
   end
 
+  defp over_hold?(%Order{authorized_cents: nil}, _total), do: false
+  defp over_hold?(%Order{authorized_cents: held}, total), do: Udo.Payments.cents(total) > held
+
   defp broadcast(order, kind) do
     Phoenix.PubSub.broadcast(@pubsub, topic(order.id), {:picking_event, %{kind: kind, order: order}})
   end
 
-  defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
+  defp now(opts \\ []), do: (opts[:now] || DateTime.utc_now()) |> DateTime.truncate(:second)
 end

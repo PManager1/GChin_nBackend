@@ -24,6 +24,7 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/udo"
 import topbar from "../vendor/topbar"
+import {StripePayment} from "./hooks/stripe_payment"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
@@ -32,6 +33,8 @@ const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute
 
 // Define your custom hooks here
 let Hooks = {};
+
+Hooks.StripePayment = StripePayment;
 
 Hooks.PhoneMask = {
   mounted() {

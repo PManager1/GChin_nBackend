@@ -7,22 +7,28 @@ defmodule Udo.Application do
 
   @impl true
   def start(_type, _args) do
+    # Never take real money by accident (raises on a live key without PAYMENTS_LIVE=true).
+    Udo.Payments.Guard.check!()
+
     children = [
       UdoWeb.Telemetry,
       Udo.Repo,
       {DNSCluster, query: Application.get_env(:udo, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Udo.PubSub},
+      {Task.Supervisor, name: Udo.TaskSupervisor},
       # Start a worker by calling: Udo.Worker.start_link(arg)
       # {Udo.Worker, arg},
       # Start to serve requests, typically the last entry
       UdoWeb.Endpoint
-    ] ++ Udo.Push.children()
+    ] ++ Udo.Push.children() ++ sweeper()
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: Udo.Supervisor]
     Supervisor.start_link(children, opts)
   end
+
+  defp sweeper, do: if(Application.get_env(:udo, :sweeper, false), do: [Udo.Picking.Sweeper], else: [])
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.

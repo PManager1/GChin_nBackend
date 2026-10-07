@@ -2,6 +2,7 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
   use UdoWeb.ConnCase, async: true
 
   import Udo.ZoneFixtures
+  import Mox
 
   alias Udo.Accounts
   alias Udo.Brands.Brand
@@ -297,13 +298,19 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
         },
         "addressId" => address_id,
         "leaveAtDoor" => true,
-        "paymentMethodId" => "pm_123",
-        "paymentType" => "saved_card"
+        "paymentIntentId" => "pi_held"
       }
+    end
+
+    # Server price: 2 × 12.50 + 8% tax (2.00) + 2.99 + 1.50 + 3.00 = 34.49; hold = ⌈34.49 × 1.15⌉ = 3967¢
+    defp held_card(user) do
+      %{id: "pi_held", status: "requires_capture", amount: 3967, amount_received: 0, client_secret: nil,
+        created: 0, metadata: %{"app" => "udo", "user_id" => user.id}}
     end
 
     test "creates the order and returns top-level id and orderNumber", %{conn: conn, user: user} do
       address = legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_held" -> {:ok, held_card(user)} end)
 
       body = conn |> post("/api/v1/orders", ios_order(address.id)) |> json_response(201)
 
@@ -311,7 +318,10 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
       order = Repo.get!(Udo.Orders.Order, body["id"])
       assert order.brand_name == "Pizza Place"
       assert order.item_count == 2
-      assert order.payment_status == "unpaid"
+      assert order.payment_status == "authorized"
+      assert order.payment_intent_id == "pi_held"
+      assert order.authorized_cents == 3967
+      assert order.total_amount == Decimal.new("34.49")
       assert order.delivery_notes == "Leave at door"
 
       assert [%{"name" => "Margherita", "qty" => 2, "note" => "extra basil"}] =
@@ -323,10 +333,26 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
       assert %{"data" => [_]} = conn |> get("/api/v1/orders") |> json_response(200)
       assert %{"id" => _} = conn |> get("/api/v1/orders/#{order.id}") |> json_response(200)
       assert conn |> get("/api/v1/orders/competitor-estimate") |> json_response(404)
+
+      # A double-tap with the same payment returns the same order (no second retrieve).
+      assert %{"id" => same} = conn |> post("/api/v1/orders", ios_order(address.id)) |> json_response(201)
+      assert same == order.id
+      assert Repo.aggregate(Udo.Orders.Order, :count) == 1
+    end
+
+    test "no payment, no order", %{conn: conn, user: user} do
+      address = legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
+      params = Map.delete(ios_order(address.id), "paymentIntentId")
+
+      assert %{"error" => "payment_required"} = conn |> post("/api/v1/orders", params) |> json_response(402)
+      assert Repo.aggregate(Udo.Orders.Order, :count) == 0
     end
 
     test "out-of-zone address is a 422 and no order is created", %{conn: conn, user: user} do
       address = legacy_address!(user, "2325 Hollins Ferry Rd, Baltimore, MD 21230")
+      # Refused after the card was held → the hold is released right away.
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_held" -> {:ok, held_card(user)} end)
+      expect(Udo.PaymentsMock, :cancel_intent, fn "pi_held", "cancel:pi:pi_held" -> {:ok, %{held_card(user) | status: "canceled"}} end)
 
       body = conn |> post("/api/v1/orders", ios_order(address.id)) |> json_response(422)
 

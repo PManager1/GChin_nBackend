@@ -3,7 +3,8 @@
 defmodule UdoWeb.Api.OrderController do
   use UdoWeb, :controller
 
-  alias UdoWeb.Api.ServiceAreaErrors
+  alias Udo.Payments.Checkout
+  alias UdoWeb.Api.{OrderParams, PaymentErrors, ServiceAreaErrors}
 
   def index(conn, _params) do
     orders = Udo.Orders.list_user_orders(conn.assigns.current_user.id)
@@ -24,13 +25,17 @@ defmodule UdoWeb.Api.OrderController do
 
   @doc """
   POST /api/v1/orders. Accepts the iOS checkout payload (camelCase, see
-  IC Food/Checkout.swift) or the web's snake_case order attrs. The service-area
-  check runs inside Udo.Orders.create_order/3 before anything else.
+  IC Food/Checkout.swift) or the web's snake_case order attrs, plus the
+  `paymentIntentId` held through `POST /api/v1/payments/intents`. The order is
+  placed only for a held card (`Udo.Payments.Checkout.place_order/3`); repeating
+  the call with the same intent returns the same order. The service-area check
+  runs inside Udo.Orders.create_order/3 before anything else.
   """
   def create(conn, order_params) do
     user = conn.assigns.current_user
+    intent_id = order_params["paymentIntentId"] || order_params["payment_intent_id"]
 
-    case Udo.Orders.create_order(user, to_order_attrs(order_params)) do
+    case Checkout.place_order(user, OrderParams.from_request(order_params), intent_id) do
       {:ok, order} ->
         conn
         |> put_status(:created)
@@ -59,74 +64,51 @@ defmodule UdoWeb.Api.OrderController do
     end
   end
 
-  # The iOS app sends restaurantId/items/total...; the web sends brand_id/items_snapshot/
-  # total_amount. Map the iOS shape onto the Order fields; snake_case keys pass through.
-  defp to_order_attrs(%{"restaurantId" => _} = p) do
-    items = if is_list(p["items"]), do: p["items"], else: []
+  @doc """
+  POST /api/v1/orders/:id/items/:line_id/review  {"action": "approve" | "remove"}
+  The customer's answer to a proposed replacement. Answers with the order as
+  the customer sees it; a late or already-decided answer is a 409 with the
+  current order (an unanswered replacement past its deadline is removed).
+  """
+  def review(conn, %{"id" => id, "line_id" => line_id, "action" => action}) when action in ["approve", "remove"] do
+    user = conn.assigns.current_user
 
-    %{
-      "brand_id" => to_string(p["restaurantId"] || ""),
-      "brand_name" => p["restaurantName"],
-      "subtotal" => p["subtotal"],
-      "delivery_fee" => p["deliveryFee"],
-      "service_fee" => p["serviceFee"],
-      "tax" => p["tax"],
-      "tip" => p["tip"],
-      "total_amount" => p["total"],
-      "item_count" => Enum.reduce(items, 0, &(to_int(&1["quantity"]) + &2)),
-      "items_snapshot" => items_snapshot(items),
-      "delivery_address" => if(is_map(p["deliveryAddress"]), do: p["deliveryAddress"], else: %{}),
-      "delivery_notes" => if(p["leaveAtDoor"] in [true, "true"], do: "Leave at door"),
-      "address_id" => p["addressId"],
-      "status" => "pending",
-      # Stripe is not wired up in the app yet; nothing has been charged.
-      "payment_status" => "unpaid"
-    }
-  end
+    case Udo.Picking.review(id, user, line_id, String.to_existing_atom(action)) do
+      {:ok, order} ->
+        json(conn, %{data: UdoWeb.Api.PickingJSON.order(order, :customer)})
 
-  defp to_order_attrs(params), do: params
+      {:error, {:expired, order}} ->
+        conn |> put_status(:conflict) |> json(%{error: "expired", data: UdoWeb.Api.PickingJSON.order(order, :customer)})
 
-  defp items_snapshot(items) do
-    lines = Enum.map(items, &item_line/1)
-    info = Udo.Products.line_info(Enum.map(lines, & &1["product_id"]))
-    Enum.map(lines, &Udo.Picking.Items.new_line(&1, Map.get(info, &1["product_id"], %{})))
-  end
+      {:error, {:decided, _item}} ->
+        current = Udo.Orders.get_user_order(user.id, id)
+        conn |> put_status(:conflict) |> json(%{error: "already_decided", data: current && UdoWeb.Api.PickingJSON.order(current, :customer)})
 
-  defp item_line(item) when is_map(item) do
-    %{
-      "item_id" => item["itemId"],
-      "product_id" => item["productId"] || item["itemId"],
-      "name" => item["itemName"] || "Item",
-      "price" => item["price"],
-      "qty" => to_int(item["quantity"]),
-      "note" => item["specialInstructions"] || "",
-      "options" => item["selectedOptions"],
-      "image_url" => item["imageURL"] || ""
-    }
-  end
+      {:error, :forbidden} ->
+        conn |> put_status(:not_found) |> json(%{error: "not_found"})
 
-  defp item_line(_item), do: %{"name" => "Item", "qty" => 1}
+      {:error, reason} when reason in [:not_found, :line_not_found] ->
+        conn |> put_status(:not_found) |> json(%{error: "not_found"})
 
-  defp to_int(n) when is_integer(n), do: n
-  defp to_int(n) when is_float(n), do: round(n)
-
-  defp to_int(n) when is_binary(n) do
-    case Integer.parse(n) do
-      {i, _} -> i
-      :error -> 1
+      {:error, :over_authorization} ->
+        conn |> put_status(:unprocessable_entity) |> json(%{error: "over_authorization"})
     end
   end
 
-  defp to_int(_n), do: 1
+  def review(conn, _params), do: conn |> put_status(:unprocessable_entity) |> json(%{error: "invalid_action"})
 
   defp render_reason(conn, reason) do
-    if ServiceAreaErrors.handles?(reason) do
-      ServiceAreaErrors.render(conn, reason)
-    else
-      conn
-      |> put_status(:unprocessable_entity)
-      |> json(%{error: "order_failed", message: "Could not place order. Please try again."})
+    cond do
+      ServiceAreaErrors.handles?(reason) -> ServiceAreaErrors.render(conn, reason)
+      PaymentErrors.handles?(reason) -> PaymentErrors.render(conn, reason)
+      true -> order_failed(conn)
     end
+  end
+
+  defp order_failed(conn) do
+    conn
+    |> put_status(:unprocessable_entity)
+    |> json(%{error: "order_failed", message: "Could not place order. Please try again."})
   end
 
 end

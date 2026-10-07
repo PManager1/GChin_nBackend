@@ -14,7 +14,7 @@ defmodule UdoWeb.Api.PickingJSON do
 
   @item_keys ~w(line_id product_id name qty unit_price line_total sold_by_weight unit image_url note
                 pick_status quantity_picked weight weight_flag reason worker_note picked_at updated_at
-                version substitute price_diff substitution_deadline decided_by)
+                version substitute substitute_picked price_diff substitution_deadline decided_by decided_at)
 
   def order(%Order{} = order, role) when role in [:customer, :worker, :preview] do
     order
@@ -35,7 +35,10 @@ defmodule UdoWeb.Api.PickingJSON do
       estimated_total: Money.to_string(order.estimated_total || order.total_amount),
       totals: Udo.Picking.Totals.snapshot(order),
       item_count: order.item_count,
-      inserted_at: order.inserted_at
+      inserted_at: order.inserted_at,
+      payment_status: order.payment_status,
+      # Clients count replacement deadlines from the server's clock, not the phone's.
+      server_now: DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()
     }
   end
 
@@ -52,7 +55,8 @@ defmodule UdoWeb.Api.PickingJSON do
     %{
       customer: person(order.user_id),
       delivery_address: if((Status.rank(order.status) || 0) >= 3, do: order.delivery_address),
-      delivery_notes: order.delivery_notes
+      delivery_notes: order.delivery_notes,
+      replacements_enabled: Picking.replacements_enabled?()
     }
   end
 

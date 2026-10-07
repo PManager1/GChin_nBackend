@@ -21,6 +21,27 @@ if config_env() == :dev and File.exists?(".env") do
   end)
 end
 
+# Picking/payment sweeper (Udo.Picking.Sweeper): on in production, off in dev
+# (it would act on the shared Supabase data). SWEEPER_ENABLED=true turns it on
+# locally to test it. Tests call sweep/1 directly.
+if config_env() != :test do
+  default = if config_env() == :prod, do: "true", else: "false"
+  config :udo, :sweeper, System.get_env("SWEEPER_ENABLED", default) == "true"
+end
+
+# Replacements (shopper proposes a substitute, customer approves). On unless REPLACEMENTS_ENABLED=false.
+config :udo, :replacements_enabled, System.get_env("REPLACEMENTS_ENABLED", "true") != "false"
+
+# Stripe (Udo.Payments). Dev: udo3/.env. Prod: gigalixir config:set STRIPE_SECRET_KEY=sk_test_…
+# Only test keys until go-live: the app refuses to start with a live key unless
+# PAYMENTS_LIVE=true (Udo.Payments.Guard).
+if config_env() != :test do
+  config :udo, :stripe,
+    secret_key: System.get_env("STRIPE_SECRET_KEY"),
+    publishable_key: System.get_env("STRIPE_PUBLISHABLE_KEY"),
+    webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET")
+end
+
 # config/runtime.exs is executed for all environments, including
 # during releases. It is executed after compilation and before the
 # system starts, so it is typically used to load production configuration

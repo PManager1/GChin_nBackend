@@ -65,6 +65,69 @@ defmodule Udo.Products do
   end
 
   @doc """
+  A product the shopper may offer instead: same store, available. Shaped for an
+  order line's `"substitute"` (string keys, price as a two-decimal string), or nil.
+  """
+  def substitute(brand_id, product_id) do
+    brand_id
+    |> substitute_query()
+    |> where([product: p], p.id == ^to_string(product_id))
+    |> Repo.one()
+    |> substitute_line()
+  end
+
+  @doc "This store's available products matching `q` by name, as substitute lines."
+  def search_store(brand_id, q, limit \\ 20) do
+    query = brand_id |> substitute_query() |> order_by([product: p], asc: p.name) |> limit(^limit)
+
+    query =
+      case q |> to_string() |> String.trim() |> String.replace(~r/[%_\\]/, "") do
+        "" -> query
+        term -> where(query, [product: p], ilike(p.name, ^"%#{term}%"))
+      end
+
+    query |> Repo.all() |> Enum.map(&substitute_line/1)
+  end
+
+  defp substitute_query(brand_id) do
+    from(bp in BrandProduct,
+      join: p in Product,
+      as: :product,
+      on: p.id == bp.product_id,
+      left_join: a in BrandAisle,
+      on: a.id == bp.brand_aisle_id,
+      where: bp.brand_id == ^to_string(brand_id) and bp.is_available == true and is_nil(p.discontinued_at),
+      select: %{
+        product_id: p.id,
+        name: p.name,
+        brand: p.brand_name,
+        unit_size: p.unit_size,
+        unit: p.unit_of_measure,
+        sold_by_weight: p.sold_by_weight,
+        price: bp.price,
+        image_url: p.image_url,
+        aisle: a.name
+      }
+    )
+  end
+
+  defp substitute_line(nil), do: nil
+
+  defp substitute_line(row) do
+    %{
+      "product_id" => row.product_id,
+      "name" => row.name,
+      "brand" => row.brand,
+      "size" => row.unit_size && String.trim("#{Decimal.normalize(row.unit_size) |> Decimal.to_string(:normal)} #{row.unit}"),
+      "unit" => row.unit,
+      "sold_by_weight" => row.sold_by_weight == true,
+      "unit_price" => Udo.Money.to_string(row.price),
+      "image_url" => row.image_url,
+      "aisle" => row.aisle
+    }
+  end
+
+  @doc """
   What a shopper needs to find each product in this store: brand, size, aisle,
   barcode and photos, by product id.
   """

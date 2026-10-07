@@ -1,0 +1,45 @@
+defmodule Udo.Payments.Adapter do
+  @moduledoc """
+  A card processor for order holds (manual-capture payment intents).
+
+  Amounts are integer cents in USD. Calls that change money take an
+  idempotency key, so a retry is applied at most once.
+
+  Intents come back as plain maps:
+  `%{id, status, amount, amount_received, metadata, client_secret, created}`.
+
+  Errors: `{:declined, message}` (the card said no),
+  `{:unexpected_state, status}` (e.g. capturing an intent that's already
+  canceled), `:not_found`, `:not_configured`, `{:stripe, code, message}`,
+  `{:network, reason}`.
+  """
+
+  @type intent :: %{
+          id: String.t(),
+          status: String.t(),
+          amount: non_neg_integer(),
+          amount_received: non_neg_integer(),
+          metadata: %{optional(String.t()) => String.t()},
+          client_secret: String.t() | nil,
+          created: integer()
+        }
+
+  @type error ::
+          {:declined, String.t()}
+          | {:unexpected_state, String.t() | nil}
+          | :not_found
+          | :not_configured
+          | {:stripe, String.t() | nil, String.t() | nil}
+          | {:network, term()}
+
+  @callback create_intent(amount_cents :: pos_integer(), metadata :: map()) ::
+              {:ok, intent()} | {:error, error()}
+  @callback retrieve_intent(id :: String.t()) :: {:ok, intent()} | {:error, error()}
+  @callback capture_intent(id :: String.t(), amount_cents :: non_neg_integer(), idempotency_key :: String.t()) ::
+              {:ok, intent()} | {:error, error()}
+  @callback cancel_intent(id :: String.t(), idempotency_key :: String.t()) ::
+              {:ok, intent()} | {:error, error()}
+  @callback refund(id :: String.t(), amount_cents :: pos_integer(), idempotency_key :: String.t()) ::
+              {:ok, map()} | {:error, error()}
+  @callback search_intents(query :: String.t()) :: {:ok, [intent()]} | {:error, error()}
+end

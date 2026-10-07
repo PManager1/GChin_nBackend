@@ -7,6 +7,7 @@ defmodule UdoWeb.Api.WorkerOrderController do
     POST  /api/v1/worker/orders/:id/claim
     POST  /api/v1/worker/orders/:id/unclaim
     PATCH /api/v1/worker/orders/:id/items/:line_id
+    GET   /api/v1/worker/brands/:brand_id/products?q=   (substitute search)
 
   Every write answers with the whole order (worker view) so the app can
   replace its state; a conflict (409) carries the current order too.
@@ -32,8 +33,10 @@ defmodule UdoWeb.Api.WorkerOrderController do
           {Order |> where([o], o.shopper_id == ^me.id and o.status in @active), :worker}
 
         _ ->
-          {Order |> where([o], is_nil(o.shopper_id) and o.status in ~w(pending placed confirmed accepted)),
-           :preview}
+          # Only orders whose card is held (or that predate payments).
+          {Order
+           |> where([o], is_nil(o.shopper_id) and o.status in ~w(pending placed confirmed accepted))
+           |> where([o], is_nil(o.payment_intent_id) or o.payment_status == "authorized"), :preview}
       end
 
     orders = orders |> order_by([o], desc: o.inserted_at) |> limit(50) |> Repo.all()
@@ -70,6 +73,10 @@ defmodule UdoWeb.Api.WorkerOrderController do
     reply(conn, id, Picking.update_item(id, conn.assigns.current_user, line_id, params))
   end
 
+  def search_products(conn, %{"brand_id" => brand_id} = params) do
+    json(conn, %{data: Udo.Products.search_store(brand_id, params["q"])})
+  end
+
   # MARK: helpers
 
   defp reply(conn, _id, {:ok, order}), do: json(conn, %{data: PickingJSON.order(order, :worker)})
@@ -99,6 +106,10 @@ defmodule UdoWeb.Api.WorkerOrderController do
   defp error_status(:weight_required), do: {:unprocessable_entity, "weight_required"}
   defp error_status(:weight_out_of_range), do: {:unprocessable_entity, "weight_out_of_range"}
   defp error_status(:invalid_status), do: {:unprocessable_entity, "invalid_status"}
+  defp error_status(:over_authorization), do: {:unprocessable_entity, "over_authorization"}
+  defp error_status(:replacements_off), do: {:unprocessable_entity, "replacements_off"}
+  defp error_status(:invalid_substitute), do: {:unprocessable_entity, "invalid_substitute"}
+  defp error_status(:payment_not_authorized), do: {:conflict, "payment_not_authorized"}
   defp error_status(_), do: {:unprocessable_entity, "invalid"}
 
   defp maybe_put(map, _key, value) when value in [nil, false], do: map

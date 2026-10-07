@@ -44,6 +44,10 @@ defmodule Udo.Orders.Order do
     field :final_adjustments, {:array, :map}, default: []
     field :rev, :integer, default: 0
 
+    # Stripe hold (manual capture). payment_status: unpaid | authorized | captured | failed | canceled | refunded
+    field :payment_intent_id, :string
+    field :authorized_cents, :integer
+
     belongs_to :user, Udo.Accounts.User
     belongs_to :shopper, Udo.Accounts.User
 
@@ -52,7 +56,8 @@ defmodule Udo.Orders.Order do
 
   # Once an order exists these change only through Udo.Picking (pick_changeset/2),
   # so no other code path can bypass the picking rules.
-  @guarded [:status, :items_snapshot, :subtotal, :tax, :total_amount]
+  @guarded [:status, :items_snapshot, :subtotal, :tax, :total_amount, :payment_status,
+            :payment_intent_id, :authorized_cents]
 
   @pick_fields [
     :status,
@@ -76,7 +81,8 @@ defmodule Udo.Orders.Order do
     :repush_at,
     :checkout_totals,
     :final_adjustments,
-    :rev
+    :rev,
+    :payment_status
   ]
 
   def changeset(order, attrs) do
@@ -97,7 +103,9 @@ defmodule Udo.Orders.Order do
       :item_count,
       :delivery_address,
       :items_snapshot,
-      :delivery_notes
+      :delivery_notes,
+      :payment_intent_id,
+      :authorized_cents
     ])
     |> validate_required([
       :user_id,
@@ -114,6 +122,7 @@ defmodule Udo.Orders.Order do
     ])
     |> generate_order_number()
     |> unique_constraint(:order_number)
+    |> unique_constraint(:payment_intent_id)
     |> guard_picking_fields()
   end
 

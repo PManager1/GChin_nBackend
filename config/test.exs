@@ -31,6 +31,13 @@ config :udo, :geocoding_req_options, plug: {Req.Test, Udo.Geocoding}, retry: fal
 config :udo, :google_maps_api_key, "test-key"
 config :udo, :google_places, api_key: "test-key"
 
+# Payments: tests set expectations on the mock (stubbed with LogAdapter by default);
+# the Stripe adapter's HTTP is stubbed with Req.Test.
+config :udo, :payments_adapter, Udo.PaymentsMock
+config :udo, :stripe_req_options, plug: {Req.Test, Udo.Payments.Stripe}, retry: false
+config :udo, :stripe, secret_key: "sk_test_fake", publishable_key: "pk_test_fake", webhook_secret: "whsec_test"
+config :udo, :sweeper, false
+
 # Cloudflare R2 is stubbed in tests (see Udo.Upload.UploadImage)
 config :udo, :r2_req_options, plug: {Req.Test, Udo.Upload.UploadImage}, retry: false
 

@@ -1,7 +1,7 @@
 defmodule Udo.CatalogSchema do
   @moduledoc """
   In production some tables come from Supabase (`products`, `brand_products`,
-  `brand_aisles`, `profiles`); migrations only add a few columns, so the test database has
+  `brand_aisles`, `categories`, `profiles`); migrations only add a few columns, so the test database has
   stubs. This adds every column the Ecto schemas expect (and string ids for the
   catalog). Test database only, idempotent, run once from test_helper.exs.
   """
@@ -10,10 +10,14 @@ defmodule Udo.CatalogSchema do
     {"products", Udo.Products.Product, :string_id},
     {"brand_products", Udo.Brands.BrandProduct, :string_id},
     {"brand_aisles", Udo.Brands.BrandAisle, :string_id},
+    {"categories", Udo.Products.Category, :string_id},
     {"profiles", Udo.Admin.AdminProfile, :keep_id}
   ]
 
   def ensure! do
+    # Supabase-only table the store and catalog queries join (no stub in migrations).
+    Udo.Repo.query!("CREATE TABLE IF NOT EXISTS categories (id text PRIMARY KEY)")
+
     for {table, schema, id} <- @tables do
       if id == :string_id, do: string_id!(table)
 

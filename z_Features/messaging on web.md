@@ -1,6 +1,10 @@
+Big Shift - Power back to the people who actually do the work.
+
+
 To Restaurant owners : 
 Do your own deliveries. 
 Skip the Middle man. 
+
 
 
 

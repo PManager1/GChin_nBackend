@@ -5,6 +5,11 @@ defmodule UdoWeb.CheckoutLive do
   """
   use UdoWeb, :live_view
 
+  require Logger
+
+  alias Udo.Payments.Checkout
+  alias UdoWeb.CheckoutAttrs
+
   @delivery_fee 2.99
   @service_fee 1.5
   # Same rate as Udo.Picking.Totals (config :udo, :tax_rate).
@@ -125,6 +130,10 @@ defmodule UdoWeb.CheckoutLive do
         service_fee: @service_fee,
         show_payment_modal: false,
         selected_payment_method: "VISA •••• 4242",
+        # Card hold for this checkout (Udo.Payments.Checkout); nil until "Continue to payment".
+        payment: nil,
+        paying: false,
+        payment_error: nil,
         # current_address: nil,
         address: display_address,
         current_address: display_address,
@@ -168,7 +177,11 @@ defmodule UdoWeb.CheckoutLive do
 
   defp order_error_message(:paused), do: Udo.ServiceArea.Copy.paused_message()
   defp order_error_message(:geocode_failed), do: Udo.ServiceArea.Copy.geocode_failed_message()
-  defp order_error_message(_), do: "Could not place order. Please try again."
+  defp order_error_message({:payment_amount_mismatch, _, _}),
+    do: "Your order changed while you were paying. Your card wasn't charged; please pay again."
+
+  defp order_error_message({:payment_not_authorized, _}), do: "Your card wasn't authorized. Try again or use another card."
+  defp order_error_message(_), do: "Could not place order. Your card wasn't charged; please try again."
 
 
   @impl true
@@ -186,7 +199,7 @@ defmodule UdoWeb.CheckoutLive do
     fee = if new_mode == "pickup", do: 0.0, else: @delivery_fee
     total = socket.assigns.subtotal + fee + socket.assigns.service_fee + socket.assigns.taxes + socket.assigns.tip
 
-    {:noreply, assign(socket, delivery_mode: new_mode, delivery_fee: fee, total: Float.round(total, 2))}
+    {:noreply, socket |> assign(delivery_mode: new_mode, delivery_fee: fee, total: Float.round(total, 2)) |> reset_payment()}
   end
 
   def handle_event("select_speed", %{"speed" => speed}, socket) do
@@ -208,7 +221,7 @@ defmodule UdoWeb.CheckoutLive do
 
     total = socket.assigns.subtotal + socket.assigns.delivery_fee + socket.assigns.service_fee + socket.assigns.taxes + tip
 
-    {:noreply, assign(socket, tip_pct: tip_pct, tip: tip, total: Float.round(total, 2))}
+    {:noreply, socket |> assign(tip_pct: tip_pct, tip: tip, total: Float.round(total, 2)) |> reset_payment()}
   end
 
   def handle_event("custom_tip_change", %{"custom_tip_amount" => val}, socket) do
@@ -219,7 +232,7 @@ defmodule UdoWeb.CheckoutLive do
 
     total = socket.assigns.subtotal + socket.assigns.delivery_fee + socket.assigns.service_fee + socket.assigns.taxes + parsed
 
-    {:noreply, assign(socket, custom_tip_amount: parsed, tip: parsed, total: Float.round(total, 2))}
+    {:noreply, socket |> assign(custom_tip_amount: parsed, tip: parsed, total: Float.round(total, 2)) |> reset_payment()}
   end
 
   def handle_event("toggle_promo", _, socket) do
@@ -238,65 +251,57 @@ defmodule UdoWeb.CheckoutLive do
     {:noreply, assign(socket, :share_consent, not socket.assigns.share_consent)}
   end
 
-  def handle_event("submit_order", _, socket) do
+  # Step 1: price the order on the server and hold the card for total + buffer.
+  def handle_event("start_payment", _, socket) do
     user = socket.assigns.current_user
+    attrs = order_attrs(socket)
 
-    # 1. Convert cart items into snapshot maps
-    cart_items =
-      case socket.assigns.cart do
-        %{items: items} when is_list(items) -> items
-        %{line_items: items} when is_list(items) -> items
-        _ -> []
-      end
-
-    lines =
-      Enum.map(cart_items, fn item ->
-        %{
-          "product_id" => Map.get(item, :product_id) || Map.get(item, "product_id"),
-          "name" => Map.get(item, :name) || Map.get(item, "name") || "Item",
-          "price" => Map.get(item, :price) || Map.get(item, "price") || 0,
-          "qty" => Map.get(item, :quantity) || Map.get(item, :qty) || Map.get(item, "quantity") || 1,
-          "image_url" => Map.get(item, :image_url) || Map.get(item, "image_url") || "",
-          "note" => Map.get(item, :note) || Map.get(item, "note") || "",
-          "description" => Map.get(item, :description) || Map.get(item, "description") || ""
-        }
-      end)
-
-    info = Udo.Products.line_info(Enum.map(lines, & &1["product_id"]))
-    items_snapshot = Enum.map(lines, &Udo.Picking.Items.new_line(&1, Map.get(info, &1["product_id"], %{})))
-
-    # 2. Money in Decimal from the lines (the page shows the same numbers as floats)
-    subtotal = items_snapshot |> Enum.map(& &1["line_total"]) |> Udo.Money.sum()
-    tax = Udo.Picking.Totals.tax(subtotal)
-    delivery_fee = Udo.Money.new(socket.assigns.delivery_fee)
-    service_fee = Udo.Money.new(socket.assigns.service_fee)
-    tip = Udo.Money.new(socket.assigns.tip)
-
-    order_attrs = %{
-      "brand_id" => to_string(socket.assigns.brand_id || "store"),
-      "brand_name" => socket.assigns.store_name, # <-- Passes store name
-      "subtotal" => subtotal,
-      "delivery_fee" => delivery_fee,
-      "service_fee" => service_fee,
-      "tax" => tax,
-      "tip" => tip,
-      "total_amount" => Udo.Money.sum([subtotal, delivery_fee, service_fee, tax, tip]),
-      "item_count" => socket.assigns.item_count,
-      "delivery_address" => %{"street" => socket.assigns.address},
-      "items_snapshot" => items_snapshot,
-      "status" => "pending",
-      "payment_status" => "paid"
-    }
-
-    # 3. Save to database
-    case Udo.Orders.create_order(user, order_attrs) do
-      {:ok, _order} ->
-        {:noreply, assign(socket, placed: true)}
+    case Checkout.start(user, attrs, CheckoutAttrs.fees_metadata(fees(socket))) do
+      {:ok, hold} ->
+        {:noreply, assign(socket, payment: hold, payment_error: nil)}
 
       {:error, reason} ->
-        {:noreply, put_flash(socket, :error, order_error_message(reason))}
+        Logger.warning("[checkout] couldn't start payment: #{inspect(reason)}")
+        {:noreply, assign(socket, payment_error: "Payments are unavailable right now. Please try again shortly.")}
     end
   end
+
+  # Step 2: the StripePayment hook confirms the card in Stripe's own frame (3-D Secure in a modal).
+  def handle_event("pay", _, %{assigns: %{payment: %{}}} = socket) do
+    {:noreply, socket |> assign(paying: true, payment_error: nil) |> push_event("stripe:confirm", %{})}
+  end
+
+  def handle_event("pay", _, socket), do: {:noreply, socket}
+
+  def handle_event("payment_failed", %{"message" => message}, socket) do
+    {:noreply, assign(socket, paying: false, payment_error: message)}
+  end
+
+  # Step 3: the card is held; place the order (refused orders release the hold).
+  def handle_event("payment_confirmed", %{"payment_intent_id" => intent_id}, socket) do
+    case Checkout.place_order(socket.assigns.current_user, order_attrs(socket), intent_id) do
+      {:ok, _order} ->
+        {:noreply, assign(socket, placed: true, paying: false)}
+
+      {:error, reason} ->
+        {:noreply,
+         socket
+         |> reset_payment()
+         |> assign(payment_error: order_error_message(reason))}
+    end
+  end
+
+  defp order_attrs(socket) do
+    CheckoutAttrs.build(socket.assigns.cart, socket.assigns.brand_id, socket.assigns.store_name, fees(socket))
+  end
+
+  defp fees(socket) do
+    %{delivery_fee: socket.assigns.delivery_fee, service_fee: socket.assigns.service_fee, tip: socket.assigns.tip,
+      address: socket.assigns.address}
+  end
+
+  # A started payment was sized for the old total; any price change starts over.
+  defp reset_payment(socket), do: assign(socket, payment: nil, paying: false)
 
   def handle_event("change_address", _params, socket) do
     send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: true)
@@ -345,7 +350,7 @@ defmodule UdoWeb.CheckoutLive do
 
   @impl true
   def handle_info({:cart_updated, brand_id}, socket) do
-    {:noreply, load_cart(socket, brand_id)}
+    {:noreply, socket |> load_cart(brand_id) |> reset_payment()}
   end
 
 
@@ -447,26 +452,28 @@ defmodule UdoWeb.CheckoutLive do
 
 
               <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
-                      <p class="mb-3 text-sm font-semibold text-black">Payment Method</p>
-                      <button
-                        type="button"
-                        phx-click="open_payment_modal"
-                        class="flex w-full cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white px-3 py-3 transition hover:border-gray-300 hover:bg-gray-50/50 focus:outline-none"
-                      >
-                        <div class="flex items-center gap-3">
-                          <span class="text-sm font-medium text-gray-800">{@selected_payment_method}</span>
-                        </div>
-                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
-                    </div>
-
-                    <.live_component
-                            module={UdoWeb.PaymentModal}
-                            id="payment-modal"
-                            open={@show_payment_modal}
-                          />
+                <p class="mb-3 text-sm font-semibold text-black">Payment</p>
+                <%= if @payment do %>
+                  <p class="mb-4 rounded-xl bg-orange-50 px-3 py-2 text-xs text-gray-700">
+                    We'll hold up to <span class="font-semibold">${@payment.hold_amount}</span> on your card.
+                    You're only charged for what we deliver.
+                  </p>
+                  <%!-- Stripe owns this subtree (its card iframe); one element per hold. --%>
+                  <div
+                    id={"stripe-payment-#{@payment.payment_intent_id}"}
+                    phx-hook="StripePayment"
+                    phx-update="ignore"
+                    data-publishable-key={@payment.publishable_key}
+                    data-client-secret={@payment.client_secret}
+                    data-return-url={url(~p"/checkout/complete")}
+                  >
+                    <div data-payment-element></div>
+                  </div>
+                <% else %>
+                  <p class="text-sm text-gray-600">You'll enter your card on the next step.</p>
+                <% end %>
+                <p :if={@payment_error} class="mt-3 text-sm font-medium text-red-600">{@payment_error}</p>
+              </div>
 
             </div>
 
@@ -475,10 +482,19 @@ defmodule UdoWeb.CheckoutLive do
               <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
 
                <button
-                  phx-click="submit_order"
-                  class="mt-0 mt-0 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer"
+                  :if={is_nil(@payment)}
+                  phx-click="start_payment"
+                  class="mt-0 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer"
                 >
-                  Place Order
+                  Continue to payment
+                </button>
+               <button
+                  :if={@payment}
+                  phx-click="pay"
+                  disabled={@paying}
+                  class="mt-0 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
+                  {if @paying, do: "Processing…", else: "Pay & place order"}
                 </button>
 
                 <h2 class="text-base font-bold text-black mb-4 pt-4">Order Summary</h2>

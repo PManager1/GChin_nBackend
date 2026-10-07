@@ -44,6 +44,7 @@ defmodule UdoWeb.Router do
         live "/gstore/:brand_id/category/:slug", GStore.CategoryLive, :index
         live "/store/:id", StoreLive, :index
         live "/checkout", CheckoutLive, :index
+        live "/checkout/complete", CheckoutCompleteLive, :index
         live "/about", AboutLive, :index
         live "/admin", AdminLive, :index
     end
@@ -52,6 +53,9 @@ end
 # Place this outside of the browser scope, right before the final `end` of the module
   scope "/api/v1", UdoWeb.Api do
     pipe_through :api
+
+    # Stripe → us. Authenticated by its signature, not a session.
+    post "/stripe/webhook", StripeWebhookController, :create
 
     post "/auth/send-otp", AuthControllerM, :send_otp
     post "/auth/verify-otp", AuthControllerM, :verify_otp
@@ -223,12 +227,18 @@ end
     # Chat image: multipart "image" + optional "body", "sender_lat", "sender_lng", "sender_accuracy_m"
     post "/orders/:order_id/messages/image", MessageController, :create_image
 
+    # Card hold for a checkout; then POST /orders with paymentIntentId.
+    post "/payments/intents", PaymentController, :create_intent
+
     # Live picking, worker side (providers only). Live updates: channel "order:<id>".
     get   "/worker/orders", WorkerOrderController, :index
     get   "/worker/orders/:id", WorkerOrderController, :show
     post  "/worker/orders/:id/claim", WorkerOrderController, :claim
     post  "/worker/orders/:id/unclaim", WorkerOrderController, :unclaim
     patch "/worker/orders/:id/items/:line_id", WorkerOrderController, :update_item
+    get   "/worker/brands/:brand_id/products", WorkerOrderController, :search_products
+    # The customer's answer to a proposed replacement.
+    post  "/orders/:id/items/:line_id/review", OrderController, :review
 
   end
 

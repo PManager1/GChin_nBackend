@@ -36,6 +36,9 @@ defmodule Udo.DataCase do
   Sets up the sandbox based on the test tags.
   """
   def setup_sandbox(tags) do
+    # Payments behave like an always-working card unless a test sets expectations.
+    Mox.stub_with(Udo.PaymentsMock, Udo.Payments.LogAdapter)
+
     pid = Ecto.Adapters.SQL.Sandbox.start_owner!(Udo.Repo, shared: not tags[:async])
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
   end
