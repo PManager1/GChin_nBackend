@@ -47,4 +47,25 @@ When i try to update the time on the habits, it doesnt work.
 
 
 
+=======
+=======
+Quick fixes - if the user is logged in and we already have his email address and phoen number on the file / data base so on the checkout page after where user inputs his credit card  under neath that it shoudl not 
+
+ask user for his email address and phoen number the system should check it and display the email and phone number and if the customer wants he shoudl be able to edit this fields and upon editing save that email /phone number  in the system. 
+
+Did i miss soething here, how can we make it better ?
+
+=======
+=======
+
+on IC it shows that Jay/ ( user name)  is your shopper, adn it has that chat icon but that chat icon doesnt work
+How can we make this UI better like where will the chat window show up so that its the best UX ?
+
+2) Theres no way for the IP to send message dont we want that ?
+
+3) also when the chat window shows up make sure we give option to make calls to each other. 
+
+4) how complicated would it be to send voip / voice messages to each other ?
+
+Also when the customer on IC sends a message or 
 

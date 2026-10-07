@@ -278,6 +278,14 @@ Make sure the price / numbers are what they need to be like integers or whatver 
 also create the UI for the worker, if you see too much price , or an anomaly please report it. 
 
 
+
+Since you will be using the audio functionality for users to send audio mssges to each other so we may need the privacy thing. 
+
+Privacy and legal. You're storing recordings of people's voices, so update your privacy policy and terms to say so, including the retention period. Some jurisdictions have rules around recording, so have someone check yours. Also decide what happens to voice files when a user deletes their account (they should be deleted).
+Support and disputes. Decide whether your support or admin team can listen to a flagged message, who is allowed to, and whether access is logged. Also add block/report handling so a harassed driver or customer has a way out.
+Accessibility. Some customers are deaf or hard of hearing, and some are in loud places. Keep text and quick replies always available, and consider adding transcription later.
+
+
 **_Testing___Before Launch _**
 
 ask AI the scenario based questions when order comes in what happens ask the codeing agent to do it 
