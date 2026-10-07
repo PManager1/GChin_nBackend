@@ -58,6 +58,19 @@ defmodule Udo.Devices do
     |> Repo.all()
   end
 
+  @doc "One user's devices for an app (\"pro\" or \"udo\") with an unexpired session."
+  def user_devices(user_id, app) do
+    now = DateTime.utc_now()
+
+    from(d in DeviceToken,
+      join: t in UserToken,
+      on: t.id == d.user_token_id,
+      where: d.user_id == ^user_id and d.app == ^app and t.expires_at > ^now,
+      select: %{token: d.token, platform: d.platform}
+    )
+    |> Repo.all()
+  end
+
   @doc "Removes a token Apple/Firebase reported as no longer valid."
   def delete_by_token(token) do
     from(d in DeviceToken, where: d.token == ^token) |> Repo.delete_all()

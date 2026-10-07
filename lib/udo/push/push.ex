@@ -10,7 +10,7 @@ end
 
 defmodule Udo.Push do
   @moduledoc """
-  Sends push notifications to U-DO Pro devices.
+  Sends push notifications to U-DO Pro (providers) and U-DO (customers) devices.
 
   iOS goes straight to Apple (APNs) using the raw device token the app registers;
   Android goes through Firebase (FCM). Each side only runs when its keys are configured.
@@ -19,8 +19,8 @@ defmodule Udo.Push do
   require Logger
   alias Udo.Devices
 
-  # U-DO Pro iOS bundle id (IP project). APNs requires the topic to match the app.
-  @pro_ios_topic "com.udopro.udopro"
+  # iOS bundle ids per app (IP = pro, IC = udo). APNs requires the topic to match the app.
+  @ios_topics %{"pro" => "com.udopro.udopro", "udo" => "com.udonowapp.app"}
   @title "U-DO"
 
   @doc "Supervision children for the configured push services (none in dev without keys)."
@@ -46,6 +46,7 @@ defmodule Udo.Push do
   """
   def send_to_providers(body) when is_binary(body) do
     devices = Devices.provider_pro_devices()
+    note = %{app: "pro", title: @title, body: body, data: %{"type" => "admin_broadcast"}}
 
     by_platform = Enum.frequencies_by(devices, & &1.platform)
 
@@ -57,7 +58,7 @@ defmodule Udo.Push do
 
     results =
       devices
-      |> Task.async_stream(&push_one(&1, body), max_concurrency: 50, timeout: 15_000, on_timeout: :kill_task)
+      |> Task.async_stream(&push_one(&1, note), max_concurrency: 50, timeout: 15_000, on_timeout: :kill_task)
       |> Enum.zip(devices)
       |> Enum.map(fn
         {{:ok, result}, device} -> {device, result}
@@ -88,13 +89,41 @@ defmodule Udo.Push do
     )
   end
 
-  defp push_one(%{platform: "ios", token: token}, body) do
+  @doc """
+  Pushes one user's devices for `app` ("pro" or "udo") in the background.
+  `data` rides along for the app to route the tap (e.g. `%{"type" => "chat",
+  "order_id" => id}`). Does nothing when no push keys are configured (dev, tests).
+  """
+  def notify_user(user_id, app, title, body, data \\ %{}) do
+    if configured?() do
+      Task.Supervisor.start_child(Udo.TaskSupervisor, fn -> send_to_user(user_id, app, title, body, data) end)
+    end
+
+    :ok
+  end
+
+  @doc "Sends now (see `notify_user/5`). Returns the per-device results."
+  def send_to_user(user_id, app, title, body, data \\ %{}) do
+    note = %{app: app, title: title, body: body, data: data}
+
+    for device <- Devices.user_devices(user_id, app) do
+      result = push_one(device, note)
+
+      if result in [:unregistered, :bad_device_token], do: Devices.delete_by_token(device.token)
+      if result not in [:success, :not_configured], do: Logger.warning("[push] #{app} push to user #{user_id} failed: #{inspect(result)}")
+
+      result
+    end
+  end
+
+  defp push_one(%{platform: "ios", token: token}, note) do
     if apns_configured?() do
       # Visible alert: push_type "alert" (Pigeon's default), priority 10 = deliver immediately,
       # interruption-level "active" = normal banner/lock-screen alert (never content-available/silent).
       notification =
-        %{"title" => @title, "body" => body}
-        |> Pigeon.APNS.Notification.new(token, @pro_ios_topic)
+        %{"title" => note.title, "body" => note.body}
+        |> Pigeon.APNS.Notification.new(token, @ios_topics[note.app])
+        |> Pigeon.APNS.Notification.put_custom(note.data)
         |> Pigeon.APNS.Notification.put_sound("default")
         |> put_in([Access.key(:payload), "aps", "interruption-level"], "active")
         |> Map.put(:priority, 10)
@@ -118,10 +147,10 @@ defmodule Udo.Push do
     end
   end
 
-  defp push_one(%{platform: "android", token: token}, body) do
+  defp push_one(%{platform: "android", token: token}, note) do
     if Application.get_env(:udo, :fcm_service_account) do
       {:token, token}
-      |> Pigeon.FCM.Notification.new(%{"title" => @title, "body" => body}, %{"type" => "admin_broadcast"})
+      |> Pigeon.FCM.Notification.new(%{"title" => note.title, "body" => note.body}, note.data)
       |> Udo.Push.FCM.push(timeout: 10_000)
       |> Map.get(:response)
     else
@@ -129,7 +158,9 @@ defmodule Udo.Push do
     end
   end
 
-  defp push_one(_device, _body), do: :unknown_platform
+  defp push_one(_device, _note), do: :unknown_platform
+
+  defp configured?, do: apns_configured?() or Application.get_env(:udo, :fcm_service_account) != nil
 
   defp apns_configured?, do: Application.get_env(:udo, Udo.Push.APNS) != nil
 end

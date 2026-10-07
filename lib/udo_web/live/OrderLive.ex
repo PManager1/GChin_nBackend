@@ -538,6 +538,9 @@ def handle_info(:clear_typing, socket) do
     {:noreply, assign(socket, typing_label: nil, typing_timer: nil)}
   end
 
+  # Read receipts and claim revokes are for the apps; the customer always keeps access.
+  def handle_info({event, _payload}, socket) when event in [:read, :chat_revoke], do: {:noreply, socket}
+
   defp open_chat(socket, order_id) do
     if connected?(socket) do
       Udo.Messages.subscribe(order_id)

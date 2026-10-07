@@ -289,11 +289,14 @@ defmodule Udo.Picking do
 
         true ->
           with {:ok, updated} <- pick_or_propose(item, order, params, now) do
-            {:ok,
-             %{
-               items_snapshot: put_line(order.items_snapshot, remember_op(updated, op_id), params["status"]),
-               last_pick_activity_at: now()
-             }}
+            changes = %{
+              items_snapshot: put_line(order.items_snapshot, remember_op(updated, op_id), params["status"]),
+              last_pick_activity_at: now()
+            }
+
+            if updated["pick_status"] == "replacement_pending" and item["pick_status"] != "replacement_pending",
+              do: {:ok, changes, &announce_replacement(&1, updated)},
+              else: {:ok, changes}
           end
       end
     end)
@@ -341,6 +344,12 @@ defmodule Udo.Picking do
   end
 
   defp pick_or_propose(item, _order, params, _now), do: apply_pick(item, params)
+
+  # A line in the order chat the customer can tap to jump to the approval card.
+  defp announce_replacement(order, item) do
+    shopper = Udo.Messages.display_name(Repo.get(Udo.Accounts.Profile, order.shopper_id)) || "Your shopper"
+    Udo.Messages.post_system(order, item["line_id"], "#{shopper} suggested a replacement for #{item["name"]}")
+  end
 
   defp stale?(_item, nil), do: false
   defp stale?(item, base), do: Items.to_int(base) != (item["version"] || 0)
@@ -540,7 +549,8 @@ defmodule Udo.Picking do
   @doc """
   Locks the order and applies `fun`, which gets the order with normalized
   items and returns `{:ok, changes}`, `:noop` (nothing to write, e.g. a
-  repeated request) or `{:error, reason}`.
+  repeated request) or `{:error, reason}`. `{:ok, changes, after_commit}` also
+  runs `after_commit.(saved_order)` once the change is committed and broadcast.
 
   Returns `{:ok, order}` or `{:error, reason}`. The event `kind` is broadcast
   after commit, never for a no-op.
@@ -552,14 +562,16 @@ defmodule Udo.Picking do
         order = %{order | items_snapshot: Items.normalize_all(order.items_snapshot)}
 
         case fun.(order) do
-          {:ok, changes} -> {:changed, save(order, changes)}
+          {:ok, changes} -> {:changed, save(order, changes), nil}
+          {:ok, changes, after_commit} -> {:changed, save(order, changes), after_commit}
           :noop -> {:unchanged, order}
           {:error, reason} -> Repo.rollback(reason)
         end
       end)
       |> case do
-        {:ok, {:changed, order}} ->
+        {:ok, {:changed, order, after_commit}} ->
           broadcast(order, kind)
+          if after_commit, do: after_commit.(order)
           {:ok, order}
 
         {:ok, {:unchanged, order}} ->
@@ -612,6 +624,9 @@ defmodule Udo.Picking do
 
   defp broadcast(order, kind) do
     Phoenix.PubSub.broadcast(@pubsub, topic(order.id), {:picking_event, %{kind: kind, order: order}})
+
+    # Other providers who had this order's chat open lose it now.
+    if kind == :claimed, do: Udo.Messages.revoke(order.id)
   end
 
   defp now(opts \\ []), do: (opts[:now] || DateTime.utc_now()) |> DateTime.truncate(:second)

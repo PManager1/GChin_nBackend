@@ -8,20 +8,6 @@ defmodule UdoWeb.Api.MessageJSON do
     |> put_meta(assigns)
   end
 
-  @spec show(%{:message => any(), optional(any()) => any()}) :: %{
-          data: %{
-            body: any(),
-            id: any(),
-            image_url: any(),
-            inserted_at: any(),
-            order_id: any(),
-            read_at: any(),
-            recipient_id: any(),
-            sender_id: any(),
-            sender_name: any(),
-            sender_role: any()
-          }
-        }
   def show(%{message: message} = assigns) do
     %{data: message_data(message)}
     |> put_meta(assigns)
@@ -42,7 +28,20 @@ defmodule UdoWeb.Api.MessageJSON do
       body: message.body,
       image_url: message.image_url,
       read_at: message.read_at,
-      inserted_at: message.inserted_at
+      inserted_at: message.inserted_at,
+      kind: message.kind,
+      line_id: message.line_id,
+      line: line(message)
     }
   end
+
+  # The order line a message is about, for its thumbnail ("Butter", photo).
+  defp line(%{line_id: line_id, order: %Udo.Orders.Order{items_snapshot: items}}) when is_binary(line_id) do
+    case Enum.find(items || [], &(&1["line_id"] == line_id)) do
+      nil -> nil
+      item -> %{name: item["name"], image_url: item["image_url"]}
+    end
+  end
+
+  defp line(_message), do: nil
 end

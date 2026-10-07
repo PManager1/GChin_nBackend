@@ -1,5 +1,12 @@
 
 
+
+> Create a webpage for the users/ workers / restaurtna owners  where they can input their info so that they will know when the application is availabel in their area. 
+
+
+
+
+
 > When i update the items , the number on the cart doesnt update immidiately. 
 
 

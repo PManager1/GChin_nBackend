@@ -1,11 +1,6 @@
 Big Shift - Power back to the people who actually do the work.
 
 
-To Restaurant owners : 
-Do your own deliveries. 
-Skip the Middle man. 
-
-
 
 
 https://youtu.be/CV-WlSsD_HU?t=205
@@ -92,9 +87,26 @@ UI Responsiveness First: Ensure the navigation hierarchy and views render and ac
 
 
 
-**_on website on owners - OWNERS  ?? _**
+**_on website on - RESTAURANT  OWNERS  ?? _**
 
 Say a lot of restauratns go under and on top of thta they have to pay so much on these apps is like highway robbery. 
+
+Do i create how are we differnt than doordash / uber eats ?
+
+Do i tell them its impornta that you spread the word or else i'll have to raise money to advertise and again we fall in the hands of the investors who will screw you. 
+
+
+
+
+To Restaurant owners : 
+Do your own deliveries. 
+Skip the Middle man. 
+
+ 
+ oc restaurant page do i need totell the owners that either work with us or even with robot they wont cut you the slack ???
+
+ 
+
 
 
 

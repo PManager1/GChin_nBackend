@@ -3,8 +3,16 @@ defmodule UdoWeb.ChatChannel do
   Live order chat for native apps. Relays the same Udo.Messages PubSub events
   the web LiveViews use, so web and app stay in sync.
 
-    "chat:inbox"         providers: every order's messages + typing
-    "chat:order:<id>"    one order (its customer or a provider)
+    "chat:inbox"         providers: unclaimed orders + orders they claimed
+    "chat:order:<id>"    one order (its customer, its shopper, or any provider while unclaimed)
+
+  Access follows `Udo.Messages.chat_role/2`. When someone claims the order, a
+  provider who had its chat open gets `"access_ended"` (`reason: "claimed"`)
+  and the channel closes; every event is also re-checked before it's pushed.
+
+  Client → server: `"send"` (`order_id`, `body`, optional `line_id`),
+  `"typing"` (`order_id`), `"read"` (`order_id`).
+  Server → client: `"new_message"`, `"typing"`, `"read"` (`order_id`, `reader_id`, `at`).
   """
   use Phoenix.Channel
 
@@ -13,9 +21,11 @@ defmodule UdoWeb.ChatChannel do
 
   @impl true
   def join("chat:inbox", _payload, socket) do
-    if Messages.provider?(socket.assigns.current_user) do
-      Messages.subscribe_providers()
-      {:ok, socket}
+    user = socket.assigns.current_user
+
+    if Messages.provider?(user) do
+      Messages.subscribe_providers(user)
+      {:ok, assign(socket, :order_id, nil)}
     else
       {:error, %{reason: "unauthorized"}}
     end
@@ -24,7 +34,7 @@ defmodule UdoWeb.ChatChannel do
   def join("chat:order:" <> order_id, _payload, socket) do
     if Messages.can_access_order?(socket.assigns.current_user, order_id) do
       Messages.subscribe(order_id)
-      {:ok, socket}
+      {:ok, assign(socket, :order_id, order_id)}
     else
       {:error, %{reason: "unauthorized"}}
     end
@@ -33,7 +43,7 @@ defmodule UdoWeb.ChatChannel do
   # Client → server
 
   @impl true
-  def handle_in("send", %{"order_id" => order_id, "body" => body}, socket) do
+  def handle_in("send", %{"order_id" => order_id, "body" => body} = payload, socket) do
     user = socket.assigns.current_user
     body = String.trim(body || "")
 
@@ -49,11 +59,13 @@ defmodule UdoWeb.ChatChannel do
                "order_id" => order_id,
                "sender_id" => user.id,
                "sender_role" => Messages.role_for(user, order_id),
-               "body" => body
+               "body" => body,
+               "line_id" => payload["line_id"]
              }) do
           # The message itself also arrives as a "new_message" push.
           {:ok, message} -> {:reply, {:ok, MessageJSON.show(%{message: message})}, socket}
-          {:error, _changeset} -> {:reply, {:error, %{reason: "invalid"}}, socket}
+          {:error, :chat_closed} -> {:reply, {:error, %{reason: "chat_closed"}}, socket}
+          {:error, _} -> {:reply, {:error, %{reason: "invalid"}}, socket}
         end
     end
   end
@@ -68,16 +80,48 @@ defmodule UdoWeb.ChatChannel do
     {:noreply, socket}
   end
 
+  def handle_in("read", %{"order_id" => order_id}, socket) do
+    user = socket.assigns.current_user
+
+    if Messages.can_access_order?(user, order_id) do
+      {:reply, {:ok, %{marked: Messages.mark_read(order_id, user)}}, socket}
+    else
+      {:reply, {:error, %{reason: "unauthorized"}}, socket}
+    end
+  end
+
   # PubSub → client
 
   @impl true
+  def handle_info({:chat_revoke, order_id}, %{assigns: %{order_id: order_id}} = socket) do
+    if allowed?(socket) do
+      {:noreply, socket}
+    else
+      push(socket, "access_ended", %{order_id: order_id, reason: "claimed"})
+      {:stop, :normal, socket}
+    end
+  end
+
+  # The inbox hears about every claim; it already stops getting that order's events.
+  def handle_info({:chat_revoke, _order_id}, socket), do: {:noreply, socket}
+
   def handle_info({:new_message, message}, socket) do
-    push(socket, "new_message", MessageJSON.show(%{message: message}).data)
+    if allowed?(socket), do: push(socket, "new_message", MessageJSON.show(%{message: message}).data)
     {:noreply, socket}
   end
 
   def handle_info({:typing, %{user_id: user_id} = typing}, socket) do
-    if user_id != socket.assigns.current_user.id, do: push(socket, "typing", typing)
+    if user_id != socket.assigns.current_user.id and allowed?(socket), do: push(socket, "typing", typing)
     {:noreply, socket}
   end
+
+  def handle_info({:read, %{reader_id: reader_id} = read}, socket) do
+    if reader_id != socket.assigns.current_user.id and allowed?(socket), do: push(socket, "read", read)
+    {:noreply, socket}
+  end
+
+  # One order's chat: re-checked per event, so a claim never leaks a message
+  # in the moment before "access_ended". The inbox only subscribes to topics it may see.
+  defp allowed?(%{assigns: %{order_id: nil}}), do: true
+  defp allowed?(socket), do: Messages.can_access_order?(socket.assigns.current_user, socket.assigns.order_id)
 end

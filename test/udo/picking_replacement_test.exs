@@ -67,6 +67,17 @@ defmodule Udo.PickingReplacementTest do
       assert order.next_deadline_at == ~U[2026-10-08 12:02:00Z]
     end
 
+    test "the chat gets a line about it, tied to the item", ctx do
+      {:ok, order} = propose(ctx.order, ctx.worker, "Bread", "prod_kerrygold")
+
+      assert [%{kind: "system", sender_role: "system", body: "Maria suggested a replacement for Bread", line_id: line_id}] =
+               Udo.Messages.list_messages(order.id)
+
+      assert line_id == line(order, "Bread")["line_id"]
+      # Nobody is pushed for it (the order-status push covers replacements).
+      assert Udo.Messages.push_target(hd(Udo.Messages.list_messages(order.id)), order) == nil
+    end
+
     test "only this store's available products", ctx do
       assert propose(ctx.order, ctx.worker, "Bread", "prod_elsewhere") == {:error, :invalid_substitute}
       assert propose(ctx.order, ctx.worker, "Bread", "prod_gone") == {:error, :invalid_substitute}

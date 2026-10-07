@@ -6,8 +6,10 @@ defmodule UdoWeb.Api.MessageController do
 
   # GET /api/v1/chat/threads  (providers only)
   def threads(conn, _params) do
-    if Messages.provider?(conn.assigns.current_user) do
-      render(conn, :threads, threads: Messages.list_threads())
+    user = conn.assigns.current_user
+
+    if Messages.provider?(user) do
+      render(conn, :threads, threads: Messages.list_threads(user))
     else
       forbidden(conn)
     end
@@ -41,7 +43,8 @@ defmodule UdoWeb.Api.MessageController do
         # Derived on the server; a client-sent sender_role is ignored.
         "sender_role" => Messages.role_for(user, order_id),
         "body" => trim(params["body"]),
-        "image_url" => params["image_url"]
+        "image_url" => params["image_url"],
+        "line_id" => params["line_id"]
       }
 
       case Messages.create_message(message_params) do
@@ -50,9 +53,27 @@ defmodule UdoWeb.Api.MessageController do
           |> put_status(:created)
           |> render(:show, message: message)
 
-        {:error, changeset} ->
+        {:error, :chat_closed} ->
+          chat_closed(conn)
+
+        {:error, %Ecto.Changeset{} = changeset} ->
           changeset_error(conn, changeset)
+
+        {:error, _} ->
+          forbidden(conn)
       end
+    else
+      forbidden(conn)
+    end
+  end
+
+  # POST /api/v1/orders/:order_id/messages/read
+  # Marks the other side's messages read; they get a "read" event ("Seen").
+  def read(conn, %{"order_id" => order_id}) do
+    user = conn.assigns.current_user
+
+    if Messages.can_access_order?(user, order_id) do
+      json(conn, %{success: true, marked: Messages.mark_read(order_id, user)})
     else
       forbidden(conn)
     end
@@ -93,6 +114,9 @@ defmodule UdoWeb.Api.MessageController do
         {:error, %Ecto.Changeset{} = changeset} ->
           changeset_error(conn, changeset)
 
+        {:error, :chat_closed} ->
+          chat_closed(conn)
+
         {:error, reason} ->
           UploadErrors.render(conn, reason)
       end
@@ -115,6 +139,10 @@ defmodule UdoWeb.Api.MessageController do
     conn
     |> put_status(:unprocessable_entity)
     |> json(%{success: false, errors: errors})
+  end
+
+  defp chat_closed(conn) do
+    UploadErrors.error_json(conn, :unprocessable_entity, "chat_closed", "This chat is closed.")
   end
 
   defp forbidden(conn) do

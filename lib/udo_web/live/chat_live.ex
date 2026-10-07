@@ -1,19 +1,19 @@
 defmodule UdoWeb.ChatLive do
   use UdoWeb, :live_view
 
-  # Provider inbox: one thread per order. For now every provider sees every order's chat;
-  # later this is narrowed to providers who accepted the order.
+  # Provider inbox: one thread per order, for orders nobody has claimed yet and
+  # orders this provider claimed (see Udo.Messages.chat_role/2).
 
   @impl true
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
     if Udo.Messages.provider?(user) do
-      if connected?(socket), do: Udo.Messages.subscribe_providers()
+      if connected?(socket), do: Udo.Messages.subscribe_providers(user)
 
       threads =
         if connected?(socket),
-          do: Enum.map(Udo.Messages.list_threads(), &Map.put(&1, :unread, false)),
+          do: Enum.map(Udo.Messages.list_threads(user), &Map.put(&1, :unread, &1.unread_count > 0)),
           else: []
 
       {:ok,
@@ -243,6 +243,7 @@ defmodule UdoWeb.ChatLive do
        |> assign(:active_order_id, order_id)
        |> assign(:chat_header, chat_header(order_id, socket.assigns.current_user))
        |> assign(:chat_messages, Udo.Messages.list_messages(order_id))
+       |> tap(fn _ -> Udo.Messages.mark_read(order_id, socket.assigns.current_user) end)
        |> assign(:message_input, "")
        |> update(:threads, &mark_read(&1, order_id))}
     else
@@ -295,6 +296,8 @@ defmodule UdoWeb.ChatLive do
     socket =
       if active?, do: update(socket, :chat_messages, &(&1 ++ [msg])), else: socket
 
+    if active? and not mine?, do: Udo.Messages.mark_read(msg.order_id, socket.assigns.current_user)
+
     # A (new) driver replying changes the name the customer sees in the header.
     socket =
       if active? and msg.sender_role == "driver",
@@ -317,6 +320,27 @@ defmodule UdoWeb.ChatLive do
   def handle_info({:clear_typing, order_id}, socket) do
     {:noreply, update(socket, :typing_by_order, &Map.delete(&1, order_id))}
   end
+
+  # Someone claimed the order: drop it unless this provider is the shopper.
+  def handle_info({:chat_revoke, order_id}, socket) do
+    if Udo.Messages.can_access_order?(socket.assigns.current_user, order_id) do
+      {:noreply, socket}
+    else
+      socket = update(socket, :threads, &Enum.reject(&1, fn t -> t.order_id == order_id end))
+
+      socket =
+        if socket.assigns.active_order_id == order_id,
+          do:
+            socket
+            |> assign(active_order_id: nil, chat_header: nil, chat_messages: [], message_input: "")
+            |> put_flash(:info, "This order was claimed by another shopper."),
+          else: socket
+
+      {:noreply, socket}
+    end
+  end
+
+  def handle_info({:read, _read}, socket), do: {:noreply, socket}
 
   # --- helpers ---
 

@@ -47,7 +47,8 @@ defmodule UdoWeb.Api.PickingJSON do
       shopper_state: Picking.shopper_state(order),
       shopper: order.shopper_id && person(order.shopper_id),
       can_cancel: Picking.can_cancel?(order),
-      cancel_route: Picking.cancel_route(order)
+      cancel_route: Picking.cancel_route(order),
+      chat: chat(order, order.user_id)
     }
   end
 
@@ -56,7 +57,8 @@ defmodule UdoWeb.Api.PickingJSON do
       customer: person(order.user_id),
       delivery_address: if((Status.rank(order.status) || 0) >= 3, do: order.delivery_address),
       delivery_notes: order.delivery_notes,
-      replacements_enabled: Picking.replacements_enabled?()
+      replacements_enabled: Picking.replacements_enabled?(),
+      chat: chat(order, order.shopper_id)
     }
   end
 
@@ -92,14 +94,18 @@ defmodule UdoWeb.Api.PickingJSON do
 
   defp photos(urls), do: urls |> Enum.filter(&(is_binary(&1) and &1 != "")) |> Enum.uniq()
 
-  # First name and initial only: never a last name or phone.
+  # First name ("Jay 650" → "Jay") and initial only: never a last name or phone.
   defp person(user_id) do
-    case Repo.get(Udo.Accounts.Profile, user_id) do
-      %{first_name: first} when is_binary(first) and first != "" ->
-        %{first_name: first, initial: String.first(first) |> String.upcase()}
-
-      _ ->
-        %{first_name: nil, initial: nil}
+    case Udo.Messages.display_name(Repo.get(Udo.Accounts.Profile, user_id)) do
+      nil -> %{first_name: nil, initial: nil}
+      first -> %{first_name: first, initial: String.first(first) |> String.upcase()}
     end
+  end
+
+  # The order chat as this viewer sees it: open / read_only / hidden, and their unread count.
+  defp chat(_order, nil), do: nil
+
+  defp chat(order, viewer_id) do
+    %{state: Udo.Messages.chat_state(order), unread: Udo.Messages.unread_count(order.id, %{id: viewer_id})}
   end
 end
