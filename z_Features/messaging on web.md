@@ -8,7 +8,6 @@ Skip the Middle man.
 
 
 
-
 https://youtu.be/CV-WlSsD_HU?t=205
 Guy says : Tracking by teh customer is the big one. 
 
@@ -25,6 +24,12 @@ https://fi.google.com/about/plans
 
 Add this to home page of why - 
 https://youtube.com/shorts/2029oTeuvBM?si=qw6EczQmQy66IeKz
+
+
+Like on the website like cloudflare uses this language :
+
+Cloudflare Registrar - Search and Buy Domains at Cost.    ( i mean usign  at Cost )
+
 
 
 

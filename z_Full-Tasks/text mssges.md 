@@ -1,0 +1,3 @@
+Move the service to send text mesagse via aws from the old backend of golang on to the elixir but keep usign the aws for sending the text messagess. 
+
+
