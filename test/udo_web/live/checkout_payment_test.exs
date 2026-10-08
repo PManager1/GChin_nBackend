@@ -57,6 +57,58 @@ defmodule UdoWeb.CheckoutPaymentTest do
     assert Udo.Payments.hold_cents(order.total_amount) == cents
   end
 
+  test "cart drawer, checkout page, card hold and order agree on one total", %{conn: conn, user: user} do
+    test_pid = self()
+    # The cart summary is what the drawer and the apps show (tip not included).
+    summary = Udo.Carts.calculate_summary(Udo.Carts.get_cart(user.id, "brand-1"))
+    # 3.49 + 5.00 + 1.50 + 0.28 tax
+    assert Decimal.equal?(summary.total, "10.27")
+
+    expect(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts ->
+      send(test_pid, {:hold, cents, meta})
+      {:ok, %{held("pi_sum", cents, user, meta) | status: "requires_payment_method"}}
+    end)
+
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    html = render_click(view, "update_tip", %{"tip" => "0"})
+    assert html =~ "10.27"
+
+    render_click(view, "start_payment")
+    assert_received {:hold, cents, meta}
+    assert cents == Udo.Payments.hold_cents(summary.total)
+
+    expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_sum" -> {:ok, held("pi_sum", cents, user, meta)} end)
+    render_hook(view, "payment_confirmed", %{"payment_intent_id" => "pi_sum"})
+
+    order = Repo.get_by!(Order, payment_intent_id: "pi_sum")
+    assert Decimal.equal?(order.total_amount, summary.total)
+    assert Decimal.equal?(order.delivery_fee, summary.delivery_fee)
+    assert Decimal.equal?(order.service_fee, summary.service_fee)
+    assert Decimal.equal?(order.tax, summary.tax)
+  end
+
+  test "switching to pickup and back keeps the server's delivery fee", %{conn: conn, user: user} do
+    test_pid = self()
+
+    stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts ->
+      send(test_pid, {:hold, cents, meta})
+      {:ok, held("pi_mode", cents, user, meta)}
+    end)
+
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    render_click(view, "update_tip", %{"tip" => "0"})
+    # Pickup: no delivery fee. 3.49 + 1.50 + 0.28
+    assert render_click(view, "toggle_delivery_mode") =~ "5.27"
+    # Back to delivery: the same $5.00 as before, not an old hard-coded value.
+    assert render_click(view, "toggle_delivery_mode") =~ "10.27"
+
+    render_click(view, "toggle_delivery_mode")
+    render_click(view, "start_payment")
+    assert_received {:hold, cents, meta}
+    assert cents == Udo.Payments.hold_cents("5.27")
+    assert meta["mode"] == "pickup"
+  end
+
   test "a declined card shows Stripe's message and places nothing", %{conn: conn, user: user} do
     stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts -> {:ok, held("pi_web", cents, user, meta)} end)
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")

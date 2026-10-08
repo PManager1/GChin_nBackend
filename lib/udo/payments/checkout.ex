@@ -21,12 +21,49 @@ defmodule Udo.Payments.Checkout do
   alias Udo.Orders.Order
   alias Udo.Picking.Totals
 
-  @doc "Server price: subtotal from the lines, tax recomputed, fees and tip as sent."
+  # Placeholder fees until delivery is priced by distance (what web checkout charged so far).
+  @delivery_fee "5.00"
+  @service_fee "1.50"
+
+  @doc """
+  The one place fees come from: cart drawer, checkout page, cart API, order and hold.
+
+  Options: `item_count` (no items, no fees), `mode` ("delivery" or "pickup"; pickup
+  has no delivery fee) and `address`, ignored for now: the delivery fee will come
+  from the distance to it.
+  """
+  def fees(subtotal, opts \\ []) do
+    has_items = Keyword.get(opts, :item_count, 0) > 0
+    pickup = to_string(Keyword.get(opts, :mode, "delivery")) == "pickup"
+    _address = Keyword.get(opts, :address)
+
+    %{
+      delivery_fee: Money.new(if(has_items and not pickup, do: @delivery_fee, else: 0)),
+      service_fee: Money.new(if(has_items, do: @service_fee, else: 0)),
+      tax: Totals.tax(subtotal)
+    }
+  end
+
+  @doc """
+  Server price: subtotal from the lines, tax recomputed, tip as sent. Fees come from
+  `fees/2` when the request opts in (`"server_pricing"`: the web, and app builds that
+  show the server's total); older app builds keep the fees they sent and showed.
+  """
   def price(attrs) do
-    subtotal = (attrs["items_snapshot"] || []) |> Enum.map(& &1["line_total"]) |> Money.sum()
+    lines = attrs["items_snapshot"] || []
+    subtotal = lines |> Enum.map(& &1["line_total"]) |> Money.sum()
     tax = Totals.tax(subtotal)
-    total = Money.sum([subtotal, tax, attrs["delivery_fee"], attrs["service_fee"], attrs["tip"]])
-    %{subtotal: subtotal, tax: tax, total: total}
+
+    {delivery_fee, service_fee} =
+      if attrs["server_pricing"] in [true, "true"] do
+        f = fees(subtotal, item_count: lines |> Enum.map(&(&1["qty"] || 0)) |> Enum.sum(), mode: attrs["delivery_mode"])
+        {f.delivery_fee, f.service_fee}
+      else
+        {Money.new(attrs["delivery_fee"]), Money.new(attrs["service_fee"])}
+      end
+
+    total = Money.sum([subtotal, tax, delivery_fee, service_fee, attrs["tip"]])
+    %{subtotal: subtotal, tax: tax, delivery_fee: delivery_fee, service_fee: service_fee, total: total}
   end
 
   @doc "Order attrs with the server's money in place of what the client sent."
@@ -37,8 +74,8 @@ defmodule Udo.Payments.Checkout do
       "subtotal" => q.subtotal,
       "tax" => q.tax,
       "total_amount" => q.total,
-      "delivery_fee" => Money.new(attrs["delivery_fee"]),
-      "service_fee" => Money.new(attrs["service_fee"]),
+      "delivery_fee" => q.delivery_fee,
+      "service_fee" => q.service_fee,
       "tip" => Money.new(attrs["tip"])
     })
   end

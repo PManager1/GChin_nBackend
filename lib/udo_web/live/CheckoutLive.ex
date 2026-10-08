@@ -10,10 +10,6 @@ defmodule UdoWeb.CheckoutLive do
   alias Udo.Payments.Checkout
   alias UdoWeb.CheckoutAttrs
 
-  @delivery_fee 2.99
-  @service_fee 1.5
-  # Same rate as Udo.Picking.Totals (config :udo, :tax_rate).
-  @tax_rate Application.compile_env(:udo, :tax_rate, "0.08") |> String.to_float()
 
 
   defp load_cart(socket, brand_id) do
@@ -23,14 +19,6 @@ defmodule UdoWeb.CheckoutLive do
 
     subtotal = Decimal.to_float(summary.subtotal)
 
-    # keep pickup = free delivery if the user switched to pickup
-    delivery_fee =
-      if socket.assigns[:delivery_mode] == "pickup",
-        do: 0.0,
-        else: Decimal.to_float(summary.delivery_fee)
-
-    taxes = Float.round(subtotal * @tax_rate, 2)
-
     # keep whatever tip option the user already picked
     tip =
       case socket.assigns[:tip_pct] || 15 do
@@ -38,20 +26,34 @@ defmodule UdoWeb.CheckoutLive do
         pct -> Float.round(subtotal * (pct / 100), 2)
       end
 
-    total = Float.round(subtotal + delivery_fee + @service_fee + taxes + tip, 2)
-
-    assign(socket,
+    socket
+    |> assign(
       cart: cart,
       summary: summary,
       brand_id: brand_id,
       store_name: (cart && cart.brand_name) || "Store",
       subtotal: subtotal,
-      delivery_fee: delivery_fee,
-      taxes: taxes,
       tip: tip,
-      total: total,
       item_count: summary.item_count,
       cart_count: summary.item_count
+    )
+    |> with_fees()
+  end
+
+  # Fees and total from the server's rule (Checkout.fees/2) for the chosen mode;
+  # the order and the card hold are priced by the same function.
+  defp with_fees(socket) do
+    a = socket.assigns
+    fees = Checkout.fees(a.summary.subtotal, item_count: a.item_count, mode: a[:delivery_mode] || "delivery", address: a[:address])
+    delivery_fee = Decimal.to_float(fees.delivery_fee)
+    service_fee = Decimal.to_float(fees.service_fee)
+    taxes = Decimal.to_float(fees.tax)
+
+    assign(socket,
+      delivery_fee: delivery_fee,
+      service_fee: service_fee,
+      taxes: taxes,
+      total: Float.round(a.subtotal + delivery_fee + service_fee + taxes + a.tip, 2)
     )
   end
 
@@ -127,7 +129,6 @@ defmodule UdoWeb.CheckoutLive do
         promo_applied: false,
         share_consent: true,
         placed: false,
-        service_fee: @service_fee,
         show_payment_modal: false,
         selected_payment_method: "VISA •••• 4242",
         # Card hold for this checkout (Udo.Payments.Checkout); nil until "Continue to payment".
@@ -196,10 +197,8 @@ defmodule UdoWeb.CheckoutLive do
 
   def handle_event("toggle_delivery_mode", _, socket) do
     new_mode = if socket.assigns.delivery_mode == "delivery", do: "pickup", else: "delivery"
-    fee = if new_mode == "pickup", do: 0.0, else: @delivery_fee
-    total = socket.assigns.subtotal + fee + socket.assigns.service_fee + socket.assigns.taxes + socket.assigns.tip
 
-    {:noreply, socket |> assign(delivery_mode: new_mode, delivery_fee: fee, total: Float.round(total, 2)) |> reset_payment()}
+    {:noreply, socket |> assign(delivery_mode: new_mode) |> with_fees() |> reset_payment()}
   end
 
   def handle_event("select_speed", %{"speed" => speed}, socket) do
@@ -219,9 +218,7 @@ defmodule UdoWeb.CheckoutLive do
       pct -> Float.round(socket.assigns.subtotal * (pct / 100), 2)
     end
 
-    total = socket.assigns.subtotal + socket.assigns.delivery_fee + socket.assigns.service_fee + socket.assigns.taxes + tip
-
-    {:noreply, socket |> assign(tip_pct: tip_pct, tip: tip, total: Float.round(total, 2)) |> reset_payment()}
+    {:noreply, socket |> assign(tip_pct: tip_pct, tip: tip) |> with_fees() |> reset_payment()}
   end
 
   def handle_event("custom_tip_change", %{"custom_tip_amount" => val}, socket) do
@@ -230,9 +227,7 @@ defmodule UdoWeb.CheckoutLive do
       :error -> 5.0
     end
 
-    total = socket.assigns.subtotal + socket.assigns.delivery_fee + socket.assigns.service_fee + socket.assigns.taxes + parsed
-
-    {:noreply, socket |> assign(custom_tip_amount: parsed, tip: parsed, total: Float.round(total, 2)) |> reset_payment()}
+    {:noreply, socket |> assign(custom_tip_amount: parsed, tip: parsed) |> with_fees() |> reset_payment()}
   end
 
   def handle_event("toggle_promo", _, socket) do
@@ -298,7 +293,7 @@ defmodule UdoWeb.CheckoutLive do
 
   defp fees(socket) do
     %{delivery_fee: socket.assigns.delivery_fee, service_fee: socket.assigns.service_fee, tip: socket.assigns.tip,
-      address: socket.assigns.address}
+      address: socket.assigns.address, mode: socket.assigns.delivery_mode}
   end
 
   # A started payment was sized for the old total; any price change starts over.

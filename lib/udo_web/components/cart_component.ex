@@ -140,8 +140,16 @@ defmodule UdoWeb.CartComponent do
               <span class="font-bold text-gray-900">${@summary.subtotal}</span>
             </div>
             <div class="flex justify-between text-xs text-gray-700 font-medium">
-              <span>Delivery fee</span>
+              <span>Delivery fee (estimate)</span>
               <span class="font-semibold text-gray-900">${@summary.delivery_fee}</span>
+            </div>
+            <div class="flex justify-between text-xs text-gray-700 font-medium">
+              <span>Service fee</span>
+              <span class="font-semibold text-gray-900">${@summary.service_fee}</span>
+            </div>
+            <div class="flex justify-between text-xs text-gray-700 font-medium">
+              <span>Estimated tax</span>
+              <span class="font-semibold text-gray-900">${@summary.tax}</span>
             </div>
             <div class="flex justify-between items-center text-sm pt-2 font-bold text-gray-900">
               <div class="flex items-center gap-2">

@@ -46,6 +46,49 @@ defmodule Udo.PaymentsTest do
     end
   end
 
+  describe "fees" do
+    test "one placeholder rule: $5.00 delivery, $1.50 service, tax from Totals" do
+      f = Checkout.fees(Decimal.new("57.94"), item_count: 3)
+      assert Decimal.equal?(f.delivery_fee, "5.00")
+      assert Decimal.equal?(f.service_fee, "1.50")
+      # The Aldi order: 8% of 57.94 = 4.6352, shown and charged as 4.64.
+      assert Decimal.equal?(f.tax, "4.64")
+      assert Decimal.equal?(f.tax, Udo.Picking.Totals.tax("57.94"))
+    end
+
+    test "pickup has no delivery fee; an empty cart has no fees; the address is ignored for now" do
+      assert Decimal.equal?(Checkout.fees("10.00", item_count: 1, mode: "pickup").delivery_fee, "0")
+      assert Decimal.equal?(Checkout.fees("10.00", item_count: 1, mode: :pickup).delivery_fee, "0")
+      empty = Checkout.fees("0", item_count: 0)
+      assert Decimal.equal?(empty.delivery_fee, "0") and Decimal.equal?(empty.service_fee, "0")
+      assert Checkout.fees("10.00", item_count: 1, address: "1 Main St") == Checkout.fees("10.00", item_count: 1)
+    end
+
+    test "server_pricing replaces the fees the client sent; without it they are kept (old app builds)" do
+      lines = [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})]
+      sent = %{"items_snapshot" => lines, "delivery_fee" => "3.99", "service_fee" => "2.99", "tip" => "1.00"}
+
+      old = Checkout.priced(sent)
+      assert Decimal.equal?(old["delivery_fee"], "3.99") and Decimal.equal?(old["service_fee"], "2.99")
+      # 6.98 + 0.56 tax + 3.99 + 2.99 + 1.00
+      assert Decimal.equal?(old["total_amount"], "15.52")
+
+      new = Checkout.priced(Map.put(sent, "server_pricing", true))
+      assert Decimal.equal?(new["delivery_fee"], "5.00") and Decimal.equal?(new["service_fee"], "1.50")
+      # 6.98 + 0.56 + 5.00 + 1.50 + 1.00
+      assert Decimal.equal?(new["total_amount"], "15.04")
+
+      pickup = Checkout.priced(Map.merge(sent, %{"server_pricing" => true, "delivery_mode" => "pickup"}))
+      assert Decimal.equal?(pickup["delivery_fee"], "0")
+    end
+
+    test "app requests opt in with serverPricing" do
+      base = %{"restaurantId" => "b1", "items" => [%{"itemName" => "Milk", "price" => 3.49, "quantity" => 1}]}
+      assert UdoWeb.Api.OrderParams.from_request(Map.put(base, "serverPricing", true))["server_pricing"] == true
+      assert UdoWeb.Api.OrderParams.from_request(base)["server_pricing"] == false
+    end
+  end
+
   describe "Checkout" do
     setup do
       Udo.ZoneFixtures.dc_polygon!()

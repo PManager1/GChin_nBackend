@@ -186,29 +186,26 @@ end
   end
 
   @doc """
-Calculates item count, subtotal, delivery fee, and grand total for a cart.
-"""
-def calculate_summary(nil), do: %{item_count: 0, subtotal: Decimal.new("0.00"), delivery_fee: Decimal.new("0.00"), total: Decimal.new("0.00")}
+  Item count, subtotal and the server's fees (`Udo.Payments.Checkout.fees/2`), so the
+  drawer, checkout and the apps all show the same total. Delivery is an estimate here:
+  the cart doesn't know pickup vs delivery; checkout passes the real mode.
+  """
+  def calculate_summary(cart, opts \\ [])
 
-def calculate_summary(%{items: items}) when is_list(items) do
-  item_count = Enum.reduce(items, 0, fn item, acc -> acc + item.quantity end)
+  def calculate_summary(nil, opts), do: calculate_summary(%{items: []}, opts)
 
-    subtotal =
-      Enum.reduce(items, Decimal.new("0.00"), fn item, acc ->
-        price = Decimal.new("#{item.price}")
-        qty = Decimal.new("#{item.quantity}")
-        Decimal.add(acc, Decimal.mult(price, qty))
-      end)
-
-    # Flat delivery fee ($5.00) when items are present
-    delivery_fee = if item_count > 0, do: Decimal.new("5.00"), else: Decimal.new("0.00")
-    total = Decimal.add(subtotal, delivery_fee)
+  def calculate_summary(%{items: items}, opts) when is_list(items) do
+    item_count = Enum.reduce(items, 0, fn item, acc -> acc + item.quantity end)
+    subtotal = items |> Enum.map(&Udo.Money.mult(&1.price, &1.quantity)) |> Udo.Money.sum()
+    fees = Udo.Payments.Checkout.fees(subtotal, Keyword.put(opts, :item_count, item_count))
 
     %{
       item_count: item_count,
       subtotal: subtotal,
-      delivery_fee: delivery_fee,
-      total: total
+      delivery_fee: fees.delivery_fee,
+      service_fee: fees.service_fee,
+      tax: fees.tax,
+      total: Udo.Money.sum([subtotal, fees.delivery_fee, fees.service_fee, fees.tax])
     }
   end
 
