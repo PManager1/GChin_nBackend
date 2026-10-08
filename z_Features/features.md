@@ -24,6 +24,8 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 >  Current order number is UDO-5BB80E   make them like ALDI-89EC78  , so we can easily know which store the order was from. 
 
+> on apps settings Notfications and lagnauge selection shoud be saved in the backend and it should work.
+
 
 
 > on the address modal give user the ability to delete the address and do teh same on teh IC and AC. 
