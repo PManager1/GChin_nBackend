@@ -527,5 +527,73 @@ defmodule Udo.PaymentsTest do
       assert Guard.check(nil, nil) == :ok
       assert_raise RuntimeError, ~r/live key/, fn -> Guard.check!("sk_live_abc", nil) end
     end
+
+    test "a test/live mix-up between the secret and publishable keys is a mismatch" do
+      assert Guard.key_mode_mismatch?("sk_test_abc", "pk_live_abc")
+      assert Guard.key_mode_mismatch?("sk_live_abc", "pk_test_abc")
+      assert Guard.key_mode_mismatch?("rk_live_abc", "pk_test_abc")
+      refute Guard.key_mode_mismatch?("sk_test_abc", "pk_test_abc")
+      refute Guard.key_mode_mismatch?("rk_live_abc", "pk_live_abc")
+    end
+
+    test "missing or blank keys are not configured, not a mismatch" do
+      refute Guard.key_mode_mismatch?(nil, "pk_live_abc")
+      refute Guard.key_mode_mismatch?("sk_test_abc", nil)
+      refute Guard.key_mode_mismatch?("", "")
+      refute Guard.key_mode_mismatch?(nil, nil)
+      assert Guard.warn_key_mismatch(secret_key: "sk_test_abc", publishable_key: "pk_live_abc") == :ok
+      assert Guard.warn_key_mismatch([]) == :ok
+    end
+
+    test "the publishable key is nil when blank or the wrong mode" do
+      assert Payments.publishable_key(secret_key: "sk_test_a", publishable_key: "pk_test_b") == "pk_test_b"
+      assert Payments.publishable_key(secret_key: "sk_test_a", publishable_key: "pk_live_b") == nil
+      assert Payments.publishable_key(secret_key: "sk_test_a", publishable_key: "  ") == nil
+      assert Payments.publishable_key(secret_key: "sk_test_a", publishable_key: nil) == nil
+      assert Payments.publishable_key([]) == nil
+    end
+  end
+end
+
+defmodule Udo.PaymentsKeyConfigTest do
+  # Changes the global :stripe config, so it can't run alongside other tests.
+  use Udo.DataCase, async: false
+
+  import Mox
+  import Udo.ChatFixtures, only: [user!: 0]
+
+  alias Udo.Payments.Checkout
+
+  setup :verify_on_exit!
+
+  setup do
+    Udo.ZoneFixtures.dc_polygon!()
+    Udo.ZoneFixtures.stub_google()
+    user = user!()
+    address = Udo.ZoneFixtures.legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
+
+    attrs = %{
+      "address_id" => address.id,
+      "brand_id" => "brand-1",
+      "brand_name" => "Store",
+      "delivery_fee" => "2.00",
+      "service_fee" => "1.00",
+      "tip" => "0.00",
+      "delivery_address" => %{"street" => "1 Main St"},
+      "items_snapshot" => [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})]
+    }
+
+    stripe = Application.get_env(:udo, :stripe)
+    on_exit(fn -> Application.put_env(:udo, :stripe, stripe) end)
+    {:ok, user: user, attrs: attrs, stripe: stripe}
+  end
+
+  for {label, pk} <- [{"blank publishable key", ""}, {"live publishable key with a test secret key", "pk_live_x"}] do
+    test "a #{label} refuses checkout before any hold", %{user: user, attrs: attrs, stripe: stripe} do
+      Application.put_env(:udo, :stripe, Keyword.put(stripe, :publishable_key, unquote(pk)))
+      expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no intent without a usable key") end)
+
+      assert Checkout.start(user, attrs) == {:error, :not_configured}
+    end
   end
 end

@@ -9,6 +9,8 @@ defmodule Udo.Application do
   def start(_type, _args) do
     # Never take real money by accident (raises on a live key without PAYMENTS_LIVE=true).
     Udo.Payments.Guard.check!()
+    # A test/live key mix-up only turns checkout off (503), never the site.
+    Udo.Payments.Guard.warn_key_mismatch()
 
     children = [
       UdoWeb.Telemetry,

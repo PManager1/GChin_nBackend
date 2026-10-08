@@ -8,7 +8,10 @@
 Lets use the word gigRequest  or gigOffer to send out the offers to the nearby workers. 
 
 
-> Big - IT needs to calcuate the tip and extra costs like service fee and tip etc in a seperate service. 
+> Big - on all apps wherever you have U-DO change it to BigShift 
+
+
+> Big - It needs to calcuate the tip and extra costs like service fee and tip etc in a seperate service. 
 
 
 > Big ones - Google and apple auth. 

@@ -33,6 +33,9 @@ defmodule Udo.Orders.Status do
 
   def terminal?(status), do: normalize(status) in ~w(cancelled completed)
 
+  @doc "The shopper has the goods and is heading to the customer: the customer sees them live."
+  def out_for_delivery?(status), do: normalize(status) in ~w(picked in_transit)
+
   @doc """
   Whether `from → to` is allowed. Ranks only go up; the one way down is
   `picking → confirmed` when a shopper is released. Anything non-terminal may be

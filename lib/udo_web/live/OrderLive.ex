@@ -180,6 +180,12 @@ defmodule UdoWeb.OrderLive do
                             </svg>
                             Chat
                           </button>
+                          <.link
+                            navigate={~p"/orders/#{order.id}"}
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition"
+                          >
+                            Details
+                          </.link>
                           <%= if editable?(order) do %>
                             <.link
                               navigate={~p"/gstore/#{order.brand_id}"}
@@ -699,7 +705,8 @@ def handle_info(:clear_typing, socket) do
     end
   end
 
-  defp status_color(status) do
+  @doc false
+  def status_color(status) do
     case String.downcase(to_string(status || "pending")) do
       "completed" -> "bg-green-100 text-green-700"
       s when s in ["in_transit", "picked"] -> "bg-blue-100 text-blue-700"
@@ -711,11 +718,12 @@ def handle_info(:clear_typing, socket) do
 
   defp format_status(status), do: Udo.Orders.Status.label(status)
 
-  defp to_money(nil), do: "0.00"
-  defp to_money(%Decimal{} = val), do: :erlang.float_to_binary(Decimal.to_float(val), decimals: 2)
-  defp to_money(val) when is_float(val), do: :erlang.float_to_binary(val, decimals: 2)
-  defp to_money(val) when is_integer(val), do: :erlang.float_to_binary(val * 1.0, decimals: 2)
-  defp to_money(val) when is_binary(val) do
+  @doc false
+  def to_money(nil), do: "0.00"
+  def to_money(%Decimal{} = val), do: :erlang.float_to_binary(Decimal.to_float(val), decimals: 2)
+  def to_money(val) when is_float(val), do: :erlang.float_to_binary(val, decimals: 2)
+  def to_money(val) when is_integer(val), do: :erlang.float_to_binary(val * 1.0, decimals: 2)
+  def to_money(val) when is_binary(val) do
     case Float.parse(val) do
       {float_val, _} -> :erlang.float_to_binary(float_val, decimals: 2)
       :error -> "0.00"

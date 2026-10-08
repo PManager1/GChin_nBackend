@@ -79,6 +79,10 @@ end
 
 config :udo, UdoWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+# Mapbox public (pk.) token for the delivery path map on /orders/:id. Restrict it to
+# your domains in the Mapbox dashboard. Without it the map shows a "not configured" note.
+config :udo, :mapbox_public_token, System.get_env("MAPBOX_PUBLIC_TOKEN")
+
 # Google Places / Geocoding key. Dev: udo3/.env. Prod: gigalixir config:set GOOGLE_MAPS_API_KEY=...
 # Without it, address search returns nothing and address saves/orders fail closed.
 google_maps_api_key = System.get_env("GOOGLE_MAPS_API_KEY") || System.get_env("GOOGLE_PLACES_API_KEY")

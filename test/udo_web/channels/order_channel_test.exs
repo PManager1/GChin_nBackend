@@ -78,4 +78,129 @@ defmodule UdoWeb.OrderChannelTest do
     assert {:error, %{reason: "unauthorized"}} =
              subscribe_and_join(socket_for(user!()), "order:not-a-uuid", %{})
   end
+
+  describe "live location" do
+    alias Udo.{Repo, Tracking}
+    alias Udo.Orders.Order
+    alias Udo.Tracking.Geolog
+
+    @fix %{"lat" => 38.9, "lng" => -77.03, "accuracy" => 8, "heading" => 90, "speed" => 5}
+
+    defp out_for_delivery!(order, worker, status \\ "picked") do
+      order |> Order.pick_changeset(%{status: status, shopper_id: worker.id}) |> Repo.update!()
+    end
+
+    defp join!(user, order) do
+      {:ok, _reply, socket} = subscribe_and_join(socket_for(user), "order:#{order.id}", %{})
+      socket
+    end
+
+    # The customer's channel runs in its own process, so push to it from the
+    # worker's socket and watch the customer's frames on the test process.
+    defp customer_joined(customer, order) do
+      {:ok, _reply, _socket} = subscribe_and_join(socket_for(customer), "order:#{order.id}", %{})
+    end
+
+    test "the shopper's location reaches the customer, about once per 2s", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      order = out_for_delivery!(order, worker)
+      worker_socket = join!(worker, order)
+      customer_joined(customer, order)
+
+      ref = push(worker_socket, "location", @fix)
+      assert_reply ref, :ok
+      assert_push "worker_location", %{lat: 38.9, lng: -77.03, heading: 90.0, speed: 5.0, at: %DateTime{}}
+
+      ref = push(worker_socket, "location", @fix)
+      assert_reply ref, :ok, %{dropped: "throttle"}
+      refute_push "worker_location", _
+    end
+
+    test "saves the first point, then waits 20s before the next (last_logged_at is kept)", ctx do
+      %{worker: worker, order: order} = ctx
+      order = out_for_delivery!(order, worker)
+      worker_socket = join!(worker, order)
+
+      ref = push(worker_socket, "location", @fix)
+      assert_reply ref, :ok
+      assert Repo.aggregate(Geolog, :count) == 1
+
+      Process.sleep(Tracking.min_live_interval_ms() + 100)
+      ref = push(worker_socket, "location", @fix)
+      assert_reply ref, :ok
+      assert Repo.aggregate(Geolog, :count) == 1
+    end
+
+    test "nothing is shared while the shopper is still picking", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      order = out_for_delivery!(order, worker, "picking")
+      worker_socket = join!(worker, order)
+      customer_joined(customer, order)
+
+      ref = push(worker_socket, "location", @fix)
+      assert_reply ref, :ok, %{tracking: false}
+      refute_push "worker_location", _
+      assert Repo.aggregate(Geolog, :count) == 0
+    end
+
+    test "bad fixes are dropped with a reason", ctx do
+      %{worker: worker, order: order} = ctx
+      worker_socket = join!(worker, out_for_delivery!(order, worker))
+
+      ref = push(worker_socket, "location", %{"lat" => 0, "lng" => 0, "accuracy" => 5})
+      assert_reply ref, :ok, %{dropped: "invalid"}
+      ref = push(worker_socket, "location", Map.put(@fix, "accuracy", 80))
+      assert_reply ref, :ok, %{dropped: "accuracy"}
+    end
+
+    test "only the order's shopper may send locations", ctx do
+      %{customer: customer, order: order, worker: worker} = ctx
+      order = out_for_delivery!(order, worker)
+
+      ref = push(join!(customer, order), "location", @fix)
+      assert_reply ref, :error, %{reason: "forbidden"}
+
+      # Another provider can't even join an order someone holds.
+      assert {:error, %{reason: "unauthorized"}} =
+               subscribe_and_join(socket_for(provider!("Other")), "order:#{order.id}", %{})
+    end
+
+    test "delivery ends tracking for the customer even with no shopper connected", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      order = out_for_delivery!(order, worker, "in_transit")
+      customer_joined(customer, order)
+
+      {:ok, _} = Picking.deliver(order.id, worker)
+      assert_push "tracking_ended", %{reason: "completed"}
+    end
+
+    test "after delivery the shopper's channel stops broadcasting", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      order = out_for_delivery!(order, worker)
+      worker_socket = join!(worker, order)
+      customer_joined(customer, order)
+
+      {:ok, _} = Picking.deliver(order.id, worker)
+      assert_push "tracking_ended", %{reason: "completed"}
+
+      ref = push(worker_socket, "location", @fix)
+      assert_reply ref, :ok, %{tracking: false}
+      refute_push "worker_location", _
+    end
+
+    test "on join the customer gets the current shopper's last point, never an earlier shopper's", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      order = out_for_delivery!(order, worker)
+      {:ok, point} = Tracking.validate_point(@fix)
+      {:logged, _} = Tracking.maybe_log(order.id, worker.id, point, nil)
+
+      customer_joined(customer, order)
+      assert_push "worker_location", %{lat: 38.9, heading: 90.0}
+
+      # Reassigned to someone else: the old shopper's point isn't shown.
+      order |> Order.pick_changeset(%{shopper_id: provider!("Next").id}) |> Repo.update!()
+      customer_joined(customer, order)
+      refute_push "worker_location", _
+    end
+  end
 end

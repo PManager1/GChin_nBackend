@@ -798,6 +798,13 @@ defmodule Udo.Picking do
     # Other providers who had this order's chat open lose it now.
     if kind == :claimed, do: Udo.Messages.revoke(order.id)
 
+    # Live tracking stops here, whether or not the shopper's app is connected.
+    cond do
+      Status.terminal?(order.status) -> Udo.Tracking.broadcast_ended(order.id, order.status)
+      is_nil(order.shopper_id) and kind in [:released, :status_changed] -> Udo.Tracking.broadcast_ended(order.id, "released")
+      true -> :ok
+    end
+
     if notify?, do: Udo.Picking.Notify.order_event(order, kind)
   end
 

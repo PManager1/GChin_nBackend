@@ -97,6 +97,8 @@ defmodule Udo.Payments.Checkout do
            extra_metadata
            |> Map.merge(Payments.metadata(user.id, attrs["brand_id"], attrs["cart_id"]))
            |> put_sig(attrs["cart_sig"]),
+         # Before the intent: no key the client can use means no hold at all.
+         {:ok, publishable_key} <- publishable_key(),
          {:ok, intent} <- create_intent(user, hold, metadata, opts[:idempotency_key]) do
       {:ok,
        %{
@@ -105,7 +107,7 @@ defmodule Udo.Payments.Checkout do
          total: Money.to_string(total),
          hold_amount: Payments.cents_to_money(hold),
          hold_cents: hold,
-         publishable_key: Payments.publishable_key()
+         publishable_key: publishable_key
        }}
     end
   end
@@ -131,6 +133,14 @@ defmodule Udo.Payments.Checkout do
   end
 
   defp create_intent(_user, hold, metadata, _key), do: Payments.adapter().create_intent(hold, metadata, [])
+
+  # Blank or the wrong mode for the secret key (see Udo.Payments.Guard): 503, not a broken sheet.
+  defp publishable_key do
+    case Payments.publishable_key() do
+      nil -> {:error, :not_configured}
+      key -> {:ok, key}
+    end
+  end
 
   @doc """
   Places the order for a held intent. `{:ok, order}` (new, or the one already

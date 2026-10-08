@@ -12,10 +12,20 @@ defmodule UdoWeb.OrderChannel do
   shopper gets it too; the channel then closes.
 
   Client → server: `"ping"` (shopper, while the picking screen is open).
+
+  Live location (`Udo.Tracking`), only while the order is out for delivery:
+
+    * shopper → server `"location"` `%{lat, lng, accuracy, heading?, speed?, client_at?}`.
+      Replies `:ok`, `{:ok, %{tracking: false}}` (not out for delivery yet), or
+      `{:ok, %{dropped: "accuracy" | "invalid" | "throttle"}}`; non-shoppers get
+      `{:error, %{reason: "forbidden"}}`. At most one point every 2s goes out.
+    * server → customer `"worker_location"` `%{lat, lng, accuracy, heading, speed, at}`;
+      on join, the current shopper's last saved point (if any)
+    * server → everyone `"tracking_ended"` `%{reason: "completed" | "cancelled" | "released"}`
   """
   use Phoenix.Channel
 
-  alias Udo.{Picking, Repo}
+  alias Udo.{Picking, Repo, Tracking}
   alias Udo.Orders.{Order, Status}
   alias UdoWeb.Api.PickingJSON
 
@@ -30,10 +40,22 @@ defmodule UdoWeb.OrderChannel do
       # Subscribe before reading, so no change can fall between the two;
       # the client drops anything with an older rev.
       Picking.subscribe(order.id)
+      Tracking.subscribe(order.id)
       order = Repo.get!(Order, order.id)
       if role == :worker, do: Picking.touch(order.id, user)
+      if role == :customer and Tracking.tracked?(order.status), do: send(self(), :after_join)
 
-      socket = assign(socket, order_id: order.id, provider?: provider?, role: role)
+      socket =
+        assign(socket,
+          order_id: order.id,
+          provider?: provider?,
+          role: role,
+          order_status: order.status,
+          shopper_id: order.shopper_id,
+          last_live_at: nil,
+          last_logged_at: if(role == :worker, do: Tracking.last_logged_at(order.id))
+        )
+
       {:ok, PickingJSON.order(order, role), socket}
     else
       _ -> {:error, %{reason: "unauthorized"}}
@@ -46,8 +68,58 @@ defmodule UdoWeb.OrderChannel do
     {:reply, :ok, socket}
   end
 
+  def handle_in("location", _payload, %{assigns: %{role: role}} = socket) when role != :worker do
+    {:reply, {:error, %{reason: "forbidden"}}, socket}
+  end
+
+  def handle_in("location", payload, socket) do
+    now = DateTime.utc_now()
+
+    with {:ok, point} <- Tracking.validate_point(payload, now),
+         true <- Tracking.tracked?(socket.assigns.order_status) || :not_tracked,
+         true <- live_due?(socket.assigns.last_live_at, now) || :throttle do
+      Tracking.broadcast(socket.assigns.order_id, point)
+      socket = assign(socket, :last_live_at, now)
+
+      case Tracking.maybe_log(socket.assigns.order_id, socket.assigns.current_user.id, point, socket.assigns.last_logged_at) do
+        {:logged, at} -> {:reply, :ok, assign(socket, :last_logged_at, at)}
+        :skipped -> {:reply, :ok, socket}
+        {:ended, status} -> {:reply, {:ok, %{tracking: false}}, assign(socket, :order_status, status)}
+      end
+    else
+      {:error, reason} -> {:reply, {:ok, %{dropped: reason}}, socket}
+      :not_tracked -> {:reply, {:ok, %{tracking: false}}, socket}
+      :throttle -> {:reply, {:ok, %{dropped: "throttle"}}, socket}
+    end
+  end
+
+  defp live_due?(nil, _now), do: true
+  defp live_due?(last, now), do: DateTime.diff(now, last, :millisecond) >= Tracking.min_live_interval_ms()
+
   @impl true
+  def handle_info(:after_join, socket) do
+    case Tracking.last_point(socket.assigns.order_id, socket.assigns.shopper_id) do
+      nil -> :ok
+      point -> push(socket, "worker_location", point)
+    end
+
+    {:noreply, socket}
+  end
+
+  # Only the customer watches the dot; the shopper's own socket skips it.
+  def handle_info({:worker_location, point}, socket) do
+    if socket.assigns.role == :customer, do: push(socket, "worker_location", point)
+    {:noreply, socket}
+  end
+
+  def handle_info({:tracking_ended, reason}, socket) do
+    push(socket, "tracking_ended", %{reason: reason})
+    {:noreply, socket}
+  end
+
   def handle_info({:picking_event, %{order: order}}, socket) do
+    socket = assign(socket, order_status: order.status, shopper_id: order.shopper_id)
+
     case {socket.assigns.role, role(socket.assigns.current_user, socket.assigns.provider?, order)} do
       # The shopper no longer holds it (gave it back, released, reassigned).
       {:worker, role} when role != :worker ->

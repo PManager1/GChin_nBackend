@@ -21,7 +21,16 @@ defmodule Udo.Payments do
 
   def adapter, do: Application.get_env(:udo, :payments_adapter, Udo.Payments.Stripe)
 
-  def publishable_key, do: Application.get_env(:udo, :stripe, [])[:publishable_key]
+  @doc """
+  The key clients confirm the card with. Nil when it's blank or the wrong mode for
+  the secret key: the iOS sheet would fail with Stripe's generic "unexpected error".
+  """
+  def publishable_key(stripe \\ Application.get_env(:udo, :stripe, [])) do
+    key = stripe[:publishable_key]
+
+    if is_binary(key) and String.trim(key) != "" and not Udo.Payments.Guard.key_mode_mismatch?(stripe[:secret_key], key),
+      do: key
+  end
 
   @doc "Order total in cents (half-up to the cent first)."
   def cents(amount), do: amount |> Money.new() |> Decimal.mult(100) |> Decimal.round(0) |> Decimal.to_integer()
