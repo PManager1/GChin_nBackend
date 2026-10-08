@@ -821,7 +821,10 @@ end
     for %{"url" => url} <- images || [], do: url
   end
 
-  defp delete_unused_images(urls) do
+  @doc false
+  # Deletes the R2 files behind `urls` that no product or store row still uses. Returns how many went.
+  # Shared with Udo.Menus.
+  def delete_unused_images(urls) do
     urls
     |> Enum.filter(&(is_binary(&1) and &1 != ""))
     |> Enum.uniq()

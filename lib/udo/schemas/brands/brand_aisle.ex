@@ -9,6 +9,7 @@ defmodule Udo.Brands.BrandAisle do
     field :name, :string
     field :brand_id, :string
     field :category_id, :string
+    field :position, :integer
 
     timestamps()
   end

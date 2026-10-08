@@ -84,6 +84,10 @@ end
     delete "/brands/:brand_id/products/:id", ProductController, :delete
     post "/brands/:brand_id/upload_products", ProductController, :upload_products
     delete "/brands/:brand_id/products", ProductController, :delete_all
+
+    # Restaurant / local-business menus (replace-only upload)
+    get "/brands/:brand_id/menu", MenuController, :show
+    put "/brands/:brand_id/menu", MenuController, :update
     patch "/brands/:brand_id/products/:id", ProductController, :update
 
     # Brand locations (admin-prefixed routes for SU frontend)
