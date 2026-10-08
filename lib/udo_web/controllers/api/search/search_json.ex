@@ -33,6 +33,7 @@ defmodule UdoWeb.Api.SearchJSON do
       brandId: b.id,
       brandName: b.name || "",
       logoUrl: b.logo_url || "",
+      brandType: b.brand_type || "",
       tags: b.tags || [],
       visitedAt: v.last_visited_at |> DateTime.truncate(:second) |> DateTime.to_iso8601()
     }

@@ -303,6 +303,32 @@ defmodule UdoWeb.CheckoutLive do
   # A started payment was sized for the old total; any price change starts over.
   defp reset_payment(socket), do: assign(socket, payment: nil, paying: false)
 
+  # Prefills Stripe's Link email/phone from the account so it isn't asked for every order.
+  # Anything we can't trust is left out rather than guessed. Same rule as the iOS checkout.
+  defp stripe_prefill(%{email: email, phone: phone}), do: %{email: stripe_email(email), phone: stripe_phone(phone)}
+  defp stripe_prefill(_), do: %{email: nil, phone: nil}
+
+  defp stripe_email(email) when is_binary(email) do
+    email = String.trim(email)
+    if String.contains?(email, "@"), do: email
+  end
+
+  defp stripe_email(_), do: nil
+
+  # E.164 only: "+…" as stored, or a US number with/without its leading 1.
+  defp stripe_phone(phone) when is_binary(phone) do
+    cleaned = String.replace(phone, ~r/[\s\-().]/, "")
+
+    cond do
+      cleaned =~ ~r/\A\+\d{8,15}\z/ -> cleaned
+      cleaned =~ ~r/\A\d{10}\z/ -> "+1" <> cleaned
+      cleaned =~ ~r/\A1\d{10}\z/ -> "+" <> cleaned
+      true -> nil
+    end
+  end
+
+  defp stripe_phone(_), do: nil
+
   def handle_event("change_address", _params, socket) do
     send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: true)
     {:noreply, socket}
@@ -466,6 +492,8 @@ defmodule UdoWeb.CheckoutLive do
                     data-publishable-key={@payment.publishable_key}
                     data-client-secret={@payment.client_secret}
                     data-return-url={url(~p"/checkout/complete")}
+                    data-email={stripe_prefill(@current_user).email}
+                    data-phone={stripe_prefill(@current_user).phone}
                   >
                     <div data-payment-element></div>
                   </div>

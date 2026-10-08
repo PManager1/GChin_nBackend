@@ -26,12 +26,16 @@ export const StripePayment = {
   async mounted() {
     this.handleEvent("stripe:confirm", () => this.confirm())
 
-    const {publishableKey, clientSecret} = this.el.dataset
+    // email/phone come from the account (CheckoutLive.stripe_prefill/1) so Link doesn't ask every order.
+    const {publishableKey, clientSecret, email, phone} = this.el.dataset
     try {
       const Stripe = await loadStripe()
       this.stripe = Stripe(publishableKey)
       this.elements = this.stripe.elements({clientSecret, appearance: {theme: "stripe"}})
-      this.elements.create("payment", {layout: "tabs"}).mount(this.el.querySelector("[data-payment-element]"))
+      this.elements.create("payment", {
+        layout: "tabs",
+        defaultValues: {billingDetails: {email: email || "", phone: phone || ""}},
+      }).mount(this.el.querySelector("[data-payment-element]"))
     } catch (e) {
       this.pushEvent("payment_failed", {message: "Couldn't load the card form. Check your connection and try again."})
     }

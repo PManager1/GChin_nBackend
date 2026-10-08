@@ -181,6 +181,67 @@ Hooks.AisleScroller = {
   }
 }
 
+// Grocery card qty badge: click to expand into − qty +, collapses after 3s idle.
+// The expanded flag lives here and is re-applied in updated(), so the server
+// re-render after each −/+ doesn't snap it shut.
+Hooks.QtyStepper = {
+  mounted() {
+    this.expanded = false
+    this.canHover = window.matchMedia("(hover: hover)").matches
+    this.badge = () => this.el.querySelector("[data-badge]")
+
+    this.open = () => {
+      window.dispatchEvent(new CustomEvent("qty:collapse-others", { detail: this.el }))
+      this.expanded = true
+      this.sync()
+      // Only keyboard opens move focus into the stepper; a mouse/touch open leaves
+      // focus alone so it can't count as :focus-visible and pin the stepper open.
+      if (this.fromKeyboard) this.el.querySelector("[data-plus]")?.focus()
+      this.restart()
+    }
+    this.close = () => {
+      if (!this.expanded) return
+      const hadFocus = this.el.contains(document.activeElement)
+      clearTimeout(this.timer)
+      this.expanded = false
+      this.sync()
+      if (hadFocus) this.badge()?.focus()
+    }
+    // Pause only for real hover (not a phone's sticky hover) or keyboard focus.
+    this.paused = () =>
+      (this.canHover && this.el.matches(":hover")) || !!this.el.querySelector(":focus-visible")
+    this.restart = () => {
+      clearTimeout(this.timer)
+      if (!this.expanded || this.paused()) return // resumed by mouseleave / focusout
+      this.timer = setTimeout(this.close, 3000)
+    }
+    this.onOthers = e => { if (e.detail !== this.el) this.close() }
+    this.onKey = e => { if (e.key === "Escape") this.close() }
+
+    // Runs before LiveView's window listener. A keyboard-activated click has detail 0.
+    this.el.addEventListener("click", e => {
+      if (e.target.closest("[data-badge]")) this.fromKeyboard = e.detail === 0
+      else this.restart() // any −/+ or stepper click resets the 3s
+    })
+    this.el.addEventListener("qty:expand", this.open)
+    this.el.addEventListener("mouseleave", this.restart)
+    this.el.addEventListener("focusout", () => setTimeout(this.restart)) // after focus settles
+    window.addEventListener("qty:collapse-others", this.onOthers)
+    window.addEventListener("keydown", this.onKey)
+  },
+  updated() { this.sync() }, // the patch wiped data-expanded / aria-expanded; put them back
+  // Named sync, not apply, so it can't collide with anything LiveView puts on the hook.
+  sync() {
+    this.el.toggleAttribute("data-expanded", this.expanded)
+    this.badge()?.setAttribute("aria-expanded", String(this.expanded))
+  },
+  destroyed() {
+    clearTimeout(this.timer)
+    window.removeEventListener("qty:collapse-others", this.onOthers)
+    window.removeEventListener("keydown", this.onKey)
+  }
+}
+
 
 
 

@@ -6,6 +6,11 @@ Big Shift - Power back to the people who actually do the work.
 https://youtu.be/CV-WlSsD_HU?t=205
 Guy says : Tracking by teh customer is the big one. 
 
+https://youtu.be/PA4WFT4FzMM?t=244
+Bernie the wealth inequiality is high. 
+Rich keeps going richer while 60% of our people are struggling to pay the basic necessaties of life. 
+
+
 
 
 Driver reaching partner guy 
@@ -25,6 +30,9 @@ Like on the website like cloudflare uses this language :
 
 Cloudflare Registrar - Search and Buy Domains at Cost.    ( i mean usign  at Cost )
 
+
+Can i say or use the data saying : 
+American people cannot bear too many expenses, speically the workers so we need a differnt way to doing things. and take the things in our own hands. 
 
 
 

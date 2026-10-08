@@ -119,7 +119,7 @@ defmodule UdoWeb.GStore.CategoryLive do
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
-          <.item_card :for={item <- @search_results} item={item} brand_id={@brand_id} quantities={@quantities} />
+          <.item_card :for={{item, i} <- Enum.with_index(@search_results)} dom_id={"s#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} />
         </div>
       </div>
 
@@ -152,7 +152,7 @@ defmodule UdoWeb.GStore.CategoryLive do
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
-          <.item_card :for={item <- @items} item={item} brand_id={@brand_id} quantities={@quantities} />
+          <.item_card :for={{item, i} <- Enum.with_index(@items)} dom_id={"c#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} />
         </div>
       </div>
 

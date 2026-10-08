@@ -1,9 +1,13 @@
 defmodule UdoWeb.ItemCard do
   use Phoenix.Component
+  alias Phoenix.LiveView.JS
 
   attr :item, :map, required: true
   attr :brand_id, :string, required: true
   attr :quantities, :map, required: true
+  # Position on the page; the product key is appended so hook ids stay unique and
+  # a reused search slot never inherits another product's open stepper.
+  attr :dom_id, :string, required: true
 
   def item_card(assigns) do
     ~H"""
@@ -34,14 +38,28 @@ defmodule UdoWeb.ItemCard do
           Add
       </button>
 
-      <div :if={qty > 0} class="absolute top-2 right-2 z-10 flex items-center rounded-full bg-orange-500 text-white shadow-md select-none">
-        <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty - 1}
-          title="Remove"
-          class="flex h-[34px] w-[34px] items-center justify-center rounded-l-full text-lg hover:bg-orange-600 cursor-pointer">−</button>
-        <span class="min-w-[52px] text-center text-[17px] font-bold">{qty} ct</span>
-        <button type="button" phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty + 1}
-          title="Add"
-          class="flex h-[34px] w-[34px] items-center justify-center rounded-r-full text-lg hover:bg-orange-600 cursor-pointer">+</button>
+      <%!-- In the cart: an orange count badge; clicking it opens the − qty + stepper,
+           which the QtyStepper hook collapses again after 3s idle. --%>
+      <div :if={qty > 0} id={"qty-#{@dom_id}-#{key}"} phx-hook="QtyStepper"
+        class="group/qty absolute top-2 right-2 z-10 select-none">
+        <button type="button" data-badge aria-expanded="false"
+          phx-click={JS.dispatch("qty:expand")}
+          aria-label={"#{@item.name}, #{qty} in cart. Change quantity"}
+          class="group-data-[expanded]/qty:hidden inline-flex h-[34px] min-w-[34px] items-center justify-center rounded-full bg-orange-500 px-3 text-[15px] font-bold text-white shadow-md transition hover:bg-orange-600 active:scale-95 cursor-pointer">
+          {qty} ct
+        </button>
+
+        <%!-- The no-op phx-click keeps clicks on the count/padding from opening the item modal --%>
+        <div phx-click={JS.dispatch("qty:keep")}
+          class="hidden group-data-[expanded]/qty:flex items-center rounded-full bg-orange-500 text-white shadow-md">
+          <button type="button" data-minus phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty - 1}
+            aria-label={"Remove one #{@item.name}"}
+            class="flex h-[34px] w-[34px] items-center justify-center rounded-l-full text-lg hover:bg-orange-600 cursor-pointer">−</button>
+          <span class="min-w-[52px] text-center text-[17px] font-bold">{qty} ct</span>
+          <button type="button" data-plus phx-click="set_quantity" phx-value-key={key} phx-value-qty={qty + 1}
+            aria-label={"Add one #{@item.name}"}
+            class="flex h-[34px] w-[34px] items-center justify-center rounded-r-full text-lg hover:bg-orange-600 cursor-pointer">+</button>
+        </div>
       </div>
 
 

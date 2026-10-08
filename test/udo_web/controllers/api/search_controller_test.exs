@@ -140,7 +140,12 @@ defmodule UdoWeb.Api.SearchControllerTest do
     end
 
     test "records a brand visit by id and reads name and logo from brands", %{conn: conn} do
-      brand = brand!("Taco Spot", %{logo_url: "https://x/logo.png", tags: ["mexican"]})
+      brand =
+        brand!("Taco Spot", %{
+          logo_url: "https://x/logo.png",
+          tags: ["mexican"],
+          brand_type: "grocery"
+        })
 
       conn
       |> post("/api/v1/search/history", %{
@@ -157,6 +162,7 @@ defmodule UdoWeb.Api.SearchControllerTest do
                  "brandId" => id,
                  "brandName" => "Taco Spot",
                  "logoUrl" => "https://x/logo.png",
+                 "brandType" => "grocery",
                  "tags" => ["mexican"]
                } = v
              ] =

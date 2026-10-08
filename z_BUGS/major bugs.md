@@ -1,4 +1,23 @@
 ========
+========
+========
+========
+========
+On IC, when somebody clicks the item to purchase it, he could only click add. There's no way that he could click minus the item. Is that by design or what? Like on the web, you will have plus and minus both showing up when you click the items. So let me know.
+
+
+What I'd recommend: make the badge itself the control. Tapping an item that's already in the cart expands the orange badge into a small − 4 + stepper, and tapping the minus at quantity 1 removes the item. This is the same pattern most grocery apps use (Instacart, Walmart, Target), so people already know how it works. It also keeps the cards clean, since the stepper only appears when the item is in the cart.
+
+========
+Ask claude first : 
+
+Once the order is placed, the items in the cart should be removed right am I thinking correctly and next time use a lock in his next time use the login or whatever the card should be empty because he already placed the order but I don't think after the order is placed in the checkout page it doesn't empty out the order, but the next question is, let's suppose he placed the order and then he canceled it for whatever reason, I think we what we wanna do is always keep a copy of that order so that later on when he changes his mind, the copy of the order is available. Am I making sense? I don't know. Let me know if what's your feedback on this
+
+
+========
+========
+
+
 
 So i am logged in as same user on the web and also on teh IC 
 on Web it shows i have items in teh cart but on the IC's home page it doesnt show the items. 
@@ -53,6 +72,11 @@ it wont show me any addresses in there.
 ===========
 ===========
 When i try to update the time on the habits, it doesnt work. 
+
+===========
+imp - 
+On IC, I have not checked on AC, but you could check that if this issue exists. So on IC, on homepage, if I go and I click the grocery link, it will show me a list of logos of the grocery stores. And if I go and click Aldi, it shows me the catalog data fine. But the problem is if I go into the homepage, just when you open the homepage and search for Aldi, it shows you the Aldi. But the problem is when I go and click into that link, both of them are supposed to be the same, right? Obviously it shows me the store page, but it doesn't show me the data of catalog. So something is not working over there. I want you to check first on IC and then do it on AC too.
+
 
 
 

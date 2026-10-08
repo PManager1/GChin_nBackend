@@ -100,7 +100,7 @@ defmodule UdoWeb.GStoreLive do
         </div>
 
         <div class="flex flex-wrap gap-4">
-          <.item_card :for={item <- @search_results} item={item} brand_id={@brand_id} quantities={@quantities} />
+          <.item_card :for={{item, i} <- Enum.with_index(@search_results)} dom_id={"s#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} />
         </div>
       </div>
 
@@ -142,7 +142,7 @@ defmodule UdoWeb.GStoreLive do
               data-row
               class="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             >
-              <.item_card :for={item <- aisle.items} item={item} brand_id={@brand_id} quantities={@quantities} />
+              <.item_card :for={{item, i} <- Enum.with_index(aisle.items)} dom_id={"a#{idx}-#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} />
             </div>
           </div>
 
