@@ -9,7 +9,7 @@ defmodule Udo.Payments.LogAdapter do
   require Logger
 
   @impl true
-  def create_intent(amount, metadata) do
+  def create_intent(amount, metadata, _opts \\ []) do
     log(:create_intent, amount: amount)
     id = "pi_log_" <> Integer.to_string(System.unique_integer([:positive]))
     {:ok, intent(id, "requires_payment_method", amount, metadata, id <> "_secret")}

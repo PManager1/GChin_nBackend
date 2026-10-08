@@ -5,6 +5,9 @@ defmodule UdoWeb.Api.PaymentController do
   Takes the same body as POST /api/v1/orders (without `paymentIntentId`). The
   server prices it, holds total + buffer, and returns what PaymentSheet needs.
   After the card is confirmed, POST /api/v1/orders with `paymentIntentId`.
+
+  Optional `Idempotency-Key` header: retrying the same request with the same key
+  returns the same hold. Old app builds send none.
   """
   use UdoWeb, :controller
 
@@ -12,7 +15,9 @@ defmodule UdoWeb.Api.PaymentController do
   alias UdoWeb.Api.OrderParams
 
   def create_intent(conn, params) do
-    case Checkout.start(conn.assigns.current_user, OrderParams.from_request(params)) do
+    key = conn |> get_req_header("idempotency-key") |> List.first()
+
+    case Checkout.start(conn.assigns.current_user, OrderParams.from_request(params), %{}, idempotency_key: key) do
       {:ok, hold} ->
         json(conn, %{
           paymentIntentId: hold.payment_intent_id,

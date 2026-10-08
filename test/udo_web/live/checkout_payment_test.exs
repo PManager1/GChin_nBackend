@@ -31,7 +31,7 @@ defmodule UdoWeb.CheckoutPaymentTest do
   test "hold the card, confirm it, and the order is placed once", %{conn: conn, user: user} do
     test_pid = self()
 
-    expect(Udo.PaymentsMock, :create_intent, fn cents, meta ->
+    expect(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts ->
       send(test_pid, {:hold, cents, meta})
       {:ok, %{held("pi_web", cents, user, meta) | status: "requires_payment_method"}}
     end)
@@ -58,7 +58,7 @@ defmodule UdoWeb.CheckoutPaymentTest do
   end
 
   test "a declined card shows Stripe's message and places nothing", %{conn: conn, user: user} do
-    stub(Udo.PaymentsMock, :create_intent, fn cents, meta -> {:ok, held("pi_web", cents, user, meta)} end)
+    stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts -> {:ok, held("pi_web", cents, user, meta)} end)
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
     render_click(view, "start_payment")
 
@@ -67,7 +67,7 @@ defmodule UdoWeb.CheckoutPaymentTest do
   end
 
   test "changing the tip discards a started payment", %{conn: conn, user: user} do
-    stub(Udo.PaymentsMock, :create_intent, fn cents, meta -> {:ok, held("pi_web", cents, user, meta)} end)
+    stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts -> {:ok, held("pi_web", cents, user, meta)} end)
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
     assert render_click(view, "start_payment") =~ "Pay &amp; place order"
 
@@ -79,7 +79,7 @@ defmodule UdoWeb.CheckoutPaymentTest do
   test "the bank-redirect return page finishes the order once", %{conn: conn, user: user} do
     test_pid = self()
 
-    stub(Udo.PaymentsMock, :create_intent, fn cents, meta ->
+    stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts ->
       send(test_pid, {:hold, cents, meta})
       {:ok, held("pi_redirect", cents, user, meta)}
     end)
@@ -103,7 +103,7 @@ defmodule UdoWeb.CheckoutPaymentTest do
   test "the return page leaves a line added after the bank redirect began", %{conn: conn, user: user} do
     test_pid = self()
 
-    stub(Udo.PaymentsMock, :create_intent, fn cents, meta ->
+    stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts ->
       send(test_pid, {:hold, cents, meta})
       {:ok, held("pi_redirect", cents, user, meta)}
     end)

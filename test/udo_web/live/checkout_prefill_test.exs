@@ -23,7 +23,7 @@ defmodule UdoWeb.CheckoutPrefillTest do
     {:ok, _} =
       Udo.Carts.add_item(user.id, "brand-1", %{brand_name: "Store", name: "Milk", description: "1 gal", price: "3.49"})
 
-    stub(Udo.PaymentsMock, :create_intent, fn cents, _meta ->
+    stub(Udo.PaymentsMock, :create_intent, fn cents, _meta, _opts ->
       {:ok, %{id: "pi_web", status: "requires_payment_method", amount: cents, amount_received: 0,
               client_secret: "pi_web_secret", created: 0, metadata: %{}}}
     end)

@@ -13,7 +13,7 @@ defmodule Udo.Payments.Stripe do
   @base_url "https://api.stripe.com/v1"
 
   @impl true
-  def create_intent(amount_cents, metadata) do
+  def create_intent(amount_cents, metadata, opts \\ []) do
     form =
       [
         {"amount", amount_cents},
@@ -22,7 +22,7 @@ defmodule Udo.Payments.Stripe do
         {"payment_method_types[]", "card"}
       ] ++ Enum.map(metadata, fn {k, v} -> {"metadata[#{k}]", to_string(v)} end)
 
-    request(:post, "/payment_intents", form: form)
+    request(:post, "/payment_intents", form: form, idempotency_key: opts[:idempotency_key])
   end
 
   @impl true
@@ -91,6 +91,8 @@ defmodule Udo.Payments.Stripe do
   defp error(_status, %{"error" => %{} = e}) do
     cond do
       e["code"] == "resource_missing" -> :not_found
+      # The key was used before with different params.
+      e["type"] == "idempotency_error" -> :idempotency_conflict
       e["code"] == "payment_intent_unexpected_state" -> {:unexpected_state, get_in(e, ["payment_intent", "status"])}
       e["type"] == "card_error" -> {:declined, e["message"]}
       true -> {:stripe, e["code"], e["message"]}

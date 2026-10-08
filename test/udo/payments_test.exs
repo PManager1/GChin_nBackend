@@ -69,13 +69,41 @@ defmodule Udo.PaymentsTest do
     end
 
     test "start holds total + buffer with the app metadata", %{user: user, attrs: attrs, hold: hold} do
-      expect(Udo.PaymentsMock, :create_intent, fn ^hold, %{"app" => "udo", "user_id" => uid} ->
+      expect(Udo.PaymentsMock, :create_intent, fn ^hold, %{"app" => "udo", "user_id" => uid}, [] ->
         assert uid == user.id
         {:ok, intent(%{status: "requires_payment_method", amount: hold})}
       end)
 
       assert {:ok, %{payment_intent_id: "pi_1", client_secret: "pi_1_secret", total: "10.54", hold_amount: "12.13"}} =
                Checkout.start(user, attrs)
+    end
+
+    test "an idempotency key is scoped to the user and passed to the processor", %{user: user, attrs: attrs, hold: hold} do
+      expected = "intent:#{user.id}:cart-abc123"
+      expect(Udo.PaymentsMock, :create_intent, fn ^hold, _meta, [idempotency_key: ^expected] ->
+        {:ok, intent(%{status: "requires_payment_method", amount: hold})}
+      end)
+
+      assert {:ok, %{payment_intent_id: "pi_1"}} = Checkout.start(user, attrs, %{}, idempotency_key: "cart-abc123")
+    end
+
+    test "no key, or one that doesn't look like a client key, holds without one", %{user: user, attrs: attrs, hold: hold} do
+      expect(Udo.PaymentsMock, :create_intent, 3, fn ^hold, _meta, [] ->
+        {:ok, intent(%{status: "requires_payment_method", amount: hold})}
+      end)
+
+      assert {:ok, _} = Checkout.start(user, attrs)
+      assert {:ok, _} = Checkout.start(user, attrs, %{}, idempotency_key: "short")
+      assert {:ok, _} = Checkout.start(user, attrs, %{}, idempotency_key: "has spaces and:colons!")
+    end
+
+    test "a key reused with different params still lets the customer pay", %{user: user, attrs: attrs, hold: hold} do
+      expect(Udo.PaymentsMock, :create_intent, fn ^hold, _meta, [idempotency_key: _] -> {:error, :idempotency_conflict} end)
+      expect(Udo.PaymentsMock, :create_intent, fn ^hold, _meta, [] ->
+        {:ok, intent(%{id: "pi_2", status: "requires_payment_method", amount: hold})}
+      end)
+
+      assert {:ok, %{payment_intent_id: "pi_2"}} = Checkout.start(user, attrs, %{}, idempotency_key: "cart-abc123")
     end
 
     test "an intent for another amount is refused and released", %{user: user, attrs: attrs} do

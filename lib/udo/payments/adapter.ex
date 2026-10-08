@@ -31,8 +31,10 @@ defmodule Udo.Payments.Adapter do
           | :not_configured
           | {:stripe, String.t() | nil, String.t() | nil}
           | {:network, term()}
+          | :idempotency_conflict
 
-  @callback create_intent(amount_cents :: pos_integer(), metadata :: map()) ::
+  @doc "`opts[:idempotency_key]`: a retry with the same key and params returns the same intent."
+  @callback create_intent(amount_cents :: pos_integer(), metadata :: map(), opts :: keyword()) ::
               {:ok, intent()} | {:error, error()}
   @callback retrieve_intent(id :: String.t()) :: {:ok, intent()} | {:error, error()}
   @callback capture_intent(id :: String.t(), amount_cents :: non_neg_integer(), idempotency_key :: String.t()) ::

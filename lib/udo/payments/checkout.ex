@@ -47,13 +47,17 @@ defmodule Udo.Payments.Checkout do
   Holds the card for this checkout. Returns what the client needs to confirm it.
   `extra_metadata` is stored on the hold (the web keeps its fees there for the
   bank-redirect return page).
+
+  `opts[:idempotency_key]` (the apps' optional `Idempotency-Key` header) makes a
+  retried request return the same hold instead of a second one. Clients derive it
+  from the order contents, so a changed cart, tip or address gets a new key.
   """
-  def start(user, attrs, extra_metadata \\ %{}) do
+  def start(user, attrs, extra_metadata \\ %{}, opts \\ []) do
     %{total: total} = price(attrs)
     hold = Payments.hold_cents(total)
     metadata = Map.merge(extra_metadata, Payments.metadata(user.id, attrs["brand_id"], attrs["cart_id"]))
 
-    with {:ok, intent} <- Payments.adapter().create_intent(hold, metadata) do
+    with {:ok, intent} <- create_intent(user, hold, metadata, opts[:idempotency_key]) do
       {:ok,
        %{
          payment_intent_id: intent.id,
@@ -65,6 +69,28 @@ defmodule Udo.Payments.Checkout do
        }}
     end
   end
+
+  # Stripe keys are account-wide: scoping them to the user means one customer's key
+  # can never return another customer's intent. Anything that doesn't look like a
+  # client-made key is ignored rather than trusted.
+  defp create_intent(user, hold, metadata, key) when is_binary(key) do
+    if key =~ ~r/^[A-Za-z0-9_-]{8,100}$/ do
+      case Payments.adapter().create_intent(hold, metadata, idempotency_key: "intent:#{user.id}:#{key}") do
+        # Same key, different params (a client bug, or a retry past Stripe's 24h):
+        # never let that block a payment.
+        {:error, :idempotency_conflict} ->
+          Logger.warning("[payments] idempotency key reused with different params; holding without it")
+          Payments.adapter().create_intent(hold, metadata, [])
+
+        result ->
+          result
+      end
+    else
+      create_intent(user, hold, metadata, nil)
+    end
+  end
+
+  defp create_intent(_user, hold, metadata, _key), do: Payments.adapter().create_intent(hold, metadata, [])
 
   @doc """
   Places the order for a held intent. `{:ok, order}` (new, or the one already
