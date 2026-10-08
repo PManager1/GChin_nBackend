@@ -8,6 +8,9 @@
 Lets use the word gigRequest  or gigOffer to send out the offers to the nearby workers. 
 
 
+> Big - IT needs to calcuate the tip and extra costs like service fee and tip etc in a seperate service. 
+
+
 > Big ones - Google and apple auth. 
 
 > Big ones - we dont have the service to calcualte the delivery fee for the drivers.  Based on teh location of the customer, how far is the store etc. 
