@@ -19,23 +19,17 @@ defmodule UdoWeb.GStoreCartHandlers do
 
       @impl true
       def handle_info({:item_added_to_cart, item, qty}, socket) do
+        attrs = catalog_attrs(socket, Map.get(item, :product_id))
+
         case socket.assigns[:current_user] do
           nil ->
             send_update(UdoWeb.HeaderComponent, id: "global-header", show_signin_modal: true)
             {:noreply, assign(socket, selected_item: nil)}
 
-          user ->
-            attrs = %{
-              brand_id: socket.assigns.brand_id,
-              brand_name: socket.assigns.brand["name"],
-              brand_logo_url: socket.assigns.brand["logoUrl"],
-              name: item.name,
-              description: item.description,
-              price: item.price,
-              image_url: item.image_url,
-              product_id: Map.get(item, :product_id)
-            }
+          _user when is_nil(attrs) ->
+            {:noreply, socket |> assign(selected_item: nil) |> put_flash(:error, "This item is no longer available.")}
 
+          user ->
             {:ok, cart_item} = Udo.Carts.add_item(user.id, socket.assigns.brand_id, attrs)
             key = cart_item.product_key
 
@@ -93,23 +87,17 @@ defmodule UdoWeb.GStoreCartHandlers do
 
       @impl true
       def handle_event("add_item", params, socket) do
+        attrs = catalog_attrs(socket, params["product_id"])
+
         case socket.assigns.current_user do
           nil ->
             send_update(UdoWeb.HeaderComponent, id: "global-header", show_signin_modal: true)
             {:noreply, socket}
 
-          user ->
-            attrs = %{
-              brand_id: socket.assigns.brand_id,
-              brand_name: socket.assigns.brand["name"],
-              brand_logo_url: socket.assigns.brand["logoUrl"],
-              name: params["name"],
-              description: params["description"],
-              price: params["price"],
-              image_url: params["image_url"],
-              product_id: params["product_id"]
-            }
+          _user when is_nil(attrs) ->
+            {:noreply, put_flash(socket, :error, "This item is no longer available.")}
 
+          user ->
             {:ok, item} = Udo.Carts.add_item(user.id, socket.assigns.brand_id, attrs)
             send(self(), {:cart_updated, socket.assigns.brand_id})
 
@@ -147,6 +135,30 @@ defmodule UdoWeb.GStoreCartHandlers do
         {:noreply, assign(socket, :selected_item, item)}
       end
 
+
+      # Name, price and image come from the store's catalog, never from the page:
+      # a tampered phx-value can't change what the cart charges. Nil when the
+      # product isn't on this store's shelf (or is unavailable) anymore.
+      defp catalog_attrs(socket, product_id) when is_binary(product_id) and product_id != "" do
+        case Udo.Products.cart_rows(socket.assigns.brand_id, [product_id]) do
+          %{^product_id => row} ->
+            %{
+              brand_id: socket.assigns.brand_id,
+              brand_name: socket.assigns.brand["name"],
+              brand_logo_url: socket.assigns.brand["logoUrl"],
+              product_id: row.product_id,
+              name: row.name,
+              description: row.description || "",
+              price: row.price,
+              image_url: row.image_url || ""
+            }
+
+          _ ->
+            nil
+        end
+      end
+
+      defp catalog_attrs(_socket, _product_id), do: nil
 
       defp notify_cart_changed(socket, user_id) do
         brand_id = socket.assigns.brand_id

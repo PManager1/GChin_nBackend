@@ -10,6 +10,12 @@ defmodule UdoWeb.CheckoutPaymentTest do
 
   setup :verify_on_exit!
 
+  # Carts are priced from the store's catalog: store "brand-1" sells Milk (1 gal) at $3.49.
+  defp milk_id do
+    store = Udo.CatalogFixtures.store!(%{id: "brand-1", name: "Store"})
+    Udo.CatalogFixtures.product!(store, "Milk", "3.49", description: "1 gal").product.id
+  end
+
   setup %{conn: conn} do
     dc_polygon!()
     stub_google()
@@ -17,7 +23,7 @@ defmodule UdoWeb.CheckoutPaymentTest do
     legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
 
     {:ok, _} =
-      Udo.Carts.add_item(user.id, "brand-1", %{brand_name: "Store", name: "Milk", description: "1 gal", price: "3.49"})
+      Udo.Carts.add_item(user.id, "brand-1", %{brand_name: "Store", product_id: milk_id(), name: "Milk", description: "1 gal", price: "3.49"})
 
     token = Udo.Accounts.generate_user_session_token(user)
     {:ok, conn: init_test_session(conn, %{"user_token" => token}), user: user}
@@ -109,6 +115,18 @@ defmodule UdoWeb.CheckoutPaymentTest do
     assert meta["mode"] == "pickup"
   end
 
+  test "a line the store stopped selling blocks checkout until one tap removes it", %{conn: conn, user: user} do
+    Udo.Repo.update_all(Udo.Brands.BrandProduct, set: [is_available: false])
+
+    {:ok, view, html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    assert html =~ "No longer available: Milk"
+    assert has_element?(view, ~s(button[phx-click="start_payment"][disabled]))
+
+    html = render_click(view, "remove_unavailable")
+    refute html =~ "No longer available"
+    assert Udo.Carts.get_cart(user.id, "brand-1").items == []
+  end
+
   test "a declined card shows Stripe's message and places nothing", %{conn: conn, user: user} do
     stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts -> {:ok, held("pi_web", cents, user, meta)} end)
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
@@ -166,12 +184,16 @@ defmodule UdoWeb.CheckoutPaymentTest do
 
     # The return page rebuilds from the cart, so a line added meanwhile changes the
     # price: that order is refused and the whole cart stays.
-    {:ok, _} = Udo.Carts.add_item(user.id, "brand-1", %{name: "Bread", description: "", price: "2.50"})
+    bread = Udo.CatalogFixtures.product!(%Udo.Brands.Brand{id: "brand-1"}, "Bread", "2.50")
+    {:ok, _} = Udo.Carts.add_item(user.id, "brand-1", %{product_id: bread.product.id, name: "Bread", description: "", price: "2.50"})
     stub(Udo.PaymentsMock, :retrieve_intent, fn "pi_redirect" -> {:ok, held("pi_redirect", cents, user, meta)} end)
     stub(Udo.PaymentsMock, :cancel_intent, fn "pi_redirect", _key -> {:ok, %{held("pi_redirect", cents, user, meta) | status: "canceled"}} end)
 
+    # The cart no longer matches what was held: a clear message and a way back, not an error page.
     {:ok, _view, html} = live(conn, ~p"/checkout/complete?payment_intent=pi_redirect")
-    assert html =~ "couldn&#39;t place this order"
+    assert html =~ "Your cart changed"
+    assert html =~ "Your card wasn&#39;t charged"
+    assert html =~ ~s(href="/checkout?brand_id=brand-1")
     assert Udo.Carts.get_cart(user.id, "brand-1").items |> Enum.map(& &1.name) |> Enum.sort() == ["Bread", "Milk"]
     assert Repo.aggregate(Order, :count) == 0
   end

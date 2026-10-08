@@ -24,6 +24,8 @@ defmodule UdoWeb.Api.OrderParams do
       "delivery_notes" => if(p["leaveAtDoor"] in [true, "true"], do: "Leave at door"),
       "address_id" => p["addressId"],
       "cart_id" => p["cartId"],
+      # With a cartId the server prices the order from that saved cart, not from `items`.
+      "cart_item_ids" => if(is_list(p["cartItemIds"]), do: p["cartItemIds"], else: nil),
       # App builds that show the server's total send serverPricing; older ones keep their own fees.
       "server_pricing" => p["serverPricing"] in [true, "true"],
       "delivery_mode" => if(p["deliveryMode"] == "pickup", do: "pickup", else: "delivery"),

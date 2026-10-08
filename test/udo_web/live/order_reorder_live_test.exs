@@ -18,7 +18,8 @@ defmodule UdoWeb.OrderReorderLiveTest do
     open = order!(user, %{brand_id: store.id, brand_name: store.name, status: "confirmed", items_snapshot: [line]})
     token = Udo.Accounts.generate_user_session_token(user)
 
-    {:ok, conn: init_test_session(conn, %{"user_token" => token}), user: user, store: store, done: done, open: open}
+    {:ok, conn: init_test_session(conn, %{"user_token" => token}), user: user, store: store, done: done, open: open,
+     milk_id: milk.product.id}
   end
 
   defp milk(user, store), do: Carts.get_cart(user.id, store.id).items |> Enum.map(&{&1.name, &1.quantity})
@@ -39,8 +40,9 @@ defmodule UdoWeb.OrderReorderLiveTest do
     assert milk(user, store) == [{"Milk", 2}]
   end
 
-  test "asks before touching a cart with items; Add to cart adds once", %{conn: conn, user: user, store: store, done: done} do
-    {:ok, _} = Carts.add_item(user.id, store.id, %{brand_id: store.id, name: "Milk", description: "1 gal", price: "3.49"})
+  test "asks before touching a cart with items; Add to cart adds once", %{conn: conn, user: user, store: store, done: done} = ctx do
+    # Added from the store page, which keys the line by the product id.
+    {:ok, _} = Carts.add_item(user.id, store.id, %{product_id: ctx.milk_id, brand_id: store.id, name: "Milk", description: "1 gal", price: "3.49"})
     {:ok, view, _html} = live(conn, ~p"/orders")
 
     html = render_click(view, "reorder", %{"order-id" => done.id})

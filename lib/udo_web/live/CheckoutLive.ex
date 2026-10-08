@@ -35,9 +35,18 @@ defmodule UdoWeb.CheckoutLive do
       subtotal: subtotal,
       tip: tip,
       item_count: summary.item_count,
-      cart_count: summary.item_count
+      cart_count: summary.item_count,
+      # Lines the store no longer sells: checkout waits until they're removed.
+      unavailable_items: unavailable_items(cart)
     )
     |> with_fees()
+  end
+
+  defp unavailable_items(nil), do: []
+
+  defp unavailable_items(cart) do
+    ids = Udo.Carts.unavailable_ids(cart)
+    Enum.filter(cart.items, &MapSet.member?(ids, &1.id))
   end
 
   # Fees and total from the server's rule (Checkout.fees/2) for the chosen mode;
@@ -182,7 +191,17 @@ defmodule UdoWeb.CheckoutLive do
     do: "Your order changed while you were paying. Your card wasn't charged; please pay again."
 
   defp order_error_message({:payment_not_authorized, _}), do: "Your card wasn't authorized. Try again or use another card."
+  defp order_error_message(reason) when reason == :cart_changed or elem(reason, 0) == :items_unavailable,
+    do: UdoWeb.Api.PaymentErrors.message(reason)
   defp order_error_message(_), do: "Could not place order. Your card wasn't charged; please try again."
+
+  defp cart_error?(reason), do: reason in [:cart_changed, :cart_not_found] or match?({:items_unavailable, _}, reason)
+
+  defp start_error_message(reason) do
+    if cart_error?(reason),
+      do: UdoWeb.Api.PaymentErrors.message(reason),
+      else: "Payments are unavailable right now. Please try again shortly."
+  end
 
 
   @impl true
@@ -193,6 +212,13 @@ defmodule UdoWeb.CheckoutLive do
   @impl true
   def handle_event("go_back", _, socket) do
     {:noreply, socket}
+  end
+
+  # One tap removes every line the store no longer sells.
+  def handle_event("remove_unavailable", _, socket) do
+    %{current_user: user, brand_id: brand_id, unavailable_items: items} = socket.assigns
+    for item <- items, do: Udo.Carts.set_quantity(user.id, brand_id, item.product_key, 0)
+    {:noreply, socket |> load_cart(brand_id) |> reset_payment()}
   end
 
   def handle_event("toggle_delivery_mode", _, socket) do
@@ -257,7 +283,9 @@ defmodule UdoWeb.CheckoutLive do
 
       {:error, reason} ->
         Logger.warning("[checkout] couldn't start payment: #{inspect(reason)}")
-        {:noreply, assign(socket, payment_error: "Payments are unavailable right now. Please try again shortly.")}
+        # A cart error means the page is out of date: show the cart as it is now.
+        socket = if cart_error?(reason), do: load_cart(socket, socket.assigns.brand_id), else: socket
+        {:noreply, assign(socket, payment_error: start_error_message(reason))}
     end
   end
 
@@ -280,6 +308,8 @@ defmodule UdoWeb.CheckoutLive do
         {:noreply, socket |> load_cart(socket.assigns.brand_id) |> assign(placed: true, paying: false)}
 
       {:error, reason} ->
+        socket = if cart_error?(reason), do: load_cart(socket, socket.assigns.brand_id), else: socket
+
         {:noreply,
          socket
          |> reset_payment()
@@ -505,10 +535,17 @@ defmodule UdoWeb.CheckoutLive do
             <div class="space-y-4">
               <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
 
+               <div :if={@unavailable_items != []} class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <p class="font-semibold">No longer available: {Enum.map_join(@unavailable_items, ", ", & &1.name)}</p>
+                  <button type="button" phx-click="remove_unavailable" class="mt-2 font-bold underline cursor-pointer">
+                    Remove unavailable items
+                  </button>
+                </div>
                <button
                   :if={is_nil(@payment)}
                   phx-click="start_payment"
-                  class="mt-0 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer"
+                  disabled={@unavailable_items != []}
+                  class="mt-0 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Continue to payment
                 </button>

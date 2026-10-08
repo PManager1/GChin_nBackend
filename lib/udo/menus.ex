@@ -225,6 +225,7 @@ defmodule Udo.Menus do
         order_by: [asc_nulls_last: ba.position, asc: ba.name, asc_nulls_last: bp.position, asc: p.name],
         select: %{
           section: ba.name,
+          product_id: p.id,
           name: p.name,
           description: p.description,
           price: bp.price,

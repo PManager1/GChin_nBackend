@@ -9,12 +9,26 @@ defmodule UdoWeb.Api.PaymentErrors do
   def handles?({:payment_not_authorized, _status}), do: true
   def handles?({:payment_amount_mismatch, _held, _expected}), do: true
   def handles?({:payment_unavailable, _reason}), do: true
+  def handles?(:cart_not_found), do: true
+  def handles?(:cart_changed), do: true
+  def handles?({:items_unavailable, _items}), do: true
   def handles?(_), do: false
+
+  def render(conn, {:items_unavailable, items} = reason) do
+    {status, code, message} = describe(reason)
+
+    conn
+    |> put_status(status)
+    |> json(%{error: code, message: message, items: Enum.map(items, &%{cartItemId: &1.cart_item_id, name: &1.name})})
+  end
 
   def render(conn, reason) do
     {status, code, message} = describe(reason)
     conn |> put_status(status) |> json(%{error: code, message: message})
   end
+
+  @doc "The customer-facing sentence for a refusal (the web checkout pages show the same words)."
+  def message(reason), do: reason |> describe() |> elem(2)
 
   defp describe(:payment_required),
     do: {402, "payment_required", "Add a card to place this order."}
@@ -27,6 +41,17 @@ defmodule UdoWeb.Api.PaymentErrors do
 
   defp describe(:payment_user_mismatch),
     do: {403, "payment_user_mismatch", "This payment belongs to another account."}
+
+  defp describe(:cart_not_found),
+    do: {404, "cart_not_found", "We couldn't find your cart. Please refresh it and check out again."}
+
+  defp describe(:cart_changed),
+    do: {409, "cart_changed",
+         "Your cart changed (items, quantities or prices) while you were paying. Your card wasn't charged. Please review your cart and check out again."}
+
+  defp describe({:items_unavailable, items}),
+    do: {409, "items_unavailable",
+         "Some items are no longer available: #{Enum.map_join(items, ", ", & &1.name)}. Please remove them and check out again."}
 
   defp describe({:payment_unavailable, _}),
     do: {503, "payment_unavailable", "Payments are unavailable right now. Please try again shortly."}

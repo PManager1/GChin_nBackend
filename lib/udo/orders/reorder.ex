@@ -23,11 +23,10 @@ defmodule Udo.Orders.Reorder do
   import Ecto.Query
 
   alias Udo.{Brands, Carts, Money, Orders, Repo}
-  alias Udo.Brands.{Brand, BrandLocation, BrandProduct}
+  alias Udo.Brands.{Brand, BrandLocation}
   alias Udo.Carts.Cart
   alias Udo.Orders.{Order, Status}
   alias Udo.Picking.Items
-  alias Udo.Products.Product
 
   @type error :: :not_found | :not_reorderable | :store_unavailable | :nothing_available
 
@@ -209,48 +208,10 @@ defmodule Udo.Orders.Reorder do
     |> Enum.sort_by(& &1.name)
   end
 
-  # MARK: catalog
+  # MARK: catalog (shared with the cart: Udo.Products.cart_rows/2, by_name/2)
 
-  defp available(brand_id) do
-    from bp in BrandProduct,
-      join: p in Product,
-      on: p.id == bp.product_id,
-      where: bp.brand_id == ^brand_id and bp.is_available == true and is_nil(p.discontinued_at),
-      select: %{
-        product_id: p.id,
-        store_product_id: bp.id,
-        name: p.name,
-        description: p.description,
-        price: bp.price,
-        image_url: p.image_url,
-        sold_by_weight: p.sold_by_weight,
-        unit: p.unit_of_measure
-      }
-  end
-
-  # Available products by both ids, so a line can name either.
-  defp catalog(_brand_id, []), do: %{}
-
-  defp catalog(brand_id, ids) do
-    ids = ids |> Enum.map(&to_string/1) |> Enum.uniq()
-
-    brand_id
-    |> available()
-    |> where([bp, p], p.id in ^ids or bp.id in ^ids)
-    |> Repo.all()
-    |> Enum.flat_map(&[{&1.product_id, &1}, {&1.store_product_id, &1}])
-    |> Map.new()
-  end
-
-  defp by_name(_brand_id, name) when name in [nil, ""], do: []
-
-  defp by_name(brand_id, name) do
-    brand_id
-    |> available()
-    |> where([_bp, p], fragment("lower(?)", p.name) == ^String.downcase(String.trim(name)))
-    |> limit(2)
-    |> Repo.all()
-  end
+  defp catalog(brand_id, ids), do: Udo.Products.cart_rows(brand_id, ids)
+  defp by_name(brand_id, name), do: Udo.Products.by_name(brand_id, name)
 
   # MARK: writing the cart
 

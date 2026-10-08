@@ -9,6 +9,12 @@ defmodule UdoWeb.CheckoutPrefillTest do
 
   setup :verify_on_exit!
 
+  # Carts are priced from the store's catalog: store "brand-1" sells Milk (1 gal) at $3.49.
+  defp milk_id do
+    store = Udo.CatalogFixtures.store!(%{id: "brand-1", name: "Store"})
+    Udo.CatalogFixtures.product!(store, "Milk", "3.49", description: "1 gal").product.id
+  end
+
   setup do
     dc_polygon!()
     stub_google()
@@ -21,7 +27,7 @@ defmodule UdoWeb.CheckoutPrefillTest do
     legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
 
     {:ok, _} =
-      Udo.Carts.add_item(user.id, "brand-1", %{brand_name: "Store", name: "Milk", description: "1 gal", price: "3.49"})
+      Udo.Carts.add_item(user.id, "brand-1", %{brand_name: "Store", product_id: milk_id(), name: "Milk", description: "1 gal", price: "3.49"})
 
     stub(Udo.PaymentsMock, :create_intent, fn cents, _meta, _opts ->
       {:ok, %{id: "pi_web", status: "requires_payment_method", amount: cents, amount_received: 0,

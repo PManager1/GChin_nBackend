@@ -20,7 +20,7 @@ defmodule UdoWeb.ItemCard do
       phx-value-product_id={Map.get(@item, :product_id)}
       class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition cursor-pointer">
 
-      <% key = Udo.Carts.product_key(%{brand_id: @brand_id, name: @item.name, description: @item.description}) %>
+      <% key = Udo.Carts.product_key(%{product_id: Map.get(@item, :product_id), brand_id: @brand_id, name: @item.name, description: @item.description}) %>
       <% qty = Map.get(@quantities, key, 0) %>
 
         <button :if={qty == 0} type="button"

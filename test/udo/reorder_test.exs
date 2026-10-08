@@ -163,9 +163,9 @@ defmodule Udo.ReorderTest do
       assert_receive {:cart_updated, _}
     end
 
-    test "asks first when the cart has items, then replaces or adds", %{user: user, store: store, order: order} do
-      # Added from the store page (which sends brand_id): same key as the reorder makes.
-      {:ok, _} = Carts.add_item(user.id, store.id, %{brand_id: store.id, name: "Milk", description: "1 gal", price: "3.49"})
+    test "asks first when the cart has items, then replaces or adds", %{user: user, store: store, order: order, milk: milk} do
+      # Added from the store page (which sends the product id): same key as the reorder makes.
+      {:ok, _} = Carts.add_item(user.id, store.id, %{product_id: milk.product.id, brand_id: store.id, name: "Milk", description: "1 gal", price: "3.49"})
 
       assert Reorder.into_cart(user, order.id, :check) == {:error, {:cart_not_empty, 1}}
       assert cart(user, store) == [{"Milk", 1}]
@@ -177,14 +177,14 @@ defmodule Udo.ReorderTest do
       assert cart(user, store) == [{"Bread", 1}, {"Milk", 2}]
     end
 
-    test "a merge sets today's price on the lines it adds to", %{user: user, store: store, order: order} do
-      {:ok, _} = Carts.add_item(user.id, store.id, %{brand_id: store.id, name: "Bread", description: "", price: "1.00"})
+    test "a merge sets today's price on the lines it adds to", %{user: user, store: store, order: order, bread: bread} do
+      {:ok, _} = Carts.add_item(user.id, store.id, %{product_id: bread.product.id, brand_id: store.id, name: "Bread", description: "", price: "1.00"})
       assert {:ok, _} = Reorder.into_cart(user, order.id, :merge)
       assert Enum.find(Carts.get_cart(user.id, store.id).items, &(&1.name == "Bread")).price == Decimal.new("2.99")
     end
 
-    test "two merges at once both land (no lost update)", %{user: user, store: store, order: order} do
-      {:ok, _} = Carts.add_item(user.id, store.id, %{brand_id: store.id, name: "Bread", description: "", price: "2.99"})
+    test "two merges at once both land (no lost update)", %{user: user, store: store, order: order, bread: bread} do
+      {:ok, _} = Carts.add_item(user.id, store.id, %{product_id: bread.product.id, brand_id: store.id, name: "Bread", description: "", price: "2.99"})
 
       [a, b] = for _ <- 1..2, do: Task.async(fn -> Reorder.into_cart(user, order.id, :merge) end)
       assert {:ok, _} = Task.await(a)

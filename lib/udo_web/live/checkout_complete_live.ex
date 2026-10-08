@@ -17,7 +17,7 @@ defmodule UdoWeb.CheckoutCompleteLive do
 
   @impl true
   def mount(params, _session, socket) do
-    socket = assign(socket, result: :working, store_name: nil)
+    socket = assign(socket, result: :working, store_name: nil, brand_id: nil)
 
     if connected?(socket),
       do: {:ok, finish(socket, socket.assigns[:current_user], params["payment_intent"]), layout: {UdoWeb.Layouts, :app}},
@@ -53,6 +53,9 @@ defmodule UdoWeb.CheckoutCompleteLive do
 
       case Checkout.place_order(user, attrs, intent_id) do
         {:ok, _order} -> assign(socket, result: :placed, store_name: cart.brand_name)
+        {:error, reason} when reason == :cart_changed or elem(reason, 0) == :items_unavailable ->
+          assign(socket, result: {:cart_error, UdoWeb.Api.PaymentErrors.message(reason)}, brand_id: meta["brand_id"])
+
         {:error, _reason} -> assign(socket, result: {:error, "We couldn't place this order, and your card wasn't charged."})
       end
     else
@@ -73,6 +76,12 @@ defmodule UdoWeb.CheckoutCompleteLive do
           <p class="mt-2 text-sm text-gray-600">Your order from {@store_name} has been received.</p>
           <.link navigate={~p"/orders"} class="mt-6 inline-flex rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-white">
             View Your Orders
+          </.link>
+        <% {:cart_error, message} -> %>
+          <h1 class="text-xl font-bold text-black">Your cart changed</h1>
+          <p class="mt-2 text-sm text-gray-600">{message}</p>
+          <.link navigate={~p"/checkout?brand_id=#{@brand_id}"} class="mt-6 inline-flex rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-white">
+            Review your cart
           </.link>
         <% {:error, message} -> %>
           <h1 class="text-xl font-bold text-black">{message}</h1>

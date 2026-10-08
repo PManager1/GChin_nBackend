@@ -45,11 +45,12 @@ defmodule UdoWeb.CartComponent do
         active_brand_id: effective_brand_id, # <-- PERSIST EFFECTIVE BRAND ID
         cart: cart,
         summary: summary,
+        unavailable: Udo.Carts.unavailable_ids(cart),
         other_carts: other_carts,
         total_count: Udo.Carts.total_count(user_id)
       )
     else
-      assign(socket, cart: nil, other_carts: [], total_count: 0)
+      assign(socket, cart: nil, other_carts: [], total_count: 0, unavailable: MapSet.new())
     end
 
     {:ok, socket}
@@ -98,7 +99,8 @@ defmodule UdoWeb.CartComponent do
         <div class="flex-1 overflow-y-auto">
           <%!-- Active Store Items --%>
           <div :if={@cart && @cart.items != []} class="space-y-3">
-            <div :for={item <- @cart.items} class="flex items-center gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-100">
+            <div :for={item <- @cart.items} class={["flex items-center gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-100",
+                MapSet.member?(@unavailable, item.id) && "opacity-50"]}>
               <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-14 h-14 object-contain bg-gray-50 rounded-lg flex-shrink-0" />
 
               <div class="flex-1 min-w-0">
@@ -111,6 +113,7 @@ defmodule UdoWeb.CartComponent do
                 <p :if={@cart.brand_id != @item_modal_brand_id} class="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
                 <p class="text-xs text-gray-500">{item.description}</p>
                 <p class="text-xs font-extrabold text-orange-600 mt-1">${item.price}</p>
+                <p :if={MapSet.member?(@unavailable, item.id)} class="text-xs font-semibold text-red-600 mt-1">No longer available</p>
               </div>
 
               <div class="flex items-center gap-2 flex-shrink-0">
@@ -159,10 +162,16 @@ defmodule UdoWeb.CartComponent do
               <span class="text-base font-extrabold">${@summary.total}</span>
             </div>
 
+            <button :if={MapSet.size(@unavailable) > 0} type="button" phx-click="remove_unavailable" phx-target={@myself}
+              class="w-full mt-3 cursor-pointer rounded-2xl border border-red-200 bg-red-50 py-2.5 text-sm font-bold text-red-700 hover:bg-red-100">
+              Remove unavailable items
+            </button>
+
             <button
               type="button"
+              disabled={MapSet.size(@unavailable) > 0}
               phx-click={Phoenix.LiveView.JS.navigate(~p"/checkout?brand_id=#{@cart.brand_id}")}
-              class="w-full mt-3 cursor-pointer rounded-2xl bg-[#d93801] hover:bg-[#c23200] py-3.5 text-sm font-bold text-white shadow-md transition active:scale-[0.98]"
+              class="w-full mt-3 cursor-pointer rounded-2xl bg-[#d93801] hover:bg-[#c23200] py-3.5 text-sm font-bold text-white shadow-md transition active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Go to Checkout
             </button>
@@ -206,6 +215,17 @@ defmodule UdoWeb.CartComponent do
   def handle_event("set_quantity", %{"key" => key, "qty" => qty}, socket) do
     qty = String.to_integer(qty)
     Udo.Carts.set_quantity(socket.assigns.current_user_id, socket.assigns.active_brand_id, key, qty)
+    {:noreply, refresh_cart(socket)}
+  end
+
+  # One tap removes every line the store no longer sells.
+  def handle_event("remove_unavailable", _params, socket) do
+    %{current_user_id: user_id, cart: cart, unavailable: unavailable} = socket.assigns
+
+    for item <- (cart && cart.items) || [], MapSet.member?(unavailable, item.id) do
+      Udo.Carts.set_quantity(user_id, cart.brand_id, item.product_key, 0)
+    end
+
     {:noreply, refresh_cart(socket)}
   end
 
@@ -258,6 +278,7 @@ defmodule UdoWeb.CartComponent do
       active_brand_id: brand_id,
       cart: cart,
       summary: summary,
+      unavailable: Udo.Carts.unavailable_ids(cart),
       other_carts: other_carts,
       total_count: summary.item_count
     )

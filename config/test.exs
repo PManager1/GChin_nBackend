@@ -28,6 +28,9 @@ config :swoosh, :api_client, false
 
 # Google Places/Geocoding is stubbed in tests (see Udo.Geocoding)
 config :udo, :geocoding_req_options, plug: {Req.Test, Udo.Geocoding}, retry: false
+
+# The brand API (store pages) is stubbed in tests too (see Udo.BrandSearchAPI)
+config :udo, :brand_api_req_options, plug: {Req.Test, Udo.BrandSearchAPI}, retry: false
 config :udo, :google_maps_api_key, "test-key"
 config :udo, :google_places, api_key: "test-key"
 

@@ -65,6 +65,52 @@ defmodule Udo.Products do
   end
 
   @doc """
+  What a cart line may hold: products on `brand_id`'s shelf that are available
+  and not discontinued, keyed by both the catalog id and the shelf id, so a line
+  can name either. Shared by the cart, checkout and reorder.
+  """
+  def cart_rows(_brand_id, []), do: %{}
+
+  def cart_rows(brand_id, ids) do
+    ids = ids |> Enum.reject(&(&1 in [nil, ""])) |> Enum.map(&to_string/1) |> Enum.uniq()
+
+    brand_id
+    |> available_rows()
+    |> where([bp, p], p.id in ^ids or bp.id in ^ids)
+    |> Repo.all()
+    |> Enum.flat_map(&[{&1.product_id, &1}, {&1.store_product_id, &1}])
+    |> Map.new()
+  end
+
+  @doc "The one available product in the store with exactly this name (any case): `[row]`, `[]`, or two rows if ambiguous."
+  def by_name(_brand_id, name) when name in [nil, ""], do: []
+
+  def by_name(brand_id, name) do
+    brand_id
+    |> available_rows()
+    |> where([_bp, p], fragment("lower(?)", p.name) == ^String.downcase(String.trim(name)))
+    |> limit(2)
+    |> Repo.all()
+  end
+
+  defp available_rows(brand_id) do
+    from bp in BrandProduct,
+      join: p in Product,
+      on: p.id == bp.product_id,
+      where: bp.brand_id == ^brand_id and bp.is_available == true and is_nil(p.discontinued_at),
+      select: %{
+        product_id: p.id,
+        store_product_id: bp.id,
+        name: p.name,
+        description: p.description,
+        price: bp.price,
+        image_url: p.image_url,
+        sold_by_weight: p.sold_by_weight,
+        unit: p.unit_of_measure
+      }
+  end
+
+  @doc """
   A product the shopper may offer instead: same store, available. Shaped for an
   order line's `"substitute"` (string keys, price as a two-decimal string), or nil.
   """
@@ -651,7 +697,7 @@ def list_items_by_category(brand_id, category_key, terms \\ []) do
     end
 
   query
-  |> select([bp, p], %{name: p.name, description: p.description, price: bp.price, image_url: p.image_url})
+  |> select([bp, p], %{product_id: p.id, name: p.name, description: p.description, price: bp.price, image_url: p.image_url})
   |> Repo.all()
   |> Enum.map(fn item -> %{item | price: item.price && Decimal.to_float(item.price)} end)
 end

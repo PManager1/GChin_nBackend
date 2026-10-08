@@ -10,14 +10,14 @@ defmodule UdoWeb.CheckoutAttrs do
   """
 
   alias Udo.Money
-  alias Udo.Picking.Items
 
   @doc """
   `fees`: `%{delivery_fee, service_fee, tip, address, mode}`, as shown on the page.
   """
   def build(cart, brand_id, store_name, fees) do
-    lines = Enum.map(cart_items(cart), &line/1)
-    info = Udo.Products.line_info(Enum.map(lines, & &1["product_id"]))
+    # The page's view of the lines; the server reprices them from the catalog
+    # (`Udo.Payments.Checkout.from_server_cart/2`) through the same builder.
+    lines = cart |> cart_items() |> Enum.map(&{&1, nil}) |> Udo.Carts.order_lines()
 
     %{
       "brand_id" => to_string(brand_id || "store"),
@@ -32,7 +32,7 @@ defmodule UdoWeb.CheckoutAttrs do
       "delivery_mode" => Map.get(fees, :mode) || "delivery",
       "item_count" => lines |> Enum.map(& &1["qty"]) |> Enum.sum(),
       "delivery_address" => %{"street" => fees.address},
-      "items_snapshot" => Enum.map(lines, &Items.new_line(&1, Map.get(info, &1["product_id"], %{}))),
+      "items_snapshot" => lines,
       "status" => "pending"
     }
   end
@@ -55,16 +55,4 @@ defmodule UdoWeb.CheckoutAttrs do
 
   defp cart_items(%{items: items}) when is_list(items), do: items
   defp cart_items(_cart), do: []
-
-  defp line(item) do
-    %{
-      "product_id" => Map.get(item, :product_id),
-      "name" => Map.get(item, :name) || "Item",
-      "price" => Map.get(item, :price) || 0,
-      "qty" => Map.get(item, :quantity) || 1,
-      "image_url" => Map.get(item, :image_url) || "",
-      "note" => "",
-      "description" => Map.get(item, :description) || ""
-    }
-  end
 end

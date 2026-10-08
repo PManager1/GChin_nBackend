@@ -5,9 +5,11 @@ defmodule Udo.BrandSearchAPI do
   runs in-app through Udo.Search.
   """
 
-  @doc "Fetches full brand detail for the store page."
+  @doc "Fetches full brand detail for the store page. Tests stub it with `Req.Test` via `config :udo, :brand_api_req_options`."
   def get_brand(id) when is_binary(id) do
-    case Req.get(api_base() <> "brands/#{id}", receive_timeout: 8_000) do
+    opts = Keyword.merge([receive_timeout: 8_000], Application.get_env(:udo, :brand_api_req_options, []))
+
+    case Req.get(api_base() <> "brands/#{id}", opts) do
       {:ok, %{status: 200, body: body}} when is_map(body) -> {:ok, body}
       {:ok, %{status: status}} -> {:error, {:unexpected_status, status}}
       {:error, reason} -> {:error, reason}

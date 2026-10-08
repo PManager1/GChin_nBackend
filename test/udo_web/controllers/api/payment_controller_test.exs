@@ -41,4 +41,43 @@ defmodule UdoWeb.Api.PaymentControllerTest do
     assert %{"paymentIntentId" => "pi_app"} =
              conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", @body) |> json_response(200)
   end
+
+  describe "with a saved cart (cartId)" do
+    setup do
+      user = user!()
+      store = Udo.CatalogFixtures.store!()
+      milk = Udo.CatalogFixtures.product!(store, "Milk", "3.49")
+      {:ok, line} = Udo.Carts.add_item(user.id, store.id, %{product_id: milk.product.id, name: "Milk", description: "", price: "3.49"})
+      body = Map.merge(@body, %{"restaurantId" => store.id, "serverPricing" => true, "cartId" => line.cart_id, "cartItemIds" => [line.id]})
+      {:ok, user: user, milk: milk, body: body}
+    end
+
+    test "a line the store stopped selling: 409 with the names, no hold", %{conn: conn, user: user, milk: milk, body: body} do
+      Udo.Repo.update!(Ecto.Changeset.change(milk.shelf, is_available: false))
+
+      assert %{"error" => "items_unavailable", "message" => message, "items" => [%{"name" => "Milk", "cartItemId" => _}]} =
+               conn |> authed(user) |> post(~p"/api/v1/payments/intents", body) |> json_response(409)
+
+      assert message =~ "no longer available: Milk"
+    end
+
+    test "someone else's cart: 404, no hold", %{conn: conn, body: body} do
+      assert %{"error" => "cart_not_found"} =
+               conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", body) |> json_response(404)
+    end
+
+    test "the hold is the server's total for the cart, whatever the app sent", %{conn: conn, user: user, body: body} do
+      test_pid = self()
+
+      expect(Udo.PaymentsMock, :create_intent, fn cents, meta, [] ->
+        send(test_pid, {:meta, meta})
+        held(cents)
+      end)
+
+      body = put_in(body["items"], [%{"itemId" => "x", "itemName" => "Milk", "price" => 0.01, "quantity" => 1}])
+      # 3.49 + 0.28 tax + 5.00 + 1.50 (server fees)
+      assert %{"total" => "10.27"} = conn |> authed(user) |> post(~p"/api/v1/payments/intents", body) |> json_response(200)
+      assert_received {:meta, %{"cart_sig" => _}}
+    end
+  end
 end

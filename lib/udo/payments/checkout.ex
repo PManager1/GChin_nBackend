@@ -17,7 +17,7 @@ defmodule Udo.Payments.Checkout do
 
   require Logger
 
-  alias Udo.{Money, Orders, Payments, Repo}
+  alias Udo.{Carts, Money, Orders, Payments, Repo}
   alias Udo.Orders.Order
   alias Udo.Picking.Totals
 
@@ -90,11 +90,14 @@ defmodule Udo.Payments.Checkout do
   from the order contents, so a changed cart, tip or address gets a new key.
   """
   def start(user, attrs, extra_metadata \\ %{}, opts \\ []) do
-    %{total: total} = price(attrs)
-    hold = Payments.hold_cents(total)
-    metadata = Map.merge(extra_metadata, Payments.metadata(user.id, attrs["brand_id"], attrs["cart_id"]))
-
-    with {:ok, intent} <- create_intent(user, hold, metadata, opts[:idempotency_key]) do
+    with {:ok, attrs} <- from_server_cart(user, attrs),
+         %{total: total} = price(attrs),
+         hold = Payments.hold_cents(total),
+         metadata =
+           extra_metadata
+           |> Map.merge(Payments.metadata(user.id, attrs["brand_id"], attrs["cart_id"]))
+           |> put_sig(attrs["cart_sig"]),
+         {:ok, intent} <- create_intent(user, hold, metadata, opts[:idempotency_key]) do
       {:ok,
        %{
          payment_intent_id: intent.id,
@@ -134,8 +137,8 @@ defmodule Udo.Payments.Checkout do
   placed with this intent), or `{:error, reason}` with the hold released.
   """
   def place_order(user, attrs, intent_id) when is_binary(intent_id) and intent_id != "" do
-    attrs = priced(attrs)
-
+    # An order already placed with this intent comes first: a retry after the
+    # ordered lines left the cart must return that order, not reprice an empty cart.
     case Payments.order_for_intent(intent_id) do
       %Order{user_id: user_id} = order when user_id == user.id ->
         {:ok, order}
@@ -144,28 +147,83 @@ defmodule Udo.Payments.Checkout do
         {:error, :payment_user_mismatch}
 
       nil ->
-        hold = Payments.hold_cents(attrs["total_amount"])
-
-        attrs =
-          Map.merge(attrs, %{
-            "payment_intent_id" => intent_id,
-            "authorized_cents" => hold,
-            "payment_status" => "authorized"
-          })
-
-        user
-        |> Orders.create_order(attrs,
-          authorize_payment: fn _user, _attrs -> verify(user, intent_id, hold) end,
-          clear_cart: cart_to_clear(attrs)
-        )
-        |> after_create(user, intent_id)
+        case from_server_cart(user, attrs) do
+          {:ok, attrs} -> create(user, priced(attrs), intent_id)
+          error -> refuse(error, user, intent_id)
+        end
     end
   end
 
   def place_order(_user, _attrs, _intent_id), do: {:error, :payment_required}
 
-  # Web checkouts come from a saved cart (`UdoWeb.CheckoutAttrs`): the lines they
-  # ordered leave it with the order. Mobile carts are on the device, so no cart_item_ids.
+  defp create(user, attrs, intent_id) do
+    hold = Payments.hold_cents(attrs["total_amount"])
+
+    attrs =
+      Map.merge(attrs, %{
+        "payment_intent_id" => intent_id,
+        "authorized_cents" => hold,
+        "payment_status" => "authorized"
+      })
+
+    user
+    |> Orders.create_order(attrs,
+      authorize_payment: fn _user, _attrs -> verify(user, intent_id, hold, attrs["cart_sig"]) end,
+      clear_cart: cart_to_clear(attrs)
+    )
+    |> after_create(user, intent_id)
+  end
+
+  @doc """
+  Orders from a saved cart (web, and app builds that send `cartId`) are priced from
+  that cart, never from lines or prices the client sent: the user's own cart, exactly
+  the `cart_item_ids` asked for (all lines if none are given), at today's catalog price.
+  Adds `cart_sig`, the fingerprint the hold keeps. Without a `cart_id` (older app
+  builds, restaurant carts kept on the phone) the attrs are returned as they are.
+
+  Errors: `:cart_not_found`, `:cart_changed` (a line asked for is gone), and
+  `{:items_unavailable, [%{cart_item_id, name}]}`.
+  """
+  def from_server_cart(user, %{"cart_id" => cart_id} = attrs) when cart_id not in [nil, ""] do
+    with %Udo.Carts.Cart{} = cart <- Carts.get_user_cart(user.id, cart_id) || {:error, :cart_not_found},
+         {:ok, items} <- asked_lines(cart, attrs["cart_item_ids"]),
+         {priced, []} <- Carts.check_lines(cart.brand_id, items) do
+      Carts.refresh_lines(user.id, cart.brand_id, priced)
+      lines = Carts.order_lines(priced)
+
+      {:ok,
+       Map.merge(attrs, %{
+         "brand_id" => cart.brand_id,
+         "cart_id" => cart.id,
+         "cart_item_ids" => Enum.map(items, & &1.id),
+         "items_snapshot" => lines,
+         "item_count" => lines |> Enum.map(& &1["qty"]) |> Enum.sum(),
+         "cart_sig" => Carts.cart_sig(priced)
+       })}
+    else
+      {:error, _} = error -> error
+      {_priced, unavailable} -> {:error, {:items_unavailable, Enum.map(unavailable, &%{cart_item_id: &1.id, name: &1.name})}}
+    end
+  end
+
+  def from_server_cart(_user, attrs), do: {:ok, attrs}
+
+  defp asked_lines(%{items: []}, _ids), do: {:error, :cart_changed}
+  defp asked_lines(%{items: items}, ids) when ids in [nil, []], do: {:ok, items}
+
+  defp asked_lines(%{items: items}, ids) when is_list(ids) do
+    ids = ids |> Enum.map(&to_string/1) |> Enum.uniq()
+    asked = Enum.filter(items, &(&1.id in ids))
+    if length(asked) == length(ids), do: {:ok, asked}, else: {:error, :cart_changed}
+  end
+
+  defp asked_lines(_cart, _ids), do: {:error, :cart_changed}
+
+  defp put_sig(metadata, nil), do: metadata
+  defp put_sig(metadata, sig), do: Map.put(metadata, "cart_sig", sig)
+
+  # Saved carts (`from_server_cart/2`): the lines that were priced leave the cart
+  # with the order, and nothing else does.
   defp cart_to_clear(%{"cart_id" => cart_id, "cart_item_ids" => [_ | _] = ids}) do
     case Ecto.UUID.cast(cart_id) do
       {:ok, cart_id} -> {cart_id, for(id <- ids, {:ok, id} <- [Ecto.UUID.cast(id)], do: id)}
@@ -175,11 +233,14 @@ defmodule Udo.Payments.Checkout do
 
   defp cart_to_clear(_attrs), do: nil
 
-  defp verify(user, intent_id, hold) do
+  defp verify(user, intent_id, hold, sig) do
     user_id = to_string(user.id)
 
     case Payments.adapter().retrieve_intent(intent_id) do
       {:ok, %{metadata: %{"user_id" => other}}} when other != user_id -> {:error, :payment_user_mismatch}
+      # The cart changed between the hold and the order (another tab or device, a
+      # price edit). Holds made before fingerprints were kept have none: not checked.
+      {:ok, %{metadata: %{"cart_sig" => held}}} when is_binary(sig) and held != sig -> {:error, :cart_changed}
       {:ok, %{status: "requires_capture", amount: ^hold}} -> :ok
       {:ok, %{status: "requires_capture", amount: amount}} -> {:error, {:payment_amount_mismatch, amount, hold}}
       {:ok, %{status: status}} -> {:error, {:payment_not_authorized, status}}

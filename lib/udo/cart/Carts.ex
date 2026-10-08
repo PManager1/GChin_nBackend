@@ -33,16 +33,24 @@ defmodule Udo.Carts do
 end
 
 
-  @doc "Deterministic product identity: real id if present, else SHA256 fallback."
-  def product_key(%{"id" => id}) when is_binary(id) and id != "", do: id
-  def product_key(%{id: id}) when is_binary(id) and id != "", do: id
+  @doc """
+  A cart line's identity: the catalog `product_id` when there is one, else a hash of
+  brand, name and description (lines from before product ids were kept). Menus reuse
+  a name in several sections at different prices, so the name alone can't be the key.
+  """
   def product_key(item) do
-    brand_id = fetch(item, :brand_id)
-    name = fetch(item, :name)
-    description = fetch(item, :description)
+    case to_string(fetch(item, :product_id)) do
+      "" ->
+        brand_id = fetch(item, :brand_id)
+        name = fetch(item, :name)
+        description = fetch(item, :description)
 
-    :crypto.hash(:sha256, brand_id <> "|" <> name <> "|" <> description)
-    |> Base.encode16(case: :lower)
+        :crypto.hash(:sha256, brand_id <> "|" <> name <> "|" <> description)
+        |> Base.encode16(case: :lower)
+
+      product_id ->
+        product_id
+    end
   end
 
   defp fetch(item, key), do: Map.get(item, key) || Map.get(item, to_string(key)) || ""
@@ -71,7 +79,7 @@ end
   Writes lines into a cart in one go (reorder). Call it inside a transaction that
   holds the cart row lock. `:replace` empties the cart first; `:merge` adds each
   quantity to a line with the same key, at today's price. Keys are the same as
-  `add_item/3` makes from a store page, so merged lines meet the ones already there.
+  `add_item/3` makes from a store page (the product id), so merged lines meet the ones already there.
 
   `lines`: `%{product_id, name, description, price, image_url, quantity}`.
   """
@@ -80,7 +88,7 @@ end
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     Enum.each(lines, fn line ->
-      key = product_key(%{brand_id: cart.brand_id, name: line.name, description: line.description || ""})
+      key = product_key(%{product_id: line.product_id, brand_id: cart.brand_id, name: line.name, description: line.description || ""})
 
       %CartItem{}
       |> CartItem.changeset(%{
@@ -164,6 +172,107 @@ end
       |> preload(items: ^from(i in CartItem, order_by: [asc: i.inserted_at]))
       |> Repo.one()
     end
+
+  @doc "The user's cart with this id (items preloaded), or nil: never another user's cart."
+  def get_user_cart(user_id, cart_id) do
+    case Ecto.UUID.cast(cart_id) do
+      {:ok, id} ->
+        Cart
+        |> where([c], c.id == ^id and c.user_id == ^user_id)
+        |> preload(items: ^from(i in CartItem, order_by: [asc: i.inserted_at]))
+        |> Repo.one()
+
+      :error ->
+        nil
+    end
+  end
+
+  @doc """
+  Checks cart lines against the store's catalog today: `{priced, unavailable}`.
+  `priced` is `[{item, row}]` with the catalog row to price it from. A line without
+  a product id (added before ids were kept) matches by name when exactly one
+  available product has it; otherwise it counts as unavailable.
+  """
+  def check_lines(brand_id, items) do
+    rows = Udo.Products.cart_rows(brand_id, Enum.map(items, & &1.product_id))
+
+    {priced, unavailable} =
+      Enum.reduce(items, {[], []}, fn item, {priced, unavailable} ->
+        row =
+          case item.product_id do
+            id when id in [nil, ""] ->
+              case Udo.Products.by_name(brand_id, item.name) do
+                [row] -> row
+                _ -> nil
+              end
+
+            id ->
+              Map.get(rows, id)
+          end
+
+        if row, do: {[{item, row} | priced], unavailable}, else: {priced, [item | unavailable]}
+      end)
+
+    {Enum.reverse(priced), Enum.reverse(unavailable)}
+  end
+
+  @doc "Ids of the cart's lines that can't be ordered today (greyed in the drawer and checkout)."
+  def unavailable_ids(nil), do: MapSet.new()
+
+  def unavailable_ids(%{brand_id: brand_id, items: items}) do
+    {_priced, unavailable} = check_lines(brand_id, items)
+    MapSet.new(unavailable, & &1.id)
+  end
+
+  @doc """
+  Saves what `check_lines/2` found on the cart rows: today's catalog price, and the
+  product id of a line matched by name, so it's looked up by id from now on.
+  """
+  def refresh_lines(user_id, brand_id, priced) do
+    changed =
+      for {item, row} <- priced,
+          item.product_id in [nil, ""] or not Decimal.equal?(item.price || 0, row.price) do
+        Repo.update_all(from(i in CartItem, where: i.id == ^item.id), set: [product_id: row.product_id, price: row.price])
+      end
+
+    if changed != [], do: notify(user_id, brand_id)
+    :ok
+  end
+
+  @doc """
+  Order lines (`Udo.Picking.Items.new_line/2`) for cart lines, the same for web and
+  app checkouts. `priced` is `[{item, row}]`; a nil row keeps the line's own price.
+  """
+  def order_lines(priced) do
+    lines =
+      Enum.map(priced, fn {item, row} ->
+        %{
+          "product_id" => (row && row.product_id) || Map.get(item, :product_id),
+          "name" => Map.get(item, :name) || "Item",
+          "price" => (row && row.price) || Map.get(item, :price) || 0,
+          "qty" => Map.get(item, :quantity) || 1,
+          "image_url" => Map.get(item, :image_url) || "",
+          "note" => "",
+          "description" => Map.get(item, :description) || ""
+        }
+      end)
+
+    info = Udo.Products.line_info(Enum.map(lines, & &1["product_id"]))
+    Enum.map(lines, &Udo.Picking.Items.new_line(&1, Map.get(info, &1["product_id"], %{})))
+  end
+
+  @doc """
+  Fingerprint of exactly what was priced: each line's id, quantity and unit price.
+  Kept on the card hold; the order is placed only if the cart still matches it.
+  """
+  def cart_sig(priced) do
+    priced
+    |> Enum.map(fn {item, row} -> "#{item.id}:#{item.quantity}:#{Udo.Money.to_string(row.price)}" end)
+    |> Enum.sort()
+    |> Enum.join(";")
+    |> then(&:crypto.hash(:sha256, &1))
+    |> Base.encode16(case: :lower)
+  end
 
   @doc "Every non-empty cart, most-recently-updated first — for the drawer footer."
   def list_active_carts(user_id) do
