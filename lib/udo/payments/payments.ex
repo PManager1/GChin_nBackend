@@ -14,7 +14,10 @@ defmodule Udo.Payments do
 
   require Logger
 
+  import Ecto.Query, only: [from: 2]
+
   alias Udo.{Money, Repo}
+  alias Udo.Accounts.Profile
   alias Udo.Orders.Order
 
   @app "udo"
@@ -159,6 +162,91 @@ defmodule Udo.Payments do
       _ ->
         Logger.warning("[payments] #{action} failed for order #{order.order_number}: #{inspect(reason)}")
         {:error, reason}
+    end
+  end
+
+  ## Saved card (one per user: Account → Wallet)
+  #
+  # The app makes the PaymentMethod with publishable_key/1 and sends its id here;
+  # it's attached to the user's Stripe customer and kept on their profile.
+
+  @doc "The user's saved card as the apps read it (`id, brand, last4, expMonth, expYear`), or nil."
+  def saved_card(user_id) do
+    case Repo.get(Profile, user_id) do
+      %Profile{saved_payment_method: %{"id" => _} = card} -> card
+      _ -> nil
+    end
+  end
+
+  @doc "Attaches a PaymentMethod to the user's customer and makes it their saved card (replacing any old one)."
+  def save_card(user_id, pm_id) when is_binary(pm_id) and pm_id != "" do
+    profile = Repo.get(Profile, user_id) || %Profile{id: user_id}
+    known = profile.stripe_customer_id
+
+    with {:ok, customer} <- customer(user_id, known, pm_id),
+         {:ok, customer, card} <- attach(user_id, pm_id, customer, known) do
+      old = saved_card(user_id)
+      saved = %{"id" => card.id, "brand" => card.brand, "last4" => card.last4, "expMonth" => card.exp_month, "expYear" => card.exp_year}
+
+      %Profile{id: user_id, stripe_customer_id: customer, saved_payment_method: saved}
+      |> Repo.insert!(on_conflict: {:replace, [:stripe_customer_id, :saved_payment_method, :updated_at]}, conflict_target: :id)
+
+      if old && old["id"] != card.id, do: detach(old["id"])
+      {:ok, saved}
+    end
+  end
+
+  def save_card(_user_id, _pm_id), do: {:error, :invalid_payment_method}
+
+  @doc "Detaches the saved card and forgets it. A card Stripe no longer has counts as deleted."
+  def delete_card(user_id) do
+    case saved_card(user_id) do
+      nil ->
+        :ok
+
+      %{"id" => pm_id} ->
+        with :ok <- detach(pm_id) do
+          Repo.update_all(from(p in Profile, where: p.id == ^user_id), set: [saved_payment_method: nil])
+          :ok
+        end
+    end
+  end
+
+  defp customer(_user_id, known, _pm_id) when is_binary(known) and known != "", do: {:ok, known}
+
+  defp customer(user_id, _known, pm_id) do
+    with {:ok, %{id: id}} <- adapter().create_customer(%{"app" => @app, "user_id" => user_id}, "customer:#{user_id}:#{pm_id}"),
+         do: {:ok, id}
+  end
+
+  # A customer saved under another Stripe account (or deleted) is not found: start a new one once.
+  defp attach(user_id, pm_id, customer, known) do
+    case adapter().attach_card(pm_id, customer) do
+      {:ok, card} ->
+        {:ok, customer, card}
+
+      {:error, :not_found} when customer == known ->
+        Logger.warning("[payments] saved Stripe customer not found for user #{user_id}; creating a new one")
+
+        with {:ok, fresh} <- customer(user_id, nil, pm_id),
+             {:ok, card} <- adapter().attach_card(pm_id, fresh),
+             do: {:ok, fresh, card}
+
+      {:error, :not_found} ->
+        {:error, :invalid_payment_method}
+
+      error ->
+        error
+    end
+  end
+
+  defp detach(pm_id) do
+    case adapter().detach_card(pm_id) do
+      {:ok, _} -> :ok
+      # Already gone or never attached on this account: nothing left to remove.
+      {:error, :not_found} -> :ok
+      {:error, {:stripe, "payment_method_unexpected_state", _}} -> :ok
+      {:error, reason} -> {:error, reason}
     end
   end
 

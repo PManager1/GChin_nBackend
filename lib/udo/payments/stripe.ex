@@ -56,6 +56,31 @@ defmodule Udo.Payments.Stripe do
     end
   end
 
+  # MARK: Saved cards
+
+  @impl true
+  def create_customer(metadata, key) do
+    form = Enum.map(metadata, fn {k, v} -> {"metadata[#{k}]", to_string(v)} end)
+
+    with {:ok, body} <- raw_request(:post, "/customers", form: form, idempotency_key: key), do: {:ok, %{id: body["id"]}}
+  end
+
+  @impl true
+  def attach_card(pm_id, customer_id) do
+    with {:ok, body} <- raw_request(:post, "/payment_methods/#{encode(pm_id)}/attach", form: [{"customer", customer_id}]),
+         do: {:ok, card(body)}
+  end
+
+  @impl true
+  def detach_card(pm_id) do
+    with {:ok, body} <- raw_request(:post, "/payment_methods/#{encode(pm_id)}/detach", form: []), do: {:ok, card(body)}
+  end
+
+  defp card(body) do
+    c = body["card"] || %{}
+    %{id: body["id"], brand: c["brand"], last4: c["last4"], exp_month: c["exp_month"], exp_year: c["exp_year"]}
+  end
+
   # MARK: HTTP
 
   defp request(method, path, opts \\ []) do

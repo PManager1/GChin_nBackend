@@ -80,4 +80,73 @@ defmodule UdoWeb.Api.PaymentControllerTest do
       assert_received {:meta, %{"cart_sig" => _}}
     end
   end
+
+  test "config gives the apps the server's publishable key", %{conn: conn} do
+    assert %{"publishableKey" => "pk_test_fake"} =
+             conn |> authed(user!()) |> get(~p"/api/v1/payments/config") |> json_response(200)
+  end
+
+  describe "saved card" do
+    defp card(pm), do: {:ok, %{id: pm, brand: "visa", last4: "4242", exp_month: 12, exp_year: 2034}}
+
+    test "attach makes a customer once, saves the card, and GET returns it", %{conn: conn} do
+      user = user!()
+      expect(Udo.PaymentsMock, :create_customer, fn %{"user_id" => _}, "customer:" <> _ -> {:ok, %{id: "cus_1"}} end)
+      expect(Udo.PaymentsMock, :attach_card, fn "pm_1", "cus_1" -> card("pm_1") end)
+
+      assert %{"id" => "pm_1", "brand" => "visa", "last4" => "4242", "expMonth" => 12, "expYear" => 2034} =
+               conn |> authed(user) |> post(~p"/api/v1/stripe/attach-payment-method", %{paymentMethodId: "pm_1"}) |> json_response(200)
+
+      assert %{"hasPaymentMethod" => true, "paymentMethod" => %{"id" => "pm_1", "last4" => "4242"}} =
+               build_conn() |> authed(user) |> get(~p"/api/v1/stripe/payment-method") |> json_response(200)
+
+      # A second card reuses the customer and detaches the old one.
+      expect(Udo.PaymentsMock, :attach_card, fn "pm_2", "cus_1" -> card("pm_2") end)
+      expect(Udo.PaymentsMock, :detach_card, fn "pm_1" -> card("pm_1") end)
+
+      assert %{"id" => "pm_2"} =
+               build_conn() |> authed(user) |> post(~p"/api/v1/stripe/attach-payment-method", %{paymentMethodId: "pm_2"}) |> json_response(200)
+    end
+
+    test "a customer from another Stripe account is replaced once", %{conn: conn} do
+      user = user!()
+      Udo.Repo.insert!(%Udo.Accounts.Profile{id: user.id, stripe_customer_id: "cus_old"})
+      expect(Udo.PaymentsMock, :attach_card, fn "pm_1", "cus_old" -> {:error, :not_found} end)
+      expect(Udo.PaymentsMock, :create_customer, fn _meta, _key -> {:ok, %{id: "cus_new"}} end)
+      expect(Udo.PaymentsMock, :attach_card, fn "pm_1", "cus_new" -> card("pm_1") end)
+
+      assert %{"id" => "pm_1"} =
+               conn |> authed(user) |> post(~p"/api/v1/stripe/attach-payment-method", %{paymentMethodId: "pm_1"}) |> json_response(200)
+
+      assert Udo.Repo.get!(Udo.Accounts.Profile, user.id).stripe_customer_id == "cus_new"
+    end
+
+    test "a bad or missing card id is a 422 with a message the app shows", %{conn: conn} do
+      user = user!()
+      expect(Udo.PaymentsMock, :create_customer, fn _meta, _key -> {:ok, %{id: "cus_1"}} end)
+      expect(Udo.PaymentsMock, :attach_card, fn "pm_bad", "cus_1" -> {:error, :not_found} end)
+
+      assert %{"error" => _} =
+               conn |> authed(user) |> post(~p"/api/v1/stripe/attach-payment-method", %{paymentMethodId: "pm_bad"}) |> json_response(422)
+
+      assert %{"error" => _} =
+               build_conn() |> authed(user) |> post(~p"/api/v1/stripe/attach-payment-method", %{}) |> json_response(422)
+
+      assert %{"hasPaymentMethod" => false} =
+               build_conn() |> authed(user) |> get(~p"/api/v1/stripe/payment-method") |> json_response(200)
+    end
+
+    test "delete detaches and forgets the card; a card Stripe lost still deletes", %{conn: conn} do
+      user = user!()
+      saved = %{"id" => "pm_1", "brand" => "visa", "last4" => "4242", "expMonth" => 12, "expYear" => 2034}
+      Udo.Repo.insert!(%Udo.Accounts.Profile{id: user.id, stripe_customer_id: "cus_1", saved_payment_method: saved})
+      expect(Udo.PaymentsMock, :detach_card, fn "pm_1" -> {:error, :not_found} end)
+
+      assert %{"deleted" => true} = conn |> authed(user) |> delete(~p"/api/v1/stripe/payment-method") |> json_response(200)
+      assert Udo.Payments.saved_card(user.id) == nil
+
+      # Nothing saved: still fine, no Stripe call.
+      assert %{"deleted" => true} = build_conn() |> authed(user) |> delete(~p"/api/v1/stripe/payment-method") |> json_response(200)
+    end
+  end
 end

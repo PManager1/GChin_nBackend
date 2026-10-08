@@ -44,4 +44,19 @@ defmodule Udo.Payments.Adapter do
   @callback refund(id :: String.t(), amount_cents :: pos_integer(), idempotency_key :: String.t()) ::
               {:ok, map()} | {:error, error()}
   @callback search_intents(query :: String.t()) :: {:ok, [intent()]} | {:error, error()}
+
+  # Saved cards (Account → Wallet). Cards come back as
+  # `%{id, brand, last4, exp_month, exp_year}`.
+
+  @type card :: %{
+          id: String.t(),
+          brand: String.t() | nil,
+          last4: String.t() | nil,
+          exp_month: integer() | nil,
+          exp_year: integer() | nil
+        }
+
+  @callback create_customer(metadata :: map(), idempotency_key :: String.t()) :: {:ok, %{id: String.t()}} | {:error, error()}
+  @callback attach_card(payment_method_id :: String.t(), customer_id :: String.t()) :: {:ok, card()} | {:error, error()}
+  @callback detach_card(payment_method_id :: String.t()) :: {:ok, card()} | {:error, error()}
 end

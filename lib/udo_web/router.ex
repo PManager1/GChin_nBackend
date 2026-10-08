@@ -250,6 +250,13 @@ end
 
     # Card hold for a checkout; then POST /orders with paymentIntentId.
     post "/payments/intents", PaymentController, :create_intent
+    # The publishable key for card flows outside checkout (Add Payment Method, Wallet).
+    get "/payments/config", PaymentController, :config
+
+    # Saved card, one per user (paths the apps already call, from the Go backend).
+    get    "/stripe/payment-method", PaymentController, :saved_card
+    post   "/stripe/attach-payment-method", PaymentController, :attach_card
+    delete "/stripe/payment-method", PaymentController, :delete_card
 
     # Live picking, worker side (providers only). Live updates: channel "order:<id>".
     get   "/worker/orders", WorkerOrderController, :index

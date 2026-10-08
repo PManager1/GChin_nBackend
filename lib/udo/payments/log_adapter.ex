@@ -42,6 +42,24 @@ defmodule Udo.Payments.LogAdapter do
   @impl true
   def search_intents(_query), do: {:ok, []}
 
+  @impl true
+  def create_customer(_metadata, _key) do
+    log(:create_customer, [])
+    {:ok, %{id: "cus_log_" <> Integer.to_string(System.unique_integer([:positive]))}}
+  end
+
+  @impl true
+  def attach_card(pm_id, _customer_id) do
+    log(:attach_card, id: pm_id)
+    {:ok, %{id: pm_id, brand: "visa", last4: "4242", exp_month: 12, exp_year: 2034}}
+  end
+
+  @impl true
+  def detach_card(pm_id) do
+    log(:detach_card, id: pm_id)
+    {:ok, %{id: pm_id, brand: "visa", last4: "4242", exp_month: 12, exp_year: 2034}}
+  end
+
   defp intent(id, status, amount, metadata, secret) do
     %{id: id, status: status, amount: amount, amount_received: 0, metadata: metadata, client_secret: secret,
       created: System.os_time(:second)}
