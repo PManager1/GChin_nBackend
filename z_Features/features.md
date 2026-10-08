@@ -1,5 +1,8 @@
 **_Big ones _**
 
+
+> Big -  Finish the /Store to synch the cart and also update its design like we used to have. 
+
 > Big - Show the driver live locatoin. 
 
 Lets use the word gigRequest  or gigOffer to send out the offers to the nearby workers. 
