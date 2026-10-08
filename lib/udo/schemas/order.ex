@@ -155,14 +155,25 @@ defmodule Udo.Orders.Order do
     end
   end
 
+  # "ALDI-89EC78": store name (uppercase, letters/digits only, max 10) + 6 hex chars.
   defp generate_order_number(changeset) do
     case get_field(changeset, :order_number) do
       nil ->
         code = :crypto.strong_rand_bytes(3) |> Base.encode16()
-        put_change(changeset, :order_number, "UDO-#{code}")
+        prefix = order_prefix(get_field(changeset, :brand_name))
+        put_change(changeset, :order_number, "#{prefix}-#{code}")
 
       _ ->
         changeset
     end
   end
+
+  defp order_prefix(name) when is_binary(name) do
+    case name |> String.upcase() |> String.replace(~r/[^A-Z0-9]/, "") |> String.slice(0, 10) do
+      "" -> "UDO"
+      prefix -> prefix
+    end
+  end
+
+  defp order_prefix(_), do: "UDO"
 end

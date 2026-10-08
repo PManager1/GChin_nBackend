@@ -314,7 +314,7 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
 
       body = conn |> post("/api/v1/orders", ios_order(address.id)) |> json_response(201)
 
-      assert "UDO-" <> _ = body["orderNumber"]
+      assert "PIZZAPLACE-" <> _ = body["orderNumber"]
       order = Repo.get!(Udo.Orders.Order, body["id"])
       assert order.brand_name == "Pizza Place"
       assert order.item_count == 2
