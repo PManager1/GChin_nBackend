@@ -343,19 +343,22 @@ end
     |> Base.encode16(case: :lower)
   end
 
-  @doc "Every non-empty cart, most-recently-updated first — for the drawer footer."
+  @doc "Every non-empty cart, most-recently-updated first — for the drawer footer and the apps (`server_cart`)."
   def list_active_carts(user_id) do
     Cart
     |> where([c], c.user_id == ^user_id)
     |> join(:inner, [c], i in CartItem, on: i.cart_id == c.id)
-    |> group_by([c], c.id)
+    |> join(:left, [c], b in Udo.Brands.Brand, on: b.id == c.brand_id)
+    |> group_by([c, _i, b], [c.id, b.brand_type])
     |> having([c, i], sum(i.quantity) > 0)
     |> order_by([c], desc: c.updated_at)
-    |> select([c, i], %{
+    |> select([c, i, b], %{
       id: c.id, brand_id: c.brand_id, brand_name: c.brand_name,
-      brand_logo_url: c.brand_logo_url, item_count: sum(i.quantity)
+      brand_logo_url: c.brand_logo_url, item_count: sum(i.quantity), brand_type: b.brand_type
     })
     |> Repo.all()
+    # Whether the apps keep this store's cart on the server (restaurants: on the phone).
+    |> Enum.map(fn cart -> cart |> Map.put(:server_cart, Udo.Brands.server_cart?(cart.brand_type)) |> Map.delete(:brand_type) end)
   end
 
   @doc "Sum of quantities across ALL of a user's active carts — the header badge."

@@ -206,7 +206,19 @@ defmodule UdoWeb.Api.CartControllerTest do
     put_qty(conn, user, store, milk.product.id, 2)
 
     assert %{"success" => true, "carts" => [cart]} = conn |> authed(user) |> get(~p"/api/v1/carts/active") |> json_response(200)
-    assert cart |> Map.keys() |> Enum.sort() == ~w(brand_id brand_logo_url brand_name id item_count)
+    assert cart |> Map.keys() |> Enum.sort() == ~w(brand_id brand_logo_url brand_name id item_count server_cart)
     assert cart["item_count"] == 2
+    assert cart["server_cart"] == true
+  end
+
+  test "/carts/active marks restaurant carts (made on the web) server_cart false", %{conn: conn, user: user, store: store, milk: milk} do
+    put_qty(conn, user, store, milk.product.id, 1)
+    diner = store!(%{name: "Wing Spot", brand_type: "restaurant"})
+    wings = product!(diner, "Wings", "14.99")
+    # What the web /store page saves.
+    {:ok, _} = Carts.add_item(user.id, diner.id, %{product_id: wings.product.id, name: "Wings", description: "", price: "14.99"})
+
+    assert %{"carts" => carts} = conn |> authed(user) |> get(~p"/api/v1/carts/active") |> json_response(200)
+    assert carts |> Enum.map(&{&1["brand_id"], &1["server_cart"]}) |> Enum.sort() == Enum.sort([{store.id, true}, {diner.id, false}])
   end
 end

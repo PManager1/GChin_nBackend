@@ -85,4 +85,42 @@ defmodule UdoWeb.StoreLiveTest do
     assert id == milk.product.id
     assert [%{items: [%{product_id: ^id}]}] = Udo.Menus.list_menu(store.id, all: true)
   end
+
+  describe "a change made in the app shows on the open page without a reload" do
+    # The page handles the PubSub message, then the header and drawer updates it
+    # sends itself; the second render sees them.
+    defp settled(view) do
+      render(view)
+      render(view)
+    end
+
+    defp app_sets(user, store, milk, qty) do
+      row = Udo.Products.cart_rows(store.id, [milk.product.id])[milk.product.id]
+      {:ok, _} = Carts.set_line(user.id, store, row, qty)
+    end
+
+    defp card_qty(product_id), do: ~s([id^="qty-"][id$="-#{product_id}"])
+    defp drawer_line(product_id), do: ~s([phx-click="remove_item"][phx-value-key="#{product_id}"])
+    defp header_count(html, n), do: html =~ ~r/leading-none">\s*#{n}\s*</
+
+    for path <- ["/gstore", "/store"] do
+      test "#{path}: card, header count and drawer follow the app", %{conn: conn, user: user, store: store, milk: milk} do
+        {:ok, view, _html} = live(conn, "#{unquote(path)}/#{store.id}")
+        refute has_element?(view, card_qty(milk.product.id))
+
+        app_sets(user, store, milk, 3)
+        html = settled(view)
+        assert has_element?(view, card_qty(milk.product.id))
+        assert has_element?(view, drawer_line(milk.product.id))
+        assert header_count(html, 3)
+
+        # Removed in the app: gone from the card and the drawer, count back to none.
+        app_sets(user, store, milk, 0)
+        html = settled(view)
+        refute has_element?(view, card_qty(milk.product.id))
+        refute has_element?(view, drawer_line(milk.product.id))
+        refute header_count(html, 3)
+      end
+    end
+  end
 end

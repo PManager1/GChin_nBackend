@@ -5,6 +5,8 @@ defmodule UdoWeb.UserSocket do
   channel "chat:*", UdoWeb.ChatChannel
   # Live picking: worker app and customer tracking screen.
   channel "order:*", UdoWeb.OrderChannel
+  # Saved-cart changes, so the apps show web (and other device) edits live.
+  channel "cart:*", UdoWeb.CartChannel
 
   # The session token comes in an `x-auth-token` header (not the URL, so it stays out of logs).
   # Same token and lookup as the ApiAuth plug's Bearer header.
