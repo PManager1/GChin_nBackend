@@ -25,15 +25,34 @@ defmodule UdoWeb.Api.MessageJSON do
       recipient_id: message.recipient_id,
       sender_role: message.sender_role,
       sender_name: Udo.Messages.sender_name(message),
-      body: message.body,
+      body: body(message),
       image_url: message.image_url,
       read_at: message.read_at,
       inserted_at: message.inserted_at,
       kind: message.kind,
       line_id: message.line_id,
-      line: line(message)
+      line: line(message),
+      audio: audio(message)
     }
   end
+
+  # App versions without voice show the body as text, so a voice message carries this.
+  # New apps ignore body when kind is "voice".
+  @voice_fallback "🎤 Voice message: update the app to listen"
+  defp body(%{kind: "voice"}), do: @voice_fallback
+  defp body(message), do: message.body
+
+  # Voice metadata only; the file is fetched from GET /api/v1/messages/:id/audio (never the R2 key).
+  defp audio(%{kind: "voice"} = message) do
+    %{
+      duration_ms: message.duration_ms,
+      size_bytes: message.size_bytes,
+      played_at: message.played_at,
+      expired: Udo.Messages.voice_expired?(message)
+    }
+  end
+
+  defp audio(_message), do: nil
 
   # The order line a message is about, for its thumbnail ("Butter", photo).
   defp line(%{line_id: line_id, order: %Udo.Orders.Order{items_snapshot: items}}) when is_binary(line_id) do

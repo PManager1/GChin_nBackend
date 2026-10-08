@@ -169,6 +169,26 @@ defmodule UdoWeb.ChatLive do
                         class="w-[220px] h-[220px] rounded-2xl object-cover border border-gray-200 shadow-sm bg-gray-100"
                       />
                     </a>
+                    <%!-- Voice: listen only on the web; the file is served with range support (Safari) --%>
+                    <div
+                      :if={msg.kind == "voice"}
+                      class="px-2 py-1.5 rounded-2xl bg-white border border-gray-200 shadow-sm mb-1"
+                    >
+                      <%= if Udo.Messages.voice_expired?(msg) do %>
+                        <span class="text-xs text-gray-500 px-1.5">🎤 Voice message expired</span>
+                      <% else %>
+                        <audio
+                          controls
+                          preload="none"
+                          src={~p"/chat/audio/#{msg.id}"}
+                          class="h-9 w-[240px]"
+                        >
+                        </audio>
+                        <span class="block text-[10px] text-gray-400 px-1.5">
+                          🎤 {voice_length(msg.duration_ms)}{if msg.played_at && msg.sender_id == @current_user.id, do: " · Played"}
+                        </span>
+                      <% end %>
+                    </div>
                     <div
                       :if={msg.body not in [nil, ""]}
                       class={[
@@ -342,7 +362,27 @@ defmodule UdoWeb.ChatLive do
 
   def handle_info({:read, _read}, socket), do: {:noreply, socket}
 
+  # The sender sees "Played" under their voice message.
+  def handle_info({:played, %{order_id: order_id, message_id: id, at: at}}, socket) do
+    if order_id == socket.assigns.active_order_id do
+      messages = Enum.map(socket.assigns.chat_messages, &if(&1.id == id, do: %{&1 | played_at: at}, else: &1))
+      {:noreply, assign(socket, :chat_messages, messages)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_info({:chat_closed, _closed}, socket), do: {:noreply, socket}
+
   # --- helpers ---
+
+  # 7000 → "0:07"
+  defp voice_length(ms) when is_integer(ms) do
+    s = div(ms + 500, 1000)
+    "#{div(s, 60)}:#{s |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")}"
+  end
+
+  defp voice_length(_ms), do: ""
 
   defp clear_typing(socket, order_id) do
     case socket.assigns.typing_by_order[order_id] do

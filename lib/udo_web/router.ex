@@ -25,6 +25,8 @@ defmodule UdoWeb.Router do
     pipe_through :browser
 
     post "/session", SessionController, :create
+    # Web chat voice player (session login; range requests for Safari)
+    get "/chat/audio/:id", Api.MessageController, :web_audio
     delete "/session", SessionController, :delete
 
     # Place the live route here
@@ -250,6 +252,11 @@ end
     # Chat image: multipart "image" + optional "body", "sender_lat", "sender_lng", "sender_accuracy_m"
     post "/orders/:order_id/messages/image", MessageController, :create_image
     post "/orders/:order_id/messages/read", MessageController, :read
+    # Voice messages (private R2 bucket, served only through us)
+    post "/orders/:order_id/messages/voice", MessageController, :create_voice
+    get "/messages/:id/audio", MessageController, :audio
+    post "/messages/:id/played", MessageController, :played
+    post "/messages/:id/report", MessageController, :report
 
     # Card hold for a checkout; then POST /orders with paymentIntentId.
     post "/payments/intents", PaymentController, :create_intent

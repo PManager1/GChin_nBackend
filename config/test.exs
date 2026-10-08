@@ -59,6 +59,9 @@ config :udo, :cloudflare_r2,
   bucket: "test-bucket",
   public_url: "https://r2.test"
 
+# Voice messages on, into a stubbed bucket (limits come from config.exs).
+config :udo, :voice_messages, enabled: true, bucket: "test-voice"
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 

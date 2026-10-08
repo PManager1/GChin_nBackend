@@ -129,4 +129,125 @@ defmodule UdoWeb.Api.MessageControllerTest do
       assert json_response(conn, 422)["errors"]["body"]
     end
   end
+
+  describe "voice messages" do
+    setup %{customer: customer, order: order} do
+      shopper = user!("Sam")
+      {:ok, shopper: shopper, order: claim!(order, shopper)}
+    end
+
+    test "POST .../messages/voice saves it and returns audio metadata, never the R2 key", ctx do
+      stub_r2!()
+
+      body =
+        ctx.conn
+        |> post("/api/v1/orders/#{ctx.order.id}/messages/voice", %{
+          "audio" => voice_upload(ctx.tmp_dir, m4a_bytes(4_000)),
+          "duration_ms" => "4000"
+        })
+        |> json_response(201)
+
+      assert %{"kind" => "voice", "audio" => %{"duration_ms" => 4_000, "expired" => false}} = body["data"]
+      assert body["data"]["body"] =~ "update the app"
+      refute inspect(body) =~ "voice/"
+    end
+
+    test "limit errors carry their code", ctx do
+      stub_r2!()
+      insert_voice!(ctx.order, ctx.customer, 1)
+
+      body =
+        ctx.conn
+        |> post("/api/v1/orders/#{ctx.order.id}/messages/voice", %{
+          "audio" => voice_upload(ctx.tmp_dir, m4a_bytes(4_000)),
+          "duration_ms" => "4000"
+        })
+        |> json_response(429)
+
+      assert body["error"] == "rate_limited"
+
+      order = complete!(ctx.order)
+
+      body =
+        ctx.conn
+        |> post("/api/v1/orders/#{order.id}/messages/voice", %{
+          "audio" => voice_upload(ctx.tmp_dir, m4a_bytes(4_000))
+        })
+        |> json_response(422)
+
+      assert body["error"] == "chat_closed"
+    end
+
+    test "GET /messages/:id/audio serves the file with range support", ctx do
+      [message] = insert_voice!(ctx.order, ctx.shopper, 1, role: "driver")
+      stub_r2!(%{message.audio_key => "0123456789"})
+
+      conn = get(ctx.conn, "/api/v1/messages/#{message.id}/audio")
+      assert conn.status == 200
+      assert conn.resp_body == "0123456789"
+      assert get_resp_header(conn, "accept-ranges") == ["bytes"]
+      assert [content_type] = get_resp_header(conn, "content-type")
+      assert content_type =~ "audio/mp4"
+
+      conn = ctx.conn |> put_req_header("range", "bytes=0-1") |> get("/api/v1/messages/#{message.id}/audio")
+      assert conn.status == 206
+      assert conn.resp_body == "01"
+      assert get_resp_header(conn, "content-range") == ["bytes 0-1/10"]
+
+      conn = ctx.conn |> put_req_header("range", "bytes=-3") |> get("/api/v1/messages/#{message.id}/audio")
+      assert {conn.status, conn.resp_body} == {206, "789"}
+
+      conn = ctx.conn |> put_req_header("range", "bytes=8-") |> get("/api/v1/messages/#{message.id}/audio")
+      assert {conn.status, conn.resp_body} == {206, "89"}
+
+      conn = ctx.conn |> put_req_header("range", "bytes=50-60") |> get("/api/v1/messages/#{message.id}/audio")
+      assert conn.status == 416
+      assert get_resp_header(conn, "content-range") == ["bytes */10"]
+    end
+
+    test "audio is only for people in the chat, and 410 once expired", ctx do
+      [message] = insert_voice!(ctx.order, ctx.shopper, 1, role: "driver")
+      stub_r2!(%{message.audio_key => "AUDIO"})
+
+      stranger = authed(build_conn(), user!())
+      assert stranger |> get("/api/v1/messages/#{message.id}/audio") |> json_response(404)
+
+      complete!(ctx.order, 8)
+      assert ctx.conn |> get("/api/v1/messages/#{message.id}/audio") |> json_response(410)
+    end
+
+    test "GET /chat/audio/:id (web) uses the browser session", ctx do
+      [message] = insert_voice!(ctx.order, ctx.shopper, 1, role: "driver")
+      stub_r2!(%{message.audio_key => "AUDIO"})
+
+      assert build_conn() |> get("/chat/audio/#{message.id}") |> response(401)
+
+      token = Accounts.generate_user_session_token(ctx.shopper)
+
+      conn =
+        build_conn()
+        |> init_test_session(%{"user_token" => token})
+        |> put_req_header("range", "bytes=0-1")
+        |> get("/chat/audio/#{message.id}")
+
+      assert {conn.status, conn.resp_body} == {206, "AU"}
+    end
+
+    test "played and report", ctx do
+      [message] = insert_voice!(ctx.order, ctx.shopper, 1, role: "driver")
+
+      assert %{"played_at" => played_at} =
+               ctx.conn |> post("/api/v1/messages/#{message.id}/played") |> json_response(200)
+
+      assert played_at
+      assert ctx.conn |> post("/api/v1/messages/#{message.id}/report") |> json_response(200)
+      assert Udo.Repo.get!(Udo.Messages.Message, message.id).reported_at
+    end
+
+    test "the message list tells the apps the chat state and voice settings", ctx do
+      meta = ctx.conn |> get("/api/v1/orders/#{ctx.order.id}/messages") |> json_response(200) |> Map.get("meta")
+      assert meta["chat_state"] == "open"
+      assert meta["voice"] == %{"enabled" => true, "min_ms" => 1_000, "max_ms" => 60_000}
+    end
+  end
 end

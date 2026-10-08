@@ -48,6 +48,8 @@ Email shoudl go and the number shoudl also show up in the /admin page & show an 
 
 
 
+
+
 > Ask claude to improve the food icons on the ic or ac app on teh home page. 
 
 
@@ -323,6 +325,10 @@ show the screenshots of the app so users & restaurant owners can see, all the fe
 
 > on teh chat message show the user the option to reply back , 
 its already showing some hints but maybe we could do better. 
+
+> small minor - add to privacy page thta we save the voice mssage for some days 
+Tell people messages are saved. Add a small line in the chat, like “Voice messages are saved for support,” and mention it in your privacy policy.
+
 
 
 

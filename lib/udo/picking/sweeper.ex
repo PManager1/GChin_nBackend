@@ -10,6 +10,9 @@ defmodule Udo.Picking.Sweeper do
       with no order (checkout abandoned after paying) is released
     * old delivery paths (once a day): `order_tracking_geologs` rows past
       `Udo.Tracking.retention_days/0` are deleted
+    * old voice files (every hour): removed from R2 after the voice
+      `retention_days`, except reported messages and orders with evidence_hold
+      (`Udo.Messages.delete_expired_voice/1`)
 
   Every retry uses the same idempotency key as the first try, so repeating is
   safe; `Udo.Payments` reads the intent's real status after an error so a
@@ -29,13 +32,14 @@ defmodule Udo.Picking.Sweeper do
   @orphan_age_s 30 * 60
   @settle_after_s 60
   @prune_every_s 86_400
+  @voice_every_s 3_600
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
   @impl true
   def init(_opts) do
     schedule()
-    {:ok, %{last_orphan_sweep: 0, last_prune: 0}}
+    {:ok, %{last_orphan_sweep: 0, last_prune: 0, last_voice: 0}}
   end
 
   @impl true
@@ -43,11 +47,13 @@ defmodule Udo.Picking.Sweeper do
     now = DateTime.utc_now()
     orphans? = DateTime.to_unix(now) - state.last_orphan_sweep >= @orphan_every_s
     prune? = DateTime.to_unix(now) - state.last_prune >= @prune_every_s
+    voice? = DateTime.to_unix(now) - state.last_voice >= @voice_every_s
 
     state =
       try do
-        sweep(now, orphans: orphans?, prune: prune?)
+        sweep(now, orphans: orphans?, prune: prune?, voice: voice?)
         state = if orphans?, do: %{state | last_orphan_sweep: DateTime.to_unix(now)}, else: state
+        state = if voice?, do: %{state | last_voice: DateTime.to_unix(now)}, else: state
         if prune?, do: %{state | last_prune: DateTime.to_unix(now)}, else: state
       rescue
         e ->
@@ -61,14 +67,18 @@ defmodule Udo.Picking.Sweeper do
 
   defp schedule, do: Process.send_after(self(), :tick, @tick_ms)
 
-  @doc "One pass. `orphans: true` also asks Stripe for abandoned holds; `prune: true` deletes old paths."
+  @doc """
+  One pass. `orphans: true` also asks Stripe for abandoned holds; `prune: true` deletes old paths;
+  `voice: true` removes expired voice files.
+  """
   def sweep(now \\ DateTime.utc_now(), opts \\ []) do
     expired = expire_replacements(now)
     voids = retry_voids(now)
     captures = retry_captures(now)
     orphans = if Keyword.get(opts, :orphans, true), do: release_orphans(now), else: 0
     pruned = if Keyword.get(opts, :prune, false), do: Udo.Tracking.prune(Udo.Tracking.retention_days(), now), else: 0
-    %{expired: expired, voids: voids, captures: captures, orphans: orphans, pruned: pruned}
+    voice = if Keyword.get(opts, :voice, false), do: Udo.Messages.delete_expired_voice(now), else: 0
+    %{expired: expired, voids: voids, captures: captures, orphans: orphans, pruned: pruned, voice: voice}
   end
 
   # Replacements nobody answered: removed once their deadline (plus grace) passes.

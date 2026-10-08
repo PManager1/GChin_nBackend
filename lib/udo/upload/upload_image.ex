@@ -1,6 +1,7 @@
 defmodule Udo.Upload.UploadImage do
   @moduledoc """
   Uploads images to Cloudflare R2 and returns their public URL.
+  Also stores private files (chat voice messages) in a bucket with no public URL.
 
   Uses the Cloudflare REST API (same endpoint as `wrangler r2 object put`),
   so only CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID are needed, plus
@@ -77,6 +78,38 @@ defmodule Udo.Upload.UploadImage do
       {:ok, cfg} -> match?({:ok, _}, key_from_url(cfg, url))
       _ -> false
     end
+  end
+
+  @doc """
+  Private files (chat voice messages): stored in `bucket`, which has public access off,
+  so they're only reachable through our server. Same account and API token as images.
+  Returns :ok or {:error, reason}.
+  """
+  def put_private(bucket, key, bytes, content_type) do
+    with {:ok, cfg} <- private_config(bucket), do: put_object(cfg, key, bytes, content_type)
+  end
+
+  @doc "A private file's bytes: {:ok, binary}, {:error, :not_found}, or {:error, reason}."
+  def get_private(bucket, key) do
+    with {:ok, cfg} <- private_config(bucket) do
+      case Req.get(
+             object_url(cfg, key),
+             Keyword.merge(
+               [auth: {:bearer, cfg[:api_token]}, decode_body: false, retry: :transient],
+               req_options()
+             )
+           ) do
+        {:ok, %Req.Response{status: status, body: body}} when status in 200..299 -> {:ok, body}
+        {:ok, %Req.Response{status: 404}} -> {:error, :not_found}
+        {:ok, %Req.Response{status: status, body: body}} -> {:error, {:cloudflare, status, body}}
+        {:error, exception} -> {:error, {:cloudflare, exception}}
+      end
+    end
+  end
+
+  @doc "Deletes a private file. A file that is already gone counts as deleted."
+  def delete_private(bucket, key) do
+    with {:ok, cfg} <- private_config(bucket), do: delete_object(cfg, key)
   end
 
   @doc """
@@ -200,6 +233,16 @@ defmodule Udo.Upload.UploadImage do
 
   defp public_url(cfg, key) do
     String.trim_trailing(cfg[:public_url], "/") <> "/" <> key
+  end
+
+  defp private_config(bucket) do
+    cfg = Application.get_env(:udo, :cloudflare_r2, [])
+
+    case for(k <- [:account_id, :api_token], cfg[k] in [nil, ""], do: k) ++
+           if(bucket in [nil, ""], do: [:bucket], else: []) do
+      [] -> {:ok, Keyword.put(cfg, :bucket, bucket)}
+      missing -> {:error, {:not_configured, missing}}
+    end
   end
 
   defp config do

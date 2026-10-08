@@ -47,6 +47,8 @@ defmodule Udo.Orders.Order do
     # Stripe hold (manual capture). payment_status: unpaid | authorized | captured | failed | canceled | refunded
     field :payment_intent_id, :string
     field :authorized_cents, :integer
+    # Support sets this (open complaint or chargeback): the order's voice files are never auto-deleted.
+    field :evidence_hold, :boolean, default: false
 
     belongs_to :user, Udo.Accounts.User
     belongs_to :shopper, Udo.Accounts.User

@@ -1,4 +1,6 @@
 
+> FOMO
+
 The Reverse Psychology Risk:
 What if they type in their zip code and your app says: "There are 40 restaurants in your zip code, and 0 have signed up"?
 

@@ -800,7 +800,11 @@ defmodule Udo.Picking do
 
     # Live tracking stops here, whether or not the shopper's app is connected.
     cond do
-      Status.terminal?(order.status) -> Udo.Tracking.broadcast_ended(order.id, order.status)
+      Status.terminal?(order.status) ->
+        Udo.Tracking.broadcast_ended(order.id, order.status)
+        # Open chats hide the input (and the mic) right away.
+        Udo.Messages.broadcast_closed(order)
+
       is_nil(order.shopper_id) and kind in [:released, :status_changed] -> Udo.Tracking.broadcast_ended(order.id, "released")
       true -> :ok
     end

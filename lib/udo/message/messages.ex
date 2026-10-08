@@ -9,6 +9,7 @@ defmodule Udo.Messages do
   """
 
   import Ecto.Query, warn: false
+  require Logger
   alias Udo.Repo
   alias Udo.Messages.Message
   alias Udo.Orders.{Order, Status}
@@ -23,6 +24,11 @@ defmodule Udo.Messages do
   @image_rate_window_s 60
   @image_max_bytes 8_000_000
   @image_types ["image/jpeg", "image/png", "image/heic", "image/heif", "image/webp"]
+
+  # Voice messages: limits and retention live in `config :udo, :voice_messages` (config.exs).
+  @voice_types ["audio/mp4", "audio/m4a", "audio/x-m4a", "audio/aac"]
+  # The app's duration may differ from the file's by this much; the 60 s auto-stop may run a little over.
+  @voice_slack_ms 1_500
 
   # Unclaimed orders: every provider's inbox. Claimed: "provider_messages:<shopper_id>".
   @providers_topic "provider_messages"
@@ -322,6 +328,337 @@ defmodule Udo.Messages do
   def push_target(%Message{sender_id: id}, %Order{user_id: id, shopper_id: shopper_id}), do: {shopper_id, "pro"}
   def push_target(%Message{}, %Order{user_id: customer_id}), do: {customer_id, "udo"}
 
+  ## Voice messages
+  #
+  # The app posts the .m4a (multipart) and the server checks the real file: type, size and
+  # the length read from its header. It goes to the private R2 voice bucket as
+  # "voice/<order_id>/<uuid>.m4a" and is only served back through `fetch_voice/2`.
+
+  def voice_setting(key), do: Application.get_env(:udo, :voice_messages, [])[key]
+
+  def voice_enabled?, do: voice_setting(:enabled) == true
+
+  @doc "What the apps need to show or hide the mic and the record timer."
+  def voice_meta do
+    %{enabled: voice_enabled?(), min_ms: voice_setting(:min_ms), max_ms: voice_setting(:max_ms)}
+  end
+
+  @doc """
+  Checks and stores a voice message, then broadcasts and pushes it like any other message.
+  `attrs` may hold "duration_ms" (what the app recorded) and "recipient_id".
+
+  Returns {:ok, message} or {:error, reason}, where reason is :voice_disabled, :chat_closed,
+  :not_allowed, :invalid_audio, :too_large, :too_short, :too_long, :rate_limited,
+  :voice_limit_reached, an upload error, or a changeset. Every rejection is logged.
+  """
+  def create_voice_message(user, %Order{} = order, upload, attrs \\ %{}) do
+    with :ok <- check_voice_enabled(),
+         {:ok, _open} <- open_order(order.id),
+         :ok <- check_voice_sender(user, order),
+         {:ok, bytes} <- read_voice(upload),
+         {:ok, duration_ms} <- check_voice_duration(bytes, attrs["duration_ms"]),
+         :ok <- check_voice_rate(user.id),
+         :ok <- check_voice_limits(order.id, user.id, duration_ms),
+         key = "voice/#{order.id}/#{Ecto.UUID.generate()}.m4a",
+         :ok <- Udo.Upload.UploadImage.put_private(voice_setting(:bucket), key, bytes, "audio/mp4") do
+      message_attrs = %{
+        "order_id" => order.id,
+        "sender_id" => user.id,
+        "sender_role" => role_for(user, order.id),
+        "recipient_id" => attrs["recipient_id"],
+        "kind" => "voice",
+        "audio_key" => key,
+        "duration_ms" => duration_ms,
+        "size_bytes" => byte_size(bytes)
+      }
+
+      case insert_voice_message(order.id, user.id, duration_ms, message_attrs) do
+        {:ok, message} ->
+          Logger.info("[voice] sent order=#{order.id} user=#{user.id} ms=#{duration_ms} bytes=#{byte_size(bytes)}")
+          {:ok, broadcast_new(message, order)}
+
+        {:error, reason} ->
+          # Closed or over a limit while uploading: don't leave the file behind.
+          Udo.Upload.UploadImage.delete_private(voice_setting(:bucket), key)
+          {:error, reason}
+      end
+    end
+    |> log_voice_rejection(order, user)
+  end
+
+  defp log_voice_rejection({:error, reason} = error, order, user) do
+    reason = if is_struct(reason, Ecto.Changeset), do: :invalid, else: reason
+    Logger.warning("[voice] rejected order=#{order.id} user=#{user.id} reason=#{inspect(reason)}")
+    error
+  end
+
+  defp log_voice_rejection(ok, _order, _user), do: ok
+
+  defp check_voice_enabled, do: if(voice_enabled?(), do: :ok, else: {:error, :voice_disabled})
+
+  defp check_voice_sender(user, order),
+    do: if(chat_role(user, order), do: :ok, else: {:error, :not_allowed})
+
+  # The file must be an MP4/M4A container ("ftyp" box first) of an allowed type and size.
+  defp read_voice(%Plug.Upload{content_type: type, path: path}) do
+    max = voice_setting(:max_bytes)
+
+    with true <- type in @voice_types || {:error, :invalid_audio},
+         {:ok, %{size: size}} <- File.stat(path),
+         true <- size <= max || {:error, :too_large},
+         {:ok, <<_::32, "ftyp", _::binary>> = bytes} <- File.read(path) do
+      {:ok, bytes}
+    else
+      {:ok, _not_mp4} -> {:error, :invalid_audio}
+      {:error, _} = error -> error
+    end
+  end
+
+  defp read_voice(_), do: {:error, :invalid_audio}
+
+  # The length comes from the file itself; the app's number must agree with it.
+  defp check_voice_duration(bytes, claimed) do
+    with {:ok, file_ms} <- mp4_duration_ms(bytes),
+         :ok <- check_claimed_duration(file_ms, claimed) do
+      cond do
+        file_ms < voice_setting(:min_ms) -> {:error, :too_short}
+        file_ms > voice_setting(:max_ms) + @voice_slack_ms -> {:error, :too_long}
+        true -> {:ok, min(file_ms, voice_setting(:max_ms))}
+      end
+    end
+  end
+
+  defp check_claimed_duration(_file_ms, nil), do: :ok
+
+  defp check_claimed_duration(file_ms, claimed) do
+    case Integer.parse(to_string(claimed)) do
+      {ms, _} when abs(ms - file_ms) <= @voice_slack_ms -> :ok
+      _ -> {:error, :invalid_audio}
+    end
+  end
+
+  @doc """
+  Length of an MP4/M4A file in ms, read from moov/mvhd. Walks every top-level box,
+  because Android's recorder writes moov at the end of the file.
+  """
+  def mp4_duration_ms(bytes) do
+    with {:ok, moov} <- find_box(bytes, "moov"),
+         {:ok, mvhd} <- find_box(moov, "mvhd") do
+      case mvhd do
+        <<0, _flags::24, _created::32, _modified::32, scale::32, duration::32, _::binary>> when scale > 0 ->
+          {:ok, div(duration * 1000, scale)}
+
+        <<1, _flags::24, _created::64, _modified::64, scale::32, duration::64, _::binary>> when scale > 0 ->
+          {:ok, div(duration * 1000, scale)}
+
+        _ ->
+          {:error, :invalid_audio}
+      end
+    end
+  end
+
+  # Returns the payload of the first box of `type` among the boxes in `bytes`.
+  defp find_box(<<1::32, type::binary-4, size::64, rest::binary>>, want) when size >= 16 do
+    box_payload(rest, type, size - 16, want)
+  end
+
+  defp find_box(<<0::32, type::binary-4, rest::binary>>, want) do
+    if type == want, do: {:ok, rest}, else: {:error, :invalid_audio}
+  end
+
+  defp find_box(<<size::32, type::binary-4, rest::binary>>, want) when size >= 8 do
+    box_payload(rest, type, size - 8, want)
+  end
+
+  defp find_box(_bytes, _want), do: {:error, :invalid_audio}
+
+  defp box_payload(rest, type, len, want) when byte_size(rest) >= len do
+    <<payload::binary-size(^len), next::binary>> = rest
+    if type == want, do: {:ok, payload}, else: find_box(next, want)
+  end
+
+  defp box_payload(_rest, _type, _len, _want), do: {:error, :invalid_audio}
+
+  # Per user: one every `min_gap_s`, at most `per_minute` a minute.
+  defp check_voice_rate(user_id) do
+    now = DateTime.utc_now()
+    gap_since = DateTime.add(now, -voice_setting(:min_gap_s), :second)
+    minute_since = DateTime.add(now, -60, :second)
+
+    {last_gap, last_minute} =
+      from(m in Message,
+        where: m.sender_id == ^user_id and m.kind == "voice" and m.inserted_at >= ^minute_since,
+        select: {count(fragment("CASE WHEN ? >= ? THEN 1 END", m.inserted_at, ^gap_since)), count(m.id)}
+      )
+      |> Repo.one()
+
+    if last_gap > 0 or last_minute >= voice_setting(:per_minute),
+      do: {:error, :rate_limited},
+      else: :ok
+  end
+
+  # Per user, per order: at most `per_order_count` messages and `per_order_total_ms` of audio.
+  defp check_voice_limits(order_id, user_id, duration_ms) do
+    {count, total_ms} =
+      from(m in Message,
+        where: m.order_id == ^order_id and m.sender_id == ^user_id and m.kind == "voice",
+        select: {count(m.id), coalesce(sum(m.duration_ms), 0)}
+      )
+      |> Repo.one()
+
+    if count >= voice_setting(:per_order_count) or total_ms + duration_ms > voice_setting(:per_order_total_ms),
+      do: {:error, :voice_limit_reached},
+      else: :ok
+  end
+
+  # Locks the order row, then re-checks it's still open and under the limits, so an upload
+  # that was in flight when the order closed (or two at once) can't slip in.
+  defp insert_voice_message(order_id, user_id, duration_ms, attrs) do
+    Repo.transaction(fn ->
+      order = Repo.one!(from o in Order, where: o.id == ^order_id, lock: "FOR UPDATE")
+
+      with :ok <- if(chat_state(order) == "open", do: :ok, else: {:error, :chat_closed}),
+           :ok <- check_voice_limits(order_id, user_id, duration_ms),
+           {:ok, message} <- %Message{} |> Message.changeset(attrs) |> Repo.insert() do
+        message
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  @doc """
+  A voice message's audio for someone in its chat: {:ok, bytes}, or {:error, reason} with
+  :not_found (no such message, or not theirs to hear) or :expired (more than `playable_days`
+  after the order ended, or the file was removed). An expired file may still be kept in R2.
+  """
+  def fetch_voice(user, message_id) do
+    with %Message{kind: "voice"} = message <- get_message(message_id),
+         %Order{} = order <- get_order(message.order_id),
+         true <- chat_role(user, order) != nil,
+         false <- voice_expired?(%{message | order: order}) do
+      case Udo.Upload.UploadImage.get_private(voice_setting(:bucket), message.audio_key) do
+        {:error, :not_found} -> {:error, :expired}
+        result -> result
+      end
+    else
+      true -> {:error, :expired}
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "True when the apps can no longer play it (needs `order` loaded)."
+  def voice_expired?(message, now \\ DateTime.utc_now())
+  def voice_expired?(%Message{deleted_at: %DateTime{}}, _now), do: true
+
+  def voice_expired?(%Message{order: %Order{} = order}, now) do
+    case ended_at(order) do
+      nil -> false
+      ended -> DateTime.diff(now, ended) > voice_setting(:playable_days) * 86_400
+    end
+  end
+
+  def voice_expired?(_message, _now), do: false
+
+  defp ended_at(%Order{} = order) do
+    if Status.terminal?(order.status) do
+      at = order.delivered_at || order.cancelled_at || order.updated_at
+      at && to_utc(at)
+    end
+  end
+
+  @doc """
+  The recipient played a voice message: sets played_at once and tells the chat, so the
+  sender sees "Played". The sender playing their own message changes nothing.
+  """
+  def mark_played(user, message_id) do
+    with %Message{kind: "voice"} = message <- get_message(message_id),
+         %Order{} = order <- get_order(message.order_id),
+         true <- chat_role(user, order) != nil do
+      if message.sender_id == user.id or message.played_at do
+        {:ok, message}
+      else
+        now = DateTime.utc_now() |> DateTime.truncate(:second)
+        {:ok, message} = message |> Ecto.Changeset.change(played_at: now) |> Repo.update()
+        broadcast_order(order, {:played, %{order_id: order.id, message_id: message.id, at: now}})
+        {:ok, message}
+      end
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Flags the other side's message for review. Reported voice files are never auto-deleted."
+  def report_message(user, message_id) do
+    with %Message{} = message <- get_message(message_id),
+         %Order{} = order <- get_order(message.order_id),
+         true <- chat_role(user, order) != nil,
+         true <- message.sender_id != user.id do
+      if is_nil(message.reported_at) do
+        now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+        message
+        |> Ecto.Changeset.change(reported_at: now, reported_by_id: user.id)
+        |> Repo.update!()
+
+        Logger.warning("[chat] message reported message=#{message.id} order=#{order.id} by=#{user.id}")
+      end
+
+      :ok
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Removes voice files from R2 once their order ended more than `retention_days` ago and
+  sets deleted_at (the row stays). Skips orders with evidence_hold and any order where a
+  message was reported. Run by `Udo.Picking.Sweeper`. Returns how many were removed.
+  """
+  def delete_expired_voice(now \\ DateTime.utc_now()) do
+    cutoff = DateTime.add(now, -voice_setting(:retention_days) * 86_400, :second)
+    naive_cutoff = DateTime.to_naive(cutoff)
+    reported = from(r in Message, where: not is_nil(r.reported_at), select: r.order_id)
+
+    from(m in Message,
+      join: o in Order,
+      on: o.id == m.order_id,
+      where: m.kind == "voice" and is_nil(m.deleted_at) and not is_nil(m.audio_key),
+      where: o.status in ["completed", "cancelled"] and o.evidence_hold == false,
+      where: m.inserted_at < ^cutoff,
+      where: fragment("COALESCE(?, ?, ?)", o.delivered_at, o.cancelled_at, o.updated_at) < ^naive_cutoff,
+      where: o.id not in subquery(reported),
+      limit: 200
+    )
+    |> Repo.all()
+    |> Enum.count(fn message ->
+      case Udo.Upload.UploadImage.delete_private(voice_setting(:bucket), message.audio_key) do
+        :ok ->
+          message
+          |> Ecto.Changeset.change(deleted_at: DateTime.truncate(now, :second))
+          |> Repo.update!()
+
+          true
+
+        {:error, reason} ->
+          Logger.warning("[voice] couldn't delete #{message.id}: #{inspect(reason)}")
+          false
+      end
+    end)
+  end
+
+  @doc "The order is completed or cancelled: open chats hide the input right away."
+  def broadcast_closed(%Order{} = order) do
+    broadcast_order(order, {:chat_closed, %{order_id: order.id, state: chat_state(order)}})
+  end
+
+  defp get_message(message_id) do
+    case Ecto.UUID.cast(message_id) do
+      {:ok, uuid} -> Repo.get(Message, uuid)
+      :error -> nil
+    end
+  end
+
   @doc "Ephemeral \"is typing\" signal. Nothing is stored."
   def broadcast_typing(order_id, user_id, role) do
     with %Order{} = order <- get_order(order_id) do
@@ -439,7 +776,9 @@ defmodule Udo.Messages do
     }
   end
 
-  @doc "Inbox preview text: the body, or \"📷 Photo\" for an image-only message."
+  @doc "Inbox and push preview: the body, \"📷 Photo\" for an image-only message, \"🎤 Voice message\"."
+  def preview_body(%{kind: "voice"}), do: "🎤 Voice message"
+
   def preview_body(%{body: body, image_url: url}) when body in [nil, ""] and is_binary(url),
     do: "📷 Photo"
 

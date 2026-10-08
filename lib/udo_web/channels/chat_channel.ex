@@ -12,7 +12,9 @@ defmodule UdoWeb.ChatChannel do
 
   Client → server: `"send"` (`order_id`, `body`, optional `line_id`),
   `"typing"` (`order_id`), `"read"` (`order_id`).
-  Server → client: `"new_message"`, `"typing"`, `"read"` (`order_id`, `reader_id`, `at`).
+  Server → client: `"new_message"`, `"typing"`, `"read"` (`order_id`, `reader_id`, `at`),
+  `"played"` (`order_id`, `message_id`, `at`: a voice message was played),
+  `"chat_closed"` (`order_id`, `state`: the order ended, hide the input).
   """
   use Phoenix.Channel
 
@@ -117,6 +119,16 @@ defmodule UdoWeb.ChatChannel do
 
   def handle_info({:read, %{reader_id: reader_id} = read}, socket) do
     if reader_id != socket.assigns.current_user.id and allowed?(socket), do: push(socket, "read", read)
+    {:noreply, socket}
+  end
+
+  def handle_info({:played, played}, socket) do
+    if allowed?(socket), do: push(socket, "played", played)
+    {:noreply, socket}
+  end
+
+  def handle_info({:chat_closed, closed}, socket) do
+    if allowed?(socket), do: push(socket, "chat_closed", closed)
     {:noreply, socket}
   end
 

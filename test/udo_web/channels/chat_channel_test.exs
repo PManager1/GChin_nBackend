@@ -131,4 +131,14 @@ defmodule UdoWeb.ChatChannelTest do
     assert {:error, %{reason: "unauthorized"}} =
              subscribe_and_join(socket_for(user!()), "chat:order:#{Ecto.UUID.generate()}", %{})
   end
+
+  test "played and chat_closed reach the chat", ctx do
+    %{customer: customer, order: order} = ctx
+    Phoenix.PubSub.broadcast(Udo.PubSub, "order_messages:#{order.id}", {:played, %{order_id: order.id, message_id: "m1", at: "now"}})
+    assert_push "played", %{message_id: "m1"}
+
+    Messages.broadcast_closed(%{order | status: "completed", delivered_at: DateTime.utc_now()})
+    assert_push "chat_closed", %{state: "read_only"}
+    _ = customer
+  end
 end

@@ -68,6 +68,24 @@ config :udo, :auth_buffer, "0.15"
 # (SWEEPER_ENABLED). Dev shares the Supabase DB with production, so it's off there.
 config :udo, :sweeper, false
 
+# Voice messages in order chat (Udo.Messages). runtime.exs turns them on
+# (VOICE_MESSAGES_ENABLED) and names the private R2 bucket (CLOUDFLARE_R2_VOICE_BUCKET).
+# playable_days: the apps can play a voice message this long after the order ends.
+# retention_days: the file stays in R2 this long (proof for support and chargebacks),
+# except reported messages and orders with evidence_hold, which are never auto-deleted.
+config :udo, :voice_messages,
+  enabled: false,
+  bucket: nil,
+  min_ms: 1_000,
+  max_ms: 60_000,
+  max_bytes: 1_000_000,
+  per_order_count: 50,
+  per_order_total_ms: 3_600_000,
+  min_gap_s: 2,
+  per_minute: 10,
+  playable_days: 7,
+  retention_days: 120
+
 # Configure esbuild (the version is required)
 
 # config :esbuild,

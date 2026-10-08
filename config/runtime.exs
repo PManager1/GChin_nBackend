@@ -116,6 +116,15 @@ if config_env() != :test do
     public_url: System.get_env("CLOUDFLARE_R2_PUBLIC_URL")
 end
 
+# Voice messages (Udo.Messages): VOICE_MESSAGES_ENABLED=false turns them off (the apps hide the mic).
+# The files go to a separate R2 bucket with public access OFF; the same API token must reach it.
+# Limits and retention are in config.exs.
+if config_env() != :test do
+  config :udo, :voice_messages,
+    enabled: System.get_env("VOICE_MESSAGES_ENABLED", "false") == "true",
+    bucket: System.get_env("CLOUDFLARE_R2_VOICE_BUCKET")
+end
+
 # Push notifications (Udo.Push). Each side is only started when its keys are set.
 # Keys can be given inline (APNS_KEY with "\n" for newlines, FCM_SERVICE_ACCOUNT_JSON on one line)
 # or as file paths (APNS_KEY_PATH, FCM_SERVICE_ACCOUNT_PATH).
