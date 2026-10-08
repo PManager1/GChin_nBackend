@@ -27,6 +27,23 @@ defmodule UdoWeb.CheckoutCompleteLive do
   defp finish(socket, nil, _intent_id), do: assign(socket, result: {:error, "Please sign in to finish your order."})
 
   defp finish(socket, user, intent_id) when is_binary(intent_id) do
+    # Already placed (a reload, or the checkout page got there first): the ordered
+    # lines are gone from the cart, so don't rebuild from it.
+    case Payments.order_for_intent(intent_id) do
+      %Udo.Orders.Order{user_id: user_id} = order when user_id == user.id ->
+        assign(socket, result: :placed, store_name: order.brand_name)
+
+      %Udo.Orders.Order{} ->
+        assign(socket, result: {:error, "We couldn't find this payment. Your card wasn't charged."})
+
+      nil ->
+        place_from_cart(socket, user, intent_id)
+    end
+  end
+
+  defp finish(socket, _user, _intent_id), do: assign(socket, result: {:error, "This link is missing its payment."})
+
+  defp place_from_cart(socket, user, intent_id) do
     user_id = to_string(user.id)
 
     with {:ok, %{metadata: %{"user_id" => ^user_id} = meta}} <- Payments.adapter().retrieve_intent(intent_id),
@@ -42,8 +59,6 @@ defmodule UdoWeb.CheckoutCompleteLive do
       _ -> assign(socket, result: {:error, "We couldn't find this payment. Your card wasn't charged."})
     end
   end
-
-  defp finish(socket, _user, _intent_id), do: assign(socket, result: {:error, "This link is missing its payment."})
 
   @impl true
   def render(assigns) do

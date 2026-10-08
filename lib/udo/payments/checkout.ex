@@ -91,12 +91,26 @@ defmodule Udo.Payments.Checkout do
           })
 
         user
-        |> Orders.create_order(attrs, authorize_payment: fn _user, _attrs -> verify(user, intent_id, hold) end)
+        |> Orders.create_order(attrs,
+          authorize_payment: fn _user, _attrs -> verify(user, intent_id, hold) end,
+          clear_cart: cart_to_clear(attrs)
+        )
         |> after_create(user, intent_id)
     end
   end
 
   def place_order(_user, _attrs, _intent_id), do: {:error, :payment_required}
+
+  # Web checkouts come from a saved cart (`UdoWeb.CheckoutAttrs`): the lines they
+  # ordered leave it with the order. Mobile carts are on the device, so no cart_item_ids.
+  defp cart_to_clear(%{"cart_id" => cart_id, "cart_item_ids" => [_ | _] = ids}) do
+    case Ecto.UUID.cast(cart_id) do
+      {:ok, cart_id} -> {cart_id, for(id <- ids, {:ok, id} <- [Ecto.UUID.cast(id)], do: id)}
+      :error -> nil
+    end
+  end
+
+  defp cart_to_clear(_attrs), do: nil
 
   defp verify(user, intent_id, hold) do
     user_id = to_string(user.id)

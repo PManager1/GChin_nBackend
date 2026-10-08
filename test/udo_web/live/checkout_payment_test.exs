@@ -49,6 +49,8 @@ defmodule UdoWeb.CheckoutPaymentTest do
     expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_web" -> {:ok, held("pi_web", cents, user, meta)} end)
     assert render_hook(view, "payment_confirmed", %{"payment_intent_id" => "pi_web"}) =~ "Order placed successfully"
 
+    assert Udo.Carts.get_cart(user.id, "brand-1").items == []
+
     order = Repo.get_by!(Order, payment_intent_id: "pi_web")
     assert order.payment_status == "authorized"
     assert order.authorized_cents == cents
@@ -90,9 +92,35 @@ defmodule UdoWeb.CheckoutPaymentTest do
 
     {:ok, _view, html} = live(conn, ~p"/checkout/complete?payment_intent=pi_redirect")
     assert html =~ "Order placed successfully"
+    assert Udo.Carts.get_cart(user.id, "brand-1").items == []
 
+    # A reload finds the order even though the cart it came from is empty now.
     {:ok, _view, html} = live(conn, ~p"/checkout/complete?payment_intent=pi_redirect")
     assert html =~ "Order placed successfully"
     assert Repo.aggregate(Order, :count) == 1
+  end
+
+  test "the return page leaves a line added after the bank redirect began", %{conn: conn, user: user} do
+    test_pid = self()
+
+    stub(Udo.PaymentsMock, :create_intent, fn cents, meta ->
+      send(test_pid, {:hold, cents, meta})
+      {:ok, held("pi_redirect", cents, user, meta)}
+    end)
+
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    render_click(view, "start_payment")
+    assert_received {:hold, cents, meta}
+
+    # The return page rebuilds from the cart, so a line added meanwhile changes the
+    # price: that order is refused and the whole cart stays.
+    {:ok, _} = Udo.Carts.add_item(user.id, "brand-1", %{name: "Bread", description: "", price: "2.50"})
+    stub(Udo.PaymentsMock, :retrieve_intent, fn "pi_redirect" -> {:ok, held("pi_redirect", cents, user, meta)} end)
+    stub(Udo.PaymentsMock, :cancel_intent, fn "pi_redirect", _key -> {:ok, %{held("pi_redirect", cents, user, meta) | status: "canceled"}} end)
+
+    {:ok, _view, html} = live(conn, ~p"/checkout/complete?payment_intent=pi_redirect")
+    assert html =~ "couldn&#39;t place this order"
+    assert Udo.Carts.get_cart(user.id, "brand-1").items |> Enum.map(& &1.name) |> Enum.sort() == ["Bread", "Milk"]
+    assert Repo.aggregate(Order, :count) == 0
   end
 end

@@ -193,7 +193,8 @@ def calculate_summary(%{items: items}) when is_list(items) do
     result
   end
 
-  defp notify(user_id, brand_id) do
+  @doc "Tells the user's open pages that their cart for this store changed."
+  def notify(user_id, brand_id) do
     Phoenix.PubSub.broadcast(Udo.PubSub, "cart:#{user_id}", {:cart_updated, brand_id})
   end
 

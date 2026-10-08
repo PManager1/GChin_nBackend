@@ -281,7 +281,8 @@ defmodule UdoWeb.CheckoutLive do
   def handle_event("payment_confirmed", %{"payment_intent_id" => intent_id}, socket) do
     case Checkout.place_order(socket.assigns.current_user, order_attrs(socket), intent_id) do
       {:ok, _order} ->
-        {:noreply, assign(socket, placed: true, paying: false)}
+        # The ordered lines left the cart with the order; show what's left (usually nothing).
+        {:noreply, socket |> load_cart(socket.assigns.brand_id) |> assign(placed: true, paying: false)}
 
       {:error, reason} ->
         {:noreply,

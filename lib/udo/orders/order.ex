@@ -3,6 +3,7 @@ defmodule Udo.Orders do
   alias Udo.Repo
   alias Udo.{Addresses, Geocoding}
   alias Udo.Orders.Order
+  alias Udo.Carts.CartItem
 
   def list_user_orders(user_id) do
     Order
@@ -33,6 +34,12 @@ defmodule Udo.Orders do
 
   The address comes from the user's saved row (`attrs["address_id"]`, else their
   default address), never from coordinates in the request.
+
+  `opts[:clear_cart]` (`{cart_id, cart_item_ids}`, web checkout) removes the
+  ordered lines from the user's cart in the same transaction as the insert: a
+  refused or failed order leaves the cart as it was. Only those lines go, so an
+  item added from another tab mid-checkout stays (an ordered line whose quantity
+  changed meanwhile goes whole).
   """
   @spec create_order(map(), map(), keyword()) ::
           {:ok, Order.t()} | {:error, Ecto.Changeset.t() | Addresses.zone_error() | term()}
@@ -44,9 +51,32 @@ defmodule Udo.Orders do
          attrs = put_delivery_location(attrs, location),
          # Payment authorization goes here: after the zone check, never before it.
          :ok <- authorize_payment.(user, attrs) do
-      %Order{}
-      |> Order.changeset(Map.put(attrs, "user_id", user.id))
-      |> Repo.insert()
+      changeset = Order.changeset(%Order{}, Map.put(attrs, "user_id", user.id))
+
+      case Keyword.get(opts, :clear_cart) do
+        nil -> Repo.insert(changeset)
+        {cart_id, item_ids} -> insert_and_clear_cart(user, changeset, cart_id, item_ids)
+      end
+    end
+  end
+
+  defp insert_and_clear_cart(user, changeset, cart_id, item_ids) do
+    ordered_items =
+      from i in CartItem,
+        join: c in assoc(i, :cart),
+        where: i.cart_id == ^cart_id and i.id in ^item_ids and c.user_id == ^user.id
+
+    Ecto.Multi.new()
+    |> Ecto.Multi.insert(:order, changeset)
+    |> Ecto.Multi.delete_all(:cart_items, ordered_items)
+    |> Repo.transaction()
+    |> case do
+      {:ok, %{order: order}} ->
+        Udo.Carts.notify(user.id, order.brand_id)
+        {:ok, order}
+
+      {:error, _step, reason, _changes} ->
+        {:error, reason}
     end
   end
 

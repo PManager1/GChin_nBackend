@@ -114,12 +114,56 @@ defmodule Udo.PaymentsTest do
       assert Repo.aggregate(Order, :count) == 1
     end
 
+    test "placing takes the ordered lines out of the cart; a newer line stays", %{user: user, attrs: attrs, hold: hold} do
+      {attrs, cart} = from_cart(user, attrs)
+      {:ok, _bread} = Udo.Carts.add_item(user.id, "brand-1", %{name: "Bread", description: "", price: "2.50"})
+      Udo.Carts.subscribe(user.id)
+
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{amount: hold, metadata: %{"user_id" => user.id}})} end)
+      assert {:ok, %Order{}} = place(user, attrs)
+
+      assert Enum.map(Udo.Carts.get_cart(user.id, cart.brand_id).items, & &1.name) == ["Bread"]
+      assert_receive {:cart_updated, "brand-1"}
+
+      # A repeat finds the order; nothing else leaves the cart.
+      assert {:ok, %Order{}} = place(user, attrs)
+      assert Enum.map(Udo.Carts.get_cart(user.id, cart.brand_id).items, & &1.name) == ["Bread"]
+    end
+
+    test "a refused order leaves the cart as it was", %{user: user, attrs: attrs} do
+      {attrs, cart} = from_cart(user, attrs)
+      held = intent(%{amount: 999, metadata: %{"user_id" => user.id}})
+      expect(Udo.PaymentsMock, :retrieve_intent, 2, fn "pi_1" -> {:ok, held} end)
+      expect(Udo.PaymentsMock, :cancel_intent, fn "pi_1", _key -> {:ok, %{held | status: "canceled"}} end)
+
+      assert {:error, {:payment_amount_mismatch, 999, _}} = place(user, attrs)
+      assert length(Udo.Carts.get_cart(user.id, cart.brand_id).items) == 1
+    end
+
+    test "someone else's cart is never touched", %{user: user, attrs: attrs, hold: hold} do
+      other = user!()
+      {:ok, theirs} = Udo.Carts.add_item(other.id, "brand-1", %{name: "Milk", description: "", price: "3.49"})
+      attrs = Map.merge(attrs, %{"cart_id" => theirs.cart_id, "cart_item_ids" => [theirs.id]})
+
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{amount: hold, metadata: %{"user_id" => user.id}})} end)
+      assert {:ok, %Order{}} = place(user, attrs)
+      assert length(Udo.Carts.get_cart(other.id, "brand-1").items) == 1
+    end
+
     test "no intent id, no order", %{user: user, attrs: attrs} do
       assert Checkout.place_order(user, attrs, nil) == {:error, :payment_required}
     end
 
     defp place(user, attrs) do
       Checkout.place_order(user, attrs, "pi_1")
+    end
+
+    # The same order, bought from a saved cart (2 × Milk), as the web checkout sends it.
+    defp from_cart(user, attrs) do
+      {:ok, milk} = Udo.Carts.add_item(user.id, "brand-1", %{name: "Milk", description: "", price: "3.49"})
+      {:ok, _} = Udo.Carts.set_quantity(user.id, "brand-1", milk.product_key, 2)
+      cart = Udo.Carts.get_cart(user.id, "brand-1")
+      {Map.merge(attrs, %{"cart_id" => cart.id, "cart_item_ids" => Enum.map(cart.items, & &1.id)}), cart}
     end
   end
 

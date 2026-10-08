@@ -22,6 +22,8 @@ defmodule UdoWeb.CheckoutAttrs do
       "brand_id" => to_string(brand_id || "store"),
       "brand_name" => store_name,
       "cart_id" => cart && to_string(cart.id),
+      # The lines this order takes out of the cart once it's placed.
+      "cart_item_ids" => cart |> cart_items() |> Enum.map(&Map.get(&1, :id)) |> Enum.reject(&is_nil/1),
       "delivery_fee" => Money.new(fees.delivery_fee),
       "service_fee" => Money.new(fees.service_fee),
       "tip" => Money.new(fees.tip),
