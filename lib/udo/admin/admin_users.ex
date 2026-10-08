@@ -17,6 +17,25 @@ defmodule Udo.Admin.AdminUsers do
 
   @valid_statuses ~w(active account_under_review deactivated)
 
+  @doc """
+  Admins: the profile has an "admin" role, or the user's email/phone is listed
+  in the ADMIN_USERS env var (comma-separated).
+  """
+  def admin?(nil), do: false
+
+  def admin?(%User{} = user) do
+    allowlist =
+      System.get_env("ADMIN_USERS", "")
+      |> String.split(",", trim: true)
+      |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
+
+    profile = Repo.get(AdminProfile, user.id)
+    roles = (profile && profile.roles) || []
+
+    Enum.any?(roles, &(String.downcase(&1) == "admin")) or
+      Enum.any?([user.email, user.phone], &(&1 && String.downcase(&1) in allowlist))
+  end
+
   defp base_query do
     from p in AdminProfile,
       left_join: u in User,

@@ -124,24 +124,32 @@ defmodule UdoWeb.OrderLive do
                 <% else %>
                   <%= for order <- @filtered_orders do %>
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 hover:shadow-lg transition-shadow">
-                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-                        <div class="flex items-center gap-3">
-                          <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
-                            <svg class="w-6 h-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                            </svg>
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-4 border-b border-gray-100">
+                        <.link navigate={~p"/gstore/#{order.brand_id}"} class="flex items-center gap-3 min-w-0 group" title={"Visit #{order.brand_name || "Store"}"}>
+                          <div class="w-12 h-12 bg-gray-100 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0 group-hover:ring-2 group-hover:ring-orange-400 group-hover:ring-offset-1 transition">
+                            <%= if order.brand_logo_url && order.brand_logo_url != "" do %>
+                              <img src={order.brand_logo_url} alt={order.brand_name} class="w-full h-full object-cover" />
+                            <% else %>
+                              <span class="text-sm font-bold text-gray-600">
+                                <%= String.slice(order.brand_name || "S", 0, 1) |> String.upcase() %>
+                              </span>
+                            <% end %>
                           </div>
-                          <div>
-                            <p class="font-semibold text-gray-900"><%= order.order_number %></p>
-                            <p class="mt-0.5 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-                              <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                          <div class="min-w-0">
+                            <p class="font-semibold text-gray-900 truncate group-hover:text-orange-600 transition">
+                              <%= order.brand_name || "Store" %>
+                            </p>
+                            <p class="mt-0.5 flex items-center gap-1.5 text-sm text-gray-500 truncate">
+                              <span class="font-medium text-gray-700"><%= order.order_number %></span>
+                              <span aria-hidden="true">·</span>
+                              <svg class="w-4 h-4 text-orange-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 9h18M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" />
                               </svg>
                               <%= format_date(order.inserted_at) %>
                             </p>
                           </div>
-                        </div>
-                        <div class="flex items-center gap-2">
+                        </.link>
+                        <div class="flex flex-wrap items-center gap-2">
                           <span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
                             Delivery
                           </span>
@@ -162,50 +170,16 @@ defmodule UdoWeb.OrderLive do
                             </svg>
                             Order again
                           </button>
-                        </div>
-                      </div>
-
-
-
-                      <!-- Inside your Order Header card (next to "Edit items in store") -->
-                      <!-- If your loop uses `order`: -->
-
-                        <div class="flex justify-end w-full">
                           <button
-                              phx-click="open_chat"
-                              phx-value-order-id={order.id}
-                              class="px-3 py-1.5 text-xs font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-lg shadow-sm flex items-center gap-1 transition"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                              </svg>
-                              Chat
-                            </button>
-
-                        </div>
-
-
-
-
-
-
-
-                       <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-100">
-                          <.link navigate={~p"/gstore/#{order.brand_id}"} class="flex items-center gap-3 group" title={"Visit #{order.brand_name || "Store"}"}>
-                            <div class="w-10 h-10 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 group-hover:ring-2 group-hover:ring-orange-400 group-hover:ring-offset-1 transition">
-                              <%= if order.brand_logo_url && order.brand_logo_url != "" do %>
-                                <img src={order.brand_logo_url} alt={order.brand_name} class="w-full h-full object-cover" />
-                              <% else %>
-                                <span class="text-xs font-bold text-gray-600">
-                                  <%= String.slice(order.brand_name || "S", 0, 1) |> String.upcase() %>
-                                </span>
-                              <% end %>
-                            </div>
-                            <p class="font-medium text-gray-900 group-hover:text-orange-600 transition">
-                              <%= order.brand_name || "Store" %>
-                            </p>
-                          </.link>
-
+                            phx-click="open_chat"
+                            phx-value-order-id={order.id}
+                            class="px-3 py-1.5 text-xs font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-lg shadow-sm flex items-center gap-1 transition"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                            </svg>
+                            Chat
+                          </button>
                           <%= if editable?(order) do %>
                             <.link
                               navigate={~p"/gstore/#{order.brand_id}"}
@@ -218,6 +192,7 @@ defmodule UdoWeb.OrderLive do
                             </.link>
                           <% end %>
                         </div>
+                      </div>
 
                       <div class="mb-4">
                         <div class="flex items-center gap-2 mb-2">

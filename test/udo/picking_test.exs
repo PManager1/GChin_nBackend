@@ -280,4 +280,81 @@ defmodule Udo.PickingTest do
       assert data.rev == 0
     end
   end
+
+  describe "admin_set_status/4" do
+    import ExUnit.CaptureLog
+
+    setup do
+      # test.exs logs at :warning and a process level can't lower that here,
+      # so let Udo.Picking's :info admin line through for these tests.
+      Logger.put_module_level(Picking, :info)
+      on_exit(fn -> Logger.delete_module_level(Picking) end)
+      {:ok, admin: Udo.PickingFixtures.admin!(), order: order!(user!())}
+    end
+
+    test "a forward move with no payment step saves, broadcasts and logs the admin", %{admin: admin, order: order} do
+      Picking.subscribe(order.id)
+
+      log =
+        capture_log([level: :info], fn ->
+          assert {:ok, %Order{status: "in_transit"}} =
+                   Picking.admin_set_status(order.id, "in_transit", admin, notify: false)
+        end)
+
+      assert_receive {:picking_event, %{kind: :in_transit, order: %Order{status: "in_transit"}}}
+      assert log =~ "[admin] order #{order.order_number} (#{order.id}) status confirmed -> in_transit"
+      assert log =~ "by admin #{admin.id}, notify: false"
+    end
+
+    test "moves the rules don't allow are refused and not logged", %{admin: admin, order: order} do
+      force!(order, %{status: "picked"})
+
+      log =
+        capture_log([level: :info], fn ->
+          assert {:error, {:invalid_move, "picked", "confirmed"}} =
+                   Picking.admin_set_status(order.id, "confirmed", admin)
+
+          assert {:error, :unknown_status} = Picking.admin_set_status(order.id, "shipped", admin)
+        end)
+
+      assert Repo.get!(Order, order.id).status == "picked"
+      refute log =~ "[admin]"
+    end
+
+    test "picking needs a shopper; back to confirmed releases the shopper", %{admin: admin, order: order} do
+      assert {:error, :needs_shopper} = Picking.admin_set_status(order.id, "picking", admin)
+
+      shopper = user!()
+      force!(order, %{status: "picking", shopper_id: shopper.id, claimed_at: DateTime.utc_now()})
+
+      assert {:ok, %Order{status: "confirmed", shopper_id: nil, release_reason: "admin"}} =
+               Picking.admin_set_status(order.id, "confirmed", admin)
+    end
+
+    test "cancel keeps the reason on the order, not in the log; a repeat is a silent no-op", ctx do
+      %{admin: admin, order: order} = ctx
+
+      log =
+        capture_log([level: :info], fn ->
+          assert {:ok, %Order{status: "cancelled", cancelled_by: "admin", cancel_reason: "test order"}} =
+                   Picking.admin_set_status(order.id, "cancelled", admin, reason: " test order ")
+        end)
+
+      assert log =~ "confirmed -> cancelled by admin #{admin.id}, notify: true"
+      refute log =~ "test order"
+
+      repeat = capture_log([level: :info], fn -> assert {:ok, %Order{status: "cancelled"}} = Picking.admin_set_status(order.id, "cancelled", admin) end)
+      refute repeat =~ "[admin]"
+    end
+
+    test "completed sets delivered_at and logs before the capture step", %{admin: admin, order: order} do
+      log =
+        capture_log([level: :info], fn ->
+          assert {:ok, %Order{status: "completed", delivered_at: %DateTime{}}} =
+                   Picking.admin_set_status(order.id, "completed", admin)
+        end)
+
+      assert log =~ "confirmed -> completed by admin #{admin.id}"
+    end
+  end
 end

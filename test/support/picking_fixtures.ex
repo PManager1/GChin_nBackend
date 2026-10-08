@@ -13,6 +13,12 @@ defmodule Udo.PickingFixtures do
     user
   end
 
+  def admin!(first_name \\ "Ada") do
+    user = Udo.ChatFixtures.user!(first_name, "Admin")
+    Repo.update_all(from(p in "profiles", where: p.id == type(^user.id, :binary_id)), set: [roles: ["admin"]])
+    user
+  end
+
   @doc """
   2 × Milk 3.49, 1 × Bread 1.25, 2 lb Bananas 0.59/lb (by weight).
   Subtotal 9.41, tax 0.75, fees 3.00 → total 13.16.

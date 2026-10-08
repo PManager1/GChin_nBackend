@@ -118,6 +118,13 @@ end
 
   end
 
+  # Admin writes that need a signed-in admin (Bearer token; the controller checks the role).
+  scope "/api/v1/admin", UdoWeb.Admin do
+    pipe_through [:api, :api_auth]
+
+    patch "/orders/:id/status", AdminOrderController, :update_status
+  end
+
 
   # Svelte Admin API routes (matching /api/v1 under UdoWeb)
   scope "/api/v1", UdoWeb do

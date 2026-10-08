@@ -16,9 +16,12 @@ We need to fix this.
 
 ========
 
-========
-========
+Make sure the cart synchs 
+ 
 
+
+========
+========
 
 
 

@@ -15,6 +15,7 @@ defmodule Udo.Picking do
   """
 
   import Ecto.Query, warn: false
+  require Logger
 
   alias Udo.Repo
   alias Udo.Orders.{Order, Status}
@@ -121,6 +122,68 @@ defmodule Udo.Picking do
       end
     end)
     |> release_hold()
+  end
+
+  @doc """
+  Admin moves the order to `to` (any `Status` value), following the same rules
+  and money steps as the apps: cancel releases the card hold, `picked` and
+  `completed` capture, back to `confirmed` from `picking` releases the shopper.
+  The caller checks the admin role. Every committed change logs which admin
+  made it (nothing is stored).
+
+  Options: `notify: false` skips the customer push (test orders); the order is
+  still broadcast so open apps update. `reason:` becomes the cancel reason.
+  """
+  def admin_set_status(order_id, to, admin, opts \\ []) do
+    to = to |> to_string() |> String.downcase()
+    notify? = Keyword.get(opts, :notify, true)
+    reason = opts[:reason] && String.slice(String.trim(opts[:reason]), 0, 500)
+
+    if is_nil(Status.rank(to)) and not Status.cancelled?(to) do
+      {:error, :unknown_status}
+    else
+      kind = admin_kind(to)
+
+      mutate(order_id, kind, fn order ->
+        with {:ok, changes, after_commit} <- admin_changes(order, to, reason) do
+          {:ok, changes, log_then(order.status, admin, notify?, after_commit)}
+        end
+      end, notify: notify?)
+      |> release_hold()
+    end
+  end
+
+  # Kinds the customer push already knows (Notify.message/3); anything else is silent.
+  defp admin_kind("cancelled"), do: :cancelled
+  defp admin_kind("picked"), do: :completed
+  defp admin_kind("in_transit"), do: :in_transit
+  defp admin_kind("completed"), do: :delivered
+  defp admin_kind(_), do: :status_changed
+
+  defp admin_changes(%Order{status: from} = order, to, reason) do
+    cond do
+      Status.cancelled?(from) and Status.cancelled?(to) -> :noop
+      from == to -> :noop
+      not Status.advance?(from, to) -> {:error, {:invalid_move, from, to}}
+      to == "cancelled" -> {:ok, cancel_attrs("admin", reason), nil}
+      Status.pickable?(from) and Status.claimable?(to) -> {:ok, release_changes(order, "admin"), nil}
+      to == "picking" and is_nil(order.shopper_id) -> {:error, :needs_shopper}
+      to == "picked" -> finish(order, order.items_snapshot, now())
+      to == "completed" -> {:ok, %{status: "completed", delivered_at: now()}, &Udo.Payments.capture/1}
+      true -> {:ok, %{status: to}, nil}
+    end
+  end
+
+  # Runs after commit: log first, so the change is on record even if the capture fails.
+  defp log_then(from, admin, notify?, after_commit) do
+    fn saved ->
+      Logger.info(
+        "[admin] order #{saved.order_number} (#{saved.id}) status #{from} -> #{saved.status} " <>
+          "by admin #{admin && admin.id}, notify: #{notify?}"
+      )
+
+      if after_commit, do: after_commit.(saved)
+    end
   end
 
   @doc """
@@ -657,11 +720,12 @@ defmodule Udo.Picking do
   items and returns `{:ok, changes}`, `:noop` (nothing to write, e.g. a
   repeated request) or `{:error, reason}`. `{:ok, changes, after_commit}` also
   runs `after_commit.(saved_order)` once the change is committed and broadcast.
+  `opts`: `notify: false` broadcasts without the customer push.
 
   Returns `{:ok, order}` or `{:error, reason}`. The event `kind` is broadcast
   after commit, never for a no-op.
   """
-  def mutate(order_id, kind, fun) do
+  def mutate(order_id, kind, fun, opts \\ []) do
     with {:ok, id} <- Ecto.UUID.cast(order_id) do
       Repo.transaction(fn ->
         order = lock(id) || Repo.rollback(:not_found)
@@ -676,7 +740,7 @@ defmodule Udo.Picking do
       end)
       |> case do
         {:ok, {:changed, order, after_commit}} ->
-          broadcast(order, kind)
+          broadcast(order, kind, Keyword.get(opts, :notify, true))
           if after_commit, do: after_commit.(order)
           {:ok, order}
 
@@ -728,13 +792,13 @@ defmodule Udo.Picking do
   defp over_hold?(%Order{authorized_cents: nil}, _total), do: false
   defp over_hold?(%Order{authorized_cents: held}, total), do: Udo.Payments.cents(total) > held
 
-  defp broadcast(order, kind) do
+  defp broadcast(order, kind, notify?) do
     Phoenix.PubSub.broadcast(@pubsub, topic(order.id), {:picking_event, %{kind: kind, order: order}})
 
     # Other providers who had this order's chat open lose it now.
     if kind == :claimed, do: Udo.Messages.revoke(order.id)
 
-    Udo.Picking.Notify.order_event(order, kind)
+    if notify?, do: Udo.Picking.Notify.order_event(order, kind)
   end
 
   defp now(opts \\ []), do: (opts[:now] || DateTime.utc_now()) |> DateTime.truncate(:second)

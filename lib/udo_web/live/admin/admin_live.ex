@@ -7,12 +7,11 @@ defmodule UdoWeb.AdminLive do
 
   on_mount {__MODULE__, :require_admin}
 
-  # Admins: profile has an "admin" role, or the user's email/phone is listed in
-  # the ADMIN_USERS env var (comma-separated). Everyone else is sent home.
+  # Admins only (Udo.Admin.AdminUsers.admin?/1). Everyone else is sent home.
   def on_mount(:require_admin, _params, _session, socket) do
     user = socket.assigns[:current_user]
 
-    if admin?(user) do
+    if Udo.Admin.AdminUsers.admin?(user) do
       Logger.info("[push] /admin opened by #{user_label(user)}")
       {:cont, socket}
     else
@@ -26,21 +25,6 @@ defmodule UdoWeb.AdminLive do
 
   defp user_label(nil), do: "anonymous"
   defp user_label(user), do: "user #{user.id} (#{user.phone || user.email})"
-
-  defp admin?(nil), do: false
-
-  defp admin?(user) do
-    allowlist =
-      System.get_env("ADMIN_USERS", "")
-      |> String.split(",", trim: true)
-      |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
-
-    profile = Udo.Repo.get(Udo.Admin.AdminProfile, user.id)
-    roles = (profile && profile.roles) || []
-
-    Enum.any?(roles, &(String.downcase(&1) == "admin")) or
-      Enum.any?([user.email, user.phone], &(&1 && String.downcase(&1) in allowlist))
-  end
 
   @impl true
   def mount(_params, _session, socket) do

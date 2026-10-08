@@ -7,6 +7,8 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 > Big ones - Google and apple auth. 
 
+> Big ones - we dont have the service to calcualte the delivery fee for the drivers.  Based on teh location of the customer, how far is the store etc. 
+
 > Big - finish merging the store branch on git.  & finalize the UI of stores. 
 
 > big - finish teh instcar like offer screen ( order ) on the phone. 
@@ -19,6 +21,7 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 > Done - synch worker progress on cart in real time so that so that customer can see it. 
 
+> create email with receipt at right time ie after the money is taken from the card. 
 
 **_FEATURES _**
 

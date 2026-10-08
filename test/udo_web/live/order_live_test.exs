@@ -38,6 +38,16 @@ defmodule UdoWeb.OrderLiveTest do
     render_click(view, event, Map.merge(%{"order-id" => order.id, "line-id" => line_id}, extra))
   end
 
+  test "card header is the store link with order number and date beneath", %{conn: conn, order: order} do
+    {:ok, view, html} = live(conn, ~p"/orders")
+
+    assert has_element?(view, ~s|a[href="/gstore/brand-1"]|, "Store")
+    %Order{order_number: number} = Repo.get!(Order, order.id)
+    assert is_binary(number)
+    assert has_element?(view, ~s|a[href="/gstore/brand-1"]|, number)
+    assert html =~ "Chat"
+  end
+
   test "quantity changes go by line_id and recompute the order total", %{conn: conn, order: order} do
     {:ok, view, _html} = live(conn, ~p"/orders")
 
