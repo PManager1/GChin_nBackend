@@ -69,6 +69,9 @@ end
 
     # Legacy point check (old app builds call it without a token). Informational only.
     post "/check-zone", ZoneController, :check_zone
+
+    # Client-safe keys for all apps (Stripe pk, ...). Fetched at launch, no token.
+    get "/appconfig", AppConfigController, :show
   end
 
 

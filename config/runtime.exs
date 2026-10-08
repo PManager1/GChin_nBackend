@@ -97,6 +97,15 @@ if config_env() != :test do
   config :udo, :google_places, api_key: google_maps_api_key
 end
 
+# Client keys served to the apps by GET /api/v1/appconfig. Client-safe values only.
+# Google: one key per platform, restricted in Google Cloud to the app bundle/package ids
+# (never the server key above). Blank = the apps keep their cached or baked-in keys.
+config :udo, :app_config,
+  google_maps_key_ios: System.get_env("GOOGLE_MAPS_IOS_KEY"),
+  google_maps_key_android: System.get_env("GOOGLE_MAPS_ANDROID_KEY"),
+  cloudinary_cloud: System.get_env("CLOUDINARY_CLOUD"),
+  cloudinary_upload_preset: System.get_env("CLOUDINARY_UPLOAD_PRESET")
+
 # Image uploads (Udo.Upload.UploadImage) go to this R2 bucket.
 # Tests set a dummy bucket in config/test.exs and stub Cloudflare.
 if config_env() != :test do
