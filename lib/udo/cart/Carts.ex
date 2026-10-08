@@ -144,6 +144,75 @@ end
 
 
 
+  @max_quantity 99
+  @max_lines 200
+
+  @doc "Largest quantity one cart line may hold."
+  def max_quantity, do: @max_quantity
+
+  @doc """
+  Sets a catalog product's line to exactly `qty` (0 removes it): the apps send
+  absolute quantities, so a repeated or late request can't add extra units.
+  `row` is the product as `Udo.Products.cart_rows/2` returns it; the line takes its
+  name and today's price. One write at a time per cart (row lock).
+  Errors: `:too_many_lines`.
+  """
+  def set_line(user_id, brand, row, qty) when is_integer(qty) and qty <= @max_quantity do
+    Repo.transaction(fn ->
+      cart = locked_cart(user_id, brand)
+      key = row.product_id
+
+      case Enum.find(cart.items, &(&1.product_key == key)) do
+        nil when qty <= 0 -> :ok
+        %CartItem{} = item when qty <= 0 -> Repo.delete!(item)
+        %CartItem{} = item -> item |> CartItem.changeset(%{quantity: qty, price: row.price}) |> Repo.update!()
+        nil -> insert_line!(cart, row, qty)
+      end
+
+      cart.id
+    end)
+    |> broadcast_change(user_id, brand.id)
+  end
+
+  @doc """
+  Sign-in merge: lines from a phone's local cart join the server cart. A product
+  already on the server keeps the server's quantity (signing in never changes what
+  someone was about to order); new products are added with the phone's quantity.
+  `lines` are `[{row, qty}]`, one per product. Errors: `:too_many_lines`.
+  """
+  def merge_lines(user_id, brand, lines) do
+    Repo.transaction(fn ->
+      cart = locked_cart(user_id, brand)
+      have = MapSet.new(cart.items, & &1.product_key)
+      new = Enum.reject(lines, fn {row, qty} -> qty <= 0 or MapSet.member?(have, row.product_id) end)
+      Enum.each(new, fn {row, qty} -> insert_line!(cart, row, min(qty, @max_quantity), length(cart.items) + length(new)) end)
+      cart.id
+    end)
+    |> broadcast_change(user_id, brand.id)
+  end
+
+  defp locked_cart(user_id, brand) do
+    %Cart{id: id} = get_or_create_cart(user_id, brand.id, brand.name, brand.logo_url)
+    Repo.one!(from c in Cart, where: c.id == ^id, lock: "FOR UPDATE", preload: :items)
+  end
+
+  defp insert_line!(cart, row, qty, lines_after \\ nil) do
+    if (lines_after || length(cart.items) + 1) > @max_lines, do: Repo.rollback(:too_many_lines)
+
+    %CartItem{}
+    |> CartItem.changeset(%{
+      cart_id: cart.id,
+      product_key: row.product_id,
+      product_id: row.product_id,
+      name: row.name,
+      description: row.description || "",
+      price: row.price,
+      image_url: row.image_url || "",
+      quantity: qty
+    })
+    |> Repo.insert!()
+  end
+
   def set_quantity(user_id, brand_id, product_key, quantity) do
     with %Cart{} = cart <- Repo.get_by(Cart, user_id: user_id, brand_id: brand_id),
         %CartItem{} = item <- Repo.get_by(CartItem, cart_id: cart.id, product_key: product_key) do

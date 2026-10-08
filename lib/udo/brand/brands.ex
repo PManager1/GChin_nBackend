@@ -14,6 +14,13 @@ defmodule Udo.Brands do
   def food_store?(brand_type), do: brand_type in @food_types
 
   @doc """
+  Whether the apps keep this store's cart on the server (synced with the web).
+  Grocery catalogs do; food stores stay on the phone until menu options are
+  priced by the server. One rule per store, so a cart is never mixed.
+  """
+  def server_cart?(brand_type), do: not food_store?(brand_type)
+
+  @doc """
   Public brand listing for the iOS home screen (Grocery / Food / Drinks tabs).
   Port of GetBrands from the Go backend.
 

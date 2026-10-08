@@ -1,26 +1,56 @@
 defmodule UdoWeb.Api.CartJSON do
-  alias Udo.Address
+  @moduledoc """
+  A store's saved cart for the apps: the same lines, prices and totals the web
+  drawer shows (`Udo.Carts.calculate_summary/1`). Money is a two-decimal string.
+  `server_cart` false means the app keeps this store's cart on the phone.
+  """
 
-  def index(%{addresses: addresses}) do
-    %{data: for(address <- addresses, do: data(address))}
+  alias Udo.{Carts, Money}
+
+  # A sign-in merge also lists the phone's lines it couldn't add.
+  def show(%{cart: cart, brand_id: brand_id, server_cart: server_cart, skipped: skipped}) do
+    %{success: true, cart: cart(cart, brand_id, server_cart), skipped: skipped}
   end
 
-  def show(%{address: address}) do
-    %{data: data(address)}
+  def show(%{cart: cart, brand_id: brand_id, server_cart: server_cart}) do
+    %{success: true, cart: cart(cart, brand_id, server_cart)}
   end
 
-  defp data(%Address{} = address) do
+  defp cart(cart, brand_id, server_cart) do
+    unavailable = if server_cart, do: Carts.unavailable_ids(cart), else: MapSet.new()
+    summary = Carts.calculate_summary(cart)
+
     %{
-      id: address.id,
-      display: address.display,
-      address_type: address.address_type,
-      unit_number: address.unit_number,
-      instructions: address.instructions,
-      delivery_preference: address.delivery_preference,
-      is_gifting: address.is_gifting,
-      is_default: address.is_default,
-      inserted_at: address.inserted_at,
-      updated_at: address.updated_at
+      id: cart && cart.id,
+      brand_id: brand_id,
+      brand_name: cart && cart.brand_name,
+      brand_logo_url: cart && cart.brand_logo_url,
+      server_cart: server_cart,
+      items: for(item <- (cart && cart.items) || [], do: item(item, unavailable)),
+      summary: %{
+        item_count: summary.item_count,
+        subtotal: Money.to_string(summary.subtotal),
+        delivery_fee: Money.to_string(summary.delivery_fee),
+        # Pickup vs delivery is chosen at checkout; the order's fee is final.
+        delivery_is_estimate: true,
+        service_fee: Money.to_string(summary.service_fee),
+        tax: Money.to_string(summary.tax),
+        total: Money.to_string(summary.total)
+      }
+    }
+  end
+
+  defp item(item, unavailable) do
+    %{
+      id: item.id,
+      product_key: item.product_key,
+      product_id: item.product_id,
+      name: item.name,
+      description: item.description,
+      price: Money.to_string(item.price),
+      image_url: item.image_url,
+      quantity: item.quantity,
+      available: not MapSet.member?(unavailable, item.id)
     }
   end
 end

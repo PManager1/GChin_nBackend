@@ -203,8 +203,12 @@ end
 
     resources "/spanish", SpanishController, except: [:new, :edit]
 
+    # "active" must stay above "/carts/:brand_id" or it's read as a store id.
     get  "/carts/active", CartController, :active
     get  "/carts/:brand_id", CartController, :show
+    delete "/carts/:brand_id", CartController, :clear
+    put  "/carts/:brand_id/items", CartController, :put_item
+    post "/carts/:brand_id/merge", CartController, :merge
     post "/carts/:brand_id/items", CartController, :add_item
     put  "/carts/:brand_id/items/:product_key", CartController, :update_quantity
 
