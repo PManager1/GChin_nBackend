@@ -22,7 +22,7 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 **_FEATURES _**
 
->  Current order number is UDO-5BB80E   make them like ALDI-89EC78  , so we can easily know which store the order was from. 
+>  Current order number is UDO-5BB80E   make them like (storename) ALDI-89EC78  , so we can easily know which store the order was from. 
 
 > on apps settings Notfications and lagnauge selection shoud be saved in the backend and it should work.
 
