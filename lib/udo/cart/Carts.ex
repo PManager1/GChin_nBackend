@@ -51,6 +51,7 @@ end
   def get_or_create_cart(user_id, brand_id, brand_name \\ nil, brand_logo_url \\ nil) do
     case Repo.get_by(Cart, user_id: user_id, brand_id: brand_id) do
       nil ->
+        # Two requests creating the same cart: the unique index keeps one, both get it.
         %Cart{}
         |> Cart.changeset(%{
           user_id: user_id,
@@ -58,10 +59,45 @@ end
           brand_name: brand_name,
           brand_logo_url: brand_logo_url
         })
-        |> Repo.insert!()
+        |> Repo.insert!(on_conflict: :nothing, conflict_target: [:user_id, :brand_id])
+
+        Repo.get_by!(Cart, user_id: user_id, brand_id: brand_id)
 
       cart -> cart
     end
+  end
+
+  @doc """
+  Writes lines into a cart in one go (reorder). Call it inside a transaction that
+  holds the cart row lock. `:replace` empties the cart first; `:merge` adds each
+  quantity to a line with the same key, at today's price. Keys are the same as
+  `add_item/3` makes from a store page, so merged lines meet the ones already there.
+
+  `lines`: `%{product_id, name, description, price, image_url, quantity}`.
+  """
+  def put_items(%Cart{} = cart, lines, mode) when mode in [:replace, :merge] do
+    if mode == :replace, do: Repo.delete_all(from i in CartItem, where: i.cart_id == ^cart.id)
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    Enum.each(lines, fn line ->
+      key = product_key(%{brand_id: cart.brand_id, name: line.name, description: line.description || ""})
+
+      %CartItem{}
+      |> CartItem.changeset(%{
+        cart_id: cart.id,
+        product_key: key,
+        product_id: line.product_id,
+        name: line.name,
+        description: line.description || "",
+        price: line.price,
+        image_url: line.image_url || "",
+        quantity: line.quantity
+      })
+      |> Repo.insert!(
+        on_conflict: [inc: [quantity: line.quantity], set: [price: line.price, updated_at: now]],
+        conflict_target: [:cart_id, :product_key]
+      )
+    end)
   end
 
   @doc """

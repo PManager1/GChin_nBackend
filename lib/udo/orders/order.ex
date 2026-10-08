@@ -12,6 +12,62 @@ defmodule Udo.Orders do
     |> Repo.all()
   end
 
+  @doc """
+  One page of the user's orders, newest first: `{:ok, orders, next_cursor}`, the
+  cursor nil on the last page. `limit` defaults to 50 (max 100); `before` is the
+  cursor from the previous page.
+  """
+  def page_user_orders(user_id, opts \\ []) do
+    limit = opts |> Keyword.get(:limit, 50) |> clamp_limit()
+
+    with {:ok, after_order} <- decode_cursor(opts[:before]) do
+      query =
+        from o in Order,
+          where: o.user_id == ^user_id,
+          order_by: [desc: o.inserted_at, desc: o.id],
+          limit: ^(limit + 1)
+
+      query =
+        case after_order do
+          nil -> query
+          {at, id} -> where(query, [o], o.inserted_at < ^at or (o.inserted_at == ^at and o.id < ^id))
+        end
+
+      {page, rest} = query |> Repo.all() |> Enum.split(limit)
+      {:ok, page, if(rest != [], do: encode_cursor(List.last(page)))}
+    end
+  end
+
+  defp clamp_limit(n) when is_integer(n), do: n |> max(1) |> min(100)
+
+  defp clamp_limit(n) when is_binary(n) do
+    case Integer.parse(n) do
+      {i, ""} -> clamp_limit(i)
+      _ -> 50
+    end
+  end
+
+  defp clamp_limit(_n), do: 50
+
+  defp encode_cursor(%Order{inserted_at: at, id: id}),
+    do: Base.url_encode64("#{NaiveDateTime.to_iso8601(at)}|#{id}", padding: false)
+
+  defp decode_cursor(nil), do: {:ok, nil}
+  defp decode_cursor(""), do: {:ok, nil}
+
+  defp decode_cursor(cursor) when is_binary(cursor) do
+    with {:ok, raw} <- Base.url_decode64(cursor, padding: false),
+         [at, id] <- String.split(raw, "|", parts: 2),
+         {:ok, at} <- NaiveDateTime.from_iso8601(at),
+         {:ok, id} <- Ecto.UUID.cast(id) do
+      {:ok, {at, id}}
+    else
+      _ -> {:error, :bad_cursor}
+    end
+  end
+
+  defp decode_cursor(_cursor), do: {:error, :bad_cursor}
+
   # nil (404) for ids that aren't UUIDs, e.g. GET /orders/competitor-estimate from the app
   def get_user_order(user_id, order_id) do
     case Ecto.UUID.cast(order_id) do

@@ -1,24 +1,31 @@
 defmodule UdoWeb.OrderLive do
   use UdoWeb, :live_view
   alias Udo.Orders
+  alias Udo.Orders.Reorder
   alias Decimal
+
+  @page_size 20
 
   @impl true
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
 
     if connected?(socket) && user do
-      orders = Orders.list_user_orders(user.id)
+      {:ok, orders, next_cursor} = Orders.page_user_orders(user.id, limit: @page_size)
 
       {:ok,
        assign(socket,
          page_title: "Orders · U-DO",
          orders: orders,
          filtered_orders: orders,
+         reorderable: Reorder.reorderable_ids(orders),
+         reorder_busy: false,
+         reorder_prompt: nil,
+         next_cursor: next_cursor,
          search_query: "",
          loading: false,
          loading_more: false,
-         has_more: false,
+         has_more: next_cursor != nil,
          error: nil,
          show_chat: false,
          active_chat_order_id: nil,
@@ -31,6 +38,10 @@ defmodule UdoWeb.OrderLive do
          page_title: "Orders · U-DO",
          orders: [],
          filtered_orders: [],
+         reorderable: MapSet.new(),
+         reorder_busy: false,
+         reorder_prompt: nil,
+         next_cursor: nil,
          search_query: "",
          loading: true,
          loading_more: false,
@@ -137,6 +148,20 @@ defmodule UdoWeb.OrderLive do
                           <span class={["px-3 py-1 rounded-full text-xs font-semibold", status_color(order.status)]}>
                             <%= format_status(order.status) %>
                           </span>
+                          <button
+                            :if={MapSet.member?(@reorderable, order.id)}
+                            type="button"
+                            phx-click="reorder"
+                            phx-value-order-id={order.id}
+                            phx-disable-with="Adding…"
+                            disabled={@reorder_busy}
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-50 transition"
+                          >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Order again
+                          </button>
                         </div>
                       </div>
 
@@ -380,6 +405,31 @@ defmodule UdoWeb.OrderLive do
 
 
 
+    <%= if @reorder_prompt do %>
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" phx-window-keydown="reorder_cancel" phx-key="escape">
+        <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="reorder-title">
+          <h2 id="reorder-title" class="text-lg font-bold text-gray-900">Your cart already has items</h2>
+          <p class="mt-2 text-sm text-gray-600">
+            Your {@reorder_prompt.brand_name} cart has {@reorder_prompt.count} {if @reorder_prompt.count == 1, do: "item", else: "items"}.
+            Replace them with this order, or add this order to them?
+          </p>
+          <div class="mt-5 flex flex-col gap-2">
+            <button type="button" phx-click="reorder_confirm" phx-value-mode="replace" phx-disable-with="Replacing…" disabled={@reorder_busy}
+              class="w-full rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600 disabled:opacity-50">
+              Replace cart
+            </button>
+            <button type="button" phx-click="reorder_confirm" phx-value-mode="merge" phx-disable-with="Adding…" disabled={@reorder_busy}
+              class="w-full rounded-xl border border-orange-500 px-4 py-2.5 text-sm font-bold text-orange-600 hover:bg-orange-50 disabled:opacity-50">
+              Add to cart
+            </button>
+            <button type="button" phx-click="reorder_cancel" class="w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    <% end %>
+
        <!-- OVERLAY SLIDING CHAT DRAWER -->
     <%= if @show_chat do %>
       <div class="fixed inset-0 bg-black/40 z-40 transition-opacity" phx-click="close_chat"></div>
@@ -583,24 +633,7 @@ def handle_info(:clear_typing, socket) do
 
   @impl true
   def handle_event("search", %{"search_query" => query}, socket) do
-    query_trimmed = String.trim(query)
-
-    filtered =
-      if query_trimmed == "" do
-        socket.assigns.orders
-      else
-        Enum.filter(socket.assigns.orders, fn order ->
-          matches_number = String.contains?(String.downcase(order.order_number || ""), String.downcase(query_trimmed))
-          matches_items = Enum.any?(order.items_snapshot || [], fn item ->
-            name = item["name"] || item[:name] || ""
-            String.contains?(String.downcase(name), String.downcase(query_trimmed))
-          end)
-
-          matches_number || matches_items
-        end)
-      end
-
-    {:noreply, assign(socket, search_query: query, filtered_orders: filtered)}
+    {:noreply, assign(socket, search_query: query, filtered_orders: search(socket.assigns.orders, query))}
   end
 
   @impl true
@@ -609,14 +642,88 @@ def handle_info(:clear_typing, socket) do
   end
 
   @impl true
+  def handle_event("load_more", _params, %{assigns: %{next_cursor: nil}} = socket), do: {:noreply, socket}
+
   def handle_event("load_more", _params, socket) do
-    {:noreply, assign(socket, loading_more: false, has_more: false)}
+    %{current_user: user, next_cursor: cursor} = socket.assigns
+    {:ok, more, next_cursor} = Orders.page_user_orders(user.id, limit: @page_size, before: cursor)
+    orders = socket.assigns.orders ++ more
+
+    {:noreply,
+     assign(socket,
+       orders: orders,
+       filtered_orders: search(orders, socket.assigns.search_query),
+       reorderable: MapSet.union(socket.assigns.reorderable, Reorder.reorderable_ids(more)),
+       next_cursor: next_cursor,
+       has_more: next_cursor != nil,
+       loading_more: false
+     )}
+  end
+
+  # "Order again": rebuild the order into this store's cart, asking first if that
+  # cart has items. Events that arrive while one is running (double clicks) are
+  # dropped; the cart row lock in Reorder.into_cart/3 guards the server.
+  @impl true
+  def handle_event(event, _params, %{assigns: %{reorder_busy: true}} = socket)
+      when event in ["reorder", "reorder_confirm"],
+      do: {:noreply, socket}
+
+  def handle_event("reorder", %{"order-id" => order_id}, socket) do
+    {:noreply, reorder(socket, order_id, :check)}
+  end
+
+  def handle_event("reorder_confirm", %{"mode" => mode}, %{assigns: %{reorder_prompt: %{order_id: id}}} = socket)
+      when mode in ["replace", "merge"] do
+    {:noreply, reorder(socket, id, String.to_existing_atom(mode))}
+  end
+
+  def handle_event("reorder_confirm", _params, socket), do: {:noreply, socket}
+
+  def handle_event("reorder_cancel", _params, socket), do: {:noreply, assign(socket, reorder_prompt: nil)}
+
+  defp reorder(socket, order_id, mode) do
+    case Reorder.into_cart(socket.assigns.current_user, order_id, mode) do
+      {:ok, result} ->
+        message =
+          case Reorder.summary_text(result) do
+            [] -> "Added to your cart."
+            lines -> Enum.join(["Added to your cart." | lines], " ")
+          end
+
+        # Stays busy: we're leaving the page, so a queued click must not add again.
+        socket
+        |> assign(reorder_busy: true, reorder_prompt: nil)
+        |> put_flash(:info, message)
+        |> push_navigate(to: ~p"/checkout?brand_id=#{result.brand_id}")
+
+      {:error, {:cart_not_empty, count}} ->
+        order = Enum.find(socket.assigns.orders, &(&1.id == order_id))
+        assign(socket, reorder_prompt: %{order_id: order_id, count: count, brand_name: (order && order.brand_name) || "store"})
+
+      {:error, reason} ->
+        socket |> assign(reorder_prompt: nil) |> put_flash(:error, Reorder.error_text(reason))
+    end
   end
 
 
 
 
   # Helpers
+  defp search(orders, query) do
+    case query |> to_string() |> String.trim() |> String.downcase() do
+      "" ->
+        orders
+
+      q ->
+        Enum.filter(orders, fn order ->
+          String.contains?(String.downcase(order.order_number || ""), q) or
+            Enum.any?(order.items_snapshot || [], fn item ->
+              String.contains?(String.downcase(item["name"] || item[:name] || ""), q)
+            end)
+        end)
+    end
+  end
+
   defp status_color(status) do
     case String.downcase(to_string(status || "pending")) do
       "completed" -> "bg-green-100 text-green-700"
@@ -686,7 +793,7 @@ def handle_info(:clear_typing, socket) do
         if updated && order.id == updated.id, do: updated, else: order
       end)
 
-    assign(socket, orders: orders, filtered_orders: orders)
+    assign(socket, orders: orders, filtered_orders: search(orders, socket.assigns.search_query))
   end
 
   # The order can still be changed in the store: no shopper has it yet.

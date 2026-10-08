@@ -1,28 +1,25 @@
 ========
-========
-========
-========
-========
-On IC, when somebody clicks the item to purchase it, he could only click add. There's no way that he could click minus the item. Is that by design or what? Like on the web, you will have plus and minus both showing up when you click the items. So let me know.
-
-
-What I'd recommend: make the badge itself the control. Tapping an item that's already in the cart expands the orange badge into a small − 4 + stepper, and tapping the minus at quantity 1 removes the item. This is the same pattern most grocery apps use (Instacart, Walmart, Target), so people already know how it works. It also keeps the cards clean, since the stepper only appears when the item is in the cart.
-
-========
-Ask claude first : 
-
-Once the order is placed, the items in the cart should be removed right am I thinking correctly and next time use a lock in his next time use the login or whatever the card should be empty because he already placed the order but I don't think after the order is placed in the checkout page it doesn't empty out the order, but the next question is, let's suppose he placed the order and then he canceled it for whatever reason, I think we what we wanna do is always keep a copy of that order so that later on when he changes his mind, the copy of the order is available. Am I making sense? I don't know. Let me know if what's your feedback on this
-
-
-========
-========
-
+Finish that the carts are synched between web , IC and AC apps. 
 
 
 So i am logged in as same user on the web and also on teh IC 
 on Web it shows i have items in teh cart but on the IC's home page it doesnt show the items. 
 We need to fix this.
  do the fix on teh AC too. 
+
+
+========
+========
+========
+========
+ 
+
+========
+
+========
+========
+
+
 
 
 ========
@@ -149,3 +146,9 @@ Add the order to the thread list. The messages should appear in the worker's /ch
 I'd send the dev: "Wire the IC chat button to a bottom-sheet chat scoped to the order, add the same chat to IP's picking screen, and apply the shopper-only routing once claimed." If you want, I can write the SwiftUI sheet and quick-reply bar next, so both apps share one component.
 
 
+
+## Follow-up: "Order again" for restaurants (open)
+
+"Order again" only works for grocery orders right now. Restaurant and local-business orders don't show it, because their items carry menu options (size, toppings) and the server has no option catalog to check them against or price them. Until that's fixed, a cancelled restaurant order can't be reordered.
+
+To fix: store each menu item's options with prices in the catalog, or trust the options saved on the order and reprice only the base item. Then drop the food-store check in `Udo.Orders.Reorder`.

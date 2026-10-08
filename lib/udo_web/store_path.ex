@@ -5,9 +5,7 @@ defmodule UdoWeb.StorePath do
   """
   use UdoWeb, :verified_routes
 
-  @food_types ~w(restaurant localBusiness)
-
-  def food_store?(brand_type), do: brand_type in @food_types
+  defdelegate food_store?(brand_type), to: Udo.Brands
 
   def path(brand_id, brand_type) do
     if food_store?(brand_type), do: ~p"/store/#{brand_id}", else: ~p"/gstore/#{brand_id}"

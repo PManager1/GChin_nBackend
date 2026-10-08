@@ -3,12 +3,22 @@
 defmodule UdoWeb.Api.OrderController do
   use UdoWeb, :controller
 
+  alias Udo.Orders.Reorder
   alias Udo.Payments.Checkout
   alias UdoWeb.Api.{OrderParams, PaymentErrors, ServiceAreaErrors}
 
-  def index(conn, _params) do
-    orders = Udo.Orders.list_user_orders(conn.assigns.current_user.id)
-    render(conn, :index, orders: orders)
+  @doc """
+  GET /api/v1/orders?limit=&before=  Newest first, `limit` up to 100 (default 50).
+  `next_cursor` goes in `before` for the next page; null on the last one.
+  """
+  def index(conn, params) do
+    case Udo.Orders.page_user_orders(conn.assigns.current_user.id, limit: params["limit"], before: params["before"]) do
+      {:ok, orders, next_cursor} ->
+        render(conn, :index, orders: orders, next_cursor: next_cursor, reorderable: Reorder.reorderable_ids(orders))
+
+      {:error, :bad_cursor} ->
+        conn |> put_status(:bad_request) |> render(:error, message: "Invalid cursor")
+    end
   end
 
   def show(conn, %{"id" => id}) do
@@ -19,7 +29,29 @@ defmodule UdoWeb.Api.OrderController do
         |> render(:error, message: "Order not found")
 
       order ->
-        render(conn, :show, order: order)
+        render(conn, :show, order: order, reorderable: Reorder.reorderable_ids([order]))
+    end
+  end
+
+  @doc """
+  POST /api/v1/orders/:id/reorder  The order rebuilt as cart lines with today's
+  catalog (`Udo.Orders.Reorder`). Nothing is saved: the app fills its own cart
+  and asks before replacing one. `messages` are ready to show.
+  """
+  def reorder(conn, %{"id" => id}) do
+    case Reorder.build(conn.assigns.current_user, id) do
+      {:ok, result} ->
+        render(conn, :reorder, result: result, messages: Reorder.summary_text(result))
+
+      {:error, reason} ->
+        status =
+          case reason do
+            :not_found -> :not_found
+            :store_unavailable -> :conflict
+            _ -> :unprocessable_entity
+          end
+
+        conn |> put_status(status) |> json(%{success: false, error: to_string(reason), message: Reorder.error_text(reason)})
     end
   end
 

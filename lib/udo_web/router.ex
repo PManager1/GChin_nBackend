@@ -219,6 +219,7 @@ end
     get  "/orders", OrderController, :index
     post "/orders", OrderController, :create
     get  "/orders/:id", OrderController, :show
+    post "/orders/:id/reorder", OrderController, :reorder
 
     # Same flow as the web address modal: check right after picking, then the waitlist
     post "/addresses/check", ZoneController, :check_address

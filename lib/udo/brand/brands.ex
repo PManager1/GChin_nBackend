@@ -8,6 +8,11 @@ defmodule Udo.Brands do
   alias Udo.Upload.UploadImage
   require Logger
 
+  @food_types ~w(restaurant localBusiness)
+
+  @doc "Restaurants and local businesses: menus with options, not a grocery catalog."
+  def food_store?(brand_type), do: brand_type in @food_types
+
   @doc """
   Public brand listing for the iOS home screen (Grocery / Food / Drinks tabs).
   Port of GetBrands from the Go backend.
