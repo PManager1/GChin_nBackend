@@ -12,8 +12,7 @@ defmodule UdoWeb.Api.ProfileController do
     user = conn.assigns.current_user
     user_id = user.id
 
-    _ = Udo.Accounts.update_user(user, params)
-
+    # Only profile fields. Phone/email are never changed here (they need a verified code).
     profile_attrs =
       params
       |> Map.take(["first_name", "last_name", "profile_image_url"])

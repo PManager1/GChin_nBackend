@@ -35,6 +35,15 @@ config :udo, UdoWeb.Endpoint,
   live_view: [signing_salt: "5zezlB2j"]
 
 
+# Google + Apple sign-in (Udo.Auth). The on/off switch is on /admin.
+# app_schemes: the deep link each app gets back after the browser login (IP already owns u-do://).
+config :udo, :social_auth,
+  app_schemes: %{"ic" => "birdyic", "ip" => "u-do", "ac" => "birdyac", "ap" => "birdyap"}
+
+# ---- Customer-facing settings (not secrets) ----
+# Edit here, commit, push. No env var needed. Hidden from customers while it says CHANGE-ME.
+config :udo, :support_email, "support@CHANGE-ME.com"
+
 # Configure Supabase credentials
 config :udo, Udo.Supabase,
   url: System.get_env("SUPABASE_URL") || "https://vpunfymjuwypwbrrkroa.supabase.co",

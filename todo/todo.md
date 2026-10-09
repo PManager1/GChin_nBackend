@@ -1,4 +1,14 @@
 
+
+
+
+> Make it extra hard authentication if the account is the restaurant owner 
+so that his money isnt taken by somebody else.
+
+Specially send the otp everytime the person is trying to send the money to himself. 
+
+> user can be a restaurant owner so we need to create that type on the admin/users
+
 ========
 ========
 ========

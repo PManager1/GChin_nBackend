@@ -1,6 +1,11 @@
 **_Big ones _**
 
 
+>  Big (small) - users to elixir from 5000.md
+
+>  Big (small) - finish the mobiel resposive ticket. 
+
+
 > Big -  Finish the /Store to synch the cart and also update its design like we used to have. 
 
 > Big - Show the driver live locatoin.  done ?

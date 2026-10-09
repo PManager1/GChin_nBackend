@@ -1,0 +1,1 @@
+I want you to move this full functionality of this page http://localhost:5000/admin/users. on SUS-this to the Elixir on this same link http://localhost:4000/admin/users.  so the functionality shoudl keep on working on both until i tell you to delete the funcationaity from SUS-this app. 

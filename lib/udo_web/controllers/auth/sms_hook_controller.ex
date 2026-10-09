@@ -13,6 +13,10 @@ defmodule UdoWeb.Api.SmsHookController do
         Logger.warning("[sms-hook] request with a bad signature refused")
         error(conn, 401, "Invalid signature")
 
+      {:error, :rate_limited} ->
+        Logger.warning("[sms-hook] per-phone hourly SMS cap reached")
+        error(conn, 429, "Too many codes. Please try again in an hour.")
+
       {:error, reason} when reason in [:missing_phone, :missing_otp] ->
         Logger.warning("[sms-hook] #{reason}")
         error(conn, 400, "Missing phone or OTP")

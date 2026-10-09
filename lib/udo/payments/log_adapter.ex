@@ -60,6 +60,12 @@ defmodule Udo.Payments.LogAdapter do
     {:ok, %{id: pm_id, brand: "visa", last4: "4242", exp_month: 12, exp_year: 2034}}
   end
 
+  @impl true
+  def delete_customer(customer_id) do
+    log(:delete_customer, id: customer_id)
+    :ok
+  end
+
   defp intent(id, status, amount, metadata, secret) do
     %{id: id, status: status, amount: amount, amount_received: 0, metadata: metadata, client_secret: secret,
       created: System.os_time(:second)}

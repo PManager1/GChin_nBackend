@@ -1,8 +1,6 @@
 defmodule UdoWeb.SignupModal do
   use UdoWeb, :live_component
 
-  require Logger
-
   @impl true
   @spec update((any() -> any()) | maybe_improper_list() | map(), any()) :: {:ok, map()}
   def update(assigns, socket) do
@@ -31,6 +29,8 @@ defmodule UdoWeb.SignupModal do
             <form id="signup-login-form" action={~p"/session"} method="post" phx-trigger-action={@trigger_submit}>
               <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
               <input type="hidden" name="login_token" value={@pending_login_token} />
+              <input type="hidden" name="method" value="phone" />
+              <input type="hidden" name="return_to" value="/" data-return-to />
             </form>
 
             <button type="button" phx-click="close" phx-target={@myself} class="absolute top-4 right-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition z-10 cursor-pointer" aria-label="Close">
@@ -61,6 +61,7 @@ defmodule UdoWeb.SignupModal do
             <% end %>
 
             <%= if @auth_stage == :entry do %>
+              <div id="signup-methods" phx-hook="LoginMethods">
               <.form for={%{}} phx-submit="send_code" phx-target={@myself} class="space-y-4">
                 <div>
                   <label for="signupFullName" class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
@@ -115,6 +116,9 @@ defmodule UdoWeb.SignupModal do
                   By continuing, I agree to the <a href="/terms/" class="text-orange-500 hover:underline">User Terms</a>, <a href="/privacy/" class="text-orange-500 hover:underline">Privacy Policy</a> and I authorize U-DO and its partner technology companies to send me text notifications.
                 </p>
               </.form>
+
+              <UdoWeb.SigninModal.social_buttons />
+              </div>
             <% else %>
               <div class="text-center mb-1">
                 <p class="text-sm text-gray-700">Enter the 6-digit code we sent to</p>
@@ -132,7 +136,7 @@ defmodule UdoWeb.SignupModal do
               </.form>
 
               <div class="flex items-center justify-end mt-3 text-sm">
-                <button type="button" phx-click="send_code" phx-target={@myself} class="text-orange-500 hover:text-orange-600 font-semibold transition cursor-pointer">Resend code</button>
+                <button type="button" phx-click="resend_code" phx-target={@myself} class="text-orange-500 hover:text-orange-600 font-semibold transition cursor-pointer">Resend code</button>
               </div>
             <% end %>
 
@@ -176,31 +180,43 @@ defmodule UdoWeb.SignupModal do
         {:noreply, assign(socket, name_error: false, phone_error: true, message: nil)}
 
       true ->
-        # TODO: wire up to real backend once Udo.Auth signup support exists.
-        # Placeholder: log what we captured so the flow can be exercised end-to-end.
-        Logger.info(
-          "[SignupModal] captured signup data: #{inspect(%{full_name: String.trim(full_name), phone: phone})}"
-        )
+        case Udo.Auth.send_otp(:phone, phone) do
+          {:ok, :sent} ->
+            {:noreply,
+             assign(socket,
+               full_name: String.trim(full_name),
+               phone: phone,
+               name_error: false,
+               phone_error: false,
+               auth_stage: :otp,
+               message: nil
+             )}
 
-        {:noreply,
-         assign(socket,
-           full_name: String.trim(full_name),
-           phone: phone,
-           name_error: false,
-           phone_error: false,
-           auth_stage: :otp,
-           message: nil
-         )}
+          {:error, reason} ->
+            {:noreply, assign(socket, name_error: false, phone_error: false, message: send_error(reason))}
+        end
+    end
+  end
+
+  def handle_event("resend_code", _params, socket) do
+    case Udo.Auth.send_otp(:phone, socket.assigns.phone) do
+      {:ok, :sent} -> {:noreply, assign(socket, message: nil)}
+      {:error, reason} -> {:noreply, assign(socket, message: send_error(reason))}
     end
   end
 
   def handle_event("verify_otp", %{"otp" => code}, socket) do
-    # TODO: wire up to real backend once Udo.Auth signup support exists.
-    Logger.info(
-      "[SignupModal] captured otp verification attempt: #{inspect(%{phone: socket.assigns.phone, full_name: socket.assigns.full_name, otp: code})}"
-    )
+    case Udo.Auth.verify_otp(:phone, socket.assigns.phone, String.trim(code)) do
+      {:ok, login_token} ->
+        Udo.Auth.save_signup_name(login_token, socket.assigns.full_name)
+        {:noreply, assign(socket, trigger_submit: true, pending_login_token: login_token, message: nil)}
 
-    {:noreply, assign(socket, message: "Backend not wired up yet — logged to console.")}
+      {:error, :too_many_attempts} ->
+        {:noreply, assign(socket, message: "Too many wrong codes. Please try again in an hour.")}
+
+      {:error, _reason} ->
+        {:noreply, assign(socket, message: "That code didn't match. Try again.")}
+    end
   end
 
   def handle_event("set_stage", %{"stage" => stage_str}, socket) do
@@ -209,6 +225,10 @@ defmodule UdoWeb.SignupModal do
       {:error, _} -> {:noreply, socket}
     end
   end
+
+  defp send_error(:rate_limited), do: "Too many codes. Please try again in an hour."
+  defp send_error(:unsupported_phone), do: "Please use a US phone number."
+  defp send_error(_), do: "Couldn't send code. Check the number and try again."
 
   defp parse_stage("entry"), do: {:ok, :entry}
   defp parse_stage("otp"), do: {:ok, :otp}

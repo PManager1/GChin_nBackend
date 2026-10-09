@@ -43,6 +43,11 @@ config :udo, :sweeper, false
 
 # SMS (Udo.Auth.SnsClient / Supabase SMS hook): AWS SNS is stubbed with Req.Test.
 config :udo, :sns_req_options, plug: {Req.Test, Udo.Auth.SnsClient}, retry: false
+# Supabase Auth (Udo.Auth.SupabaseClient) is stubbed the same way.
+config :udo, :supabase_req_options, plug: {Req.Test, Udo.Auth.SupabaseClient}, retry: false
+config :udo, :social_auth, service_role_key: "service-role-test"
+# Apple's token/revoke endpoints (account deletion).
+config :udo, :apple_req_options, plug: {Req.Test, Udo.Auth.Apple}, retry: false
 
 config :udo, :sms,
   hook_secret: "v1,whsec_" <> Base.encode64("test-hook-secret"),

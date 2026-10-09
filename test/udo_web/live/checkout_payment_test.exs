@@ -197,4 +197,113 @@ defmodule UdoWeb.CheckoutPaymentTest do
     assert Udo.Carts.get_cart(user.id, "brand-1").items |> Enum.map(& &1.name) |> Enum.sort() == ["Bread", "Milk"]
     assert Repo.aggregate(Order, :count) == 0
   end
+
+  describe "login and phone step before payment" do
+    test "a guest is asked to log in and can't start a payment", %{conn: conn} do
+      {:ok, view, html} = live(Phoenix.ConnTest.build_conn(), ~p"/checkout?brand_id=brand-1")
+      _ = conn
+      assert html =~ "Log in to check out"
+      assert has_element?(view, "button[phx-click=start_payment][disabled]")
+    end
+
+    test "a Google user without a phone adds one with a code, then can pay" do
+      user = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate()})
+      leftover = Ecto.UUID.generate()
+      test = self()
+
+      Req.Test.stub(Udo.Auth.SupabaseClient, fn conn ->
+        send(test, {:supabase, conn.method, conn.request_path})
+
+        body =
+          case conn.request_path do
+            "/auth/v1/verify" -> %{"access_token" => "at", "refresh_token" => "rt", "user" => %{"id" => leftover, "phone" => "12025550199"}}
+            _ -> %{}
+          end
+
+        Req.Test.json(conn, body)
+      end)
+
+      conn = init_test_session(Phoenix.ConnTest.build_conn(), %{"user_token" => Udo.Accounts.generate_user_session_token(user)})
+      {:ok, view, html} = live(conn, ~p"/checkout?brand_id=brand-1")
+
+      assert html =~ "Your phone number"
+      assert has_element?(view, "button[phx-click=start_payment][disabled]")
+
+      view |> form("form[phx-submit=phone_send]", %{phone: "202-555-0199"}) |> render_submit()
+      html = view |> form("form[phx-submit=phone_verify]", %{code: "123456"}) |> render_submit()
+
+      refute html =~ "Your phone number"
+      refute has_element?(view, "button[phx-click=start_payment][disabled]")
+      assert Repo.get!(Udo.Accounts.User, user.id).phone == "+12025550199"
+      assert_received {:supabase, "DELETE", "/auth/v1/admin/users/" <> ^leftover}
+    end
+
+    # The phone belongs to account A; this Google account B already has an address, so
+    # both are kept and the page offers "Continue with that account".
+    defp kept_both_checkout do
+      phone = "+1202555#{1000 + System.unique_integer([:positive]) |> rem(9000)}"
+      a = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: phone})
+      b = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate()})
+      Repo.insert!(%Udo.Address{user_id: b.id, display: "1 Main St", address_type: "home"})
+
+      Req.Test.stub(Udo.Auth.SupabaseClient, fn conn ->
+        body =
+          if conn.request_path == "/auth/v1/verify",
+            do: %{"access_token" => "at", "refresh_token" => "rt", "user" => %{"id" => a.id, "phone" => String.trim_leading(phone, "+")}},
+            else: %{}
+
+        Req.Test.json(conn, body)
+      end)
+
+      conn = init_test_session(Phoenix.ConnTest.build_conn(), %{"user_token" => Udo.Accounts.generate_user_session_token(b)})
+      {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+
+      view |> form("form[phx-submit=phone_send]", %{phone: phone}) |> render_submit()
+      view |> form("form[phx-submit=phone_verify]", %{code: "123456"}) |> render_submit()
+      html = render_click(view, "use_other_account")
+      assert html =~ "Your other account has data"
+
+      {view, a}
+    end
+
+    defp switch_token(view) do
+      [_, tag] = Regex.run(~r/<input([^>]*name="login_token"[^>]*)>/, render(view))
+
+      case Regex.run(~r/value="([^"]*)"/, tag) do
+        [_, token] -> token
+        nil -> ""
+      end
+    end
+
+    test "kept both: the login token is made on tap, for the account the server holds" do
+      {view, a} = kept_both_checkout()
+      assert switch_token(view) == ""
+
+      # Whatever the browser sends is ignored.
+      render_click(view, "switch_account", %{"id" => Ecto.UUID.generate()})
+
+      assert {:ok, %{id: id}} = Udo.Auth.exchange_login_token(switch_token(view))
+      assert id == a.id
+    end
+
+    test "kept both: after 10 minutes the tap no longer switches" do
+      {view, _a} = kept_both_checkout()
+
+      :sys.replace_state(view.pid, fn %{socket: socket} = state ->
+        past = DateTime.add(DateTime.utc_now(), -1, :second)
+        %{state | socket: Phoenix.Component.assign(socket, :other_account, %{socket.assigns.other_account | until: past})}
+      end)
+
+      html = render_click(view, "switch_account")
+      assert html =~ "That took too long"
+      assert switch_token(view) == ""
+    end
+  end
+
+  test "the sign-in buttons: Apple and Google, linking to the browser flow" do
+    html = render_component(&UdoWeb.SigninModal.social_buttons/1, %{})
+    assert html =~ "Continue with Apple"
+    assert html =~ ~s(href="/auth/oauth/google")
+    assert html =~ ~s(data-last-used="google")
+  end
 end

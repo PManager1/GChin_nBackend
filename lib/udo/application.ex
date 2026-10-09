@@ -11,6 +11,9 @@ defmodule Udo.Application do
     Udo.Payments.Guard.check!()
     # A test/live key mix-up only turns checkout off (503), never the site.
     Udo.Payments.Guard.warn_key_mismatch()
+    # In-memory SMS rate limits (Udo.Auth); old windows dropped every 10 minutes.
+    Udo.Auth.init_rate_limits()
+    {:ok, _} = :timer.apply_interval(:timer.minutes(10), Udo.Auth, :sweep_rate_limits, [])
 
     children = [
       UdoWeb.Telemetry,

@@ -59,4 +59,6 @@ defmodule Udo.Payments.Adapter do
   @callback create_customer(metadata :: map(), idempotency_key :: String.t()) :: {:ok, %{id: String.t()}} | {:error, error()}
   @callback attach_card(payment_method_id :: String.t(), customer_id :: String.t()) :: {:ok, card()} | {:error, error()}
   @callback detach_card(payment_method_id :: String.t()) :: {:ok, card()} | {:error, error()}
+  @doc "Deletes a customer and its saved cards (account deletion)."
+  @callback delete_customer(customer_id :: String.t()) :: :ok | {:error, error()}
 end

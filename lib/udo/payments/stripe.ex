@@ -76,6 +76,11 @@ defmodule Udo.Payments.Stripe do
     with {:ok, body} <- raw_request(:post, "/payment_methods/#{encode(pm_id)}/detach", form: []), do: {:ok, card(body)}
   end
 
+  @impl true
+  def delete_customer(customer_id) do
+    with {:ok, _} <- raw_request(:delete, "/customers/#{encode(customer_id)}", []), do: :ok
+  end
+
   defp card(body) do
     c = body["card"] || %{}
     %{id: body["id"], brand: c["brand"], last4: c["last4"], exp_month: c["exp_month"], exp_year: c["exp_year"]}

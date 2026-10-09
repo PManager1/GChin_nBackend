@@ -4,7 +4,7 @@ defmodule UdoWeb.Api.AppConfigControllerTest do
 
   @path "/api/v1/appconfig"
   @allowlist ~w(configVersion stripePublishableKey googleMapsKeyIos googleMapsKeyAndroid
-                 mapboxPublicToken cloudinaryCloud cloudinaryUploadPreset)
+                 mapboxPublicToken cloudinaryCloud cloudinaryUploadPreset socialLogin)
 
   setup do
     saved = for key <- [:stripe, :app_config, :mapbox_public_token], do: {key, Application.get_env(:udo, key)}

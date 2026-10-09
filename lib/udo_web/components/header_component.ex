@@ -199,7 +199,7 @@ def render(assigns) do
               class="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
               <div class="border-b border-gray-100 px-4 py-3">
                 <p class="text-sm font-semibold text-gray-900 truncate">{display_name(@current_user)}</p>
-                <p class="text-xs text-gray-500 truncate">{@current_user.phone || @current_user.email}</p>
+                <p class="text-xs text-gray-500 truncate">{@current_user.phone || shown_email(@current_user)}</p>
               </div>
               <div class="py-1">
                 <.link href={~p"/profile"} class="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">Profile</.link>
@@ -290,13 +290,21 @@ defp user_initials(user) do
   cond do
     first && last -> String.upcase(String.first(first) <> String.first(last))
     first -> String.upcase(String.first(first))
-    email = present(Map.get(user, :email)) -> String.upcase(String.first(email))
+    email = shown_email(user) -> String.upcase(String.first(email))
     true -> "?"
   end
 end
 
 defp display_name(user) do
-  first_name(user) || user.phone || user.email
+  first_name(user) || user.phone || shown_email(user) || "Account"
+end
+
+# Apple's "Hide My Email" relay addresses mean nothing to the user: don't show them.
+defp shown_email(user) do
+  case present(Map.get(user, :email)) do
+    nil -> nil
+    email -> if String.ends_with?(email, "@privaterelay.appleid.com"), do: nil, else: email
+  end
 end
 
 defp present(nil), do: nil

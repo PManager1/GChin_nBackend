@@ -31,7 +31,9 @@ defmodule UdoWeb.Api.AppConfigController do
       googleMapsKeyAndroid: present(app[:google_maps_key_android]),
       mapboxPublicToken: mapbox_public_token(),
       cloudinaryCloud: present(app[:cloudinary_cloud]),
-      cloudinaryUploadPreset: present(app[:cloudinary_upload_preset])
+      cloudinaryUploadPreset: present(app[:cloudinary_upload_preset]),
+      # Show "Continue with Google/Apple" (the switch on /admin).
+      socialLogin: Udo.Auth.social_enabled?()
     }
   end
 

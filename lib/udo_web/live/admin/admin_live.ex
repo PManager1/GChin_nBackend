@@ -24,7 +24,7 @@ defmodule UdoWeb.AdminLive do
   end
 
   defp user_label(nil), do: "anonymous"
-  defp user_label(user), do: "user #{user.id} (#{user.phone || user.email})"
+  defp user_label(user), do: "user #{user.id}"
 
   @impl true
   def mount(_params, _session, socket) do
@@ -34,7 +34,8 @@ defmodule UdoWeb.AdminLive do
        expanded_id: nil,
        notification_text: "",
        sending: false,
-       sent_notifications: []
+       sent_notifications: [],
+       social_login: Udo.Auth.social_enabled?()
      ), layout: {UdoWeb.Layouts, :app}}
   end
 
@@ -42,6 +43,13 @@ defmodule UdoWeb.AdminLive do
   def handle_event("toggle_card", %{"id" => id}, socket) do
     expanded_id = if socket.assigns.expanded_id == id, do: nil, else: id
     {:noreply, assign(socket, expanded_id: expanded_id)}
+  end
+
+  def handle_event("toggle_social_login", _params, socket) do
+    on = not socket.assigns.social_login
+    {:ok, _} = Udo.Auth.set_social_enabled(on)
+    Logger.info("[admin] Google/Apple login turned #{if on, do: "on", else: "off"} by #{user_label(socket.assigns.current_user)}")
+    {:noreply, assign(socket, social_login: on)}
   end
 
   def handle_event("notification_change", %{"message" => text}, socket) do
@@ -137,6 +145,7 @@ defmodule UdoWeb.AdminLive do
         <.promos_card expanded_id={@expanded_id} />
         <.abandoned_carts_card expanded_id={@expanded_id} />
         <.zones_card expanded_id={@expanded_id} />
+        <.social_login_card expanded_id={@expanded_id} on={@social_login} />
       </div>
     </div>
     """
@@ -145,6 +154,37 @@ defmodule UdoWeb.AdminLive do
   # ---------------------------------------------------------------------------
   # Cards
   # ---------------------------------------------------------------------------
+
+  attr :expanded_id, :string
+  attr :on, :boolean
+
+  # Google/Apple buttons on the web sign-in and in all four apps (apps pick it up on next launch).
+  defp social_login_card(assigns) do
+    ~H"""
+    <.card id="social-login" icon="🔑" title="Google & Apple login" expanded_id={@expanded_id}>
+      <:summary>
+        <p class={["text-sm font-semibold", if(@on, do: "text-green-600", else: "text-gray-500")]}>
+          {if @on, do: "On", else: "Off"}
+        </p>
+      </:summary>
+
+      <p class="text-sm text-gray-600">
+        Shows "Continue with Apple / Google" under the phone login on the website and in the apps.
+        Phone login always stays on. Apps see a change the next time they open.
+      </p>
+      <button
+        type="button"
+        phx-click="toggle_social_login"
+        class={[
+          "px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition",
+          if(@on, do: "bg-gray-200 text-gray-800 hover:bg-gray-300", else: "bg-orange-500 text-white hover:bg-orange-600")
+        ]}
+      >
+        {if @on, do: "Turn off", else: "Turn on"}
+      </button>
+    </.card>
+    """
+  end
 
   defp orders_card(assigns) do
     ~H"""

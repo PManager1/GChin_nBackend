@@ -9,10 +9,8 @@ defmodule Udo.Admin.AdminUsers do
   """
 
   import Ecto.Query, warn: false
-  alias Ecto.Multi
   alias Udo.Repo
   alias Udo.Accounts.User
-  alias Udo.Address
   alias Udo.Admin.AdminProfile
 
   @valid_statuses ~w(active account_under_review deactivated)
@@ -118,25 +116,20 @@ defmodule Udo.Admin.AdminUsers do
   end
 
   @doc """
-  Permanently deletes a user's addresses, profile and user row in one transaction.
+  Permanently deletes a user the same way "Delete account" does (our rows, then the
+  Stripe customer and Supabase's user). Refused while they have an order in progress.
   """
   def delete_user(id) do
     with {:ok, uuid} <- cast_id(id),
-         %AdminProfile{} <- Repo.get(AdminProfile, uuid) do
-      Multi.new()
-      |> Multi.delete_all(:addresses, from(a in Address, where: a.user_id == ^uuid))
-      |> Multi.delete_all(:profile, from(p in AdminProfile, where: p.id == ^uuid))
-      |> Multi.delete_all(:user, from(u in User, where: u.id == ^uuid))
-      |> Repo.transaction()
-      |> case do
-        {:ok, _} -> :ok
-        {:error, _step, reason, _} -> {:error, reason}
+         %User{} = user <- Repo.get(User, uuid) || {:error, :not_found} do
+      case Udo.Auth.delete_account(user) do
+        :ok -> :ok
+        {:error, :active_order} -> {:error, "User has an order in progress"}
+        {:error, :delete_failed} -> {:error, "The database refused the delete. Check the logs."}
       end
     else
       _ -> {:error, :not_found}
     end
-  rescue
-    e in Postgrex.Error -> {:error, Exception.message(e)}
   end
 
   defp update_profile_fields(id, fields) do

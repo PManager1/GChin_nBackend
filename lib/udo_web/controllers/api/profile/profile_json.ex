@@ -9,7 +9,11 @@ defmodule UdoWeb.Api.ProfileJSON do
         first_name: profile.first_name || "",
         last_name: profile.last_name || "",
         phone_number: user.phone || Map.get(user, :phone_number) || "",
-        profile_image_url: profile.profile_image_url || ""
+        profile_image_url: profile.profile_image_url || "",
+        # Checkout/onboarding phone step is skipped when true.
+        has_phone: is_binary(user.phone) and user.phone != "",
+        # "google"/"apple" after a checkout merge: offer "Connect Google" once.
+        link_pending: Udo.Auth.link_pending(user.id)
       }
     }
   end

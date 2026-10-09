@@ -41,11 +41,7 @@ defmodule Udo.Accounts.User do
     |> validate_format(:profile_image_url, ~r/^https:\/\//, message: "must be a valid URL")
   end
 
-  def changeset(user, attrs) do
-    user
-    |> cast(attrs, [:phone, :email])
-    |> validate_required([:phone])
-    |> unique_constraint(:phone)
-  end
+  # No general changeset on purpose: phone and email change only through a verified
+  # code (phone_changeset/email_changeset at signup). Profile fields live on Profile.
 
 end

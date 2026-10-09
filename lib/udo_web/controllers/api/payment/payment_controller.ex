@@ -28,6 +28,12 @@ defmodule UdoWeb.Api.PaymentController do
           message: "We'll hold up to $#{hold.hold_amount} on your card. You're only charged for what we deliver."
         })
 
+      # Google/Apple account without a phone yet: the app shows the phone step, then retries.
+      {:error, :phone_required} ->
+        conn
+        |> put_status(:conflict)
+        |> json(%{error: "phone_required", message: "Add your phone number so your shopper can reach you."})
+
       # A changed, missing or partly unavailable cart: the app refreshes it.
       {:error, reason} when reason in [:cart_not_found, :cart_changed] or elem(reason, 0) == :items_unavailable ->
         UdoWeb.Api.PaymentErrors.render(conn, reason)

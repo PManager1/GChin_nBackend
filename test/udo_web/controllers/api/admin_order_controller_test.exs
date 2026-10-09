@@ -36,4 +36,16 @@ defmodule UdoWeb.Api.AdminOrderControllerTest do
     assert %{"error" => "No shopper" <> _} =
              conn |> authed(admin) |> patch(~p"/api/v1/admin/orders/#{order!(user!()).id}/status", %{status: "picking"}) |> json_response(409)
   end
+
+  test "the users and orders lists need a signed-in admin", %{conn: conn} do
+    for path <- [~p"/api/v1/admin/users", ~p"/api/v1/admin/orders"] do
+      assert conn |> get(path) |> json_response(401)
+      assert conn |> authed(user!()) |> get(path) |> json_response(403)
+      assert conn |> authed(admin!()) |> get(path) |> json_response(200)
+    end
+
+    victim = user!()
+    assert conn |> delete(~p"/api/v1/admin/users/#{victim.id}") |> json_response(401)
+    assert Udo.Repo.get(Udo.Accounts.User, victim.id)
+  end
 end

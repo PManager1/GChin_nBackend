@@ -90,7 +90,9 @@ defmodule Udo.Payments.Checkout do
   from the order contents, so a changed cart, tip or address gets a new key.
   """
   def start(user, attrs, extra_metadata \\ %{}, opts \\ []) do
-    with {:ok, attrs} <- from_server_cart(user, attrs),
+    # Phone step first (it may switch accounts), so a hold is never made for the wrong account.
+    with :ok <- verified_phone(user),
+         {:ok, attrs} <- from_server_cart(user, attrs),
          %{total: total} = price(attrs),
          hold = Payments.hold_cents(total),
          metadata =
@@ -111,6 +113,9 @@ defmodule Udo.Payments.Checkout do
        }}
     end
   end
+
+  defp verified_phone(%{phone: phone}) when is_binary(phone) and phone != "", do: :ok
+  defp verified_phone(_), do: {:error, :phone_required}
 
   # Stripe keys are account-wide: scoping them to the user means one customer's key
   # can never return another customer's intent. Anything that doesn't look like a
