@@ -279,6 +279,22 @@ defmodule UdoWeb.Api.AuthControllerMTest do
              |> Map.fetch!("user_id") == id
     end
 
+    test "Supabase's real reason is logged, not just its short code", %{conn: conn} do
+      stub_supabase_routes(%{
+        {"POST", "/auth/v1/token"} =>
+          {400, %{"error" => "invalid request", "error_description" => "Unacceptable audience in id_token: [com.udonowapp.app]"}}
+      })
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert conn
+                 |> post(~p"/api/v1/auth/id-token", %{provider: "apple", id_token: "idt", nonce: "n"})
+                 |> json_response(401)
+        end)
+
+      assert log =~ "[supabase] token id_token failed: 400 Unacceptable audience in id_token: [com.udonowapp.app]"
+    end
+
     test "a rejected token is a 401", %{conn: conn} do
       stub_supabase_routes(%{{"POST", "/auth/v1/token"} => {400, %{"error_code" => "bad_jwt"}}})
 

@@ -3,6 +3,8 @@ defmodule Udo.Auth.SupabaseClient do
   Supabase GoTrue API client for phone OTP authentication.
   """
 
+  require Logger
+
   @doc """
   Returns the Supabase configuration from application env.
   """
@@ -460,7 +462,8 @@ defmodule Udo.Auth.SupabaseClient do
   end
 
   defp token_request(grant_type, body) do
-    with {:ok, resp} <- send_request(:post, "/auth/v1/token?grant_type=#{grant_type}", anon_key(), anon_key(), body),
+    with {:ok, resp} <-
+           send_request(:post, "/auth/v1/token?grant_type=#{grant_type}", anon_key(), anon_key(), body, log_as: "token #{grant_type}"),
          do: {:ok, parse_session(resp)}
   end
 
@@ -514,7 +517,10 @@ defmodule Udo.Auth.SupabaseClient do
   end
 
   # Tokens are never logged. Errors carry Supabase's error code (e.g. "phone_exists").
-  defp send_request(method, path, apikey, bearer, body \\ nil) do
+  # `log_as:` logs Supabase's own explanation of a failure (e.g. "Unacceptable audience in
+  # id_token: [...]"); its short error code alone ("invalid request") hides the reason.
+  # Only for calls whose messages never include phones, codes or tokens.
+  defp send_request(method, path, apikey, bearer, body \\ nil, opts \\ []) do
     [
       method: method,
       url: base_url() <> path,
@@ -527,13 +533,18 @@ defmodule Udo.Auth.SupabaseClient do
     |> case do
       {:ok, %{status: status, body: body}} when status in 200..299 -> {:ok, body}
       {:ok, %{status: 404}} -> {:error, :not_found}
-      {:ok, %{status: status, body: body}} -> {:error, {status, error_code(body)}}
+      {:ok, %{status: status, body: body}} ->
+        if label = opts[:log_as], do: Logger.warning("[supabase] #{label} failed: #{status} #{error_text(body)}")
+        {:error, {status, error_code(body)}}
       {:error, reason} -> {:error, {:network, reason}}
     end
   end
 
   defp error_code(%{} = body), do: body["error_code"] || body["code"] || body["error"]
   defp error_code(_), do: nil
+
+  defp error_text(%{} = body), do: body["error_description"] || body["msg"] || body["message"] || inspect(error_code(body))
+  defp error_text(body), do: inspect(body)
 
   defp base_url, do: Keyword.fetch!(config(), :url)
   defp anon_key, do: Keyword.fetch!(config(), :anon_key)
