@@ -77,7 +77,7 @@ defmodule UdoWeb.OrderDetailLive do
           ← Your orders
         </.link>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
           <div class="flex items-center justify-between gap-4">
             <div class="min-w-0">
               <p class="font-semibold text-gray-900 truncate">{@order.brand_name || "Store"}</p>
@@ -90,7 +90,7 @@ defmodule UdoWeb.OrderDetailLive do
 
           <ul class="mt-4 divide-y divide-gray-100">
             <li :for={item <- @order.items_snapshot || []} class="flex justify-between py-2 text-sm">
-              <span class="text-gray-800">{item["qty"] || 1} × {item["name"] || "Item"}</span>
+              <span class="min-w-0 break-words text-gray-800">{item["qty"] || 1} × {item["name"] || "Item"}</span>
             </li>
           </ul>
 

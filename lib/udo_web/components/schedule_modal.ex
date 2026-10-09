@@ -99,8 +99,8 @@ defmodule UdoWeb.ScheduleModal do
            phx-window-keydown="close" phx-key="escape" phx-target={@myself}>
         <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" phx-click="close" phx-target={@myself}></div>
 
-        <div class="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div class="relative flex w-full max-w-lg max-h-[90dvh] flex-col bg-white rounded-3xl shadow-2xl overflow-hidden">
+          <div class="flex flex-shrink-0 items-center justify-between px-4 py-4 sm:px-6 border-b border-gray-100">
             <h3 class="text-xl font-extrabold text-black">Schedule Delivery</h3>
             <button phx-click="close" phx-target={@myself}
               class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition cursor-pointer">
@@ -110,7 +110,7 @@ defmodule UdoWeb.ScheduleModal do
             </button>
           </div>
 
-          <div class="px-6 py-6">
+          <div class="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
             <p :if={@schedule_status == :loading} class="text-sm text-gray-500 text-center py-8">
               Loading available times…
             </p>
@@ -200,7 +200,7 @@ defmodule UdoWeb.ScheduleModal do
             </div>
           </div>
 
-          <div class="px-6 pt-2 pb-4 bg-white">
+          <div class="flex-shrink-0 px-4 pt-2 pb-4 sm:px-6 bg-white">
               <p :if={is_nil(@selected_slot)} class="text-xs font-medium text-[#B7410E] text-center mb-2">
                 Please select a time window to continue
               </p>

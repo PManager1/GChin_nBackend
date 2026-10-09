@@ -273,12 +273,12 @@ defmodule UdoWeb.AvailabilityLive do
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-gray-50">
-      <header class="sticky top-0 z-10 border-b border-gray-200 bg-white">
-        <div class="mx-auto flex max-w-[1536px] items-center justify-between px-6 py-4">
+      <header class="z-10 border-b border-gray-200 bg-white md:sticky md:top-16">
+        <div class="mx-auto flex max-w-[1536px] flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <div class="flex items-center gap-3">
               <h1 class="text-2xl font-bold text-gray-900">Delivery Availability</h1>
-              <div class="hidden items-center gap-1.5 sm:flex">
+              <div class="flex items-center gap-1.5">
                 <button
                   phx-click="prev_days"
                   disabled={@start === 0}
@@ -297,7 +297,7 @@ defmodule UdoWeb.AvailabilityLive do
             </div>
             <p class="text-sm text-gray-500">Select multiple time slots across different days.</p>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <form phx-change="update_default_capacity" class="flex items-center gap-2 text-sm text-gray-700">
               <span class="font-medium whitespace-nowrap">Default max/slot:</span>
               <input type="number" name="default_capacity" min="1" value={@default_capacity} class="w-16 rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:ring-2 focus:ring-orange-400 focus:outline-none" />
@@ -311,11 +311,11 @@ defmodule UdoWeb.AvailabilityLive do
           </div>
         </div>
         <%= if @saved_msg != "" do %>
-          <div class="mx-auto max-w-[1536px] px-6 pb-3 text-sm text-emerald-600">{@saved_msg}</div>
+          <div class="mx-auto max-w-[1536px] px-4 pb-3 text-sm text-emerald-600 sm:px-6">{@saved_msg}</div>
         <% end %>
       </header>
 
-      <main class="mx-auto max-w-[1536px] px-6 py-8">
+      <main class="mx-auto max-w-[1536px] px-0 py-6 sm:px-6 sm:py-8">
         <%= if @error != "" do %>
           <div class="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
             <p class="text-red-700 font-medium">{@error}</p>
@@ -327,7 +327,7 @@ defmodule UdoWeb.AvailabilityLive do
 
           <%!-- ADD THIS SELECTED SLOTS SUMMARY CARD: --%>
             <%= if MapSet.size(@selected) > 0 do %>
-              <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+              <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
                 <p class="text-sm font-bold text-gray-900 mb-3">
                   Selected slots ({MapSet.size(@selected)})
                 </p>
@@ -354,7 +354,7 @@ defmodule UdoWeb.AvailabilityLive do
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <%= for {d, v_idx} <- Enum.with_index(Enum.slice(@dates, @start, @visible_count)) do %>
                 <% idx = @start + v_idx %>
-                <div class="rounded-2xl border border-gray-200 bg-white p-6">
+                <div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
                   <div class="flex items-center justify-between mb-4">
                     <div>
                       <p class="text-lg font-bold text-gray-900">

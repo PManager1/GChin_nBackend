@@ -43,7 +43,7 @@ defmodule UdoWeb.HomeLive do
     <div class="bg-stone-100 text-gray-900">
       <%!-- Hero --%>
       <section class="bg-white">
-        <div class="max-w-7xl mx-auto px-4 py-20">
+        <div class="max-w-7xl mx-auto px-4 py-12 md:py-20">
           <p class="text-sm font-semibold uppercase tracking-widest text-orange-600">Why U-DO exists</p>
           <h1 class="mt-3 text-4xl md:text-5xl font-bold leading-tight max-w-3xl">
             The people who bring your food deserve a fair deal.
@@ -163,7 +163,7 @@ defmodule UdoWeb.HomeLive do
 
       <%!-- David vs Goliath --%>
       <section class="bg-orange-50">
-        <div class="max-w-7xl mx-auto px-4 py-20 text-center">
+        <div class="max-w-7xl mx-auto px-4 py-12 md:py-20 text-center">
           <h2 class="text-4xl font-bold text-orange-600">David vs. Goliath</h2>
           <p class="mx-auto mt-6 max-w-2xl text-lg text-gray-700">
             They're the giants. We're the underdog, and we're proud of it. We've lived through hard

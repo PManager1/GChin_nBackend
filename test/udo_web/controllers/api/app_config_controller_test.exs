@@ -80,4 +80,76 @@ defmodule UdoWeb.Api.AppConfigControllerTest do
     put_pk(stripe, "pk_test_other")
     refute build_conn() |> get(@path) |> json_response(200) |> Map.fetch!("configVersion") == v1
   end
+
+  describe "Open App (mobile web header button)" do
+    @iphone "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
+    @android "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"
+    @desktop "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
+
+    setup do
+      Application.put_env(:udo, :app_config,
+        ios_app_store_url: "https://apps.apple.com/app/id123",
+        android_play_store_url: "https://play.google.com/store/apps/details?id=com.udo",
+        ios_app_id: "TEAM.com.udonowapp.app",
+        android_package: "com.udo",
+        android_sha256: "AA:BB"
+      )
+
+      :ok
+    end
+
+    defp open_app(ua, to), do: build_conn() |> put_req_header("user-agent", ua) |> get("/open-app", to: to)
+
+    test "iPhone goes to the App Store" do
+      assert redirected_to(open_app(@iphone, "/profile")) == "https://apps.apple.com/app/id123"
+    end
+
+    test "Android goes to Google Play with the page as the referrer" do
+      assert redirected_to(open_app(@android, "/gstore/b1")) ==
+               "https://play.google.com/store/apps/details?id=com.udo&referrer=%2Fgstore%2Fb1"
+    end
+
+    test "a desktop browser goes back to the page" do
+      assert redirected_to(open_app(@desktop, "/gstore/b1?q=milk")) == "/gstore/b1?q=milk"
+    end
+
+    test "no store URL set: goes back to the page" do
+      Application.put_env(:udo, :app_config, [])
+      assert redirected_to(open_app(@iphone, "/profile")) == "/profile"
+    end
+
+    for bad <- ["//evil.com", "https://evil.com", "/\\evil.com", ""] do
+      test "an off-site `to` (#{inspect(bad)}) falls back to /" do
+        assert redirected_to(open_app(@desktop, unquote(bad))) == "/"
+      end
+    end
+
+    test "apple-app-site-association lists the iOS app for /open-app links", %{conn: conn} do
+      body = conn |> get("/.well-known/apple-app-site-association") |> json_response(200)
+
+      assert %{"applinks" => %{"details" => [%{"appIDs" => ["TEAM.com.udonowapp.app"],
+                                               "components" => [%{"/" => "/open-app*"}]}]}} = body
+    end
+
+    test "assetlinks.json lists the Android package and cert", %{conn: conn} do
+      assert [%{"target" => %{"package_name" => "com.udo", "sha256_cert_fingerprints" => ["AA:BB"]}}] =
+               conn |> get("/.well-known/assetlinks.json") |> json_response(200)
+    end
+
+    test "both link files are 404 when the app ids aren't set", %{conn: conn} do
+      Application.put_env(:udo, :app_config, [])
+      assert conn |> get("/.well-known/apple-app-site-association") |> response(404)
+      assert build_conn() |> get("/.well-known/assetlinks.json") |> response(404)
+    end
+
+    test "the header shows the Open App button only when a store URL is set", %{conn: conn} do
+      {:ok, _view, html} = Phoenix.LiveViewTest.live(conn, "/")
+      assert html =~ ~s(id="open-app")
+      assert html =~ "Open App"
+
+      Application.put_env(:udo, :app_config, [])
+      {:ok, _view, html} = Phoenix.LiveViewTest.live(build_conn(), "/")
+      refute html =~ ~s(id="open-app")
+    end
+  end
 end

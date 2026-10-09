@@ -98,7 +98,7 @@ defmodule UdoWeb.CartComponent do
 
         <div class="flex-1 overflow-y-auto">
           <%!-- Active Store Items --%>
-          <div :if={@cart && @cart.items != []} class="space-y-3">
+          <div :if={@cart && @cart.items != []} class="space-y-3 p-4">
             <div :for={item <- @cart.items} class={["flex items-center gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-100",
                 MapSet.member?(@unavailable, item.id) && "opacity-50"]}>
               <img :if={item.image_url != ""} src={item.image_url} alt={item.name} class="w-14 h-14 object-contain bg-gray-50 rounded-lg flex-shrink-0" />
@@ -111,7 +111,7 @@ defmodule UdoWeb.CartComponent do
                   {item.name}
                 </button>
                 <p :if={@cart.brand_id != @item_modal_brand_id} class="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
-                <p class="text-xs text-gray-500">{item.description}</p>
+                <p class="text-xs text-gray-500 line-clamp-2">{item.description}</p>
                 <p class="text-xs font-extrabold text-orange-600 mt-1">${item.price}</p>
                 <p :if={MapSet.member?(@unavailable, item.id)} class="text-xs font-semibold text-red-600 mt-1">No longer available</p>
               </div>

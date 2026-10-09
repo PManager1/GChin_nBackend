@@ -26,7 +26,7 @@ defmodule UdoWeb.SignupModal do
       <%= if @open do %>
         <div class="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" phx-click="close" phx-target={@myself}></div>
-          <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl p-8 md:p-10 overflow-y-auto max-h-[90vh]">
+          <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl p-6 md:p-10 overflow-y-auto max-h-[90dvh]">
 
             <form id="signup-login-form" action={~p"/session"} method="post" phx-trigger-action={@trigger_submit}>
               <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />

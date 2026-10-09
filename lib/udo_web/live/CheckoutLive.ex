@@ -438,7 +438,7 @@ defmodule UdoWeb.CheckoutLive do
               <div :if={@cart && @cart.brand_logo_url} class="w-10 h-10 rounded-xl border border-gray-100 p-1 flex items-center justify-center bg-white shadow-xs flex-shrink-0">
                 <img src={@cart.brand_logo_url} alt={@store_name} class="w-full h-full object-contain rounded-lg" />
               </div>
-              <h1 class="text-3xl font-extrabold tracking-tight text-black">Checkout</h1>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-black">Checkout</h1>
             </div>
             <div class="mx-auto mt-2 h-1 w-12 rounded-full bg-gradient-to-r from-orange-400 to-orange-600"></div>
             <p class="mt-2 text-sm text-gray-600">Ordering from <span class="font-semibold text-orange-600">{@store_name}</span></p>
@@ -447,7 +447,7 @@ defmodule UdoWeb.CheckoutLive do
           <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
             <!-- Left Details -->
             <div class="space-y-4 lg:col-span-2">
-              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+              <div class="rounded-2xl bg-white p-4 sm:p-6 shadow-sm border border-gray-100">
                 <p class="text-sm font-semibold text-black">Deliver to</p>
                 <p class="mt-1 text-sm text-gray-700">{@address}</p>
                 <div
@@ -469,7 +469,7 @@ defmodule UdoWeb.CheckoutLive do
               </div>
 
               <!-- Delivery Speed Section -->
-              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+              <div class="rounded-2xl bg-white p-4 sm:p-6 shadow-sm border border-gray-100">
                <p class="mb-3 text-sm font-semibold text-black">Delivery speed</p>
 
                 <div class="space-y-2.5">
@@ -503,7 +503,7 @@ defmodule UdoWeb.CheckoutLive do
 
 
 
-              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+              <div class="rounded-2xl bg-white p-4 sm:p-6 shadow-sm border border-gray-100">
                 <p class="mb-3 text-sm font-semibold text-black">Payment</p>
                 <%= if @payment do %>
                   <p class="mb-4 rounded-xl bg-orange-50 px-3 py-2 text-xs text-gray-700">
@@ -533,7 +533,7 @@ defmodule UdoWeb.CheckoutLive do
 
             <!-- Right Summary -->
             <div class="space-y-4">
-              <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+              <div class="rounded-2xl bg-white p-4 sm:p-6 shadow-sm border border-gray-100">
 
                <div :if={@unavailable_items != []} class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                   <p class="font-semibold">No longer available: {Enum.map_join(@unavailable_items, ", ", & &1.name)}</p>
@@ -586,7 +586,7 @@ defmodule UdoWeb.CheckoutLive do
                   <p class="text-sm font-bold text-black">Tip your shopper</p>
                   <p class="mt-0.5 mb-3 text-xs text-gray-500">Goes 100% to your shopper.</p>
 
-                  <div class="grid grid-cols-5 gap-1.5">
+                  <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                     <%= for pct <- [15, 20, 30] do %>
                       <button
                         phx-click="update_tip"

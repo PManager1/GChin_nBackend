@@ -153,6 +153,22 @@ Hooks.OtpInput = {
   }
 }
 
+// Mobile header "Open App" pill: on tap, pass the current page along (?to=) so the
+// app can open the same store/cart later. Hidden after 3 taps so repeat customers
+// aren't nagged. The count is per browser; storage can be blocked, so try/catch.
+Hooks.OpenApp = {
+  mounted() {
+    const key = "udo:open-app-taps"
+    const taps = () => { try { return parseInt(localStorage.getItem(key) || "0", 10) } catch (_) { return 0 } }
+    if (taps() >= 3) { this.el.style.display = "none"; return }
+
+    this.el.querySelector("a").addEventListener("click", (e) => {
+      try { localStorage.setItem(key, String(taps() + 1)) } catch (_) {}
+      e.currentTarget.href = "/open-app?to=" + encodeURIComponent(location.pathname + location.search)
+    })
+  }
+}
+
 Hooks.AisleScroller = {
   mounted() {
     this.row = this.el.querySelector("[data-row]")

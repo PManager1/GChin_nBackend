@@ -25,7 +25,7 @@ defmodule UdoWeb.SigninModal do
       <%= if @open do %>
         <div class="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" phx-click="close" phx-target={@myself}></div>
-          <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl p-8 md:p-10 overflow-y-auto max-h-[90vh]">
+          <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl p-6 md:p-10 overflow-y-auto max-h-[90dvh]">
 
             <form id="login-form" action={~p"/session"} method="post" phx-trigger-action={@trigger_submit}>
               <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
@@ -137,7 +137,7 @@ defmodule UdoWeb.SigninModal do
                 <%!-- phx-update="ignore" keeps typed digits + button state across re-renders (e.g. error banner) --%>
                 <div id="signin-otp" phx-hook="OtpInput" phx-update="ignore">
                 <input type="hidden" name="otp" value="" />
-                <div class="flex gap-2 justify-center my-5">
+                <div class="flex gap-1.5 sm:gap-2 justify-center my-5">
                   <%= for i <- 0..5 do %>
                     <input
                       type="text"
@@ -146,7 +146,7 @@ defmodule UdoWeb.SigninModal do
                       data-otp-box={i}
                       autocomplete={if i == 0, do: "one-time-code", else: "off"}
                       aria-label={"Digit #{i + 1}"}
-                      class="w-12 h-14 text-center text-2xl font-bold border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition"
+                      class="w-10 h-12 sm:w-12 sm:h-14 text-center text-2xl font-bold border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition"
                     />
                   <% end %>
                 </div>

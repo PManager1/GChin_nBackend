@@ -84,7 +84,7 @@ defmodule UdoWeb.GStore.CategoryLive do
       </div>
 
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
-        <h1 class="text-3xl font-bold text-gray-900">{@category.label}</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 break-words">{@category.label}</h1>
 
         <.store_search
           :if={@brand}
@@ -100,8 +100,8 @@ defmodule UdoWeb.GStore.CategoryLive do
 
       <%!-- Search results (store-wide) --%>
       <div :if={@search_term != ""} class="mt-6">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-xl font-bold text-gray-900">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="min-w-0 break-words text-xl font-bold text-gray-900">
             Results for "{@search_term}"
             <span class="ml-1 text-base font-medium text-gray-400">({length(@search_results)})</span>
           </h2>
@@ -119,7 +119,7 @@ defmodule UdoWeb.GStore.CategoryLive do
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
-          <.item_card :for={{item, i} <- Enum.with_index(@search_results)} dom_id={"s#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} />
+          <.item_card :for={{item, i} <- Enum.with_index(@search_results)} dom_id={"s#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} class="w-full" />
         </div>
       </div>
 
@@ -152,7 +152,7 @@ defmodule UdoWeb.GStore.CategoryLive do
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
-          <.item_card :for={{item, i} <- Enum.with_index(@items)} dom_id={"c#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} />
+          <.item_card :for={{item, i} <- Enum.with_index(@items)} dom_id={"c#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} class="w-full" />
         </div>
       </div>
 

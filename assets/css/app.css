@@ -123,8 +123,6 @@
 
 
 /* Make LiveView wrapper divs transparent for layout */
-[data-phx-session], [data-phx-teleported-src] { display: contents }
-
 /* SU storefront theme tokens */
 @custom-variant landscape (@media (orientation: landscape) and (max-width: 1023px));
 
@@ -176,3 +174,7 @@ body {
   }
 }
 
+/* iOS Safari zooms into any input under 16px when it's focused. Keep inputs at 16px on phones. */
+@media (max-width: 639px) {
+  input, select, textarea { font-size: 16px; }
+}

@@ -65,7 +65,7 @@ defmodule UdoWeb.GStoreLive do
             alt={@brand["name"]}
             class="w-16 h-16 rounded-xl object-cover flex-shrink-0"
           />
-          <h1 class="text-3xl font-bold text-gray-900">{@brand["name"]}</h1>
+          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 break-words">{@brand["name"]}</h1>
         </div>
 
         <.store_search
@@ -99,8 +99,8 @@ defmodule UdoWeb.GStoreLive do
           Nothing in {@brand["name"]} matches "{@search_term}".
         </div>
 
-        <div class="flex flex-wrap gap-4">
-          <.item_card :for={{item, i} <- Enum.with_index(@search_results)} dom_id={"s#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} />
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-10 mt-6">
+          <.item_card :for={{item, i} <- Enum.with_index(@search_results)} dom_id={"s#{i}"} item={item} brand_id={@brand_id} quantities={@quantities} class="w-full" />
         </div>
       </div>
 

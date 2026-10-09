@@ -8,6 +8,8 @@ defmodule UdoWeb.ItemCard do
   # Position on the page; the product key is appended so hook ids stay unique and
   # a reused search slot never inherits another product's open stepper.
   attr :dom_id, :string, required: true
+  # Width. Default fits the side-scrolling aisle rows; grids pass "w-full".
+  attr :class, :string, default: "w-40 sm:w-48 flex-shrink-0"
 
   def item_card(assigns) do
     ~H"""
@@ -18,7 +20,7 @@ defmodule UdoWeb.ItemCard do
       phx-value-price={@item.price}
       phx-value-image_url={@item.image_url}
       phx-value-product_id={Map.get(@item, :product_id)}
-      class="flex-shrink-0 w-48 bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition cursor-pointer">
+      class={[@class, "bg-white rounded-2xl border border-gray-200 relative shadow-sm hover:shadow-md transition cursor-pointer"]}>
 
       <% key = Udo.Carts.product_key(%{product_id: Map.get(@item, :product_id), brand_id: @brand_id, name: @item.name, description: @item.description}) %>
       <% qty = Map.get(@quantities, key, 0) %>

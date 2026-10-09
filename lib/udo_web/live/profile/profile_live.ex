@@ -361,9 +361,9 @@ defmodule UdoWeb.ProfileLive do
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-gray-50 py-2">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
         <div class="mb-8">
-          <h1 class="text-3xl font-bold text-gray-900 mb-2">Profile</h1>
+          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Profile</h1>
           <p class="text-gray-600">Manage your account Profile and preferences</p>
         </div>
 
@@ -399,7 +399,7 @@ defmodule UdoWeb.ProfileLive do
                       </div>
                     <% end %>
 
-                    <label class="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-xs font-medium">
+                    <label class="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity cursor-pointer text-xs font-medium">
                       <span>Change Photo</span>
                       <input type="file" name="avatar" class="hidden" phx-change="upload_avatar" />
                     </label>

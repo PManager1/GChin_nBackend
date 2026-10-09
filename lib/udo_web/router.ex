@@ -21,6 +21,13 @@ defmodule UdoWeb.Router do
     plug UdoWeb.Plugs.ApiAuth
   end
 
+  # Open App button + the files iOS/Android check before letting a link open the app.
+  scope "/", UdoWeb.Api do
+    get "/open-app", AppConfigController, :open_app
+    get "/.well-known/apple-app-site-association", AppConfigController, :apple_app_site_association
+    get "/.well-known/assetlinks.json", AppConfigController, :assetlinks
+  end
+
   scope "/", UdoWeb do
     pipe_through :browser
 

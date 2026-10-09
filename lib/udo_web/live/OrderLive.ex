@@ -431,7 +431,7 @@ defmodule UdoWeb.OrderLive do
         <div class="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50/50">
           <%= for msg <- @chat_messages do %>
             <div class={["flex flex-col max-w-[80%]", if(msg.sender_id == @current_user.id, do: "ml-auto items-end", else: "mr-auto items-start")]}>
-              <div class={["px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm", if(msg.sender_id == @current_user.id, do: "bg-orange-500 text-white rounded-br-none", else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none")]}>
+              <div class={["px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm break-words", if(msg.sender_id == @current_user.id, do: "bg-orange-500 text-white rounded-br-none", else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none")]}>
                 <%= msg.body %>
               </div>
               <span class="text-[10px] text-gray-400 mt-1 px-1">

@@ -45,7 +45,7 @@ defmodule UdoWeb.ChatLive do
           <p class="text-sm text-gray-500 mt-1">Messages from customers about their orders</p>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex h-[70vh]">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex h-[70dvh]">
           <!-- Threads -->
           <div class={[
             "w-full sm:w-80 border-r border-gray-200 overflow-y-auto flex-shrink-0",
@@ -166,7 +166,7 @@ defmodule UdoWeb.ChatLive do
                         src={msg.image_url}
                         alt="📷 Photo"
                         loading="lazy"
-                        class="w-[220px] h-[220px] rounded-2xl object-cover border border-gray-200 shadow-sm bg-gray-100"
+                        class="w-full max-w-[220px] aspect-square rounded-2xl object-cover border border-gray-200 shadow-sm bg-gray-100"
                       />
                     </a>
                     <%!-- Voice: listen only on the web; the file is served with range support (Safari) --%>
@@ -181,7 +181,7 @@ defmodule UdoWeb.ChatLive do
                           controls
                           preload="none"
                           src={~p"/chat/audio/#{msg.id}"}
-                          class="h-9 w-[240px]"
+                          class="h-9 w-full max-w-[240px]"
                         >
                         </audio>
                         <span class="block text-[10px] text-gray-400 px-1.5">
@@ -192,7 +192,7 @@ defmodule UdoWeb.ChatLive do
                     <div
                       :if={msg.body not in [nil, ""]}
                       class={[
-                        "px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm",
+                        "px-3.5 py-2 rounded-2xl text-xs font-medium shadow-sm break-words",
                         if(msg.sender_id == @current_user.id,
                           do: "bg-orange-500 text-white rounded-br-none",
                           else: "bg-white text-gray-800 border border-gray-200 rounded-bl-none"

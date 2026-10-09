@@ -104,7 +104,14 @@ config :udo, :app_config,
   google_maps_key_ios: System.get_env("GOOGLE_MAPS_IOS_KEY"),
   google_maps_key_android: System.get_env("GOOGLE_MAPS_ANDROID_KEY"),
   cloudinary_cloud: System.get_env("CLOUDINARY_CLOUD"),
-  cloudinary_upload_preset: System.get_env("CLOUDINARY_UPLOAD_PRESET")
+  cloudinary_upload_preset: System.get_env("CLOUDINARY_UPLOAD_PRESET"),
+  # "Open App" button on mobile web. No store URL set = no button.
+  ios_app_store_url: System.get_env("IOS_APP_STORE_URL"),
+  android_play_store_url: System.get_env("ANDROID_PLAY_STORE_URL"),
+  # Team ID + bundle ID of the iOS app (IC), for apple-app-site-association.
+  ios_app_id: System.get_env("IOS_APP_ID", "JKVA9YA8X3.com.udonowapp.app"),
+  android_package: System.get_env("ANDROID_PACKAGE"),
+  android_sha256: System.get_env("ANDROID_CERT_SHA256")
 
 # Image uploads (Udo.Upload.UploadImage) go to this R2 bucket.
 # Tests set a dummy bucket in config/test.exs and stub Cloudflare.

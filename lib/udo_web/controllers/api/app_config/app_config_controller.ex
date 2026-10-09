@@ -10,8 +10,13 @@ defmodule UdoWeb.Api.AppConfigController do
   Only allowlisted values go out. Never add a secret here (Stripe secret or webhook
   secret, AWS, the SMS hook secret, a Supabase service-role key, the server Google key).
   The Supabase anon key is left out until RLS is on for every table it can reach.
+
+  Also serves the web side of "Open App" (the mobile web header button):
+  GET /open-app sends a phone to its store, and the two /.well-known files tell
+  iOS and Android which app may open /open-app links once the apps support it.
   """
   use UdoWeb, :controller
+  require Logger
 
   def show(conn, _params) do
     config = client_config()
@@ -34,6 +39,87 @@ defmodule UdoWeb.Api.AppConfigController do
       cloudinaryUploadPreset: present(app[:cloudinary_upload_preset])
     }
   end
+
+  # OPEN APP START
+
+  @doc "True when at least one store URL is set, so the header shows the Open App button."
+  def open_app_enabled? do
+    app = Application.get_env(:udo, :app_config, [])
+    present(app[:ios_app_store_url]) != nil or present(app[:android_play_store_url]) != nil
+  end
+
+  # GET /open-app?to=/path. iPhone/iPad -> App Store, Android -> Play Store (page passed
+  # as the install referrer), anything else or no store URL -> back to the page.
+  def open_app(conn, params) do
+    app = Application.get_env(:udo, :app_config, [])
+    to = safe_path(params["to"])
+    platform = platform(get_req_header(conn, "user-agent") |> List.first())
+
+    target =
+      case platform do
+        :ios -> present(app[:ios_app_store_url])
+        :android -> with url when is_binary(url) <- present(app[:android_play_store_url]), do: add_referrer(url, to)
+        :other -> nil
+      end
+
+    # One line per tap so taps can be counted. Platform and page only, nothing about the user.
+    Logger.info("open_app tap platform=#{platform} to=#{to}")
+
+    if target, do: redirect(conn, external: target), else: redirect(conn, to: to)
+  end
+
+  # GET /.well-known/apple-app-site-association (iOS universal links)
+  def apple_app_site_association(conn, _params) do
+    case present(Application.get_env(:udo, :app_config, [])[:ios_app_id]) do
+      nil ->
+        send_resp(conn, 404, "")
+
+      app_id ->
+        json(conn, %{applinks: %{details: [%{appIDs: [app_id], components: [%{"/" => "/open-app*"}]}]}})
+    end
+  end
+
+  # GET /.well-known/assetlinks.json (Android app links)
+  def assetlinks(conn, _params) do
+    app = Application.get_env(:udo, :app_config, [])
+
+    case {present(app[:android_package]), present(app[:android_sha256])} do
+      {package, sha} when is_binary(package) and is_binary(sha) ->
+        json(conn, [
+          %{
+            relation: ["delegate_permission/common.handle_all_urls"],
+            target: %{namespace: "android_app", package_name: package, sha256_cert_fingerprints: [sha]}
+          }
+        ])
+
+      _ ->
+        send_resp(conn, 404, "")
+    end
+  end
+
+  defp platform(ua) when is_binary(ua) do
+    cond do
+      ua =~ ~r/iPhone|iPad|iPod/ -> :ios
+      ua =~ "Android" -> :android
+      true -> :other
+    end
+  end
+
+  defp platform(_), do: :other
+
+  # Only a local path ("/x"), never "//host" or a full URL, so the link can't send people off-site.
+  defp safe_path("/" <> rest = path) do
+    if String.starts_with?(rest, ["/", "\\"]), do: "/", else: path
+  end
+
+  defp safe_path(_), do: "/"
+
+  defp add_referrer(url, to) do
+    sep = if String.contains?(url, "?"), do: "&", else: "?"
+    url <> sep <> "referrer=" <> URI.encode_www_form(to)
+  end
+
+  # OPEN APP END
 
   # Only a public (pk.) Mapbox token; a secret sk. token set here by mistake is never served.
   defp mapbox_public_token do

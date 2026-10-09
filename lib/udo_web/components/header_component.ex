@@ -45,6 +45,7 @@ def update(assigns, socket) do
    |> assign_new(:show_cart, fn -> false end)
    |> assign_new(:cart_open, fn -> false end)
    |> assign_new(:sidebar_open, fn -> false end)
+   |> assign_new(:mobile_search_open, fn -> false end)
    |> assign_new(:delivery_mode, fn -> :delivery end)
    |> assign_new(:saved_addresses, fn -> [] end)
    |> assign_new(:phone_error, fn -> false end)
@@ -62,7 +63,8 @@ def update(assigns, socket) do
 
    # Active Address
   #  |> assign(current_address: current_address)}
-    |> assign(current_address: current_address, current_user_id: user_id, cart_count: cart_count)}
+    |> assign(current_address: current_address, current_user_id: user_id, cart_count: cart_count)
+    |> assign(show_open_app: UdoWeb.Api.AppConfigController.open_app_enabled?())}
 end
 
 
@@ -71,39 +73,55 @@ def render(assigns) do
   ~H"""
   <div>
     <header class="sticky top-0 z-50 border-b border-gray-200 bg-white/85 shadow-sm backdrop-blur-md transition-all duration-300">
-      <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <%!-- Phones (under md): two rows, made by flex-wrap + order-* on ONE copy of each item,
+           so the SearchBar and modals still render once. md and up: the single desktop row. --%>
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1.5 gap-y-2 px-4 py-2 sm:px-6 md:h-16 md:flex-nowrap md:gap-4 md:py-0">
 
         <button
           type="button"
           phx-click="toggle_sidebar"
           phx-target={@myself}
-          class="-ml-2 p-2 rounded-lg text-gray-700 hover:bg-gray-100 hover:text-orange-500 transition cursor-pointer"
+          aria-label="Open menu"
+          class="order-1 -ml-2 p-2 rounded-lg text-gray-700 hover:bg-gray-100 hover:text-orange-500 transition cursor-pointer md:order-none"
         >
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
 
-        <!-- Logo + Search -->
-        <div class="flex items-center gap-6 flex-1 max-w-xl">
-          <.link navigate={~p"/"} class="text-2xl font-bold tracking-tight shrink-0">
-            <span class="text-orange-500">U-</span><span class="text-gray-800">DO</span>
-          </.link>
+        <!-- Logo -->
+        <.link navigate={~p"/"} class="order-2 text-2xl font-bold tracking-tight shrink-0 md:order-none md:mr-2">
+          <span class="text-orange-500">U-</span><span class="text-gray-800">DO</span>
+        </.link>
 
-          <div class="flex-1 hidden sm:block">
-            <.live_component module={UdoWeb.SearchBar} id="search-bar" current_user_id={@current_user_id} />
-          </div>
+        <!-- Search: inline on desktop; on phones a full-width last row, toggled by the search icon -->
+        <div class={[
+          "order-10 basis-full md:order-none md:block md:flex-1 md:basis-auto md:max-w-xl",
+          if(@mobile_search_open, do: "block", else: "hidden")
+        ]}>
+          <.live_component module={UdoWeb.SearchBar} id="search-bar" current_user_id={@current_user_id} />
         </div>
 
+        <!-- Open App (phones only). The hook adds ?to=<this page> on tap and hides it after 3 taps. -->
+        <div :if={@show_open_app} id="open-app" phx-hook="OpenApp" phx-update="ignore"
+          class="order-3 ml-auto flex min-h-11 items-center md:hidden">
+          <a href="/open-app" class="inline-flex h-9 items-center rounded-full bg-orange-500 px-4 text-sm font-bold text-white transition hover:bg-orange-600">
+            Open App
+          </a>
+        </div>
+
+        <!-- Thin line between row 1 and row 2 (phones only) -->
+        <div class="order-4 -mx-4 h-px basis-[calc(100%+2rem)] bg-gray-200 sm:-mx-6 sm:basis-[calc(100%+3rem)] md:hidden" aria-hidden="true"></div>
+
         <!-- Delivery / Pickup toggle -->
-        <div class="font-['Nunito'] grid flex-shrink-0 cursor-pointer grid-cols-2 gap-0.5 rounded-full border border-gray-200 bg-gray-100 p-0.5 shadow-inner">
+        <div class="order-6 font-['Nunito'] grid flex-shrink-0 cursor-pointer grid-cols-2 gap-0.5 rounded-full border border-gray-200 bg-gray-100 p-0.5 shadow-inner md:order-none">
           <button
             type="button"
             phx-click="set_delivery_mode"
             phx-target={@myself}
             phx-value-mode="delivery"
             class={[
-              "cursor-pointer rounded-full px-4 py-2 text-center text-xs font-semibold transition-all duration-200",
+              "cursor-pointer rounded-full px-2 py-1.5 text-center text-[11px] font-semibold transition-all duration-200 md:px-4 md:py-2 md:text-xs",
               if(@delivery_mode == :delivery, do: "bg-white text-orange-600 shadow-sm", else: "text-gray-500 hover:text-gray-700")
             ]}
           >
@@ -115,7 +133,7 @@ def render(assigns) do
             phx-target={@myself}
             phx-value-mode="pickup"
             class={[
-              "cursor-pointer rounded-full px-4 py-2 text-center text-xs font-semibold transition-all duration-200",
+              "cursor-pointer rounded-full px-2 py-1.5 text-center text-[11px] font-semibold transition-all duration-200 md:px-4 md:py-2 md:text-xs",
               if(@delivery_mode == :pickup, do: "bg-white text-orange-600 shadow-sm", else: "text-gray-500 hover:text-gray-700")
             ]}
           >
@@ -123,19 +141,19 @@ def render(assigns) do
           </button>
         </div>
 
-        <!-- Delivery Address / Schedule -->
-        <div class="inline-flex h-10 min-w-[280px] flex-shrink-0 items-center rounded-full bg-gray-100 p-1">
+        <!-- Delivery Address / Schedule (schedule lives in the side menu on phones) -->
+        <div class="order-5 inline-flex h-10 min-w-0 flex-1 items-center rounded-full bg-gray-100 p-1 md:order-none md:min-w-[280px] md:flex-none md:flex-shrink-0">
           <button
             type="button"
             phx-click="open_address_modal"
             phx-target={@myself}
-            class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-sm whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-white hover:shadow-sm"
+            class="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-sm whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-white hover:shadow-sm md:flex-none md:flex-shrink-0 md:px-3"
           >
             <svg class="h-4 w-4 flex-shrink-0 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span class="max-w-[140px] truncate text-gray-900 lg:max-w-[180px]">
+            <span class="min-w-0 truncate text-gray-900 md:max-w-[140px] lg:max-w-[180px]">
               {assigns[:current_address] || assigns[:delivery_address] || "Please input your address."}
             </span>
             <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -143,13 +161,13 @@ def render(assigns) do
             </svg>
           </button>
 
-          <span class="pointer-events-none my-1 w-px flex-shrink-0 self-stretch bg-gray-300" aria-hidden="true"></span>
+          <span class="pointer-events-none my-1 hidden w-px flex-shrink-0 self-stretch bg-gray-300 md:block" aria-hidden="true"></span>
 
           <button
             type="button"
             phx-click="open_schedule"
             phx-target={@myself}
-            class="flex min-w-0 flex-shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-orange-600 transition-colors duration-150 ease-in-out hover:bg-white hover:shadow-sm"
+            class="hidden min-w-0 flex-shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-orange-600 transition-colors duration-150 ease-in-out hover:bg-white hover:shadow-sm md:flex"
           >
             <span class="truncate">{assigns[:delivery_eta] || "Schedule Delivery"}</span>
             <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -158,15 +176,26 @@ def render(assigns) do
           </button>
         </div>
 
-        <!-- Cart -->
-
-
-       <div class="flex items-center flex-shrink-0">
-        <button type="button" phx-click="open_cart" phx-target={@myself}
+        <!-- Search icon (phones only): shows/hides the search row -->
+        <button type="button" phx-click="toggle_mobile_search" phx-target={@myself}
+          aria-label="Search"
           class={[
-            "flex items-center justify-center gap-1.5 rounded-full transition cursor-pointer h-10",
-            @cart_count > 0 && "bg-orange-500 hover:bg-orange-600 text-white px-4",
-            @cart_count == 0 && "text-gray-600 hover:bg-gray-100 hover:text-orange-500 w-10"
+            "order-7 flex h-9 w-9 flex-shrink-0 cursor-pointer items-center justify-center rounded-full transition md:hidden",
+            if(@mobile_search_open, do: "bg-orange-50 text-orange-500", else: "text-gray-600 hover:bg-gray-100")
+          ]}>
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+        </button>
+
+        <!-- Cart -->
+       <div class="order-8 flex items-center flex-shrink-0 md:order-none">
+        <button type="button" phx-click="open_cart" phx-target={@myself}
+          aria-label="Cart"
+          class={[
+            "flex items-center justify-center gap-1.5 rounded-full transition cursor-pointer h-9 md:h-10",
+            @cart_count > 0 && "bg-orange-500 hover:bg-orange-600 text-white px-3 md:px-4",
+            @cart_count == 0 && "text-gray-600 hover:bg-gray-100 hover:text-orange-500 w-9 md:w-10"
           ]}>
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -177,20 +206,21 @@ def render(assigns) do
         </button>
       </div>
 
-        <!-- Account -->
-        <div class="relative flex-shrink-0">
+        <!-- Account (phones: just the round icon) -->
+        <div class="order-9 relative flex-shrink-0 md:order-none">
           <%= if @current_user do %>
             <button type="button" phx-click="toggle_user_dropdown" phx-target={@myself}
-              class="flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 px-2 py-1.5 transition hover:bg-gray-100">
+              aria-label="Account"
+              class="flex cursor-pointer items-center gap-2 rounded-full transition hover:bg-gray-100 md:border md:border-gray-200 md:px-2 md:py-1.5">
 
 
-              <div class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-xs font-semibold text-white">
+              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-xs font-semibold text-white md:h-7 md:w-7">
                 {user_initials(@current_user)}
               </div>
-              <span class="hidden sm:inline text-sm font-semibold text-gray-900 max-w-[8rem] truncate">
+              <span class="hidden md:inline text-sm font-semibold text-gray-900 max-w-[8rem] truncate">
                 {display_name(@current_user)}
               </span>
-              <svg class="h-3 w-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <svg class="hidden h-3 w-3 text-gray-500 md:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
             </button>
@@ -210,7 +240,16 @@ def render(assigns) do
               </div>
             </div>
           <% else %>
-            <div class="flex items-center gap-2">
+            <%!-- Phones: one person icon; the sign-in modal links to sign-up --%>
+            <button type="button" phx-click="open_signin_modal" phx-target={@myself}
+              aria-label="Sign in"
+              class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 hover:text-orange-500 md:hidden">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A9 9 0 0112 15a9 9 0 016.879 2.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </button>
+
+            <div class="hidden items-center gap-2 md:flex">
               <button type="button" phx-click="open_signin_modal" phx-target={@myself}
                 class="text-sm font-semibold text-black hover:text-orange-500 transition px-3 py-2 cursor-pointer">
                 Sign In
@@ -227,9 +266,23 @@ def render(assigns) do
       </div>
     </header>
 
-    <!-- LEFT SIDEBAR -->
-    <div class={"fixed top-20 left-0 bottom-0 z-50 w-72 bg-white shadow-xl transform transition-transform duration-200 ease-out " <> if(@sidebar_open, do: "translate-x-0", else: "-translate-x-full")}>
+    <!-- LEFT SIDEBAR (full height, with a backdrop and a close button) -->
+    <div :if={@sidebar_open} class="fixed inset-0 z-[60] bg-black/40" phx-click="close_sidebar" phx-target={@myself} aria-hidden="true"></div>
+    <div class={"fixed inset-y-0 left-0 z-[70] w-72 max-w-[85vw] overflow-y-auto bg-white shadow-xl transform transition-transform duration-200 ease-out " <> if(@sidebar_open, do: "translate-x-0", else: "-translate-x-full")}>
+      <div class="flex items-center justify-between px-6 pt-4">
+        <span class="text-2xl font-bold tracking-tight"><span class="text-orange-500">U-</span><span class="text-gray-800">DO</span></span>
+        <button type="button" phx-click="close_sidebar" phx-target={@myself} aria-label="Close menu"
+          class="-mr-2 rounded-lg p-2 text-gray-700 transition hover:bg-gray-100 cursor-pointer">
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
       <div class="p-6 space-y-2">
+        <button type="button" phx-click="open_schedule" phx-target={@myself}
+          class="flex w-full items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-orange-600 font-semibold text-base transition cursor-pointer md:hidden">
+          <span class="text-xl">🕒</span><span>{assigns[:delivery_eta] || "Schedule Delivery"}</span>
+        </button>
         <.link navigate={~p"/"} class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-orange-50 text-orange-600 font-semibold text-base transition">
           <span class="text-xl">🏠</span><span>Home</span>
         </.link>
@@ -351,7 +404,7 @@ end
 
   @impl true
     def handle_event("open_schedule", _, socket) do
-      {:noreply, assign(socket, show_schedule_modal: true)}
+      {:noreply, assign(socket, show_schedule_modal: true, sidebar_open: false)}
     end
 
 # SCHEDULE MODAL END
@@ -387,6 +440,11 @@ end
   end
 
   # left sidebar end
+
+  @impl true
+  def handle_event("toggle_mobile_search", _params, socket) do
+    {:noreply, assign(socket, mobile_search_open: !socket.assigns.mobile_search_open)}
+  end
 
 # def update(assigns, socket): This is the mandatory callback function invoked whenever
 # the parent view sends new data (assigns) down to this LiveComponent before it renders.

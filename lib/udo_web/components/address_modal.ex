@@ -122,7 +122,7 @@ defmodule UdoWeb.AddressModal do
     <div class="fixed inset-0 z-[100] flex items-center justify-center p-4"
          phx-window-keydown="close" phx-key="escape" phx-target={@myself}>
       <div class="absolute inset-0 bg-black/50" phx-click="close" phx-target={@myself}></div>
-      <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85dvh]">
         <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100 flex-shrink-0">
           <h3 class="text-lg font-bold text-gray-900">Select Address</h3>
           <button phx-click="close" phx-target={@myself} class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 cursor-pointer">&times;</button>
@@ -271,7 +271,7 @@ defmodule UdoWeb.AddressModal do
     <div class="fixed inset-0 z-[100] flex items-center justify-center p-4"
          phx-window-keydown="close" phx-key="escape" phx-target={@myself}>
       <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" phx-click="close" phx-target={@myself}></div>
-      <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85dvh]">
         <div class="flex items-center px-4 py-3.5 border-b border-gray-100 flex-shrink-0">
           <button phx-click="back_to_select" phx-target={@myself} aria-label="Go back"
             class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-90 transition flex items-center justify-center text-gray-700 flex-shrink-0">
@@ -331,7 +331,7 @@ defmodule UdoWeb.AddressModal do
     <div class="fixed inset-0 z-[100] flex items-center justify-center p-4"
          phx-window-keydown="close" phx-key="escape" phx-target={@myself}>
       <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" phx-click="close" phx-target={@myself}></div>
-      <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85dvh]">
         <div class="flex items-center px-4 py-3.5 border-b border-gray-100 flex-shrink-0">
           <button phx-click="back_to_type" phx-target={@myself} aria-label="Go back"
             class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 active:scale-90 transition flex items-center justify-center text-gray-700 flex-shrink-0">

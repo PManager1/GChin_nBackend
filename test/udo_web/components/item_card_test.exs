@@ -45,4 +45,15 @@ defmodule UdoWeb.ItemCardTest do
     refute card(1, "a0-0") =~ ~s(id="qty-a1-2-)
     assert card(1, "a1-2") =~ ~s(id="qty-a1-2-#{key()}")
   end
+
+  test "width: fixed for aisle rows by default, overridable for grids" do
+    assert card(0) =~ "w-40 sm:w-48 flex-shrink-0"
+
+    html =
+      render_component(&UdoWeb.ItemCard.item_card/1,
+        item: @item, brand_id: @brand_id, quantities: %{}, dom_id: "g0", class: "w-full")
+
+    assert html =~ "w-full"
+    refute html =~ "w-40"
+  end
 end

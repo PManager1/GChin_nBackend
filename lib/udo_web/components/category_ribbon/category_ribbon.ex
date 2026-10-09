@@ -39,7 +39,7 @@ defmodule UdoWeb.CategoryRibbon do
 
       <button type="button"
         onclick="document.getElementById('category-ribbon-scroll').scrollBy({left: 300, behavior: 'smooth'})"
-        class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white shadow-md border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50 cursor-pointer">
+        class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white shadow-md border border-gray-200 hidden sm:flex items-center justify-center text-gray-600 hover:bg-gray-50 cursor-pointer">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
         </svg>

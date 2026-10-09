@@ -74,7 +74,7 @@ defmodule UdoWeb.PaymentModal do
               </button>
             </div>
 
-            <div class="max-h-[70vh] overflow-y-auto">
+            <div class="max-h-[70dvh] overflow-y-auto">
               <div class="px-6 py-4">
                 <%= if @stage == "list" do %>
                   <div class="space-y-2">
