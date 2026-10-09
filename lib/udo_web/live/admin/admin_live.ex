@@ -7,6 +7,33 @@ defmodule UdoWeb.AdminLive do
 
   on_mount {__MODULE__, :require_admin}
 
+  # Copies of the cards on the SUS-this admin home (SUS-this/src/routes/admin/+page.svelte).
+  # Cards only: their pages still live in SUS-this, so links open it on port 5000.
+  @sus_base "http://localhost:5000"
+
+  @sus_cards [
+    %{icon: "👥", title: "Users Management", description: "CRUD operations for users and profiles.", links: [{"Open Users Page →", "/admin/users"}]},
+    %{icon: "➕", title: "Add Food Item", description: "Add new food items to restaurant menus with images and pricing.", badge: "PAGE", links: [{"Open Page →", "/AddFoodItem/"}]},
+    %{icon: "🏷️", title: "Food Categories", description: "Manage shared food categories that appear on /addfooditem. Edit, delete, and toggle on/off.", badge: "PAGE", links: [{"Open Admin Page →", "/foodcategories/"}]},
+    %{icon: "🧑‍🍳", title: "Restaurant Owners", description: "View all users and their linked restaurants. Click to expand restaurant details.", badge: "PAGE", links: [{"Open Restaurant Owners →", "/admin/restaurant-owners/"}]},
+    %{icon: "🗂️", title: "Categories", description: "Manage service categories with toggle on/off."},
+    %{icon: "🍽️", title: "Restaurants", description: "Browse and filter restaurants by category.", badge: "API"},
+    %{icon: "📋", title: "All Services", description: "View, enable & disable all service categories available on the platform.", badge: "PAGE", links: [{"Open Services Page →", "/admin/services"}]},
+    %{icon: "🏢", title: "Brands", description: "Manage enterprise brands — Pizza Hut, Safeway, Taco Bell. Brands, locations, menus & catalogs.", badge: "PAGE", links: [{"Open Brands →", "/admin/brands"}, {"open BrandInfo", "/admin/brandinfo"}]},
+    %{icon: "🧾", title: "Orders", description: "View all brand orders — grocery, restaurant, pharmacy, and convenience store orders with status tracking.", badge: "PAGE", links: [{"Open Orders →", "/admin/orders"}]},
+    %{icon: "🎁", title: "AppData", description: "User analytics, referral tracking, and campus logistics.", badge: "PAGE", links: [{"Open Rewards →", "/admin/rewards"}, {"Open AppData →", "/admin/appdata"}]},
+    %{icon: "📍", title: "Downloads", description: "View where users opened the app after download.", badge: "PAGE", links: [{"Open Downloads →", "/admin/downloads"}]},
+    %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/admin/zone-interests"}]},
+    %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
+    %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Internal Model →", "/Model-Internal"}]},
+    %{icon: "🔔", title: "Push Notifications", description: "Send push notifications to iOS users."},
+    %{icon: "🔍", title: "Search Overlay API", description: "CRUD + toggle for search overlay items."},
+    %{icon: "🖼️", title: "Profile Images", description: "Update provider profile images."},
+    %{icon: "✉️", title: "Early Access Signups", description: "View all teaser signups from the /t landing page.", badge: "PAGE", links: [{"Open Signups Page →", "/admin/early-access/"}]},
+    %{icon: "🔎", title: "Search Overlay Items", description: "Toggle search suggestions on/off. Manage recent, popular & trending items.", badge: "LIVE", links: [{"Open Admin Page →", "/searchOverlayAdmin/"}]},
+    %{icon: "⬆️", title: "App updates - Min Version", description: "Force users to update when their app version is below the minimum."}
+  ]
+
   # Admins only (Udo.Admin.AdminUsers.admin?/1). Everyone else is sent home.
   def on_mount(:require_admin, _params, _session, socket) do
     user = socket.assigns[:current_user]
@@ -137,6 +164,11 @@ defmodule UdoWeb.AdminLive do
         <.promos_card expanded_id={@expanded_id} />
         <.abandoned_carts_card expanded_id={@expanded_id} />
         <.zones_card expanded_id={@expanded_id} />
+      </div>
+
+      <h2 class="mt-10 mb-4 text-lg font-semibold text-gray-800">From SUS-this admin</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+        <.link_card :for={c <- sus_cards()} {c} />
       </div>
     </div>
     """
@@ -352,6 +384,47 @@ defmodule UdoWeb.AdminLive do
         <div class="overflow-hidden">
           <div class="mt-5 pt-5 border-t border-gray-100 space-y-2">
             {render_slot(@inner_block)}
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  defp sus_cards, do: @sus_cards
+
+  attr :icon, :string, required: true
+  attr :title, :string, required: true
+  attr :description, :string, required: true
+  attr :badge, :string, default: nil
+  attr :links, :list, default: []
+
+  # Static card (no toggle, no body) for the SUS-this copies.
+  defp link_card(assigns) do
+    assigns = assign(assigns, :base, @sus_base)
+
+    ~H"""
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 transition-all duration-300 hover:shadow-lg">
+      <div class="flex items-start gap-3">
+        <div class="w-12 h-12 flex-shrink-0 rounded-xl bg-orange-50 flex items-center justify-center text-2xl">
+          {@icon}
+        </div>
+        <div class="min-w-0">
+          <p class="font-semibold text-gray-900">{@title}</p>
+          <p class="text-sm text-gray-500 mt-1">{@description}</p>
+          <span :if={@badge} class="inline-block mt-2 text-xs font-medium text-orange-600 bg-orange-50 px-2 py-1 rounded-full">
+            {@badge}
+          </span>
+          <div :if={@links != []} class="flex flex-wrap items-center gap-3 mt-2">
+            <a
+              :for={{label, path} <- @links}
+              href={@base <> path}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline"
+            >
+              {label}
+            </a>
           </div>
         </div>
       </div>
