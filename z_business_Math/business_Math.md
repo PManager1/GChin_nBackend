@@ -1,6 +1,28 @@
 **_Big ones _**
 
 
+Restaurant owners are fed up 
+
+https://youtu.be/DInqz4xluLU?t=105
+If a restaurnta sells a $50 with doordash, they give $7 to $15 just in fee. 
+
+That ads up fast. !!!
+
+
+
+
+
+What you keep on each order
+
+Order type	Your fee	Kim	Recruiting driver	You keep
+Regular restaurant	$2.00	$0.50	$0.50	$1.00
+Founding restaurant	$1.00	$0.25	$0.25	$0.50
+
+
+
+
+
+
 
 
 

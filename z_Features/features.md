@@ -34,6 +34,14 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 **_FEATURES _**
 
+> If the provider (worker) / user is banned ie selected banned from the platform dont let 
+him login on the IP and AP application always upon loggin in show him a banner that your account has been locked or deactivated ( based on what is selected ). 
+Anything else ?
+but do let him use IC and AC / do shopping and other things online. 
+
+
+
+
 Live picking screen
 
 > on the live picking screen if the worker just drops or doesnt finish the work and leaves, how do we know and what do we do about it. 
