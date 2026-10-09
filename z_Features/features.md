@@ -3,7 +3,7 @@
 
 > Big -  Finish the /Store to synch the cart and also update its design like we used to have. 
 
-> Big - Show the driver live locatoin. 
+> Big - Show the driver live locatoin.  done ?
 
 Lets use the word gigRequest  or gigOffer to send out the offers to the nearby workers. 
 
@@ -11,12 +11,12 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 > Big - on all apps wherever you have U-DO change it to BigShift 
 
 
-> Big - It needs to calcuate the tip and extra costs like service fee and tip etc in a seperate service. 
+> Big - It needs to calcuate the tip and extra costs like service fee and tip etc in a seperate service.   we dont have the service to calcualte the delivery fee for the drivers.  Based on teh location of the customer, how far is the store etc. 
+
 
 
 > Big ones - Google and apple auth. 
 
-> Big ones - we dont have the service to calcualte the delivery fee for the drivers.  Based on teh location of the customer, how far is the store etc. 
 
 > Big - finish merging the store branch on git.  & finalize the UI of stores. 
 
@@ -26,13 +26,21 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 > Big - Payments Stripe.
 
-> Big - Call between customer and driver. 
+> Big - Call between customer and driver.   ??  need ? 
 
 > Done - synch worker progress on cart in real time so that so that customer can see it. 
 
 > create email with receipt at right time ie after the money is taken from the card. 
 
 **_FEATURES _**
+
+Live picking screen
+
+> on the live picking screen if the worker just drops or doesnt finish the work and leaves, how do we know and what do we do about it. 
+
+> on the worker live picking screen once the item is picked, theres no way to edit the screen thats wrong, sometimes they may make a mistake which they wanna correct or customer want a replacemnt. 
+
+
 
 >  Current order number is UDO-5BB80E   make them like (storename) ALDI-89EC78  , so we can easily know which store the order was from. 
 

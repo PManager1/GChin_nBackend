@@ -4,6 +4,13 @@ defmodule UdoWeb.Admin.ProductController do
   alias UdoWeb.Admin.ProductJSON
 
 
+  # ?view=store: the shopper's shelf (available items only, no admin fields), for the iOS
+  # grocery store page. Same items the web store shows. Without it: the admin list.
+  def index(conn, %{"brand_id" => brand_id, "view" => "store"}) do
+    aisles = Udo.Products.list_store_items_by_aisle(brand_id)
+    render(conn, :store_index, brand_id: brand_id, aisles: aisles)
+  end
+
   def index(conn, %{"brand_id" => brand_id}) do
     products = Udo.Products.list_brand_products(brand_id)
     render(conn, :index, brand_id: brand_id, products: products)

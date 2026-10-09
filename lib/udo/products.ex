@@ -24,6 +24,8 @@ defmodule Udo.Products do
       where: bp.brand_id == ^brand_id,
       where: bp.is_available == true,
       where: is_nil(p.discontinued_at),
+      # Stable order, so aisles and items don't move around between visits.
+      order_by: [asc: p.name, asc: p.id],
       select: %{
         # category: p.category_id,
         category: coalesce(c.name, p.category_id),
@@ -31,16 +33,18 @@ defmodule Udo.Products do
         name: p.name,
         description: p.description,
         price: bp.price,
-        image_url: p.image_url
+        image_url: p.image_url,
+        tags: p.tags
       }
     )
     |> Repo.all()
     |> Enum.map(fn item ->
       %{item | price: item.price && Decimal.to_float(item.price)}
     end)
-    |> Enum.group_by(& &1.category)
+    |> Enum.group_by(&if(&1.category in [nil, ""], do: "Other", else: &1.category))
+    |> Enum.sort_by(fn {category, _items} -> category end)
     |> Enum.map(fn {category, items} ->
-      %{category: category || "Other", items: Enum.map(items, &Map.delete(&1, :category))}
+      %{category: category, items: Enum.map(items, &Map.delete(&1, :category))}
     end)
   end
 

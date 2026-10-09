@@ -22,6 +22,32 @@ defmodule UdoWeb.Admin.ProductJSON do
     }
   end
 
+  @doc """
+  The shopper's shelf (`?view=store`), from `Udo.Products.list_store_items_by_aisle/1`.
+  Keys match GroceryAisle / GroceryAisleItem in the iOS app (Store/GStore.swift).
+  """
+  def store_index(%{brand_id: brand_id, aisles: aisles}) do
+    %{
+      brandId: brand_id,
+      aisles:
+        Enum.map(aisles, fn aisle ->
+          %{category: aisle.category, items: Enum.map(aisle.items, &store_item/1)}
+        end)
+    }
+  end
+
+  defp store_item(item) do
+    %{
+      id: item.product_id,
+      name: item.name || "",
+      description: item.description || "",
+      raw_image_url: item.image_url || "",
+      price: parse_price(item.price),
+      available: true,
+      tags: item.tags || []
+    }
+  end
+
   @doc "One store item (also used by the create/update/image endpoints)."
   def item(product) do
     %{
