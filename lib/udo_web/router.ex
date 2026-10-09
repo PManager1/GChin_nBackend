@@ -285,6 +285,10 @@ end
     post  "/worker/orders/:id/start_delivery", WorkerOrderController, :start_delivery
     post  "/worker/orders/:id/deliver", WorkerOrderController, :deliver
     get   "/worker/brands/:brand_id/products", WorkerOrderController, :search_products
+    # New-order offers (live: channel "offers:lobby"). Accept = the claim above.
+    get   "/worker/online", WorkerOrderController, :online
+    post  "/worker/online", WorkerOrderController, :set_online
+    get   "/worker/offers/:id", WorkerOrderController, :offer
     # The customer's answer to a proposed replacement.
     post  "/orders/:id/items/:line_id/review", OrderController, :review
     post  "/orders/:id/cancel", OrderController, :cancel

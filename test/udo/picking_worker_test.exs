@@ -162,4 +162,80 @@ defmodule Udo.PickingWorkerTest do
     rev = updated.rev
     assert_receive {:picking_event, %{kind: :item_updated, order: %Order{rev: ^rev}}}
   end
+
+  describe "offers" do
+    defp offered!(customer, ago_s, extra \\ %{}) do
+      order = order!(customer, extra)
+      at = DateTime.utc_now() |> DateTime.add(-ago_s, :second) |> DateTime.truncate(:second)
+      Repo.update_all(from(o in Order, where: o.id == ^order.id), set: [last_offered_at: at])
+      Repo.get!(Order, order.id)
+    end
+
+    test "a grocery offer: pay split, items with images, counts, and no street address", %{customer: customer} do
+      store = Udo.CatalogFixtures.store!()
+      milk = Udo.CatalogFixtures.product!(store, "Milk", "3.49")
+
+      order =
+        order!(customer, %{
+          brand_id: store.id,
+          brand_name: "Fresh Mart",
+          tip: "2.00",
+          delivery_address: %{"street" => "1 Main St", "city" => "Arlington", "latitude" => 38.88, "longitude" => -77.1},
+          items_snapshot: [
+            Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2, "product_id" => milk.product.id}),
+            Udo.Picking.Items.new_line(%{"name" => "Bread", "price" => "1.25", "qty" => 1, "image_url" => "https://img.test/bread.png"})
+          ]
+        })
+
+      offer = Udo.Orders.offer(order)
+
+      assert offer.offer_id == order.id
+      assert offer.type == "grocery"
+      assert offer.place_name == "Fresh Mart"
+      assert offer.neighborhood == "Arlington"
+      # Mock pay: $7.00 + $0.50 × 3 units, plus the real tip.
+      assert {offer.base_pay, offer.tip, offer.pay_total} == {"8.50", "2.00", "10.50"}
+      assert %{item_count: 2, unit_count: 3, store_name: "Fresh Mart", items: [milk_item, bread_item]} = offer.details
+      # A line without an image takes the catalog's.
+      assert milk_item == %{name: "Milk", qty: 2, image_url: "https://img.test/Milk.png"}
+      assert bread_item.image_url == "https://img.test/bread.png"
+      refute inspect(offer) =~ "Main St"
+    end
+
+    test "a restaurant offer has its own details and no items", %{customer: customer} do
+      brand = Udo.CatalogFixtures.store!(%{name: "Taco Spot", brand_type: "restaurant"})
+      offer = Udo.Orders.offer(order!(customer, %{brand_id: brand.id, brand_name: "Taco Spot"}))
+
+      assert offer.type == "restaurant"
+      assert offer.details == %{restaurant_name: "Taco Spot", pickup_to_dropoff_mi: nil}
+    end
+
+    test "unclaimed orders are re-offered after 2 minutes; claimed, recent or never-offered ones aren't", ctx do
+      %{customer: customer, worker: worker} = ctx
+      due = offered!(customer, 150)
+      _recent = offered!(customer, 60)
+      _never = order!(customer)
+      {:ok, _} = Picking.claim(offered!(customer, 150).id, worker)
+
+      Udo.Orders.subscribe_offers()
+      now = DateTime.utc_now()
+      assert Udo.Orders.resend_offers(now) == 1
+
+      due_id = due.id
+      assert_receive {:offer, %{offer_id: ^due_id}}
+      assert DateTime.diff(Repo.get!(Order, due.id).last_offered_at, now) in -1..1
+      # Just re-sent: not again until 2 more minutes pass.
+      assert Udo.Orders.resend_offers(now) == 0
+    end
+
+    test "a taken or cancelled offer can't be loaded", ctx do
+      %{customer: customer, order: claimed} = ctx
+      open = order!(customer)
+
+      assert {:ok, %{offer_id: id}} = Udo.Orders.get_offer(open.id)
+      assert id == open.id
+      assert Udo.Orders.get_offer(claimed.id) == {:error, :offer_taken}
+      assert Udo.Orders.get_offer("nope") == {:error, :not_found}
+    end
+  end
 end

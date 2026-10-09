@@ -40,8 +40,9 @@ defmodule Udo.Devices do
   @doc """
   Devices running U-DO Pro, with an unexpired session, whose user is a provider
   (`is_provider` flag or a "provider" role, same rule as `Udo.Messages.provider?/1`).
+  `online_only: true` keeps only providers whose Online switch is on (offers).
   """
-  def provider_pro_devices do
+  def provider_pro_devices(opts \\ []) do
     now = DateTime.utc_now()
 
     from(d in DeviceToken,
@@ -53,6 +54,7 @@ defmodule Udo.Devices do
       where:
         p.is_provider == true or
           fragment("EXISTS (SELECT 1 FROM unnest(?) AS r WHERE lower(r) = 'provider')", p.roles),
+      where: p.is_online == true or not ^Keyword.get(opts, :online_only, false),
       select: %{token: d.token, platform: d.platform}
     )
     |> Repo.all()

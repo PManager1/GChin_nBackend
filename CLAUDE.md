@@ -84,3 +84,15 @@
 - At the end, ask me if anything is unclear.
 
 
+
+## Environments and databases
+
+- **Android apps (AC and AP) always connect to production** (gigalixir).
+  - Never point them at a local server (no `localhost`, no `10.0.2.2`).
+  - Never change `ApiConfig` to a local URL, not even "temporarily for testing".
+- **No local databases.**
+  - Do not create, copy or seed any local database (no `udo_dev`, no dumps, no seed scripts).
+  - The only local database is the existing `udo_test`, used by `mix test`. Don't create others.
+- **Testing IP and AP together happens on production.**
+  - Live updates go through the server's channel, so both apps must talk to the same server.
+  - Deploy the server change to gigalixir first, then test with IP and AP both on production.

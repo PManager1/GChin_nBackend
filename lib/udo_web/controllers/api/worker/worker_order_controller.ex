@@ -11,6 +11,9 @@ defmodule UdoWeb.Api.WorkerOrderController do
     POST  /api/v1/worker/orders/:id/start_delivery   (picked → on the way)
     POST  /api/v1/worker/orders/:id/deliver          (→ delivered)
     GET   /api/v1/worker/brands/:brand_id/products?q=   (substitute search)
+    GET   /api/v1/worker/online                   (the Online switch: `{is_online}`)
+    POST  /api/v1/worker/online  {is_online}      (online workers get offer pushes)
+    GET   /api/v1/worker/offers/:id               (one offer, after a push tap; 409 offer_taken)
 
   Every write answers with the whole order (worker view) so the app can
   replace its state; a conflict (409) carries the current order too.
@@ -84,6 +87,26 @@ defmodule UdoWeb.Api.WorkerOrderController do
 
   def search_products(conn, %{"brand_id" => brand_id} = params) do
     json(conn, %{data: Udo.Products.search_store(brand_id, params["q"])})
+  end
+
+  def online(conn, _params) do
+    json(conn, %{is_online: Udo.Orders.online?(conn.assigns.current_user.id)})
+  end
+
+  def set_online(conn, %{"is_online" => online?}) when is_boolean(online?) do
+    :ok = Udo.Orders.set_online(conn.assigns.current_user.id, online?)
+    json(conn, %{is_online: online?})
+  end
+
+  def set_online(conn, _params),
+    do: conn |> put_status(:unprocessable_entity) |> json(%{error: "is_online must be true or false"})
+
+  def offer(conn, %{"id" => id}) do
+    case Udo.Orders.get_offer(id) do
+      {:ok, offer} -> json(conn, %{data: offer})
+      {:error, :offer_taken} -> conn |> put_status(:conflict) |> json(%{error: "offer_taken"})
+      {:error, :not_found} -> not_found(conn)
+    end
   end
 
   # MARK: helpers

@@ -148,4 +148,31 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
                conn |> authed(user!()) |> post(~p"/api/v1/orders/#{other.id}/cancel") |> json_response(404)
     end
   end
+
+  describe "offers" do
+    test "the Online switch is saved on the server; logout turns it off", %{conn: conn, worker: worker} do
+      assert %{"is_online" => false} = conn |> authed(worker) |> get(~p"/api/v1/worker/online") |> json_response(200)
+
+      assert %{"is_online" => true} =
+               conn |> authed(worker) |> post(~p"/api/v1/worker/online", %{is_online: true}) |> json_response(200)
+
+      assert %{"is_online" => true} = conn |> authed(worker) |> get(~p"/api/v1/worker/online") |> json_response(200)
+      assert conn |> authed(worker) |> post(~p"/api/v1/worker/online", %{is_online: "yes"}) |> json_response(422)
+
+      conn |> authed(worker) |> post(~p"/api/auth/logout") |> json_response(200)
+      refute Udo.Orders.online?(worker.id)
+    end
+
+    test "an offer loads by id until someone takes it", %{conn: conn, worker: worker, order: order} do
+      assert %{"data" => %{"offer_id" => id, "type" => "grocery", "pay_total" => _}} =
+               conn |> authed(worker) |> get(~p"/api/v1/worker/offers/#{order.id}") |> json_response(200)
+
+      assert id == order.id
+
+      {:ok, _} = Udo.Picking.claim(order.id, provider!("Ana"))
+
+      assert %{"error" => "offer_taken"} =
+               conn |> authed(worker) |> get(~p"/api/v1/worker/offers/#{order.id}") |> json_response(409)
+    end
+  end
 end

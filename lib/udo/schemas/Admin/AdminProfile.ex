@@ -19,6 +19,9 @@ defmodule Udo.Admin.AdminProfile do
     field :role, :string, default: "Rider"
     field :roles, {:array, :string}
     field :is_provider, :boolean, default: false
+    # Worker "Online" switch (IP/AP): offer pushes go only to online workers.
+    field :is_online, :boolean, default: false
+    field :online_at, :utc_datetime
     field :service_profile_id, :binary_id
     field :subscription, :string
     field :is_verified, :boolean, default: false

@@ -22,6 +22,11 @@ defmodule UdoWeb.OrderChannel do
     * server → customer `"worker_location"` `%{lat, lng, accuracy, heading, speed, at}`;
       on join, the current shopper's last saved point (if any)
     * server → everyone `"tracking_ended"` `%{reason: "completed" | "cancelled" | "released"}`
+
+  Offers, `"offers:lobby"` (providers only; the apps join while their Online switch is on):
+  the join reply is `%{offers: [offer]}`, the offers still open; then each new or re-sent
+  order arrives as `"offer"` (`Udo.Orders.offer/1`), and `"offer_taken"`
+  `%{offer_id, reason: "claimed" | "cancelled"}` closes it. Accepting is the normal claim.
   """
   use Phoenix.Channel
 
@@ -30,6 +35,16 @@ defmodule UdoWeb.OrderChannel do
   alias UdoWeb.Api.PickingJSON
 
   @impl true
+  def join("offers:lobby", _payload, socket) do
+    if Udo.Messages.provider?(socket.assigns.current_user) do
+      # Subscribe before reading, so no offer can fall between the two.
+      Udo.Orders.subscribe_offers()
+      {:ok, %{offers: Udo.Orders.open_offers()}, assign(socket, :role, :offers)}
+    else
+      {:error, %{reason: "unauthorized"}}
+    end
+  end
+
   def join("order:" <> order_id, _payload, socket) do
     user = socket.assigns.current_user
     provider? = Udo.Messages.provider?(user)
@@ -97,6 +112,16 @@ defmodule UdoWeb.OrderChannel do
   defp live_due?(last, now), do: DateTime.diff(now, last, :millisecond) >= Tracking.min_live_interval_ms()
 
   @impl true
+  def handle_info({:offer, offer}, socket) do
+    push(socket, "offer", offer)
+    {:noreply, socket}
+  end
+
+  def handle_info({:offer_taken, taken}, socket) do
+    push(socket, "offer_taken", taken)
+    {:noreply, socket}
+  end
+
   def handle_info(:after_join, socket) do
     case Tracking.last_point(socket.assigns.order_id, socket.assigns.shopper_id) do
       nil -> :ok

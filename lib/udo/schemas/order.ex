@@ -49,6 +49,8 @@ defmodule Udo.Orders.Order do
     field :authorized_cents, :integer
     # Support sets this (open complaint or chargeback): the order's voice files are never auto-deleted.
     field :evidence_hold, :boolean, default: false
+    # Last time online workers were sent this order as an offer (Udo.Orders.send_offer/2).
+    field :last_offered_at, :utc_datetime
 
     belongs_to :user, Udo.Accounts.User
     belongs_to :shopper, Udo.Accounts.User

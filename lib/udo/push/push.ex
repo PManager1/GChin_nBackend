@@ -43,10 +43,14 @@ defmodule Udo.Push do
   Sends `body` to every provider logged into U-DO Pro (iOS + Android).
   Returns `%{total, sent, failed, ios, android, skipped}` where `skipped` counts
   devices on a platform whose push keys aren't configured.
+
+  Options: `title`, `data` (rides along for the app to route the tap) and
+  `online_only: true` (only providers whose Online switch is on).
   """
-  def send_to_providers(body) when is_binary(body) do
-    devices = Devices.provider_pro_devices()
-    note = %{app: "pro", title: @title, body: body, data: %{"type" => "admin_broadcast"}}
+  def send_to_providers(body, opts \\ []) when is_binary(body) do
+    devices = Devices.provider_pro_devices(online_only: Keyword.get(opts, :online_only, false))
+    data = Keyword.get(opts, :data, %{"type" => "admin_broadcast"})
+    note = %{app: "pro", title: Keyword.get(opts, :title, @title), body: body, data: data}
 
     by_platform = Enum.frequencies_by(devices, & &1.platform)
 
@@ -87,6 +91,19 @@ defmodule Udo.Push do
         end
       end
     )
+  end
+
+  @doc """
+  `send_to_providers/2` in the background, so a push failure never reaches the caller
+  (order placing). Does nothing when no push keys are configured (dev, tests).
+  """
+  def notify_providers(title, body, data, opts \\ []) do
+    if configured?() do
+      opts = Keyword.merge(opts, title: title, data: data)
+      Task.Supervisor.start_child(Udo.TaskSupervisor, fn -> send_to_providers(body, opts) end)
+    end
+
+    :ok
   end
 
   @doc """

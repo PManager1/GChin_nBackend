@@ -23,6 +23,8 @@ defmodule Udo.Orders.Status do
 
   def rank(status), do: Map.get(@ranks, normalize(status))
 
+  def claimable_statuses, do: @claimable
+
   @doc "A worker may claim the order."
   def claimable?(status), do: normalize(status) in @claimable
 

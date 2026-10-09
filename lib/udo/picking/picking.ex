@@ -798,6 +798,13 @@ defmodule Udo.Picking do
     # Other providers who had this order's chat open lose it now.
     if kind == :claimed, do: Udo.Messages.revoke(order.id)
 
+    # Offer popups on other workers' phones close (resends stop: the order is no longer open).
+    cond do
+      kind == :claimed -> Udo.Orders.offer_taken(order.id, "claimed")
+      Status.cancelled?(order.status) -> Udo.Orders.offer_taken(order.id, "cancelled")
+      true -> :ok
+    end
+
     # Live tracking stops here, whether or not the shopper's app is connected.
     cond do
       Status.terminal?(order.status) ->

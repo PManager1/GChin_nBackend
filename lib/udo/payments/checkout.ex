@@ -258,7 +258,19 @@ defmodule Udo.Payments.Checkout do
     end
   end
 
-  defp after_create({:ok, order}, _user, _intent_id), do: {:ok, order}
+  # A new order is saved (the insert's transaction has committed): offer it to online
+  # workers. The push goes out in the background (Udo.Push.notify_providers/4), and any
+  # error here is only logged: the order is placed either way. Retries and races below
+  # return the order already placed and don't offer it again.
+  defp after_create({:ok, order}, _user, _intent_id) do
+    try do
+      Udo.Orders.send_offer(order)
+    rescue
+      e -> Logger.error("[offers] couldn't offer order #{order.id}: #{Exception.message(e)}")
+    end
+
+    {:ok, order}
+  end
 
   defp after_create({:error, %Ecto.Changeset{} = changeset} = error, user, intent_id) do
     # Two requests raced with the same intent: the other one placed it.

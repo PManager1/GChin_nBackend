@@ -67,9 +67,12 @@ end
       _ -> :ok
     end
 
-    # Close this user's live chat sockets (UdoWeb.UserSocket.id/1).
-    if user = conn.assigns[:current_user],
-      do: UdoWeb.Endpoint.broadcast("user_socket:#{user.id}", "disconnect", %{})
+    if user = conn.assigns[:current_user] do
+      # Close this user's live chat sockets (UdoWeb.UserSocket.id/1).
+      UdoWeb.Endpoint.broadcast("user_socket:#{user.id}", "disconnect", %{})
+      # A logged-out worker is offline: no more offers.
+      Udo.Orders.set_online(user.id, false)
+    end
 
     json(conn, %{success: true})
   end

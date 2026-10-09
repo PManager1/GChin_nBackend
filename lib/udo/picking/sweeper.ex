@@ -6,6 +6,8 @@ defmodule Udo.Picking.Sweeper do
     * missed voids: a cancelled order whose card is still held (the release
       after cancel failed, or the server stopped first) is released again
     * missed captures: a picked order whose card is still only held is charged again
+    * open offers: an order nobody claimed is offered to online workers again
+      every 2 minutes (`Udo.Orders.resend_offers/1`)
     * orphaned holds (every 5 minutes): a card held more than 30 minutes ago
       with no order (checkout abandoned after paying) is released
     * old delivery paths (once a day): `order_tracking_geologs` rows past
@@ -75,10 +77,11 @@ defmodule Udo.Picking.Sweeper do
     expired = expire_replacements(now)
     voids = retry_voids(now)
     captures = retry_captures(now)
+    offers = Udo.Orders.resend_offers(now)
     orphans = if Keyword.get(opts, :orphans, true), do: release_orphans(now), else: 0
     pruned = if Keyword.get(opts, :prune, false), do: Udo.Tracking.prune(Udo.Tracking.retention_days(), now), else: 0
     voice = if Keyword.get(opts, :voice, false), do: Udo.Messages.delete_expired_voice(now), else: 0
-    %{expired: expired, voids: voids, captures: captures, orphans: orphans, pruned: pruned, voice: voice}
+    %{expired: expired, voids: voids, captures: captures, offers: offers, orphans: orphans, pruned: pruned, voice: voice}
   end
 
   # Replacements nobody answered: removed once their deadline (plus grace) passes.

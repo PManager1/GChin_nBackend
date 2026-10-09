@@ -203,4 +203,30 @@ defmodule UdoWeb.OrderChannelTest do
       refute_push "worker_location", _
     end
   end
+
+  describe "offers:lobby" do
+    test "only providers can join; they get the offers still open", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      assert {:error, %{reason: "unauthorized"}} = subscribe_and_join(socket_for(customer), "offers:lobby", %{})
+
+      # Not offered yet (placed before offers existed): not listed.
+      assert {:ok, %{offers: []}, _socket} = subscribe_and_join(socket_for(worker), "offers:lobby", %{})
+
+      :ok = Udo.Orders.send_offer(order, push: false)
+      assert {:ok, %{offers: [%{offer_id: id}]}, _socket} = subscribe_and_join(socket_for(provider!("Ana")), "offers:lobby", %{})
+      assert id == order.id
+    end
+
+    test "a new offer pops up live; a claim closes it everywhere", ctx do
+      %{worker: worker, order: order} = ctx
+      {:ok, _reply, _socket} = subscribe_and_join(socket_for(provider!("Ana")), "offers:lobby", %{})
+      id = order.id
+
+      :ok = Udo.Orders.send_offer(order, push: false)
+      assert_push "offer", %{offer_id: ^id, type: "grocery", details: %{item_count: 3}}
+
+      {:ok, _} = Picking.claim(order.id, worker)
+      assert_push "offer_taken", %{offer_id: ^id, reason: "claimed"}
+    end
+  end
 end

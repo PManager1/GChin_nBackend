@@ -190,6 +190,18 @@ defmodule Udo.PaymentsTest do
       assert Repo.aggregate(Order, :count) == 1
     end
 
+    test "a placed order is offered to workers once; a retry doesn't offer it again", %{user: user, attrs: attrs, hold: hold} do
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{amount: hold, metadata: %{"user_id" => user.id}})} end)
+      Udo.Orders.subscribe_offers()
+
+      assert {:ok, %Order{id: id}} = place(user, attrs)
+      assert_receive {:offer, %{offer_id: ^id, type: "grocery"}}
+      refute is_nil(Repo.get!(Order, id).last_offered_at)
+
+      assert {:ok, %Order{id: ^id}} = place(user, attrs)
+      refute_receive {:offer, %{offer_id: ^id}}
+    end
+
     test "placing takes the ordered lines out of the cart; a newer line stays", %{user: user, attrs: attrs, hold: hold} = ctx do
       {attrs, cart} = from_cart(ctx)
       {:ok, _bread} = Udo.Carts.add_item(user.id, ctx.store.id, %{product_id: ctx.bread.product.id, name: "Bread", description: "", price: "2.50"})
