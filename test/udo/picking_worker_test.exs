@@ -291,4 +291,97 @@ defmodule Udo.PickingWorkerTest do
       assert Udo.Orders.get_offer("nope") == {:error, :not_found}
     end
   end
+
+  describe "offer route lines" do
+    setup %{worker: worker} do
+      Udo.ZoneFixtures.stub_google()
+      :ok = Udo.Orders.set_online(worker.id, true)
+      :ok
+    end
+
+    # Store branch at 38.9, -77.03 (mock_store!/1); customer at a real house spot.
+    defp route_order(customer) do
+      store = mock_store!("restaurant")
+      order!(customer, %{brand_id: store.id, delivery_address: %{"latitude" => 38.9137, "longitude" => -77.0444}})
+    end
+
+    defp routes_asked do
+      for {:google_called, "routes", params} <- flush(), do: params
+    end
+
+    defp flush do
+      receive do
+        msg -> [msg | flush()]
+      after
+        0 -> []
+      end
+    end
+
+    test "both lines with the phone's spot; the customer line ends at the rough spot, not the house", ctx do
+      order = route_order(ctx.customer)
+
+      assert {:ok, %{driver_to_store: line, store_to_customer: line2}} =
+               Udo.Orders.offer_route(order.id, ctx.worker, {38.95, -77.0})
+
+      assert is_binary(line) and is_binary(line2)
+      to_customer = Enum.find(routes_asked(), &(&1["origin"]["location"]["latLng"]["latitude"] == 38.9))
+      # Same spot as the offer's house pin.
+      assert to_customer["destination"]["location"]["latLng"] == %{"latitude" => 38.91, "longitude" => -77.04}
+      assert Udo.Orders.offer(order).dropoff == %{lat: 38.91, lng: -77.04}
+    end
+
+    test "no phone spot: only the store → customer line", ctx do
+      order = route_order(ctx.customer)
+      assert {:ok, %{driver_to_store: nil, store_to_customer: line}} = Udo.Orders.offer_route(order.id, ctx.worker, nil)
+      assert is_binary(line)
+    end
+
+    test "the store → customer line is looked up once per offer, for every worker", ctx do
+      order = route_order(ctx.customer)
+      other = provider!("Omar")
+      :ok = Udo.Orders.set_online(other.id, true)
+
+      {:ok, first} = Udo.Orders.offer_route(order.id, ctx.worker, nil)
+      {:ok, second} = Udo.Orders.offer_route(order.id, other, nil)
+
+      assert first.store_to_customer == second.store_to_customer
+      assert length(routes_asked()) == 1
+    end
+
+    test "Google failing or timing out gives no line, not an error", ctx do
+      Udo.ZoneFixtures.stub_google(%{"routes" => fn _ -> :timeout end})
+      order = route_order(ctx.customer)
+
+      assert {:ok, %{driver_to_store: nil, store_to_customer: nil}} =
+               Udo.Orders.offer_route(order.id, ctx.worker, {38.95, -77.0})
+    end
+
+    test "3 calls per offer per worker, then rate limited", ctx do
+      order = route_order(ctx.customer)
+      for _ <- 1..3, do: assert({:ok, _} = Udo.Orders.offer_route(order.id, ctx.worker, nil))
+      assert Udo.Orders.offer_route(order.id, ctx.worker, nil) == {:error, :rate_limited}
+    end
+
+    test "entries older than an hour are dropped on the next write", ctx do
+      order = route_order(ctx.customer)
+      old = {{:calls, "old-order", "old-worker"}, System.system_time(:second) - 3601, 1}
+      :ets.insert(:offer_routes, old)
+
+      {:ok, _} = Udo.Orders.offer_route(order.id, ctx.worker, nil)
+      assert :ets.lookup(:offer_routes, {:calls, "old-order", "old-worker"}) == []
+    end
+
+    test "offline workers, non-testers on a mock, and taken offers are refused", ctx do
+      order = route_order(ctx.customer)
+      :ok = Udo.Orders.set_online(ctx.worker.id, false)
+      assert Udo.Orders.offer_route(order.id, ctx.worker, nil) == {:error, :not_online}
+
+      :ok = Udo.Orders.set_online(ctx.worker.id, true)
+      mock_store!("grocery")
+      {:ok, mock} = Udo.Orders.create_mock_order(tester!(), "grocery")
+      assert Udo.Orders.offer_route(mock.id, ctx.worker, nil) == {:error, :not_found}
+
+      assert Udo.Orders.offer_route(ctx.order.id, ctx.worker, nil) == {:error, :offer_taken}
+    end
+  end
 end

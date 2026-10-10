@@ -11,6 +11,8 @@ defmodule Udo.Application do
     Udo.Payments.Guard.check!()
     # A test/live key mix-up only turns checkout off (503), never the site.
     Udo.Payments.Guard.warn_key_mismatch()
+    # In-memory route lines for offer popups (saves Google lookups).
+    Udo.Orders.init_offer_routes()
 
     children = [
       UdoWeb.Telemetry,

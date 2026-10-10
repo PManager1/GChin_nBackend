@@ -14,6 +14,7 @@ defmodule UdoWeb.Api.WorkerOrderController do
     GET   /api/v1/worker/online                   (the Online switch: `{is_online}`)
     POST  /api/v1/worker/online  {is_online}      (online workers get offer pushes)
     GET   /api/v1/worker/offers/:id               (one offer, after a push tap; 409 offer_taken)
+    POST  /api/v1/worker/offers/:id/route  {lat, lng}  (road lines for the popup map; 3 per offer, then 429)
     POST  /api/v1/worker/mock_order  {type}       (FIX: testers only, temporary)
     DELETE /api/v1/worker/mock_orders             (FIX: testers only, temporary)
 
@@ -124,6 +125,23 @@ defmodule UdoWeb.Api.WorkerOrderController do
       {:error, :not_found} -> not_found(conn)
     end
   end
+
+  # POST, so the worker's location is never in a URL. Bad or missing lat/lng = no driver line.
+  def offer_route(conn, %{"id" => id} = params) do
+    case Udo.Orders.offer_route(id, conn.assigns.current_user, phone_point(params)) do
+      {:ok, route} -> json(conn, %{data: route})
+      {:error, :offer_taken} -> conn |> put_status(:conflict) |> json(%{error: "offer_taken"})
+      {:error, :not_online} -> conn |> put_status(:forbidden) |> json(%{error: "not_online"})
+      {:error, :rate_limited} -> conn |> put_status(:too_many_requests) |> json(%{error: "rate_limited"})
+      {:error, :not_found} -> not_found(conn)
+    end
+  end
+
+  defp phone_point(%{"lat" => lat, "lng" => lng})
+       when is_number(lat) and is_number(lng) and lat >= -90 and lat <= 90 and lng >= -180 and lng <= 180,
+       do: {lat * 1.0, lng * 1.0}
+
+  defp phone_point(_params), do: nil
 
   # FIX: temporary mock orders for testing offers (testers only). Remove before launch.
   def mock_order(conn, params) do

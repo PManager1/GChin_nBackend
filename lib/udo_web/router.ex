@@ -294,6 +294,7 @@ end
     get   "/worker/online", WorkerOrderController, :online
     post  "/worker/online", WorkerOrderController, :set_online
     get   "/worker/offers/:id", WorkerOrderController, :offer
+    post  "/worker/offers/:id/route", WorkerOrderController, :offer_route
     # FIX: temporary mock orders for testers. Remove before launch.
     post   "/worker/mock_order", WorkerOrderController, :mock_order
     delete "/worker/mock_orders", WorkerOrderController, :delete_mock_orders

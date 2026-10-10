@@ -323,4 +323,21 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
       assert %{"data" => %{"is_tester" => false}} = conn |> authed(worker) |> get(~p"/api/v1/me") |> json_response(200)
     end
   end
+
+  describe "offer route" do
+    test "road lines for an open offer; the 4th call is 429", %{conn: conn, customer: customer, worker: worker} do
+      Udo.ZoneFixtures.stub_google()
+      :ok = Udo.Orders.set_online(worker.id, true)
+      store = mock_store!("restaurant")
+      order = order!(customer, %{brand_id: store.id, delivery_address: %{"latitude" => 38.92, "longitude" => -77.04}})
+      path = ~p"/api/v1/worker/offers/#{order.id}/route"
+
+      assert %{"data" => %{"driver_to_store" => a, "store_to_customer" => b}} =
+               conn |> authed(worker) |> post(path, %{lat: 38.95, lng: -77.0}) |> json_response(200)
+
+      assert is_binary(a) and is_binary(b)
+      for _ <- 1..2, do: conn |> authed(worker) |> post(path, %{}) |> json_response(200)
+      assert %{"error" => "rate_limited"} = conn |> authed(worker) |> post(path, %{}) |> json_response(429)
+    end
+  end
 end

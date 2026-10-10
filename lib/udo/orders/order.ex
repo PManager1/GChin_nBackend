@@ -387,6 +387,7 @@ defmodule Udo.Orders do
 
   @doc "Tells every lobby the offer is gone (claimed or cancelled): their popups close."
   def offer_taken(order_id, reason) do
+    forget_offer_routes(order_id)
     Phoenix.PubSub.broadcast(@pubsub, @offers_topic, {:offer_taken, %{offer_id: order_id, reason: reason}})
   end
 
@@ -412,14 +413,139 @@ defmodule Udo.Orders do
 
   @doc "One offer by id: `{:ok, offer}`, `{:error, :offer_taken}` or `{:error, :not_found}`."
   def get_offer(order_id) do
+    with {:ok, order} <- open_offer(order_id), do: {:ok, offer(order)}
+  end
+
+  defp open_offer(order_id) do
     with {:ok, id} <- Ecto.UUID.cast(order_id),
          %Order{} = order <- Repo.get(Order, id) do
       if is_nil(order.shopper_id) and Status.claimable?(order.status) and Udo.Payments.payment_ok?(order),
-        do: {:ok, offer(order)},
+        do: {:ok, order},
         else: {:error, :offer_taken}
     else
       _ -> {:error, :not_found}
     end
+  end
+
+  ## Offer route lines: the popup's map draws driver → store and store → customer by road.
+  #
+  # Google route lookups cost money, so: the store → customer line is the same for every
+  # worker and is looked up once per offer, kept in memory (`:offer_routes`, made in
+  # `Udo.Application`); each worker may ask 3 times per offer; entries older than an
+  # hour are dropped on each write, and an offer's entries when it's taken. Lost on deploy.
+  # With 2+ server copies each has its own table (fine at our size).
+
+  @route_table :offer_routes
+  @route_calls_per_worker 3
+  @route_ttl_s 3600
+  @route_timeout_ms 4_000
+
+  @doc "Makes the in-memory table for offer route lines (called once, in `Udo.Application`)."
+  def init_offer_routes do
+    if :ets.whereis(@route_table) == :undefined,
+      do: :ets.new(@route_table, [:named_table, :public, :set, read_concurrency: true, write_concurrency: true])
+
+    :ok
+  end
+
+  @doc """
+  Road lines (Google encoded polylines) for an open offer's map. `worker_point` is the
+  worker's `{lat, lng}` from their phone, or nil (then no driver → store line). The
+  store → customer line ends at the offer's `dropoff` (a rough spot for real orders), never
+  the house. A line Google can't give (error, timeout) is nil: the app draws none.
+  Only online workers; mock orders only for testers. Never logs the points.
+
+  `{:ok, %{driver_to_store:, store_to_customer:}}` or
+  `{:error, :not_found | :offer_taken | :not_online | :rate_limited}`.
+  """
+  def offer_route(order_id, worker, worker_point) do
+    with {:ok, order} <- open_offer(order_id),
+         :ok <- may_see_offer(order, worker),
+         :ok <- count_route_call(order.id, worker.id) do
+      store = pickup_location(order)
+      store_point = store && {store.latitude, store.longitude}
+      customer = dropoff_point(delivery_point(order.delivery_address), mock_order?(order))
+      customer_point = customer && {customer.lat, customer.lng}
+      # Keyed by the customer spot too: if it ever changed, a new line is looked up.
+      line_key = {:line, order.id, customer_point}
+      cached = cached_route_line(line_key)
+
+      legs =
+        [
+          {:driver_to_store, worker_point, store_point},
+          {:store_to_customer, if(is_nil(cached), do: store_point), customer_point}
+        ]
+        |> Enum.filter(fn {_name, from, to} -> from && to end)
+
+      lines = road_lines(legs)
+      store_line = cached || lines[:store_to_customer]
+      if is_nil(cached) and store_line, do: put_route_entry(line_key, store_line)
+
+      {:ok, %{driver_to_store: lines[:driver_to_store], store_to_customer: store_line}}
+    end
+  end
+
+  defp may_see_offer(order, worker) do
+    cond do
+      mock_order?(order) and not Udo.Admin.AdminUsers.tester?(worker) -> {:error, :not_found}
+      not online?(worker.id) -> {:error, :not_online}
+      true -> :ok
+    end
+  end
+
+  # Both legs at once, each at most 4 s. A timeout, crash or Google error → nil, never a 500.
+  defp road_lines([]), do: %{}
+
+  defp road_lines(legs) do
+    Udo.TaskSupervisor
+    |> Task.Supervisor.async_stream_nolink(
+      legs,
+      fn {_name, from, to} ->
+        case Geocoding.road_miles(from, to, polyline: true) do
+          {:ok, %{polyline: line}} when is_binary(line) -> line
+          _ -> nil
+        end
+      end,
+      timeout: @route_timeout_ms,
+      on_timeout: :kill_task
+    )
+    |> Enum.zip(legs)
+    |> Map.new(fn
+      {{:ok, line}, {name, _from, _to}} -> {name, line}
+      {_timeout_or_crash, {name, _from, _to}} -> {name, nil}
+    end)
+  end
+
+  # Entries are {key, written_at_s, value}. update_counter counts safely under concurrent calls.
+  defp count_route_call(order_id, worker_id) do
+    now = drop_old_route_entries()
+    key = {:calls, order_id, worker_id}
+    calls = :ets.update_counter(@route_table, key, {3, 1}, {key, now, 0})
+    if calls <= @route_calls_per_worker, do: :ok, else: {:error, :rate_limited}
+  end
+
+  defp cached_route_line(key) do
+    case :ets.lookup(@route_table, key) do
+      [{_key, _at, line}] -> line
+      [] -> nil
+    end
+  end
+
+  defp put_route_entry(key, value) do
+    :ets.insert(@route_table, {key, drop_old_route_entries(), value})
+  end
+
+  defp drop_old_route_entries do
+    now = System.system_time(:second)
+    :ets.select_delete(@route_table, [{{:_, :"$1", :_}, [{:<, :"$1", now - @route_ttl_s}], [true]}])
+    now
+  end
+
+  defp forget_offer_routes(order_id) do
+    if :ets.whereis(@route_table) != :undefined,
+      do: :ets.match_delete(@route_table, {{:_, order_id, :_}, :_, :_})
+
+    :ok
   end
 
   # Unclaimed, claimable, card held (same rule as the worker "available" list), already offered once.
