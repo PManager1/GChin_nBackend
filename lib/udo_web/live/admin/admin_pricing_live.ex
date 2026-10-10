@@ -274,13 +274,25 @@ defmodule UdoWeb.AdminPricingLive do
 
     ~H"""
     <div class="max-w-6xl mx-auto">
-      <div class="flex items-center gap-3 mb-1">
-        <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-          </svg>
-        </.link>
-        <h1 class="text-2xl font-bold text-gray-900">💵 Pricing</h1>
+      <div class="flex items-center justify-between gap-3 mb-1">
+        <div class="flex items-center gap-3">
+          <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+          </.link>
+          <h1 class="text-2xl font-bold text-gray-900">💵 Pricing</h1>
+        </div>
+        <%!-- Submits the prices form below (same as the bottom Save button). --%>
+        <button
+          :if={@tab == "grocery"}
+          id="save-top"
+          type="submit"
+          form="pricing-form"
+          class="px-5 py-2 rounded-lg bg-orange-500 text-white text-sm font-semibold shadow-sm hover:bg-orange-600"
+        >
+          Save grocery prices
+        </button>
       </div>
       <p class="text-sm text-gray-500 mb-6">What customers pay and what drivers earn.</p>
 
@@ -335,11 +347,11 @@ defmodule UdoWeb.AdminPricingLive do
         </div>
 
         <div id="pricing-legs" class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700">
-          <span :if={@legs[:store_customer]}>
-            Store → customer: <strong>{mi(@legs.store_customer)}</strong>
-          </span>
           <span :if={@legs[:driver_store]}>
             Driver → store: <strong>{mi(@legs.driver_store)}</strong>
+          </span>
+          <span :if={@legs[:store_customer]}>
+            Store → customer: <strong>{mi(@legs.store_customer)}</strong>
           </span>
         </div>
 

@@ -3,3 +3,8 @@ Say on Ad : on Oct 7, 2026  I almost gave up on building the shopping applicatio
 I havent paid rent to my landlord, for this month, so every dollar that we can get for the workers matter. 
 
 
+
+**_Restaurant Messaging _**
+Restaurants:  Sine now EZ cater is now owned by UBer they will up their comisssion from you, 
+Better maek the big Shift now than later. 
+

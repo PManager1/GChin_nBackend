@@ -34,6 +34,9 @@ defmodule UdoWeb.AdminPricingLiveTest do
     assert has_element?(view, ~s|input[name="p[service_flat_cents]"][value="1.50"]|)
     assert has_element?(view, ~s|input[name="p[max_delivery_cents]"][value=""]|)
 
+    # A second Save button at the top right submits the same form.
+    assert has_element?(view, ~s|#save-top[type="submit"][form="pricing-form"]|)
+
     html = view |> form("#pricing-form", p: %{"delivery_per_mile_cents" => "1.25", "service_bps" => "2"}) |> render_submit()
     assert html =~ "Grocery prices saved."
 
@@ -127,9 +130,16 @@ defmodule UdoWeb.AdminPricingLiveTest do
       view |> element("#suggest-driver button", "1600 Pennsylvania Ave NW") |> render_click()
 
       assert has_element?(view, "#pricing-legs", "Driver → store")
+
       leg = Udo.ZoneFixtures.road_miles(Udo.ZoneFixtures.white_house(), {38.9, -77.03})
       # 10 items, store → customer still 3 mi: base 7.00 + 5.00 + 3 × 1.00, plus the leg.
       assert has_element?(view, "#driver-with-leg", Udo.Payments.cents_to_money(700 + 500 + round(100 * (3 + String.to_float(:erlang.float_to_binary(leg, decimals: 2))))))
+
+      # With a customer too: driver → store is listed first, then store → customer.
+      view |> form("#loc-customer", q: "1600 Penn") |> render_change()
+      view |> element("#suggest-customer button", "1600 Pennsylvania Ave NW") |> render_click()
+      legs = view |> element("#pricing-legs") |> render()
+      assert :binary.match(legs, "Driver → store") < :binary.match(legs, "Store → customer")
     end
 
     test "Google down: the miles are the straight line × 1.3, and say so", %{conn: conn} do
