@@ -5,6 +5,7 @@ defmodule UdoWeb.UserAuth do
   import Phoenix.Controller
 
   alias Udo.Accounts
+  # FIX (dead code): only on_mount(:mount_current_user) is used. Delete this alias and the leftover phx.gen.auth functions below (log_in_user, log_out_user, fetch_current_scope_for_user, require_sudo_mode, redirect_if_user_is_authenticated, require_authenticated_user and their private helpers). Clears the Scope and /users/log-in warnings.
   alias Udo.Accounts.Scope
 
   def on_mount(:mount_current_user, _params, session, socket) do

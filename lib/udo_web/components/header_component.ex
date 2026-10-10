@@ -289,6 +289,7 @@ def render(assigns) do
         <.link navigate={~p"/grocery"} class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-gray-800 font-semibold text-base transition">
           <span class="text-xl">🛒</span><span>Grocery</span>
         </.link>
+        <%!-- FIX (real bug): /retail, /convenience and /browse have no routes, clicking crashes. Point all 3 to ~p"/" for now. --%>
         <.link navigate={~p"/retail"} class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-gray-800 font-semibold text-base transition">
           <span class="text-xl">🛍️</span><span>Retail</span>
         </.link>
@@ -385,6 +386,7 @@ end
 
 
 
+  # FIX (dead code): parse_stage/1 is never used. Delete all 3 clauses.
   defp parse_stage("entry"), do: {:ok, :entry}
   defp parse_stage("otp"), do: {:ok, :otp}
   defp parse_stage(_), do: {:error, :invalid}
@@ -416,6 +418,7 @@ end
   end
 
   @impl true
+  # FIX (dead code): LiveComponents never get handle_info, and nothing sends :cart_closed. Delete this.
   def handle_info({:cart_closed}, socket) do
     {:noreply, assign(socket, :cart_open, false)}
   end

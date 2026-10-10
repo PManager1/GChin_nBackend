@@ -66,6 +66,7 @@ defmodule UdoWeb.BrandLocationController do
     end
   end
 
+  # FIX (warning): the {:error, _} clause below can never match (address_autocomplete always returns {:ok, _}). Remove it. In the next autocomplete clause, rename _conn to conn.
   def autocomplete(conn, %{"query" => query}) when byte_size(query) > 0 do
     case BrandLocations.address_autocomplete(query) do
       {:ok, results} ->

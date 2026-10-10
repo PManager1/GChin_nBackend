@@ -410,6 +410,7 @@ defmodule Udo.ProfileAPI do
     end
   end
 
+  # FIX (dead code): default_profile/0 is never used. Delete it.
   defp default_profile do
     %{
       first_name: "",
@@ -449,6 +450,7 @@ defmodule Udo.ProfileAPI do
     "Request failed with status #{status}"
   end
 
+  # FIX (dead code): stringify_keys/1 is never used. Delete all 3 clauses.
   defp stringify_keys(map) when is_map(map) do
     map
     |> Enum.map(fn

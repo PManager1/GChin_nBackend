@@ -194,6 +194,7 @@ defmodule UdoWeb.ProfileLive do
 
     case Udo.Accounts.update_user(user, %{phone: phone_number}) do
       {:ok, updated_user} -> {:ok, updated_user}
+      # FIX (warning): changeset is unused, rename to _changeset.
       {:error, changeset} -> {:error, "Could not update phone number."}
     end
   end
@@ -296,6 +297,7 @@ defmodule UdoWeb.ProfileLive do
             |> assign(:delete_confirm, "")
             |> toast_notification(msg)
 
+          # FIX (real bug): /auth/logout has no route. Use redirect(socket, to: ~p"/") (web logout is DELETE /session, a LiveView can't navigate to it).
           {:noreply, push_navigate(socket, to: ~p"/auth/logout")}
 
         {:error, msg} ->
@@ -570,6 +572,7 @@ defmodule UdoWeb.ProfileLive do
     |> push_event("phx:toast", %{message: message, type: kind})
   end
 
+  # FIX (dead code): clean_phone/1 is never used. Delete it.
   defp clean_phone(raw) do
     digits = String.replace(raw, ~r/\D/, "")
     last10 = String.slice(digits, -10, 10)
@@ -586,6 +589,7 @@ defmodule UdoWeb.ProfileLive do
     end
   end
 
+  # FIX (dead code): hydrate_cart/1 is unused and calls missing Cart/CartAPI modules. Delete both clauses.
   defp hydrate_cart(nil), do: Cart.empty_cart()
 
   defp hydrate_cart(current_user) do
@@ -596,6 +600,7 @@ defmodule UdoWeb.ProfileLive do
     %{cart | items: hydrated_items}
   end
 
+  # FIX (warning): add @impl true above handle_info.
   def handle_info({:address_selected, address}, socket) do
     {:noreply,
      socket
