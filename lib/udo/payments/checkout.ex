@@ -18,7 +18,7 @@ defmodule Udo.Payments.Checkout do
 
   require Logger
 
-  alias Udo.{Carts, Metadata, Money, Orders, Payments, Repo}
+  alias Udo.{Carts, Geocoding, Metadata, Money, Orders, Payments, Repo}
   alias Udo.Orders.Order
   alias Udo.Picking.Totals
 
@@ -167,16 +167,42 @@ defmodule Udo.Payments.Checkout do
 
   def pricing_kind(_brand_id), do: :fixed
 
+  # When Google can't give road miles, the straight line is stretched by this much.
+  @straight_line_factor 1.3
+
   @doc """
-  Straight-line miles from the store's branch nearest the customer
-  (`Udo.Orders.pickup_location/1`) to `delivery` (`"latitude"`/`"longitude"`), exact,
-  not the rounded offer distance. nil when either point is unknown.
+  Driving miles from the store's branch nearest the customer
+  (`Udo.Orders.pickup_location/1`) to `delivery` (`"latitude"`/`"longitude"`), from
+  Google (`Udo.Geocoding.road_miles/3`); straight line × 1.3 when Google fails.
+  nil when either point is unknown. One Google call: callers work it out once per
+  checkout and carry the number (hold metadata, then `delivery_address["road_miles"]`).
   """
   def delivery_miles(brand_id, delivery) do
-    if is_binary(brand_id) and brand_id != "" and Orders.delivery_point(delivery) do
-      Orders.exact_miles(Orders.pickup_location(%Order{brand_id: brand_id, delivery_address: delivery}), Orders.delivery_point(delivery))
+    with true <- is_binary(brand_id) and brand_id != "",
+         {_, _} = to <- Orders.delivery_point(delivery),
+         %{latitude: lat, longitude: lng} = store <- Orders.pickup_location(%Order{brand_id: brand_id, delivery_address: delivery}) do
+      road_or_straight({lat, lng}, to, fn -> Orders.exact_miles(store, to) end)
+    else
+      _ -> nil
     end
   end
+
+  @doc "Road miles between two `{lat, lng}` points, or straight line × 1.3 when Google fails."
+  def road_or_straight(from, to, straight \\ nil) do
+    case Geocoding.road_miles(from, to) do
+      {:ok, %{miles: miles}} ->
+        miles
+
+      {:error, _reason} ->
+        Logger.warning("[pricing] road miles unavailable, using straight line × #{@straight_line_factor}")
+        if(straight, do: straight.(), else: straight_miles(from, to)) * @straight_line_factor
+    end
+  end
+
+  @doc "The fallback when Google has no road miles: straight line × 1.3."
+  def fallback_miles(from, to), do: straight_miles(from, to) * @straight_line_factor
+
+  defp straight_miles({lat1, lng1}, {lat2, lng2}), do: Udo.Geofencing.haversine_miles(lat1, lng1, lat2, lng2) * 1.0
 
   @doc """
   The one place fees come from: cart drawer, checkout page, cart API, order and hold.
@@ -258,15 +284,16 @@ defmodule Udo.Payments.Checkout do
 
   @doc """
   Server price: subtotal from the lines, tax recomputed, fees always from `fees/2`
-  (fees the app sent are never charged), tip as sent. Grocery miles come from the
-  delivery address's lat/lng (`put_location/2` adds them before pricing).
+  (fees the app sent are never charged), tip as sent. Grocery miles are the server's
+  `delivery_address["road_miles"]`, set once per checkout by `start/4` and carried to
+  the order through the hold (any value the client sent is dropped first).
   """
   def price(attrs) do
     lines = attrs["items_snapshot"] || []
     subtotal = lines |> Enum.map(& &1["line_total"]) |> Money.sum()
     tax = Totals.tax(subtotal)
     kind = pricing_kind(attrs["brand_id"])
-    miles = if kind == :grocery, do: delivery_miles(attrs["brand_id"], attrs["delivery_address"])
+    miles = if kind == :grocery, do: road_miles_of(attrs)
 
     f =
       fees(subtotal,
@@ -284,12 +311,79 @@ defmodule Udo.Payments.Checkout do
   # where it goes: the same address resolution `Udo.Orders.create_order/3` does.
   # If it fails (no address, out of zone), the order is priced without it and
   # create_order refuses it anyway. Fixed-price orders skip the lookup.
+  # Any `road_miles` the client sent is dropped here: only the server sets it.
   defp put_location(user, attrs) do
+    attrs = Map.update(attrs, "delivery_address", %{}, fn
+      %{} = delivery -> Map.drop(delivery, ["road_miles", :road_miles])
+      _ -> %{}
+    end)
+
     with :grocery <- pricing_kind(attrs["brand_id"]),
          {:ok, location} <- Orders.check_delivery_address(user, attrs) do
       Orders.put_delivery_location(attrs, location)
     else
       _ -> attrs
+    end
+  end
+
+  defp road_miles_of(attrs) do
+    case attrs["delivery_address"] do
+      %{"road_miles" => miles} when is_number(miles) -> miles
+      _ -> nil
+    end
+  end
+
+  defp put_road_miles(attrs, nil), do: attrs
+  defp put_road_miles(attrs, miles), do: put_in(attrs, ["delivery_address", "road_miles"], miles)
+
+  # The hold's miles, worked out once: the web page passes the number it showed
+  # (`opts[:miles]`, server code only, never request params); otherwise one Google call.
+  defp hold_miles(attrs, page_miles) do
+    if pricing_kind(attrs["brand_id"]) == :grocery and Orders.delivery_point(attrs["delivery_address"]) do
+      if is_number(page_miles), do: page_miles * 1.0, else: delivery_miles(attrs["brand_id"], attrs["delivery_address"])
+    end
+  end
+
+  # Kept on the hold with the spot they were measured to (~10 m), so the order is
+  # priced with the same number and refused if the address changed in between.
+  defp put_miles_metadata(metadata, attrs) do
+    case {road_miles_of(attrs), Orders.delivery_point(attrs["delivery_address"])} do
+      {miles, {_, _} = point} when is_number(miles) -> Map.merge(metadata, %{"miles" => Float.to_string(miles), "miles_to" => spot(point)})
+      _ -> metadata
+    end
+  end
+
+  defp spot({lat, lng}), do: "#{Float.round(lat, 4)},#{Float.round(lng, 4)}"
+
+  # Grocery orders read the hold before pricing (its miles); `verify/5` reuses it, so
+  # it's still one Stripe call. Other orders keep reading it in `verify/5` only.
+  defp held_intent(attrs, intent_id) do
+    if pricing_kind(attrs["brand_id"]) == :grocery do
+      case Payments.adapter().retrieve_intent(intent_id) do
+        {:ok, intent} -> {:ok, intent}
+        {:error, reason} -> {:error, {:payment_unavailable, reason}}
+      end
+    else
+      {:ok, nil}
+    end
+  end
+
+  defp with_held_miles(attrs, nil), do: {:ok, attrs}
+
+  defp with_held_miles(attrs, intent) do
+    meta = intent.metadata || %{}
+
+    case meta["miles_to"] do
+      nil ->
+        {:ok, attrs}
+
+      to ->
+        point = Orders.delivery_point(attrs["delivery_address"])
+
+        case point && spot(point) == to && Float.parse(to_string(meta["miles"])) do
+          {miles, _} -> {:ok, put_road_miles(attrs, miles)}
+          _ -> {:error, :address_changed}
+        end
     end
   end
 
@@ -329,13 +423,15 @@ defmodule Udo.Payments.Checkout do
   def start(user, attrs, extra_metadata \\ %{}, opts \\ []) do
     with {:ok, attrs} <- from_server_cart(user, attrs),
          attrs = put_location(user, attrs),
+         attrs = put_road_miles(attrs, hold_miles(attrs, opts[:miles])),
          %{total: total} = q = price(attrs),
          :ok <- shown_fees_ok(attrs, q),
          hold = Payments.hold_cents(total),
          metadata =
            extra_metadata
            |> Map.merge(Payments.metadata(user.id, attrs["brand_id"], attrs["cart_id"]))
-           |> put_sig(attrs["cart_sig"]),
+           |> put_sig(attrs["cart_sig"])
+           |> put_miles_metadata(attrs),
          # Before the intent: no key the client can use means no hold at all.
          {:ok, publishable_key} <- publishable_key(),
          {:ok, intent} <- create_intent(user, hold, metadata, opts[:idempotency_key]) do
@@ -398,8 +494,10 @@ defmodule Udo.Payments.Checkout do
       nil ->
         with {:ok, attrs} <- from_server_cart(user, attrs),
              attrs = put_location(user, attrs),
+             {:ok, intent} <- held_intent(attrs, intent_id),
+             {:ok, attrs} <- with_held_miles(attrs, intent),
              :ok <- shown_fees_ok(attrs, price(attrs)) do
-          create(user, priced(attrs), intent_id)
+          create(user, priced(attrs), intent_id, intent)
         else
           error -> refuse(error, user, intent_id)
         end
@@ -408,7 +506,7 @@ defmodule Udo.Payments.Checkout do
 
   def place_order(_user, _attrs, _intent_id), do: {:error, :payment_required}
 
-  defp create(user, attrs, intent_id) do
+  defp create(user, attrs, intent_id, intent) do
     hold = Payments.hold_cents(attrs["total_amount"])
 
     attrs =
@@ -420,7 +518,7 @@ defmodule Udo.Payments.Checkout do
 
     user
     |> Orders.create_order(attrs,
-      authorize_payment: fn _user, _attrs -> verify(user, intent_id, hold, attrs["cart_sig"]) end,
+      authorize_payment: fn _user, _attrs -> verify(user, intent_id, hold, attrs["cart_sig"], intent) end,
       clear_cart: cart_to_clear(attrs)
     )
     |> after_create(user, intent_id)
@@ -485,10 +583,11 @@ defmodule Udo.Payments.Checkout do
 
   defp cart_to_clear(_attrs), do: nil
 
-  defp verify(user, intent_id, hold, sig) do
+  defp verify(user, intent_id, hold, sig, intent) do
     user_id = to_string(user.id)
+    retrieved = if intent, do: {:ok, intent}, else: Payments.adapter().retrieve_intent(intent_id)
 
-    case Payments.adapter().retrieve_intent(intent_id) do
+    case retrieved do
       {:ok, %{metadata: %{"user_id" => other}}} when other != user_id -> {:error, :payment_user_mismatch}
       # The cart changed between the hold and the order (another tab or device, a
       # price edit). Holds made before fingerprints were kept have none: not checked.

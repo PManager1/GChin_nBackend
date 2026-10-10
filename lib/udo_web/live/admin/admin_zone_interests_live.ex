@@ -15,7 +15,8 @@ defmodule UdoWeb.AdminZoneInterestsLive do
        page_title: "Zone Interests · Admin",
        records: records,
        points: Enum.filter(records, &located?/1),
-       maps_key: Application.get_env(:udo, :google_maps_api_key),
+       # The browser key (Maps JavaScript only): the server key never goes to a browser.
+       maps_key: Application.get_env(:udo, :google_maps_browser_key),
        selected_id: nil
      ), layout: {UdoWeb.Layouts, :app}}
   end

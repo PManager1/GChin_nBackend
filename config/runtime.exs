@@ -97,6 +97,15 @@ if config_env() != :test do
   config :udo, :google_places, api_key: google_maps_api_key
 end
 
+# Browser key for the admin maps (Maps JavaScript API only, locked to our sites in
+# Google Cloud). Never the server key above: anything sent to a browser is public.
+# Without it the admin maps are hidden. Prod: gigalixir config:set GOOGLE_MAPS_BROWSER_KEY=...
+# Dev only: falls back to the server key so the maps work on localhost before the
+# browser key exists. Prod never does (the server key must not reach browsers).
+browser_key = System.get_env("GOOGLE_MAPS_BROWSER_KEY")
+if config_env() == :dev, do: config(:udo, :google_maps_browser_key, browser_key || google_maps_api_key)
+if config_env() == :prod, do: config(:udo, :google_maps_browser_key, browser_key)
+
 # Client keys served to the apps by GET /api/v1/appconfig. Client-safe values only.
 # Google: one key per platform, restricted in Google Cloud to the app bundle/package ids
 # (never the server key above). Blank = the apps keep their cached or baked-in keys.

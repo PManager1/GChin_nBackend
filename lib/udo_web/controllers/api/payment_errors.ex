@@ -13,6 +13,7 @@ defmodule UdoWeb.Api.PaymentErrors do
   def handles?(:cart_changed), do: true
   def handles?({:items_unavailable, _items}), do: true
   def handles?(:update_app), do: true
+  def handles?(:address_changed), do: true
   def handles?(_), do: false
 
   def render(conn, {:items_unavailable, items} = reason) do
@@ -57,6 +58,10 @@ defmodule UdoWeb.Api.PaymentErrors do
   # An old app build would show lower fees than the server charges (Checkout.start/4).
   defp describe(:update_app),
     do: {426, "update_app", "Please update U-DO to check out. Prices have changed since this version."}
+
+  # The order's address isn't the one the hold was priced for (Checkout.place_order/3).
+  defp describe(:address_changed),
+    do: {409, "address_changed", "Your delivery address changed. Your card wasn't charged. Please check out again."}
 
   defp describe({:payment_unavailable, _}),
     do: {503, "payment_unavailable", "Payments are unavailable right now. Please try again shortly."}

@@ -5,6 +5,7 @@ defmodule Udo.Geocoding do
     * `autocomplete/2` - typeahead suggestions for the address modal
     * `place_details/2` - coordinates for a suggestion the user picked
     * `geocode_text/1` - coordinates for free text (API saves, legacy rows)
+    * `road_miles/3` - driving miles between two points (Routes API), for pricing
 
   All three return `{:error, :geocode_failed}` on any failure, and callers fail
   closed. `autocomplete/2` and `place_details/2` share a session token so Google
@@ -17,6 +18,8 @@ defmodule Udo.Geocoding do
   @autocomplete_url "https://maps.googleapis.com/maps/api/place/autocomplete/json"
   @details_url "https://maps.googleapis.com/maps/api/place/details/json"
   @geocode_url "https://maps.googleapis.com/maps/api/geocode/json"
+  @routes_url "https://routes.googleapis.com/directions/v2:computeRoutes"
+  @meters_per_mile 1609.344
 
   # Biases toward the DC area so in-zone results come first, without excluding the rest.
   @location_bias "circle:100000@38.9072,-77.0369"
@@ -106,7 +109,56 @@ defmodule Udo.Geocoding do
 
   def geocode_text(_text), do: {:error, :geocode_failed}
 
+  @doc """
+  Driving miles from `from` to `to` (`{lat, lng}` each), on the normal route
+  without traffic, so the same two points always give the same miles.
+  `polyline: true` also returns the route line (the admin map only; checkout
+  asks for the distance alone). 3 s timeout, no retry: callers fall back.
+  Returns `{:ok, %{miles: float, polyline: String.t() | nil}}` or `{:error, reason}`.
+  Never logs the points.
+  """
+  def road_miles(from, to, opts \\ [])
+
+  def road_miles({from_lat, from_lng}, {to_lat, to_lng}, opts) do
+    fields = if opts[:polyline], do: "routes.distanceMeters,routes.polyline.encodedPolyline", else: "routes.distanceMeters"
+
+    body = %{
+      origin: %{location: %{latLng: %{latitude: from_lat, longitude: from_lng}}},
+      destination: %{location: %{latLng: %{latitude: to_lat, longitude: to_lng}}},
+      travelMode: "DRIVE",
+      routingPreference: "TRAFFIC_UNAWARE"
+    }
+
+    with key when is_binary(key) and key != "" <- api_key() || {:error, :missing_api_key},
+         {:ok, %{"routes" => [%{"distanceMeters" => meters} = route | _]}} when is_number(meters) <-
+           post(@routes_url, body, [{"x-goog-api-key", key}, {"x-goog-fieldmask", fields}]) do
+      {:ok, %{miles: meters / @meters_per_mile, polyline: get_in(route, ["polyline", "encodedPolyline"])}}
+    else
+      {:error, reason} = error ->
+        Logger.warning("[Geocoding] road_miles failed: #{inspect(reason, limit: 5, printable_limit: 200)}")
+        error
+
+      other ->
+        Logger.warning("[Geocoding] road_miles failed: no route (#{inspect(other, limit: 3, printable_limit: 100)})")
+        {:error, :no_route}
+    end
+  end
+
+  def road_miles(_from, _to, _opts), do: {:error, :no_route}
+
   # ── Private ──
+
+  defp post(url, body, headers) do
+    opts =
+      [url: url, json: body, headers: headers, receive_timeout: 3_000, retry: false]
+      |> Keyword.merge(Application.get_env(:udo, :geocoding_req_options, []))
+
+    case Req.post(opts) do
+      {:ok, %{status: 200, body: body}} when is_map(body) -> {:ok, body}
+      {:ok, %{status: status}} -> {:error, {:http_status, status}}
+      {:error, reason} -> {:error, reason}
+    end
+  end
 
   defp get(url, params) do
     case api_key() do

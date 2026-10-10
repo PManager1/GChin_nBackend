@@ -10,6 +10,31 @@ defmodule Udo.BrandLocations do
     |> Repo.all()
   end
 
+  @doc """
+  Active branches with a map spot, for the /admin/pricing store picker:
+  `[%{id, label, address, lat, lng}]`, grocery stores first, then by name.
+  `address` is the street line with city, state and zip.
+  """
+  def located_branches do
+    from(l in BrandLocation,
+      join: b in Udo.Brands.Brand,
+      on: b.id == l.brand_id,
+      where: l.is_active == true and not is_nil(l.latitude) and not is_nil(l.longitude),
+      order_by: [desc: b.brand_type == "grocery", asc: b.name, asc: l.name],
+      select: %{id: l.id, brand: b.name, branch: l.name, lat: l.latitude, lng: l.longitude,
+                street: l.address, city: l.city, state: l.state, zip: l.zip_code}
+    )
+    |> Repo.all()
+    |> Enum.map(fn l ->
+      state_zip = join([l.state, l.zip], " ")
+      %{id: l.id, label: join([l.brand, l.branch], " · "), address: join([l.street, l.city, state_zip], ", "), lat: l.lat, lng: l.lng}
+    end)
+  end
+
+  defp join(parts, sep) do
+    parts |> Enum.map(&(&1 && String.trim(&1))) |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(sep)
+  end
+
   def get_brand_location!(id), do: Repo.get!(BrandLocation, id)
 
   def create_brand_location(attrs) do

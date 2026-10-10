@@ -9,6 +9,8 @@ defmodule Udo.ZoneFixtures do
   # Real points, so a lat/lng swap anywhere would fail the tests.
   @white_house {38.8977, -77.0365}
   @baltimore {39.2847, -76.6205}
+  # The stubbed Routes API: road miles = straight line × this.
+  @road_factor 1.25
 
   def white_house, do: @white_house
   def baltimore, do: @baltimore
@@ -57,19 +59,29 @@ defmodule Udo.ZoneFixtures do
   @doc """
   Stubs Google. Text containing "Washington" or "Pennsylvania" geocodes to the
   White House, "Baltimore" or "Hollins Ferry" to Baltimore; anything else has no
-  results. `overrides` maps a path ("geocode", "details", "autocomplete") to a
+  results. Routes ("routes", `Udo.Geocoding.road_miles/3`) answer the straight
+  line × #{@road_factor} (`road_miles/2` here), with a fake route line when asked.
+  `overrides` maps a path ("geocode", "details", "autocomplete", "routes") to a
   `fn params -> body end` (return `:timeout` to simulate a transport error).
   """
   def stub_google(overrides \\ %{}) do
     Req.Test.stub(Udo.Geocoding, fn conn ->
       conn = Plug.Conn.fetch_query_params(conn)
-      params = conn.query_params
 
       kind =
         cond do
           String.ends_with?(conn.request_path, "/geocode/json") -> "geocode"
           String.ends_with?(conn.request_path, "/details/json") -> "details"
           String.ends_with?(conn.request_path, "/autocomplete/json") -> "autocomplete"
+          String.ends_with?(conn.request_path, ":computeRoutes") -> "routes"
+        end
+
+      params =
+        if kind == "routes" do
+          {:ok, raw, _conn} = Plug.Conn.read_body(conn)
+          raw |> Jason.decode!() |> Map.put("fieldmask", conn |> Plug.Conn.get_req_header("x-goog-fieldmask") |> List.first())
+        else
+          conn.query_params
         end
 
       send(self_pid(), {:google_called, kind, params})
@@ -90,10 +102,18 @@ defmodule Udo.ZoneFixtures do
     :ok
   end
 
-  # The stub runs in the test process (Req.Test runs plugs inline), so self() is the test.
-  defp self_pid, do: Process.get(:zone_fixtures_test_pid) || self()
+  # The stub runs in whichever process calls Google (the test, a LiveView, a task).
+  # Messages always go to the test: the caller's own pid, else the first process in
+  # its $callers chain (LiveViews and tasks started by the test have it).
+  defp self_pid, do: Process.get(:zone_fixtures_test_pid) || List.last(Process.get(:"$callers", [])) || self()
 
   defp default_body("geocode", %{"address" => address}), do: geocode_for(address)
+
+  defp default_body("routes", %{"origin" => from, "destination" => to, "fieldmask" => mask}) do
+    route = %{"distanceMeters" => road_meters(point(from), point(to))}
+    route = if mask =~ "polyline", do: Map.put(route, "polyline", %{"encodedPolyline" => "_p~iF~ps|U_ulLnnqC"}), else: route
+    %{"routes" => [route]}
+  end
 
   defp default_body("details", %{"place_id" => "dc"}),
     do: details_body(@white_house, "Washington", "20500")
@@ -111,6 +131,13 @@ defmodule Udo.ZoneFixtures do
         %{"description" => "2325 Hollins Ferry Rd, Baltimore, MD", "place_id" => "baltimore"}
       ]
     }
+
+  defp point(%{"location" => %{"latLng" => %{"latitude" => lat, "longitude" => lng}}}), do: {lat, lng}
+
+  @doc "The miles the server reads from the stubbed Routes API between two `{lat, lng}` points (straight line × #{@road_factor}, in whole meters)."
+  def road_miles(from, to), do: road_meters(from, to) / 1609.344
+
+  defp road_meters({lat1, lng1}, {lat2, lng2}), do: round(Geofencing.haversine_miles(lat1, lng1, lat2, lng2) * @road_factor * 1609.344)
 
   defp geocode_for(address) do
     cond do

@@ -136,12 +136,34 @@ defmodule UdoWeb.CheckoutPaymentTest do
     send(view.pid, {:address_selected, %{id: far.id, display: far.display}})
     assert render(view) =~ "Far St"
 
-    miles = Udo.Geofencing.haversine_miles(38.9, -77.03, 38.80, -76.92)
+    # Road miles (the Google stub: straight line × 1.25).
+    miles = Udo.ZoneFixtures.road_miles({38.9, -77.03}, {38.80, -76.92})
     assigns = :sys.get_state(view.pid).socket.assigns
     assert assigns.delivery_fee == (500 + round(100 * miles)) / 100
     assert assigns.delivery_fee > 5.0
     assert assigns.address_id == far.id
     assert assigns.payment == nil
+
+    # The new hold uses the miles the page showed: no second Google call.
+    flush_routes()
+    test_pid = self()
+    stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts ->
+      send(test_pid, {:hold_meta, meta})
+      {:ok, held("pi_far", cents, user, meta)}
+    end)
+
+    render_click(view, "start_payment")
+    assert_received {:hold_meta, %{"miles" => held_miles}}
+    assert_in_delta String.to_float(held_miles), miles, 1.0e-9
+    refute_received {:google_called, "routes", _}
+  end
+
+  defp flush_routes do
+    receive do
+      {:google_called, "routes", _} -> flush_routes()
+    after
+      0 -> :ok
+    end
   end
 
   test "a line the store stopped selling blocks checkout until one tap removes it", %{conn: conn, user: user} do

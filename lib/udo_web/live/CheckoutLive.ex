@@ -284,7 +284,8 @@ defmodule UdoWeb.CheckoutLive do
     user = socket.assigns.current_user
     attrs = order_attrs(socket)
 
-    case Checkout.start(user, attrs, CheckoutAttrs.fees_metadata(fees(socket))) do
+    # The miles this page priced with go to the hold, so it holds exactly what was shown.
+    case Checkout.start(user, attrs, CheckoutAttrs.fees_metadata(fees(socket)), miles: socket.assigns.delivery_miles) do
       {:ok, hold} ->
         {:noreply, assign(socket, payment: hold, payment_error: nil)}
 
@@ -345,7 +346,8 @@ defmodule UdoWeb.CheckoutLive do
   end
 
   # The address this checkout delivers to: its id goes on the order (so the server
-  # prices the same spot) and its miles from the store price grocery delivery.
+  # prices the same spot) and its road miles from the store price grocery delivery
+  # (one Google call per address, reused by the hold).
   defp put_address(socket, address, brand_id) do
     delivery = address && %{"latitude" => address.latitude, "longitude" => address.longitude}
     assign(socket, address_id: address && address.id, delivery_miles: Checkout.delivery_miles(brand_id, delivery))

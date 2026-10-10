@@ -237,7 +237,7 @@ defmodule Udo.Orders do
     mock = mock_order?(order)
     store = pickup_location(order)
     customer = delivery_point(order.delivery_address)
-    miles = shown_miles(exact_miles(store, customer), mock)
+    miles = shown_miles(trip_miles(order, store, customer), mock)
     pay = offer_pay(order)
 
     %{
@@ -289,14 +289,14 @@ defmodule Udo.Orders do
   defp blank_to_nil(value), do: value
 
   # Grocery: the /admin/pricing driver settings; other stores $7.00 + $0.50 per unit
-  # (`Udo.Payments.Checkout.driver_pay/4`). Exact miles, not the rounded offer distance.
-  # The tip is the customer's real tip.
+  # (`Udo.Payments.Checkout.driver_pay/4`). The road miles saved on the order, so the
+  # pay is the same on every repeat. The tip is the customer's real tip.
   @doc false
   def offer_pay(%Order{} = order) do
     alias Udo.Payments.Checkout
 
     units = (order.items_snapshot || []) |> Enum.map(&Udo.Picking.Items.normalize(&1)["qty"]) |> Enum.sum()
-    miles = exact_miles(pickup_location(order), delivery_point(order.delivery_address))
+    miles = trip_miles(order, pickup_location(order), delivery_point(order.delivery_address))
     base = Checkout.driver_pay(Checkout.pricing_kind(order.brand_id), units, miles) |> Udo.Payments.cents_to_money() |> Udo.Money.new()
     tip = Udo.Money.new(order.tip || 0)
 
@@ -341,6 +341,12 @@ defmodule Udo.Orders do
     do: Udo.Geofencing.haversine_miles(store_lat, store_lng, lat, lng) * 1.0
 
   def exact_miles(_store, _customer), do: nil
+
+  # The road miles worked out at checkout (`Udo.Payments.Checkout`, saved in
+  # `delivery_address["road_miles"]`). Orders from before that, and mock orders,
+  # use the straight line.
+  defp trip_miles(%Order{delivery_address: %{"road_miles" => miles}}, _store, _customer) when is_number(miles), do: miles * 1.0
+  defp trip_miles(_order, store, customer), do: exact_miles(store, customer)
 
   # What the worker sees: mock 0.1 mi; real orders the nearest half mile, never "0 mi".
   defp shown_miles(nil, _mock), do: nil

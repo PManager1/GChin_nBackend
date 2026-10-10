@@ -529,36 +529,105 @@ defmodule Udo.PaymentsTest do
       assert {:ok, %{total: "14.04"}} = Checkout.start(user, Map.merge(sent, %{"delivery_fee" => "9.00", "service_fee" => "1.50"}))
     end
 
-    test "the hold and the order are priced with the same exact miles" do
-      Udo.ZoneFixtures.dc_polygon!()
-      Udo.ZoneFixtures.stub_google()
-      user = user!()
-      address = Udo.ZoneFixtures.legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
-      store = mock_store!("grocery")
-      assert {:ok, _} = Checkout.update_pricing(%{"delivery_per_mile_cents" => "2.00"})
+    test "road miles are worked out once at the hold and carried to the order and the offer" do
+      %{user: user, attrs: attrs} = road_setup!()
+      assert {:ok, _} = Checkout.update_pricing(%{"delivery_per_mile_cents" => "2.00", "driver_per_mile_cents" => "1.00"})
 
-      # Branch at 38.9, -77.03 → the White House, unrounded.
-      {lat, lng} = Udo.ZoneFixtures.white_house()
-      delivery = 500 + round(200 * Udo.Geofencing.haversine_miles(38.9, -77.03, lat, lng))
-      assert delivery > 500
+      # Branch at 38.9, -77.03 → the White House, by road (the stub: straight × 1.25).
+      miles = Udo.ZoneFixtures.road_miles({38.9, -77.03}, Udo.ZoneFixtures.white_house())
+      delivery = 500 + round(200 * miles)
 
-      attrs = %{"address_id" => address.id, "brand_id" => store.id, "brand_name" => "Fresh Mart", "server_pricing" => true,
-                "items_snapshot" => milk_lines(2), "tip" => "0.00", "delivery_address" => %{"street" => "1600 Pennsylvania Ave NW"}}
+      {hold, meta} = hold!(user, attrs)
+      assert_received {:google_called, "routes", %{"fieldmask" => "routes.distanceMeters"}}
+      assert meta["miles_to"] == "38.8977,-77.0365"
 
-      test_pid = self()
-      expect(Udo.PaymentsMock, :create_intent, fn cents, _meta, [] ->
-        send(test_pid, {:hold, cents})
-        {:ok, intent(%{status: "requires_payment_method", amount: cents})}
-      end)
-
-      assert {:ok, _} = Checkout.start(user, attrs)
-      assert_received {:hold, hold}
-
-      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{amount: hold, metadata: %{"user_id" => user.id}})} end)
+      # The order doesn't ask Google again: it reads the hold. Google is down now.
+      Udo.ZoneFixtures.stub_google(%{"routes" => fn _ -> :timeout end})
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{amount: hold, metadata: meta})} end)
       assert {:ok, %Order{} = order} = Checkout.place_order(user, attrs, "pi_1")
+      refute_received {:google_called, "routes", _}
+
       assert Payments.cents(order.delivery_fee) == delivery
       assert order.authorized_cents == hold
+      assert_in_delta order.delivery_address["road_miles"], miles, 1.0e-9
+
+      # The driver offer reads the saved miles too, the same on every repeat.
+      offer = Udo.Orders.offer(Repo.get!(Order, order.id))
+      assert offer.base_pay == Payments.cents_to_money(700 + 50 * 2 + round(100 * miles))
+      assert Udo.Orders.offer(Repo.get!(Order, order.id)).base_pay == offer.base_pay
+      refute_received {:google_called, "routes", _}
     end
+
+    test "Google down at the hold: straight line × 1.3, and checkout still works" do
+      %{user: user, attrs: attrs} = road_setup!()
+      Udo.ZoneFixtures.stub_google(%{"routes" => fn _ -> :timeout end})
+      assert {:ok, _} = Checkout.update_pricing(%{"delivery_per_mile_cents" => "1.00"})
+
+      {lat, lng} = Udo.ZoneFixtures.white_house()
+      miles = Udo.Geofencing.haversine_miles(38.9, -77.03, lat, lng) * 1.3
+
+      {hold, meta} = hold!(user, attrs)
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{amount: hold, metadata: meta})} end)
+      assert {:ok, order} = Checkout.place_order(user, attrs, "pi_1")
+      assert Payments.cents(order.delivery_fee) == 500 + round(100 * miles)
+    end
+
+    test "road miles sent by the client are ignored" do
+      %{user: user, attrs: attrs} = road_setup!()
+      assert {:ok, _} = Checkout.update_pricing(%{"delivery_per_mile_cents" => "2.00"})
+      cheat = put_in(attrs["delivery_address"]["road_miles"], 0.0)
+
+      {_hold, meta} = hold!(user, cheat)
+      {miles, _} = Float.parse(meta["miles"])
+      assert_in_delta miles, Udo.ZoneFixtures.road_miles({38.9, -77.03}, Udo.ZoneFixtures.white_house()), 1.0e-9
+    end
+
+    test "an order for a different address than the hold is refused, and the hold released" do
+      %{user: user, attrs: attrs} = road_setup!()
+      {hold, meta} = hold!(user, attrs)
+
+      # The hold was priced for somewhere else.
+      held = intent(%{amount: hold, metadata: Map.put(meta, "miles_to", "38.95,-77.0")})
+      stub(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, held} end)
+      expect(Udo.PaymentsMock, :cancel_intent, fn "pi_1", _key -> {:ok, %{held | status: "canceled"}} end)
+
+      assert Checkout.place_order(user, attrs, "pi_1") == {:error, :address_changed}
+      assert Repo.aggregate(Order, :count) == 0
+      assert UdoWeb.Api.PaymentErrors.message(:address_changed) =~ "address changed"
+    end
+
+    test "picking updates can't change the saved delivery address (its road miles stay)" do
+      changeset = Order.pick_changeset(%Order{status: "pending", delivery_address: %{"road_miles" => 3.2}}, %{delivery_address: %{}})
+      refute Map.has_key?(changeset.changes, :delivery_address)
+    end
+  end
+
+  # A grocery store with a located branch, a customer at the White House, and order attrs.
+  defp road_setup! do
+    Udo.ZoneFixtures.dc_polygon!()
+    Udo.ZoneFixtures.stub_google()
+    user = user!()
+    address = Udo.ZoneFixtures.legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
+    store = mock_store!("grocery")
+
+    attrs = %{"address_id" => address.id, "brand_id" => store.id, "brand_name" => "Fresh Mart", "server_pricing" => true,
+              "items_snapshot" => milk_lines(2), "tip" => "0.00", "delivery_address" => %{"street" => "1600 Pennsylvania Ave NW"}}
+
+    %{user: user, attrs: attrs, store: store}
+  end
+
+  # Holds the card for `attrs`; returns the cents and the metadata kept on the hold.
+  defp hold!(user, attrs) do
+    test_pid = self()
+
+    expect(Udo.PaymentsMock, :create_intent, fn cents, meta, [] ->
+      send(test_pid, {:hold, cents, meta})
+      {:ok, intent(%{status: "requires_payment_method", amount: cents, metadata: meta})}
+    end)
+
+    assert {:ok, _} = Checkout.start(user, attrs)
+    assert_received {:hold, cents, meta}
+    {cents, meta}
   end
 
   describe "picking with a card hold" do

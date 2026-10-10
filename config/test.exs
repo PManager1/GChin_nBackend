@@ -33,6 +33,7 @@ config :udo, :geocoding_req_options, plug: {Req.Test, Udo.Geocoding}, retry: fal
 config :udo, :brand_api_req_options, plug: {Req.Test, Udo.BrandSearchAPI}, retry: false
 config :udo, :google_maps_api_key, "test-key"
 config :udo, :google_places, api_key: "test-key"
+config :udo, :google_maps_browser_key, "browser-test-key"
 
 # Payments: tests set expectations on the mock (stubbed with LogAdapter by default);
 # the Stripe adapter's HTTP is stubbed with Req.Test.
