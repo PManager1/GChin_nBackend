@@ -248,4 +248,49 @@ defmodule UdoWeb.CheckoutPaymentTest do
     assert Udo.Carts.get_cart(user.id, "brand-1").items |> Enum.map(& &1.name) |> Enum.sort() == ["Bread", "Milk"]
     assert Repo.aggregate(Order, :count) == 0
   end
+
+  test "cart drawer shows the driver tip and a total that includes it", %{user: user} do
+    html =
+      render_component(UdoWeb.CartComponent,
+        id: "cart", open: true, current_user_id: user.id, active_brand_id: "brand-1")
+
+    assert html =~ "Driver tip"
+    assert html =~ "Store · 650 W Baltimore St"
+    # 15% of 3.49 = 0.52; 10.27 + 0.52
+    assert html =~ "$0.52"
+    assert html =~ "$10.79"
+    assert html =~ "tip=15"
+  end
+
+  test "checkout starts with the tip picked in the cart drawer", %{conn: conn} do
+    # 20% of 3.49 = 0.70; 10.27 + 0.70
+    {:ok, _view, html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=20")
+    assert html =~ "10.97"
+
+    # Unknown values fall back to 15%: 10.27 + 0.52
+    {:ok, _view, html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=99")
+    assert html =~ "10.79"
+  end
+
+  test "cart drawer: Custom tip shows an amount box, and the total and checkout link use it", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    refute has_element?(view, "#cart-custom-tip")
+
+    view |> element(~s(#cart-drawer button[phx-value-pct="custom"])) |> render_click()
+    assert has_element?(view, "#cart-custom-tip-input")
+
+    html = view |> form("#cart-custom-tip", %{amount: "7.50"}) |> render_change()
+    # 10.27 + 7.50
+    assert html =~ "$17.77"
+    assert html =~ "tip_amount=7.50"
+
+    # A minus amount is ignored: the tip stays $7.50.
+    assert view |> form("#cart-custom-tip", %{amount: "-3"}) |> render_change() =~ "$17.77"
+  end
+
+  test "checkout starts with the custom tip typed in the cart drawer", %{conn: conn} do
+    # 10.27 + 7.50
+    {:ok, _view, html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=custom&tip_amount=7.50")
+    assert html =~ "17.77"
+  end
 end

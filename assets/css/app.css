@@ -170,7 +170,7 @@ body {
 
 @media (min-width: 1024px) {
   body:has(#cart-drawer[data-open]) #page {
-    margin-right: 28rem;
+    margin-right: 30.24rem; /* cart drawer width */
   }
 }
 

@@ -281,6 +281,22 @@ defmodule Udo.PickingWorkerTest do
       assert Udo.Orders.resend_offers(now) == 0
     end
 
+    test "mock orders are not re-offered (offered once only)", %{customer: customer} do
+      mock_store!("grocery")
+      {:ok, mock} = Udo.Orders.create_mock_order(tester!(), "grocery")
+      old = DateTime.utc_now() |> DateTime.add(-150, :second) |> DateTime.truncate(:second)
+      Repo.update_all(from(o in Order, where: o.id == ^mock.id), set: [last_offered_at: old])
+      real = offered!(customer, 150)
+
+      Udo.Orders.subscribe_offers()
+      assert Udo.Orders.resend_offers(DateTime.utc_now()) == 1
+
+      real_id = real.id
+      mock_id = mock.id
+      assert_receive {:offer, %{offer_id: ^real_id}}
+      refute_received {:offer, %{offer_id: ^mock_id}}
+    end
+
     test "a taken or cancelled offer can't be loaded", ctx do
       %{customer: customer, order: claimed} = ctx
       open = order!(customer)

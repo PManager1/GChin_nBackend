@@ -137,8 +137,8 @@ defmodule UdoWeb.CheckoutLive do
         # address: "123 Main St, Washington, DC 20001",
         delivery_mode: "delivery",
         speed: "standard",
-        tip_pct: 15,
-        custom_tip_amount: 5.0,
+        tip_pct: tip_from_params(params["tip"]),
+        custom_tip_amount: custom_tip_from_params(params["tip_amount"]),
         promo_open: false,
         promo_code: "",
         promo_applied: false,
@@ -159,6 +159,19 @@ defmodule UdoWeb.CheckoutLive do
       |> check_address_zone()
 
     {:ok, socket, layout: {UdoWeb.Layouts, :app}}
+  end
+
+  # Tip picked in the cart sidebar (?tip=20); anything else falls back to 15%.
+  defp tip_from_params(tip) when tip in ["15", "20", "30"], do: String.to_integer(tip)
+  defp tip_from_params("custom"), do: "custom"
+  defp tip_from_params(_), do: 15
+
+  # Amount typed in the cart sidebar (?tip=custom&tip_amount=7.50); $5.00 if missing or bad.
+  defp custom_tip_from_params(amount) do
+    case amount && Float.parse(amount) do
+      {f, ""} when f >= 0 -> Float.round(f, 2)
+      _ -> 5.0
+    end
   end
 
   # Zone check for the default address. assign_async only runs on the connected

@@ -4,7 +4,12 @@
 On IP/ AP on driverview page , it shows the route to the location in teh map behind it but its not picking the shortest distance when it shold. 
 
 ========
+> now if the customer takes a refudn we dont take hte money from teh worker , do we need to change that ?
+
+He keeps his money.
+
 ========
+
 ========
 ========
 ========

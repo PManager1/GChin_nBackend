@@ -393,13 +393,15 @@ defmodule Udo.Orders do
 
   @doc """
   Sends again every offer nobody has claimed for 2 minutes. Orders never offered
-  (`last_offered_at` nil, placed before offers existed) are left alone.
+  (`last_offered_at` nil, placed before offers existed) are left alone, and so are
+  mock orders: offered once only, so they can't keep the popup busy over real ones.
   """
   def resend_offers(now \\ DateTime.utc_now()) do
     cutoff = DateTime.add(now, -@resend_after_s, :second)
 
     open_offers_query()
     |> where([o], o.last_offered_at <= ^cutoff)
+    |> where([o], o.id not in subquery(select(mock_orders_query(), [m], m.id)))
     |> limit(50)
     |> Repo.all()
     # FIX: before launch, push only on the first send; resends go on the live channel only (push: false).
