@@ -40,7 +40,7 @@ defmodule UdoWeb.GStoreCartHandlers do
             send_update(UdoWeb.CartComponent,
               id: "cart-sidebar",
               active_brand_id: socket.assigns.brand_id,
-              current_user_id: user.id,
+              current_user_id: user.id
               # open: true
             )
 
@@ -104,7 +104,7 @@ defmodule UdoWeb.GStoreCartHandlers do
             send_update(UdoWeb.CartComponent,
               id: "cart-sidebar",
               active_brand_id: socket.assigns.brand_id,
-              current_user_id: socket.assigns.current_user.id,
+              current_user_id: socket.assigns.current_user.id
               # open: true
             )
 

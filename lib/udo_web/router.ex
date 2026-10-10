@@ -109,13 +109,7 @@ end
     put "/brands/:brand_id/menu", MenuController, :update
     patch "/brands/:brand_id/products/:id", ProductController, :update
 
-    # Brand locations (admin-prefixed routes for SU frontend)
-    # FIX (real bug): inside this UdoWeb.Admin scope, UdoWeb.BrandLocationController becomes UdoWeb.Admin.UdoWeb.BrandLocationController (does not exist), so these 4 routes crash (500). Move them to the scope "/api/v1", UdoWeb block with plain BrandLocationController, same paths.
-    post "/brands/:brand_id/locations", UdoWeb.BrandLocationController, :create
-    delete "/brands/:brand_id/locations", UdoWeb.BrandLocationController, :delete_all
-    put "/locations/:id", UdoWeb.BrandLocationController, :update
-    delete "/locations/:id", UdoWeb.BrandLocationController, :delete
-
+    # Brand location routes live in the "/api/v1", UdoWeb scope below (this scope prefixes UdoWeb.Admin).
 
     get    "/polygons", GeofenceController, :index
     post   "/polygons", GeofenceController, :create
@@ -188,6 +182,9 @@ end
     get "/brands/:id/locations", BrandLocationController, :index
     post "/brands/:id/locations", BrandLocationController, :create
     post "/brands/:id/locations/fetch-google", BrandLocationController, :fetch_google
+    # SU LocationsTab (admin-prefixed). :id is the brand id here.
+    post "/admin/brands/:id/locations", BrandLocationController, :create
+    delete "/admin/brands/:id/locations", BrandLocationController, :delete_all
     put "/admin/locations/:id", BrandLocationController, :update
     delete "/admin/locations/:id", BrandLocationController, :delete
     delete "/brands/:id/locations", BrandLocationController, :delete_all

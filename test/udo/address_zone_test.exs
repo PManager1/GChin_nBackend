@@ -143,7 +143,7 @@ defmodule Udo.AddressZoneTest do
       legacy_address!(user, "Nowhere that exists", false)
 
       assert %{updated: 1, failed: 1} =
-               ExUnit.CaptureIO.with_io(fn -> Udo.Release.backfill_address_coordinates() end)
+               ExUnit.CaptureIO.with_io(fn -> Addresses.backfill_coordinates(sleep_ms: 0) end)
                |> elem(0)
     end
   end

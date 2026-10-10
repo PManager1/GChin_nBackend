@@ -59,10 +59,9 @@ defmodule UdoWeb.BrandController do
   end
 
   defp maybe_sort(queryable, nil), do: queryable
-  # FIX (warning): wrap each from(...) in parentheses in these 3 lines, e.g. do: from(b in queryable, order_by: ...).
-  defp maybe_sort(queryable, "newest"), do: from b in queryable, order_by: [desc: b.inserted_at]
-  defp maybe_sort(queryable, "oldest"), do: from b in queryable, order_by: [asc: b.inserted_at]
-  defp maybe_sort(queryable, "recentlyModified"), do: from b in queryable, order_by: [desc: b.updated_at]
+  defp maybe_sort(queryable, "newest"), do: from(b in queryable, order_by: [desc: b.inserted_at])
+  defp maybe_sort(queryable, "oldest"), do: from(b in queryable, order_by: [asc: b.inserted_at])
+  defp maybe_sort(queryable, "recentlyModified"), do: from(b in queryable, order_by: [desc: b.updated_at])
   defp maybe_sort(queryable, _), do: queryable
 
   defp group_and_count(queryable) do

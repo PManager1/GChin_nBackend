@@ -410,24 +410,6 @@ defmodule Udo.ProfileAPI do
     end
   end
 
-  # FIX (dead code): default_profile/0 is never used. Delete it.
-  defp default_profile do
-    %{
-      first_name: "",
-      last_name: "",
-      email: "",
-      phone_number: "",
-      home_address: "",
-      profile_image: "",
-      is_verified: false,
-      notifications: %{email: true, push: true, sms: false, marketing: true},
-      privacy: %{profile_visibility: true, show_location: true, allow_messages: true},
-      language: "en",
-      currency: "usd",
-      time_zone: "est"
-    }
-  end
-
   defp parse_error(%{body: body}, status) when is_binary(body) do
     case Jason.decode(body) do
       {:ok, %{"message" => msg}} -> msg
@@ -449,21 +431,4 @@ defmodule Udo.ProfileAPI do
   defp parse_error(_resp, status) do
     "Request failed with status #{status}"
   end
-
-  # FIX (dead code): stringify_keys/1 is never used. Delete all 3 clauses.
-  defp stringify_keys(map) when is_map(map) do
-    map
-    |> Enum.map(fn
-      {key, val} when is_atom(key) -> {to_string(key), stringify_keys(val)}
-      {key, val} when is_map(key) -> {stringify_keys(key), stringify_keys(val)}
-      {key, val} -> {key, stringify_keys(val)}
-    end)
-    |> Map.new()
-  end
-
-  defp stringify_keys(val) when is_list(val) do
-    Enum.map(val, &stringify_keys/1)
-  end
-
-  defp stringify_keys(val), do: val
 end

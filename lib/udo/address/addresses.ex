@@ -138,6 +138,42 @@ defmodule Udo.Addresses do
     end
   end
 
+  @doc """
+  One-off job: geocodes saved addresses that have no coordinates. Each one is a paid
+  Google lookup, and ones Google can't find stay empty (and are tried again next run),
+  so run it by hand, not on a schedule. On gigalixir:
+
+      gigalixir ps:remote_console
+      Udo.Addresses.backfill_coordinates(limit: 20)
+
+  Options: `:limit` (default 500), `:sleep_ms` pause between lookups (default 100).
+  """
+  @spec backfill_coordinates(keyword()) :: %{updated: non_neg_integer(), failed: non_neg_integer()}
+  def backfill_coordinates(opts \\ []) do
+    limit = Keyword.get(opts, :limit, 500)
+    sleep_ms = Keyword.get(opts, :sleep_ms, 100)
+
+    addresses =
+      Address
+      |> where([a], is_nil(a.latitude) or is_nil(a.longitude))
+      |> order_by([a], asc: a.inserted_at)
+      |> limit(^limit)
+      |> Repo.all()
+
+    result =
+      Enum.reduce(addresses, %{updated: 0, failed: 0}, fn address, acc ->
+        if sleep_ms > 0, do: Process.sleep(sleep_ms)
+
+        case ensure_coordinates(address) do
+          {:ok, _} -> Map.update!(acc, :updated, &(&1 + 1))
+          {:error, _} -> Map.update!(acc, :failed, &(&1 + 1))
+        end
+      end)
+
+    IO.puts("Address backfill: #{result.updated} updated, #{result.failed} failed")
+    result
+  end
+
   @doc "Checks a saved address against the service area, backfilling its coordinates if needed."
   @spec check_saved_address(Address.t()) :: {:ok, Address.t()} | {:error, zone_error()}
   def check_saved_address(%Address{} = address) do

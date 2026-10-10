@@ -1,6 +1,5 @@
 defmodule UdoWeb.CategoryRibbon do
-  use UdoWeb, :html # 👈 This imports
-  use Phoenix.Component
+  use UdoWeb, :html
   alias UdoWeb.CategoryConfig
 
   attr :brand_id, :string, required: true

@@ -537,74 +537,6 @@ def handle_event("send_message", %{"body" => body}, socket) do
 end
 
 
-@impl true
-def handle_info({:new_message, message}, socket) do
-    # Only the open order's thread; we stay subscribed to earlier opened orders too.
-    if message.order_id == socket.assigns.active_chat_order_id do
-      socket =
-        if message.sender_id != socket.assigns.current_user.id, do: clear_typing(socket), else: socket
-
-      {:noreply,
-       socket
-       |> assign(:chat_messages, socket.assigns.chat_messages ++ [message])
-       |> assign(:show_chat, true)}
-    else
-      {:noreply, socket}
-    end
-  end
-
-@impl true
-def handle_info({:typing, %{order_id: order_id, user_id: user_id}}, socket) do
-    if order_id == socket.assigns.active_chat_order_id and user_id != socket.assigns.current_user.id do
-      socket = clear_typing(socket)
-      timer = Process.send_after(self(), :clear_typing, 3000)
-      {:noreply, assign(socket, typing_label: "Provider is typing…", typing_timer: timer)}
-    else
-      {:noreply, socket}
-    end
-  end
-
-@impl true
-def handle_info(:clear_typing, socket) do
-    {:noreply, assign(socket, typing_label: nil, typing_timer: nil)}
-  end
-
-  # Read receipts and claim revokes are for the apps; the customer always keeps access.
-  def handle_info({event, _payload}, socket) when event in [:read, :chat_revoke, :played, :chat_closed], do: {:noreply, socket}
-
-  defp open_chat(socket, order_id) do
-    if connected?(socket) do
-      Udo.Messages.subscribe(order_id)
-    end
-
-    messages = Udo.Messages.list_messages(order_id)
-
-    {:noreply,
-    socket
-    |> assign(:show_chat, true)
-    |> assign(:active_chat_order_id, order_id)
-    |> assign(:chat_messages, messages)
-    |> assign(:message_input, "")
-    |> clear_typing()}
-  end
-
-  defp clear_typing(socket) do
-    if socket.assigns.typing_timer, do: Process.cancel_timer(socket.assigns.typing_timer)
-    assign(socket, typing_label: nil, typing_timer: nil)
-  end
-
-  # Tell the other side we're typing, at most once every 2s.
-  defp maybe_broadcast_typing(socket, body) do
-    now = System.system_time(:millisecond)
-    order_id = socket.assigns.active_chat_order_id
-
-    if String.trim(body) != "" and order_id && now - socket.assigns.last_typing_sent_at > 2000 do
-      Udo.Messages.broadcast_typing(order_id, socket.assigns.current_user.id, "customer")
-      assign(socket, :last_typing_sent_at, now)
-    else
-      socket
-    end
-  end
 
 
 
@@ -661,6 +593,14 @@ def handle_info(:clear_typing, socket) do
   def handle_event("reorder_confirm", _params, socket), do: {:noreply, socket}
 
   def handle_event("reorder_cancel", _params, socket), do: {:noreply, assign(socket, reorder_prompt: nil)}
+
+  def handle_event("delete_item", %{"order-id" => order_id, "line-id" => line_id}, socket) do
+    {:noreply, edit_item(socket, order_id, line_id, :remove)}
+  end
+
+  def handle_event("update_item_qty", %{"order-id" => order_id, "line-id" => line_id, "action" => action}, socket) do
+    {:noreply, edit_item(socket, order_id, line_id, if(action == "inc", do: :inc, else: :dec))}
+  end
 
   defp reorder(socket, order_id, mode) do
     case Reorder.into_cart(socket.assigns.current_user, order_id, mode) do
@@ -746,16 +686,6 @@ def handle_info(:clear_typing, socket) do
   end
 
 
-  @impl true
-  def handle_event("delete_item", %{"order-id" => order_id, "line-id" => line_id}, socket) do
-    {:noreply, edit_item(socket, order_id, line_id, :remove)}
-  end
-
-  @impl true
-  def handle_event("update_item_qty", %{"order-id" => order_id, "line-id" => line_id, "action" => action}, socket) do
-    {:noreply, edit_item(socket, order_id, line_id, if(action == "inc", do: :inc, else: :dec))}
-  end
-
   # Edits go through Udo.Picking (locked, totals recomputed). Once a shopper
   # holds the order the line can't be edited; show the order as it is now.
   defp edit_item(socket, order_id, line_id, action) do
@@ -782,6 +712,72 @@ def handle_info(:clear_typing, socket) do
   # The order can still be changed in the store: no shopper has it yet.
   defp editable?(order), do: Udo.Orders.Status.claimable?(order.status) and is_nil(order.shopper_id)
 
+@impl true
+def handle_info({:new_message, message}, socket) do
+    # Only the open order's thread; we stay subscribed to earlier opened orders too.
+    if message.order_id == socket.assigns.active_chat_order_id do
+      socket =
+        if message.sender_id != socket.assigns.current_user.id, do: clear_typing(socket), else: socket
 
+      {:noreply,
+       socket
+       |> assign(:chat_messages, socket.assigns.chat_messages ++ [message])
+       |> assign(:show_chat, true)}
+    else
+      {:noreply, socket}
+    end
+  end
 
+@impl true
+def handle_info({:typing, %{order_id: order_id, user_id: user_id}}, socket) do
+    if order_id == socket.assigns.active_chat_order_id and user_id != socket.assigns.current_user.id do
+      socket = clear_typing(socket)
+      timer = Process.send_after(self(), :clear_typing, 3000)
+      {:noreply, assign(socket, typing_label: "Provider is typing…", typing_timer: timer)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+@impl true
+def handle_info(:clear_typing, socket) do
+    {:noreply, assign(socket, typing_label: nil, typing_timer: nil)}
+  end
+
+  # Read receipts and claim revokes are for the apps; the customer always keeps access.
+  def handle_info({event, _payload}, socket) when event in [:read, :chat_revoke, :played, :chat_closed], do: {:noreply, socket}
+
+  defp open_chat(socket, order_id) do
+    if connected?(socket) do
+      Udo.Messages.subscribe(order_id)
+    end
+
+    messages = Udo.Messages.list_messages(order_id)
+
+    {:noreply,
+    socket
+    |> assign(:show_chat, true)
+    |> assign(:active_chat_order_id, order_id)
+    |> assign(:chat_messages, messages)
+    |> assign(:message_input, "")
+    |> clear_typing()}
+  end
+
+  defp clear_typing(socket) do
+    if socket.assigns.typing_timer, do: Process.cancel_timer(socket.assigns.typing_timer)
+    assign(socket, typing_label: nil, typing_timer: nil)
+  end
+
+  # Tell the other side we're typing, at most once every 2s.
+  defp maybe_broadcast_typing(socket, body) do
+    now = System.system_time(:millisecond)
+    order_id = socket.assigns.active_chat_order_id
+
+    if String.trim(body) != "" and order_id && now - socket.assigns.last_typing_sent_at > 2000 do
+      Udo.Messages.broadcast_typing(order_id, socket.assigns.current_user.id, "customer")
+      assign(socket, :last_typing_sent_at, now)
+    else
+      socket
+    end
+  end
 end

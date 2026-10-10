@@ -66,7 +66,7 @@ defmodule Udo.Auth do
 
       {:error, reason} ->
         Logger.warning("verify_otp failed (#{mode}): #{inspect(reason)}")
-        {:error, reason || :invalid_code}
+        {:error, reason}
     end
   end
 

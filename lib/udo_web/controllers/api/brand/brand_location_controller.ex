@@ -66,20 +66,14 @@ defmodule UdoWeb.BrandLocationController do
     end
   end
 
-  # FIX (warning): the {:error, _} clause below can never match (address_autocomplete always returns {:ok, _}). Remove it. In the next autocomplete clause, rename _conn to conn.
+  # address_autocomplete turns Google failures into {:ok, []}, so the user just sees no suggestions.
   def autocomplete(conn, %{"query" => query}) when byte_size(query) > 0 do
-    case BrandLocations.address_autocomplete(query) do
-      {:ok, results} ->
-        json(conn, %{predictions: results})
-
-      {:error, _} ->
-        json(conn, %{predictions: []})
-    end
+    {:ok, results} = BrandLocations.address_autocomplete(query)
+    json(conn, %{predictions: results})
   end
 
-  def autocomplete(_conn, _params) do
-    _conn
-    |> json(%{predictions: []})
+  def autocomplete(conn, _params) do
+    json(conn, %{predictions: []})
   end
 
   def show(conn, %{"id" => id}) do

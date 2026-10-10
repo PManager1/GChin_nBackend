@@ -7,6 +7,4 @@ defmodule UdoWeb.ErrorHelpers do
       String.replace(acc, "%{#{key}}", fn _ -> to_string(value) end)
     end)
   end
-
-  def translate_error({msg, _opts}), do: msg
 end

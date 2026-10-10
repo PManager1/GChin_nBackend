@@ -146,7 +146,7 @@ defmodule UdoWeb.CheckoutLive do
         payment_error: nil,
         # current_address: nil,
         address: display_address,
-        current_address: display_address,
+        current_address: display_address
       )
       |> load_cart(brand_id)
       |> check_address_zone()
@@ -317,6 +317,17 @@ defmodule UdoWeb.CheckoutLive do
     end
   end
 
+  def handle_event("change_address", _params, socket) do
+    send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: true)
+    {:noreply, socket}
+  end
+
+  def handle_event("open_delivery_speed_modal", _params, socket) do
+    # Target HeaderComponent (the single source of truth for the modal state)
+    send_update(UdoWeb.HeaderComponent, id: "global-header", show_schedule_modal: true)
+    {:noreply, socket}
+  end
+
   defp order_attrs(socket) do
     CheckoutAttrs.build(socket.assigns.cart, socket.assigns.brand_id, socket.assigns.store_name, fees(socket))
   end
@@ -354,29 +365,6 @@ defmodule UdoWeb.CheckoutLive do
   end
 
   defp stripe_phone(_), do: nil
-
-  def handle_event("change_address", _params, socket) do
-    send_update(UdoWeb.HeaderComponent, id: "global-header", show_address_modal: true)
-    {:noreply, socket}
-  end
-
-
-  # def handle_event("open_delivery_speed_modal", _params, socket) do
-  #   # Target the existing ScheduleModal mounted in the header by its ID
-  #   send_update(UdoWeb.ScheduleModal, id: "schedule-modal", open: true)
-  #   {:noreply, socket}
-  # end
-
-  def handle_event("open_delivery_speed_modal", _params, socket) do
-      IO.inspect("--- DELIVERY SPEED CLICKED ---")
-
-      # Target HeaderComponent (the single source of truth for the modal state)
-      send_update(UdoWeb.HeaderComponent, id: "global-header", show_schedule_modal: true)
-
-      {:noreply, socket}
-    end
-
-
 
    @impl true
    def handle_info({:address_selected, %{display: display}}, socket) do

@@ -1,7 +1,5 @@
 defmodule Udo.Products.Product do
   use Ecto.Schema
-  # FIX (warning): unused import, delete it.
-  import Ecto.Changeset
 
   @primary_key {:id, :string, []}
   @foreign_key_type :string

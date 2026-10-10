@@ -80,19 +80,6 @@ defmodule UdoWeb.ProfileLive do
     current_user = socket.assigns[:current_user]
     user_token = session["user_token"] || session[:user_token] || ""
 
-
-    profile =
-      if current_user && current_user.id do
-        ProfileAPI.fetch_profile(current_user.id)
-      else
-        @default_profile
-      end
-
-
-  IO.inspect(session, label: "RAW SESSION IN Profile MOUNT")
-
-
-
     socket =
       socket
       |> assign(:current_user, current_user)
@@ -101,6 +88,8 @@ defmodule UdoWeb.ProfileLive do
       |> assign(:sections, @default_sections)
       |> assign(:delete_confirm, "")
       |> assign(:delete_modal_open, false)
+      # true submits the hidden DELETE /session form (log out)
+      |> assign(:trigger_logout, false)
       |> assign(:profile_loading, true)
       |> assign(:not_logged_in, false)
       |> assign(:toast, %{show: false, message: "", type: "success"})
@@ -186,32 +175,8 @@ defmodule UdoWeb.ProfileLive do
     end
   end
 
-  defp maybe_save_phone(_user_id, nil), do: {:ok, :skipped}
-  defp maybe_save_phone(_user_id, ""), do: {:ok, :skipped}
-
-  defp maybe_save_phone(user_id, phone_number) do
-    user = Udo.Accounts.get_user!(user_id)
-
-    case Udo.Accounts.update_user(user, %{phone: phone_number}) do
-      {:ok, updated_user} -> {:ok, updated_user}
-      # FIX (warning): changeset is unused, rename to _changeset.
-      {:error, changeset} -> {:error, "Could not update phone number."}
-    end
-  end
-
-
-  defp merge_updated_user(socket, :skipped), do: socket
-  # defp merge_updated_user(socket, %Udo.Accounts.User{} = user), do: assign(socket, :current_user, user)
-
-  defp merge_updated_user(socket, %Udo.Accounts.User{} = user),
-  do: assign(socket, :current_user, Udo.Repo.preload(user, :profile, force: true))
-
-
-
-
   def handle_event("save_security", _params, socket) do
-    socket
-    |> toast_notification("Password change will be available soon.")
+    {:noreply, toast_notification(socket, "Password change will be available soon.")}
   end
 
   def handle_event("save_notifications", params, socket) do
@@ -296,9 +261,9 @@ defmodule UdoWeb.ProfileLive do
             |> assign(:delete_modal_open, false)
             |> assign(:delete_confirm, "")
             |> toast_notification(msg)
+            |> assign(:trigger_logout, true)
 
-          # FIX (real bug): /auth/logout has no route. Use redirect(socket, to: ~p"/") (web logout is DELETE /session, a LiveView can't navigate to it).
-          {:noreply, push_navigate(socket, to: ~p"/auth/logout")}
+          {:noreply, socket}
 
         {:error, msg} ->
           socket =
@@ -358,6 +323,31 @@ defmodule UdoWeb.ProfileLive do
   def handle_event("close_user_dropdown", _, socket) do
     {:noreply, assign(socket, :user_dropdown_open, false)}
   end
+
+  # A LiveView can't send DELETE /session itself, so it submits the hidden logout form.
+  def handle_event("logout", _, socket) do
+    {:noreply, assign(socket, :trigger_logout, true)}
+  end
+
+  defp maybe_save_phone(_user_id, nil), do: {:ok, :skipped}
+  defp maybe_save_phone(_user_id, ""), do: {:ok, :skipped}
+
+  defp maybe_save_phone(user_id, phone_number) do
+    user = Udo.Accounts.get_user!(user_id)
+
+    case Udo.Accounts.update_user(user, %{phone: phone_number}) do
+      {:ok, updated_user} -> {:ok, updated_user}
+      {:error, _changeset} -> {:error, "Could not update phone number."}
+    end
+  end
+
+
+  defp merge_updated_user(socket, :skipped), do: socket
+  # defp merge_updated_user(socket, %Udo.Accounts.User{} = user), do: assign(socket, :current_user, user)
+
+  defp merge_updated_user(socket, %Udo.Accounts.User{} = user),
+  do: assign(socket, :current_user, Udo.Repo.preload(user, :profile, force: true))
+
 
 @impl true
   def render(assigns) do
@@ -441,6 +431,7 @@ defmodule UdoWeb.ProfileLive do
                   </svg>
                   <span>Log out</span>
                 </button>
+                <.form for={%{}} action={~p"/session"} method="delete" phx-trigger-action={@trigger_logout} class="hidden"></.form>
               </div>
             </div>
           </div>
@@ -572,13 +563,6 @@ defmodule UdoWeb.ProfileLive do
     |> push_event("phx:toast", %{message: message, type: kind})
   end
 
-  # FIX (dead code): clean_phone/1 is never used. Delete it.
-  defp clean_phone(raw) do
-    digits = String.replace(raw, ~r/\D/, "")
-    last10 = String.slice(digits, -10, 10)
-    "+1#{last10}"
-  end
-
   defp format_phone_display(raw) do
     if raw == "" do
       ""
@@ -589,18 +573,7 @@ defmodule UdoWeb.ProfileLive do
     end
   end
 
-  # FIX (dead code): hydrate_cart/1 is unused and calls missing Cart/CartAPI modules. Delete both clauses.
-  defp hydrate_cart(nil), do: Cart.empty_cart()
-
-  defp hydrate_cart(current_user) do
-    user_id = current_user[:id] || current_user["id"]
-    cart = Cart.empty_cart()
-    db_items = CartAPI.fetch_cart_items(user_id, cart.store_id)
-    hydrated_items = Enum.map(db_items, &Cart.from_api_item/1)
-    %{cart | items: hydrated_items}
-  end
-
-  # FIX (warning): add @impl true above handle_info.
+  @impl true
   def handle_info({:address_selected, address}, socket) do
     {:noreply,
      socket
