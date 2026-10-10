@@ -115,6 +115,35 @@ defmodule UdoWeb.CheckoutPaymentTest do
     assert meta["mode"] == "pickup"
   end
 
+  test "picking a farther address at checkout reprices grocery delivery right away and drops the started payment", %{conn: conn, user: user} do
+    stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts -> {:ok, held("pi_web", cents, user, meta)} end)
+    {:ok, _} = Udo.Payments.Checkout.update_pricing(%{"delivery_per_mile_cents" => "1.00"})
+
+    # Store branch and the default address on the same spot: 0 miles.
+    Repo.update_all(Udo.Brands.BrandLocation, set: [latitude: 38.9, longitude: -77.03])
+    Repo.update_all(Udo.Address, set: [latitude: 38.9, longitude: -77.03])
+
+    far =
+      Repo.insert!(%Udo.Address{user_id: user.id, display: "Far St, Washington, DC", address_type: "house", is_default: false,
+                                latitude: 38.80, longitude: -76.92})
+
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    assert :sys.get_state(view.pid).socket.assigns.delivery_fee == 5.0
+
+    render_click(view, "start_payment")
+    assert :sys.get_state(view.pid).socket.assigns.payment
+
+    send(view.pid, {:address_selected, %{id: far.id, display: far.display}})
+    assert render(view) =~ "Far St"
+
+    miles = Udo.Geofencing.haversine_miles(38.9, -77.03, 38.80, -76.92)
+    assigns = :sys.get_state(view.pid).socket.assigns
+    assert assigns.delivery_fee == (500 + round(100 * miles)) / 100
+    assert assigns.delivery_fee > 5.0
+    assert assigns.address_id == far.id
+    assert assigns.payment == nil
+  end
+
   test "a line the store stopped selling blocks checkout until one tap removes it", %{conn: conn, user: user} do
     Udo.Repo.update_all(Udo.Brands.BrandProduct, set: [is_available: false])
 

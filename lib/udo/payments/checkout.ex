@@ -2,7 +2,8 @@ defmodule Udo.Payments.Checkout do
   @moduledoc """
   Paying for an order, the same for the iOS app and the web:
 
-    1. `start/2`: the server prices the order (`price/1`) and holds
+    1. `start/2`: the server prices the order (`price/1`, fees from `fees/2`,
+       never the app's) and holds
        `hold_cents(total)` on a new payment intent. The client confirms the
        card with Stripe (PaymentSheet / Payment Element).
     2. `place_order/3`: the order is created only when that intent is held
@@ -17,53 +18,289 @@ defmodule Udo.Payments.Checkout do
 
   require Logger
 
-  alias Udo.{Carts, Money, Orders, Payments, Repo}
+  alias Udo.{Carts, Metadata, Money, Orders, Payments, Repo}
   alias Udo.Orders.Order
   alias Udo.Picking.Totals
 
-  # Placeholder fees until delivery is priced by distance (what web checkout charged so far).
-  @delivery_fee "5.00"
-  @service_fee "1.50"
+  ## Pricing
+  #
+  # Grocery stores (`Udo.Brands.grocery_pricing?/1`) are priced by the settings an
+  # admin edits on /admin/pricing. Everything else (restaurants, other brand types,
+  # an unknown brand) keeps the fixed prices below. Money is whole cents.
+
+  @fixed_delivery_cents 500
+  @fixed_service_cents 150
+  @fixed_driver_base_cents 700
+  @fixed_driver_per_item_cents 50
+
+  # One `metadata` row with a fixed id, so older "rateCard" rows are never touched.
+  # Restaurants will get their own "restaurant_pricing" row.
+  @pricing_type "rateCard"
+  @pricing_id "grocery_pricing"
+
+  # Defaults are today's prices, so nothing changes until an admin saves.
+  # nil means "off" (no cap, no free delivery, no min/max).
+  @pricing_defaults %{
+    "delivery_base_cents" => 500,
+    "delivery_per_mile_cents" => 0,
+    "included_miles" => 0,
+    "default_miles" => 3,
+    "max_delivery_cents" => nil,
+    "free_delivery_over_cents" => nil,
+    "service_flat_cents" => 150,
+    "service_bps" => 0,
+    "service_min_cents" => nil,
+    "service_max_cents" => nil,
+    "customer_per_item_cents" => 0,
+    "small_order_under_cents" => 0,
+    "small_order_fee_cents" => 0,
+    "min_fees_cents" => 0,
+    "driver_base_cents" => 700,
+    "driver_per_item_cents" => 50,
+    "driver_per_mile_cents" => 0,
+    "driver_min_cents" => 0,
+    "stripe_bps" => 290,
+    "stripe_fixed_cents" => 30
+  }
+
+  # A blank box saves nil ("off") for these, never 0.
+  @optional_keys ~w(max_delivery_cents free_delivery_over_cents service_min_cents service_max_cents)
+
+  def pricing_keys, do: Map.keys(@pricing_defaults)
+  def pricing_defaults, do: @pricing_defaults
+  def optional_pricing_key?(key), do: key in @optional_keys
+
+  @doc "The grocery settings, defaults filled in."
+  def pricing do
+    data = (pricing_row() || %{data: %{}}).data || %{}
+    Map.new(@pricing_defaults, fn {key, default} -> {key, Map.get(data, key, default)} end)
+  end
+
+  defp pricing_row, do: Repo.get(Metadata, @pricing_id)
+
+  @doc """
+  Saves the /admin/pricing form. Values are what the admin types: dollars for
+  `*_cents`, percent for `*_bps`, miles for `*_miles`. Returns `{:ok, settings}`
+  or `{:error, %{key => reason}}`; nothing is saved when any value is wrong.
+  """
+  def update_pricing(params) when is_map(params) do
+    case parse_pricing(params) do
+      {:ok, values} ->
+        result =
+          case pricing_row() do
+            nil ->
+              %Metadata{} |> Metadata.changeset(%{id: @pricing_id, type: @pricing_type, data: values}) |> Repo.insert()
+
+            row ->
+              row |> Metadata.changeset(%{data: Map.merge(row.data || %{}, values)}) |> Repo.update()
+          end
+
+        with {:ok, _} <- result, do: {:ok, pricing()}
+
+      error ->
+        error
+    end
+  end
+
+  @doc "Form values → settings (`{:ok, map}`), or `{:error, %{key => reason}}`. Keys not given keep their value."
+  def parse_pricing(params) do
+    {values, errors} =
+      Enum.reduce(Map.take(params, pricing_keys()), {%{}, %{}}, fn {key, raw}, {values, errors} ->
+        case parse_value(key, raw |> to_string() |> String.replace(["$", "%", ","], "") |> String.trim()) do
+          {:ok, value} -> {Map.put(values, key, value), errors}
+          {:error, reason} -> {values, Map.put(errors, key, reason)}
+        end
+      end)
+
+    if errors == %{}, do: {:ok, values}, else: {:error, errors}
+  end
+
+  defp parse_value(key, "") do
+    if key in @optional_keys, do: {:ok, nil}, else: {:error, "enter a number"}
+  end
+
+  defp parse_value(key, text) do
+    case Decimal.parse(text) do
+      {number, ""} ->
+        cond do
+          Decimal.negative?(number) -> {:error, "can't be below 0"}
+          String.ends_with?(key, "_bps") and Decimal.gt?(number, 100) -> {:error, "max 100%"}
+          String.ends_with?(key, "_miles") and Decimal.gt?(number, 100) -> {:error, "max 100 miles"}
+          String.ends_with?(key, "_cents") and Decimal.gt?(number, 1000) -> {:error, "max $1,000"}
+          String.ends_with?(key, "_miles") -> {:ok, Decimal.to_float(number)}
+          # Dollars and percent are both stored × 100: cents and basis points.
+          true -> {:ok, number |> Decimal.mult(100) |> Decimal.round(0) |> Decimal.to_integer()}
+        end
+
+      _ ->
+        {:error, "enter a number"}
+    end
+  end
+
+  @doc "Settings → what the form shows (dollars, percent, miles; blank for nil)."
+  def pricing_form(settings) do
+    Map.new(settings, fn
+      {key, nil} -> {key, ""}
+      {key, value} -> {key, form_value(key, value)}
+    end)
+  end
+
+  defp form_value(key, value) do
+    cond do
+      String.ends_with?(key, "_miles") -> to_string(value)
+      String.ends_with?(key, "_bps") -> value |> Decimal.new() |> Decimal.div(100) |> Decimal.normalize() |> Decimal.to_string(:normal)
+      true -> Payments.cents_to_money(value)
+    end
+  end
+
+  @doc """
+  Which prices an order gets, from its brand's `brand_type`: `:grocery` for
+  `Udo.Brands.grocery_pricing?/1` types, `:fixed` for everything else, a missing
+  brand included (the safe side).
+  """
+  def pricing_kind(brand_id) when is_binary(brand_id) and brand_id != "" do
+    case Repo.get(Udo.Brands.Brand, brand_id) do
+      %{brand_type: type} -> if Udo.Brands.grocery_pricing?(type), do: :grocery, else: :fixed
+      nil -> :fixed
+    end
+  end
+
+  def pricing_kind(_brand_id), do: :fixed
+
+  @doc """
+  Straight-line miles from the store's branch nearest the customer
+  (`Udo.Orders.pickup_location/1`) to `delivery` (`"latitude"`/`"longitude"`), exact,
+  not the rounded offer distance. nil when either point is unknown.
+  """
+  def delivery_miles(brand_id, delivery) do
+    if is_binary(brand_id) and brand_id != "" and Orders.delivery_point(delivery) do
+      Orders.exact_miles(Orders.pickup_location(%Order{brand_id: brand_id, delivery_address: delivery}), Orders.delivery_point(delivery))
+    end
+  end
 
   @doc """
   The one place fees come from: cart drawer, checkout page, cart API, order and hold.
 
   Options: `item_count` (no items, no fees), `mode` ("delivery" or "pickup"; pickup
-  has no delivery fee) and `address`, ignored for now: the delivery fee will come
-  from the distance to it.
+  has no delivery fee), `brand_id` (picks grocery or fixed prices, `pricing_kind/1`),
+  and `miles` (store → customer; grocery uses `default_miles` when nil).
+  `kind` and `pricing` override the brand and the saved settings (the admin preview).
+
+  Grocery rules, in order:
+    1. Delivery = base + per mile × miles past the included ones, then the cap.
+    2. Free delivery over $X wins: delivery is $0 and is never topped back up.
+    3. Service = flat + % of subtotal (clamped by min/max) + per item + small-order fee.
+    4. Min fees per order: the service fee is topped up until delivery + service
+       reaches it (with free delivery or pickup, that's the service fee alone).
   """
   def fees(subtotal, opts \\ []) do
-    has_items = Keyword.get(opts, :item_count, 0) > 0
+    units = Keyword.get(opts, :item_count, 0)
     pickup = to_string(Keyword.get(opts, :mode, "delivery")) == "pickup"
-    _address = Keyword.get(opts, :address)
 
-    %{
-      delivery_fee: Money.new(if(has_items and not pickup, do: @delivery_fee, else: 0)),
-      service_fee: Money.new(if(has_items, do: @service_fee, else: 0)),
-      tax: Totals.tax(subtotal)
-    }
+    {delivery, service} =
+      cond do
+        units <= 0 ->
+          {0, 0}
+
+        Keyword.get_lazy(opts, :kind, fn -> pricing_kind(opts[:brand_id]) end) == :grocery ->
+          grocery_fees(Keyword.get_lazy(opts, :pricing, &pricing/0), Payments.cents(subtotal), units, pickup, opts[:miles])
+
+        true ->
+          {if(pickup, do: 0, else: @fixed_delivery_cents), @fixed_service_cents}
+      end
+
+    %{delivery_fee: money(delivery), service_fee: money(service), tax: Totals.tax(subtotal)}
   end
 
+  defp grocery_fees(p, subtotal, units, pickup, miles) do
+    miles = miles || p["default_miles"]
+
+    delivery =
+      cond do
+        pickup -> 0
+        p["free_delivery_over_cents"] && subtotal >= p["free_delivery_over_cents"] -> 0
+        true -> cap(p["delivery_base_cents"] + round(p["delivery_per_mile_cents"] * max(miles - p["included_miles"], 0)), p["max_delivery_cents"])
+      end
+
+    percent = round(subtotal * p["service_bps"] / 10_000)
+    small = if subtotal < p["small_order_under_cents"], do: p["small_order_fee_cents"], else: 0
+
+    service =
+      (p["service_flat_cents"] + percent)
+      |> max(p["service_min_cents"] || 0)
+      |> cap(p["service_max_cents"])
+      |> Kernel.+(p["customer_per_item_cents"] * units + small)
+
+    {delivery, service + max(p["min_fees_cents"] - delivery - service, 0)}
+  end
+
+  defp cap(cents, nil), do: cents
+  defp cap(cents, max), do: min(cents, max)
+
   @doc """
-  Server price: subtotal from the lines, tax recomputed, tip as sent. Fees come from
-  `fees/2` when the request opts in (`"server_pricing"`: the web, and app builds that
-  show the server's total); older app builds keep the fees they sent and showed.
+  Driver base pay in cents (the tip goes on top). `:fixed`: $7.00 + $0.50 per unit.
+  `:grocery`: base + per item + per mile (`default_miles` when nil), at least the min.
+  """
+  def driver_pay(kind, units, miles, p \\ nil)
+
+  def driver_pay(:grocery, units, miles, p) do
+    p = p || pricing()
+    pay = p["driver_base_cents"] + p["driver_per_item_cents"] * units + round(p["driver_per_mile_cents"] * (miles || p["default_miles"]))
+    max(pay, p["driver_min_cents"])
+  end
+
+  def driver_pay(_kind, units, _miles, _p), do: @fixed_driver_base_cents + @fixed_driver_per_item_cents * units
+
+  @doc "Stripe's estimated cut of a card charge of `total_cents` (for the /admin/pricing warning only)."
+  def stripe_fee_cents(total_cents, p), do: round(total_cents * p["stripe_bps"] / 10_000) + p["stripe_fixed_cents"]
+
+  defp money(cents), do: cents |> Decimal.new() |> Decimal.div(100) |> Money.round()
+
+  @doc """
+  Server price: subtotal from the lines, tax recomputed, fees always from `fees/2`
+  (fees the app sent are never charged), tip as sent. Grocery miles come from the
+  delivery address's lat/lng (`put_location/2` adds them before pricing).
   """
   def price(attrs) do
     lines = attrs["items_snapshot"] || []
     subtotal = lines |> Enum.map(& &1["line_total"]) |> Money.sum()
     tax = Totals.tax(subtotal)
+    kind = pricing_kind(attrs["brand_id"])
+    miles = if kind == :grocery, do: delivery_miles(attrs["brand_id"], attrs["delivery_address"])
 
-    {delivery_fee, service_fee} =
-      if attrs["server_pricing"] in [true, "true"] do
-        f = fees(subtotal, item_count: lines |> Enum.map(&(&1["qty"] || 0)) |> Enum.sum(), mode: attrs["delivery_mode"])
-        {f.delivery_fee, f.service_fee}
-      else
-        {Money.new(attrs["delivery_fee"]), Money.new(attrs["service_fee"])}
-      end
+    f =
+      fees(subtotal,
+        item_count: lines |> Enum.map(&(&1["qty"] || 0)) |> Enum.sum(),
+        mode: attrs["delivery_mode"],
+        kind: kind,
+        miles: miles
+      )
 
-    total = Money.sum([subtotal, tax, delivery_fee, service_fee, attrs["tip"]])
-    %{subtotal: subtotal, tax: tax, delivery_fee: delivery_fee, service_fee: service_fee, total: total}
+    total = Money.sum([subtotal, tax, f.delivery_fee, f.service_fee, attrs["tip"]])
+    %{subtotal: subtotal, tax: tax, delivery_fee: f.delivery_fee, service_fee: f.service_fee, total: total}
+  end
+
+  # Grocery orders are priced by distance, so the hold and the order must both know
+  # where it goes: the same address resolution `Udo.Orders.create_order/3` does.
+  # If it fails (no address, out of zone), the order is priced without it and
+  # create_order refuses it anyway. Fixed-price orders skip the lookup.
+  defp put_location(user, attrs) do
+    with :grocery <- pricing_kind(attrs["brand_id"]),
+         {:ok, location} <- Orders.check_delivery_address(user, attrs) do
+      Orders.put_delivery_location(attrs, location)
+    else
+      _ -> attrs
+    end
+  end
+
+  # Old app builds (no `serverPricing`) show the fees they sent. Never charge them
+  # more than that: they're asked to update instead. Charging less is fine.
+  defp shown_fees_ok(attrs, price) do
+    shown = Money.add(attrs["delivery_fee"], attrs["service_fee"])
+
+    if attrs["server_pricing"] in [true, "true"] or not Decimal.lt?(shown, Money.add(price.delivery_fee, price.service_fee)),
+      do: :ok,
+      else: {:error, :update_app}
   end
 
   @doc "Order attrs with the server's money in place of what the client sent."
@@ -91,7 +328,9 @@ defmodule Udo.Payments.Checkout do
   """
   def start(user, attrs, extra_metadata \\ %{}, opts \\ []) do
     with {:ok, attrs} <- from_server_cart(user, attrs),
-         %{total: total} = price(attrs),
+         attrs = put_location(user, attrs),
+         %{total: total} = q = price(attrs),
+         :ok <- shown_fees_ok(attrs, q),
          hold = Payments.hold_cents(total),
          metadata =
            extra_metadata
@@ -157,8 +396,11 @@ defmodule Udo.Payments.Checkout do
         {:error, :payment_user_mismatch}
 
       nil ->
-        case from_server_cart(user, attrs) do
-          {:ok, attrs} -> create(user, priced(attrs), intent_id)
+        with {:ok, attrs} <- from_server_cart(user, attrs),
+             attrs = put_location(user, attrs),
+             :ok <- shown_fees_ok(attrs, price(attrs)) do
+          create(user, priced(attrs), intent_id)
+        else
           error -> refuse(error, user, intent_id)
         end
     end

@@ -186,8 +186,12 @@ defmodule Udo.Orders do
 
   defp full_address(_delivery), do: nil
 
-  # Server-resolved coordinates go on the order; anything the client sent is replaced.
-  defp put_delivery_location(attrs, location) do
+  @doc """
+  Puts server-resolved coordinates (`check_delivery_address/2`) on the order's
+  delivery address; anything the client sent is replaced. Also used by
+  `Udo.Payments.Checkout` so the hold is priced for the same spot.
+  """
+  def put_delivery_location(attrs, location) do
     delivery =
       case attrs["delivery_address"] do
         %{} = map -> Map.new(map, fn {k, v} -> {to_string(k), v} end)
@@ -284,12 +288,16 @@ defmodule Udo.Orders do
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(value), do: value
 
-  # FIX: mock pay. Replace with the real rate card calculation.
-  # Base $7.00 + $0.50 per unit; the tip is the customer's real tip.
+  # Grocery: the /admin/pricing driver settings; other stores $7.00 + $0.50 per unit
+  # (`Udo.Payments.Checkout.driver_pay/4`). Exact miles, not the rounded offer distance.
+  # The tip is the customer's real tip.
   @doc false
   def offer_pay(%Order{} = order) do
+    alias Udo.Payments.Checkout
+
     units = (order.items_snapshot || []) |> Enum.map(&Udo.Picking.Items.normalize(&1)["qty"]) |> Enum.sum()
-    base = Udo.Money.add("7.00", Udo.Money.mult("0.50", units))
+    miles = exact_miles(pickup_location(order), delivery_point(order.delivery_address))
+    base = Checkout.driver_pay(Checkout.pricing_kind(order.brand_id), units, miles) |> Udo.Payments.cents_to_money() |> Udo.Money.new()
     tip = Udo.Money.new(order.tip || 0)
 
     %{base: Udo.Money.to_string(base), tip: Udo.Money.to_string(tip), total: Udo.Money.to_string(Udo.Money.add(base, tip))}
@@ -318,16 +326,21 @@ defmodule Udo.Orders do
     end
   end
 
-  defp delivery_point(%{"latitude" => lat, "longitude" => lng}) when is_number(lat) and is_number(lng),
+  @doc "The delivery address's `{lat, lng}`, or nil."
+  def delivery_point(%{"latitude" => lat, "longitude" => lng}) when is_number(lat) and is_number(lng),
     do: {lat * 1.0, lng * 1.0}
 
-  defp delivery_point(_delivery), do: nil
+  def delivery_point(_delivery), do: nil
 
-  # Store → customer miles. FIX: add worker → store leg once we use the worker's location.
-  defp exact_miles(%{latitude: store_lat, longitude: store_lng}, {lat, lng}),
+  @doc """
+  Straight-line store → customer miles (a `BrandLocation` and a `delivery_point/1`),
+  unrounded, or nil. Real driving is often 20–40% longer.
+  FIX: add worker → store leg once we use the worker's location.
+  """
+  def exact_miles(%{latitude: store_lat, longitude: store_lng}, {lat, lng}),
     do: Udo.Geofencing.haversine_miles(store_lat, store_lng, lat, lng) * 1.0
 
-  defp exact_miles(_store, _customer), do: nil
+  def exact_miles(_store, _customer), do: nil
 
   # What the worker sees: mock 0.1 mi; real orders the nearest half mile, never "0 mi".
   defp shown_miles(nil, _mock), do: nil

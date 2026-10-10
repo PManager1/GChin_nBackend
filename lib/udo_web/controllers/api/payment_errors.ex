@@ -12,6 +12,7 @@ defmodule UdoWeb.Api.PaymentErrors do
   def handles?(:cart_not_found), do: true
   def handles?(:cart_changed), do: true
   def handles?({:items_unavailable, _items}), do: true
+  def handles?(:update_app), do: true
   def handles?(_), do: false
 
   def render(conn, {:items_unavailable, items} = reason) do
@@ -52,6 +53,10 @@ defmodule UdoWeb.Api.PaymentErrors do
   defp describe({:items_unavailable, items}),
     do: {409, "items_unavailable",
          "Some items are no longer available: #{Enum.map_join(items, ", ", & &1.name)}. Please remove them and check out again."}
+
+  # An old app build would show lower fees than the server charges (Checkout.start/4).
+  defp describe(:update_app),
+    do: {426, "update_app", "Please update U-DO to check out. Prices have changed since this version."}
 
   defp describe({:payment_unavailable, _}),
     do: {503, "payment_unavailable", "Payments are unavailable right now. Please try again shortly."}

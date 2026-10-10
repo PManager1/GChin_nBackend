@@ -41,6 +41,9 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 **_FEATURES _**
 
+> check the pricing how it chnages from the admin pricing calculator thing.  double check it.
+
+
 > mechanical formaula that will calculate the price when user creates the order, i.e how much to charge per mil etc  , this formulat needs to be created 
 on the /admin page. 
 

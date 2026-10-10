@@ -28,8 +28,9 @@ defmodule UdoWeb.Api.PaymentController do
           message: "We'll hold up to $#{hold.hold_amount} on your card. You're only charged for what we deliver."
         })
 
-      # A changed, missing or partly unavailable cart: the app refreshes it.
-      {:error, reason} when reason in [:cart_not_found, :cart_changed] or elem(reason, 0) == :items_unavailable ->
+      # A changed, missing or partly unavailable cart: the app refreshes it. An old
+      # build that would show less than it's charged: asked to update.
+      {:error, reason} when reason in [:cart_not_found, :cart_changed, :update_app] or elem(reason, 0) == :items_unavailable ->
         UdoWeb.Api.PaymentErrors.render(conn, reason)
 
       {:error, reason} ->

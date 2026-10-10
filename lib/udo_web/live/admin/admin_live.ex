@@ -27,6 +27,7 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/admin/zone-interests", :here}]},
     %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
     %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Internal Model →", "/Model-Internal"}]},
+    %{icon: "💵", title: "Pricing", description: "Grocery prices: delivery per mile, service fee, min fees per order and driver pay per item.", badge: "PAGE", links: [{"Open Pricing →", "/admin/pricing", :here}]},
     %{icon: "🔔", title: "Push Notifications", description: "Send push notifications to iOS users."},
     %{icon: "🔍", title: "Search Overlay API", description: "CRUD + toggle for search overlay items."},
     %{icon: "🖼️", title: "Profile Images", description: "Update provider profile images."},

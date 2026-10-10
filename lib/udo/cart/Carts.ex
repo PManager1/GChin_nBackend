@@ -13,7 +13,7 @@ defmodule Udo.Carts do
   def count_for_brand(user_id, brand_id) do
     case get_cart(user_id, brand_id) do
       nil -> 0
-      cart -> calculate_summary(cart).item_count
+      cart -> Enum.reduce(cart.items, 0, &(&1.quantity + &2))
     end
   end
 
@@ -369,16 +369,17 @@ end
   @doc """
   Item count, subtotal and the server's fees (`Udo.Payments.Checkout.fees/2`), so the
   drawer, checkout and the apps all show the same total. Delivery is an estimate here:
-  the cart doesn't know pickup vs delivery; checkout passes the real mode.
+  the cart doesn't know pickup vs delivery or the miles; checkout passes the real ones.
   """
   def calculate_summary(cart, opts \\ [])
 
   def calculate_summary(nil, opts), do: calculate_summary(%{items: []}, opts)
 
-  def calculate_summary(%{items: items}, opts) when is_list(items) do
+  def calculate_summary(%{items: items} = cart, opts) when is_list(items) do
     item_count = Enum.reduce(items, 0, fn item, acc -> acc + item.quantity end)
     subtotal = items |> Enum.map(&Udo.Money.mult(&1.price, &1.quantity)) |> Udo.Money.sum()
-    fees = Udo.Payments.Checkout.fees(subtotal, Keyword.put(opts, :item_count, item_count))
+    opts = opts |> Keyword.put(:item_count, item_count) |> Keyword.put_new(:brand_id, Map.get(cart, :brand_id))
+    fees = Udo.Payments.Checkout.fees(subtotal, opts)
 
     %{
       item_count: item_count,

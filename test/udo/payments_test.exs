@@ -64,19 +64,16 @@ defmodule Udo.PaymentsTest do
       assert Checkout.fees("10.00", item_count: 1, address: "1 Main St") == Checkout.fees("10.00", item_count: 1)
     end
 
-    test "server_pricing replaces the fees the client sent; without it they are kept (old app builds)" do
+    test "the server's fees are always charged, never the ones the app sent" do
       lines = [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})]
       sent = %{"items_snapshot" => lines, "delivery_fee" => "3.99", "service_fee" => "2.99", "tip" => "1.00"}
 
-      old = Checkout.priced(sent)
-      assert Decimal.equal?(old["delivery_fee"], "3.99") and Decimal.equal?(old["service_fee"], "2.99")
-      # 6.98 + 0.56 tax + 3.99 + 2.99 + 1.00
-      assert Decimal.equal?(old["total_amount"], "15.52")
-
-      new = Checkout.priced(Map.put(sent, "server_pricing", true))
-      assert Decimal.equal?(new["delivery_fee"], "5.00") and Decimal.equal?(new["service_fee"], "1.50")
-      # 6.98 + 0.56 + 5.00 + 1.50 + 1.00
-      assert Decimal.equal?(new["total_amount"], "15.04")
+      for attrs <- [sent, Map.put(sent, "server_pricing", true)] do
+        priced = Checkout.priced(attrs)
+        assert Decimal.equal?(priced["delivery_fee"], "5.00") and Decimal.equal?(priced["service_fee"], "1.50")
+        # 6.98 + 0.56 + 5.00 + 1.50 + 1.00
+        assert Decimal.equal?(priced["total_amount"], "15.04")
+      end
 
       pickup = Checkout.priced(Map.merge(sent, %{"server_pricing" => true, "delivery_mode" => "pickup"}))
       assert Decimal.equal?(pickup["delivery_fee"], "0")
@@ -100,8 +97,8 @@ defmodule Udo.PaymentsTest do
         "address_id" => address.id,
         "brand_id" => "brand-1",
         "brand_name" => "Store",
-        "delivery_fee" => "2.00",
-        "service_fee" => "1.00",
+        "delivery_fee" => "5.00",
+        "service_fee" => "1.50",
         "tip" => "0.00",
         "delivery_address" => %{"street" => "1 Main St"},
         "items_snapshot" => [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})]
@@ -112,8 +109,8 @@ defmodule Udo.PaymentsTest do
       milk = Udo.CatalogFixtures.product!(store, "Milk", "3.49")
       bread = Udo.CatalogFixtures.product!(store, "Bread", "2.50")
 
-      # 6.98 + tax 0.56 + 3.00 = 10.54 → hold 1213¢
-      {:ok, user: user, attrs: attrs, hold: Payments.hold_cents("10.54"), store: store, milk: milk, bread: bread}
+      # An app showing the server's fees: 6.98 + tax 0.56 + 5.00 + 1.50 = 14.04 → hold 1615¢
+      {:ok, user: user, attrs: attrs, hold: Payments.hold_cents("14.04"), store: store, milk: milk, bread: bread}
     end
 
     test "start holds total + buffer with the app metadata", %{user: user, attrs: attrs, hold: hold} do
@@ -122,7 +119,7 @@ defmodule Udo.PaymentsTest do
         {:ok, intent(%{status: "requires_payment_method", amount: hold})}
       end)
 
-      assert {:ok, %{payment_intent_id: "pi_1", client_secret: "pi_1_secret", total: "10.54", hold_amount: "12.13"}} =
+      assert {:ok, %{payment_intent_id: "pi_1", client_secret: "pi_1_secret", total: "14.04", hold_amount: "16.15"}} =
                Checkout.start(user, attrs)
     end
 
@@ -183,7 +180,7 @@ defmodule Udo.PaymentsTest do
       assert {:ok, %Order{} = order} = place(user, attrs)
       assert order.payment_status == "authorized"
       assert order.authorized_cents == hold
-      assert order.total_amount == Decimal.new("10.54")
+      assert order.total_amount == Decimal.new("14.04")
 
       assert {:ok, %Order{id: same}} = place(user, attrs)
       assert same == order.id
@@ -258,7 +255,7 @@ defmodule Udo.PaymentsTest do
         {:ok, intent(%{status: "requires_payment_method", amount: cents, metadata: meta})}
       end)
 
-      assert {:ok, %{total: "10.54"}} = Checkout.start(user, attrs)
+      assert {:ok, %{total: "14.04"}} = Checkout.start(user, attrs)
       assert_received {:hold, ^hold, %{"cart_sig" => sig}}
       assert is_binary(sig)
 
@@ -267,7 +264,7 @@ defmodule Udo.PaymentsTest do
       end)
 
       assert {:ok, %Order{} = order} = place(user, attrs)
-      assert Decimal.equal?(order.total_amount, "10.54")
+      assert Decimal.equal?(order.total_amount, "14.04")
       assert [%{"unit_price" => "3.49", "qty" => 2}] = order.items_snapshot
     end
 
@@ -378,6 +375,189 @@ defmodule Udo.PaymentsTest do
       {:ok, _} = Udo.Carts.set_quantity(user.id, store.id, line.product_key, 2)
       cart = Udo.Carts.get_cart(user.id, store.id)
       {Map.merge(attrs, %{"cart_id" => cart.id, "cart_item_ids" => Enum.map(cart.items, & &1.id)}), cart}
+    end
+  end
+
+  # Grocery settings with `overrides`, and the fees they give, in cents.
+  defp grocery(overrides), do: Map.merge(Checkout.pricing_defaults(), overrides)
+
+  defp fees_cents(subtotal, units, miles, p, opts \\ []) do
+    f = Checkout.fees(subtotal, [item_count: units, miles: miles, kind: :grocery, pricing: p] ++ opts)
+    {Payments.cents(f.delivery_fee), Payments.cents(f.service_fee)}
+  end
+
+  defp milk_lines(qty), do: [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => qty})]
+
+  describe "grocery pricing (/admin/pricing)" do
+    test "defaults are today's prices: $5.00 + $1.50, driver $7.00 + $0.50 per unit" do
+      assert fees_cents("20.00", 3, nil, grocery(%{})) == {500, 150}
+      assert fees_cents("20.00", 3, 12.0, grocery(%{})) == {500, 150}
+      assert Checkout.driver_pay(:grocery, 3, 4.0, grocery(%{})) == 850
+      assert Checkout.pricing() == Checkout.pricing_defaults()
+    end
+
+    test "no items, no fees" do
+      assert fees_cents("0", 0, 3.0, grocery(%{"min_fees_cents" => 1000})) == {0, 0}
+    end
+
+    test "per mile after the included miles, the miles default, then the cap" do
+      p = grocery(%{"delivery_per_mile_cents" => 100, "included_miles" => 2})
+      assert fees_cents("20.00", 1, 5.5, p) == {850, 150}
+      assert fees_cents("20.00", 1, 1.0, p) == {500, 150}
+      # Unknown distance (cart drawer): default 3 miles.
+      assert fees_cents("20.00", 1, nil, p) == {600, 150}
+      assert fees_cents("20.00", 1, 9.0, Map.put(p, "max_delivery_cents", 700)) == {700, 150}
+    end
+
+    test "per mile × exact miles is rounded to the cent once" do
+      assert fees_cents("20.00", 1, 1.5151, grocery(%{"delivery_per_mile_cents" => 33})) == {550, 150}
+    end
+
+    test "free delivery wins: it's never topped back up by the min fees" do
+      p = grocery(%{"free_delivery_over_cents" => 3000, "min_fees_cents" => 1000})
+      # Over $30: delivery $0, the min applies to the service fee alone.
+      assert fees_cents("40.00", 2, 3.0, p) == {0, 1000}
+      # Under: 5.00 + 1.50 = 6.50, topped up to 10.00 on the service fee.
+      assert fees_cents("20.00", 2, 3.0, p) == {500, 500}
+      # Pickup: no delivery fee, same min on the service fee.
+      assert fees_cents("20.00", 2, 3.0, p, mode: "pickup") == {0, 1000}
+    end
+
+    test "service: flat + percent within min/max, then per item and the small-order fee" do
+      p =
+        grocery(%{
+          "service_bps" => 500,
+          "service_min_cents" => 200,
+          "service_max_cents" => 300,
+          "customer_per_item_cents" => 10,
+          "small_order_under_cents" => 1500,
+          "small_order_fee_cents" => 199
+        })
+
+      # 1.50 + 5% of 10.00 = 2.00 (the min) + 4 × 0.10 + small-order 1.99
+      assert fees_cents("10.00", 4, 3.0, p) == {500, 439}
+      # 1.50 + 5.00 = 6.50, capped at 3.00, + 0.40; not a small order
+      assert fees_cents("100.00", 4, 3.0, p) == {500, 340}
+    end
+
+    test "driver pay: base + per item + per mile, at least the min; fixed is $7 + $0.50/unit" do
+      p = grocery(%{"driver_per_mile_cents" => 100})
+      assert Checkout.driver_pay(:grocery, 2, 3.0, p) == 700 + 100 + 300
+      assert Checkout.driver_pay(:grocery, 2, nil, p) == 700 + 100 + 300
+      assert Checkout.driver_pay(:grocery, 2, 3.0, Map.put(p, "driver_min_cents", 2000)) == 2000
+      assert Checkout.driver_pay(:fixed, 3, 99.0) == 850
+    end
+
+    test "saving: a blank optional box stays 'off', a typed 0 is $0, required boxes can't be blank" do
+      store = Udo.CatalogFixtures.store!()
+
+      assert {:ok, s} = Checkout.update_pricing(%{"max_delivery_cents" => "", "delivery_per_mile_cents" => "$1.00"})
+      assert s["max_delivery_cents"] == nil
+      assert s["delivery_per_mile_cents"] == 100
+      # No cap: 10 miles is 5.00 + 10.00.
+      assert Decimal.equal?(Checkout.fees("20.00", item_count: 1, brand_id: store.id, miles: 10.0).delivery_fee, "15.00")
+
+      assert {:ok, %{"max_delivery_cents" => 0}} = Checkout.update_pricing(%{"max_delivery_cents" => "0"})
+      assert Decimal.equal?(Checkout.fees("20.00", item_count: 1, brand_id: store.id, miles: 10.0).delivery_fee, "0")
+
+      assert {:error, errors} =
+               Checkout.update_pricing(%{"delivery_base_cents" => "", "service_flat_cents" => "-1", "service_bps" => "150", "driver_base_cents" => "abc"})
+
+      assert errors == %{
+               "delivery_base_cents" => "enter a number",
+               "service_flat_cents" => "can't be below 0",
+               "service_bps" => "max 100%",
+               "driver_base_cents" => "enter a number"
+             }
+
+      # Nothing was saved.
+      assert Checkout.pricing()["delivery_base_cents"] == 500
+
+      assert {:ok, s} = Checkout.update_pricing(%{"service_bps" => "1.5%", "included_miles" => "2.5"})
+      assert s["service_bps"] == 150 and s["included_miles"] == 2.5
+      assert %{"service_bps" => "1.5", "delivery_per_mile_cents" => "1.00", "max_delivery_cents" => "0.00", "service_min_cents" => ""} =
+               Checkout.pricing_form(s)
+    end
+
+    test "restaurants, other types and unknown brands keep $5.00 + $1.50 and $7 + $0.50/unit after grocery prices change" do
+      assert {:ok, _} =
+               Checkout.update_pricing(%{
+                 "delivery_base_cents" => "9.00",
+                 "service_flat_cents" => "4.00",
+                 "driver_base_cents" => "2.00",
+                 "driver_per_item_cents" => "0"
+               })
+
+      grocery = Udo.CatalogFixtures.store!()
+      restaurant = Udo.CatalogFixtures.store!(%{name: "Taco Spot", brand_type: "restaurant"})
+      convenience = Udo.CatalogFixtures.store!(%{name: "Corner", brand_type: "convenience"})
+
+      assert Checkout.pricing_kind(grocery.id) == :grocery
+      g = Checkout.fees("20.00", item_count: 3, brand_id: grocery.id)
+      assert Decimal.equal?(g.delivery_fee, "9.00") and Decimal.equal?(g.service_fee, "4.00")
+
+      for id <- [restaurant.id, convenience.id, "no-such-brand", nil] do
+        assert Checkout.pricing_kind(id) == :fixed
+        f = Checkout.fees("20.00", item_count: 3, brand_id: id)
+        assert Decimal.equal?(f.delivery_fee, "5.00") and Decimal.equal?(f.service_fee, "1.50")
+      end
+
+      # A whole restaurant order, priced by the server.
+      q = Checkout.price(%{"brand_id" => restaurant.id, "items_snapshot" => milk_lines(3), "tip" => "0"})
+      assert Decimal.equal?(q.delivery_fee, "5.00") and Decimal.equal?(q.service_fee, "1.50")
+
+      # Driver pay on the offer: 3 units.
+      order = fn brand -> %Order{brand_id: brand.id, items_snapshot: milk_lines(3), tip: Decimal.new("0"), delivery_address: %{}} end
+      assert Udo.Orders.offer_pay(order.(restaurant)).base == "8.50"
+      assert Udo.Orders.offer_pay(order.(grocery)).base == "2.00"
+    end
+
+    test "old app builds are never charged more than the fees they showed" do
+      Udo.ZoneFixtures.dc_polygon!()
+      Udo.ZoneFixtures.stub_google()
+      user = user!()
+      address = Udo.ZoneFixtures.legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
+      sent = %{"address_id" => address.id, "brand_id" => "brand-1", "items_snapshot" => milk_lines(2), "tip" => "0.00"}
+
+      # Showed 3.00 in fees, the server charges 6.50: asked to update, no hold.
+      expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+      assert Checkout.start(user, Map.merge(sent, %{"delivery_fee" => "2.00", "service_fee" => "1.00"})) == {:error, :update_app}
+      assert UdoWeb.Api.PaymentErrors.message(:update_app) =~ "update U-DO"
+
+      # Showed more than the server's fees: charged the server's.
+      expect(Udo.PaymentsMock, :create_intent, fn cents, _meta, [] -> {:ok, intent(%{status: "requires_payment_method", amount: cents})} end)
+      assert {:ok, %{total: "14.04"}} = Checkout.start(user, Map.merge(sent, %{"delivery_fee" => "9.00", "service_fee" => "1.50"}))
+    end
+
+    test "the hold and the order are priced with the same exact miles" do
+      Udo.ZoneFixtures.dc_polygon!()
+      Udo.ZoneFixtures.stub_google()
+      user = user!()
+      address = Udo.ZoneFixtures.legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
+      store = mock_store!("grocery")
+      assert {:ok, _} = Checkout.update_pricing(%{"delivery_per_mile_cents" => "2.00"})
+
+      # Branch at 38.9, -77.03 → the White House, unrounded.
+      {lat, lng} = Udo.ZoneFixtures.white_house()
+      delivery = 500 + round(200 * Udo.Geofencing.haversine_miles(38.9, -77.03, lat, lng))
+      assert delivery > 500
+
+      attrs = %{"address_id" => address.id, "brand_id" => store.id, "brand_name" => "Fresh Mart", "server_pricing" => true,
+                "items_snapshot" => milk_lines(2), "tip" => "0.00", "delivery_address" => %{"street" => "1600 Pennsylvania Ave NW"}}
+
+      test_pid = self()
+      expect(Udo.PaymentsMock, :create_intent, fn cents, _meta, [] ->
+        send(test_pid, {:hold, cents})
+        {:ok, intent(%{status: "requires_payment_method", amount: cents})}
+      end)
+
+      assert {:ok, _} = Checkout.start(user, attrs)
+      assert_received {:hold, hold}
+
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{amount: hold, metadata: %{"user_id" => user.id}})} end)
+      assert {:ok, %Order{} = order} = Checkout.place_order(user, attrs, "pi_1")
+      assert Payments.cents(order.delivery_fee) == delivery
+      assert order.authorized_cents == hold
     end
   end
 
@@ -588,8 +768,8 @@ defmodule Udo.PaymentsKeyConfigTest do
       "address_id" => address.id,
       "brand_id" => "brand-1",
       "brand_name" => "Store",
-      "delivery_fee" => "2.00",
-      "service_fee" => "1.00",
+      "delivery_fee" => "5.00",
+      "service_fee" => "1.50",
       "tip" => "0.00",
       "delivery_address" => %{"street" => "1 Main St"},
       "items_snapshot" => [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})]

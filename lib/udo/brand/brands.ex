@@ -16,6 +16,12 @@ defmodule Udo.Brands do
   @doc "The brand types `food_store?/1` counts as food (for queries)."
   def food_types, do: @food_types
 
+  # A short allow-list, so a new brand type never gets grocery prices by accident.
+  @grocery_pricing_types ~w(grocery)
+
+  @doc "Whether this brand type is priced by the /admin/pricing grocery settings (`Udo.Payments.Checkout`)."
+  def grocery_pricing?(brand_type), do: brand_type in @grocery_pricing_types
+
   @doc """
   Whether the apps keep this store's cart on the server (synced with the web).
   Grocery catalogs do; food stores stay on the phone until menu options are

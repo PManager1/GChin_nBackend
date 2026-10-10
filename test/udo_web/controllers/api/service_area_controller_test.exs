@@ -287,11 +287,11 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
           }
         ],
         "subtotal" => 25.0,
-        "deliveryFee" => 2.99,
+        "deliveryFee" => 5.0,
         "serviceFee" => 1.5,
         "tax" => 2.0,
         "tip" => 3.0,
-        "total" => 34.49,
+        "total" => 36.5,
         "deliveryAddress" => %{
           "street" => "1600 Pennsylvania Ave NW",
           "cityStateZip" => "Washington, DC 20500"
@@ -302,9 +302,9 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
       }
     end
 
-    # Server price: 2 × 12.50 + 8% tax (2.00) + 2.99 + 1.50 + 3.00 = 34.49; hold = ⌈34.49 × 1.15⌉ = 3967¢
+    # Server price: 2 × 12.50 + 8% tax (2.00) + 5.00 + 1.50 + 3.00 = 36.50; hold = ⌈36.50 × 1.15⌉ = 4198¢
     defp held_card(user) do
-      %{id: "pi_held", status: "requires_capture", amount: 3967, amount_received: 0, client_secret: nil,
+      %{id: "pi_held", status: "requires_capture", amount: 4198, amount_received: 0, client_secret: nil,
         created: 0, metadata: %{"app" => "udo", "user_id" => user.id}}
     end
 
@@ -320,8 +320,8 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
       assert order.item_count == 2
       assert order.payment_status == "authorized"
       assert order.payment_intent_id == "pi_held"
-      assert order.authorized_cents == 3967
-      assert order.total_amount == Decimal.new("34.49")
+      assert order.authorized_cents == 4198
+      assert order.total_amount == Decimal.new("36.50")
       assert order.delivery_notes == "Leave at door"
 
       assert [%{"name" => "Margherita", "qty" => 2, "note" => "extra basil"}] =

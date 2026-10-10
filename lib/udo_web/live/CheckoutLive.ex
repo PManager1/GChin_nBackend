@@ -53,7 +53,13 @@ defmodule UdoWeb.CheckoutLive do
   # the order and the card hold are priced by the same function.
   defp with_fees(socket) do
     a = socket.assigns
-    fees = Checkout.fees(a.summary.subtotal, item_count: a.item_count, mode: a[:delivery_mode] || "delivery", address: a[:address])
+    fees =
+      Checkout.fees(a.summary.subtotal,
+        item_count: a.item_count,
+        mode: a[:delivery_mode] || "delivery",
+        brand_id: a.brand_id,
+        miles: a[:delivery_miles]
+      )
     delivery_fee = Decimal.to_float(fees.delivery_fee)
     service_fee = Decimal.to_float(fees.service_fee)
     taxes = Decimal.to_float(fees.tax)
@@ -148,6 +154,7 @@ defmodule UdoWeb.CheckoutLive do
         address: display_address,
         current_address: display_address
       )
+      |> put_address(default_address, brand_id)
       |> load_cart(brand_id)
       |> check_address_zone()
 
@@ -334,7 +341,14 @@ defmodule UdoWeb.CheckoutLive do
 
   defp fees(socket) do
     %{delivery_fee: socket.assigns.delivery_fee, service_fee: socket.assigns.service_fee, tip: socket.assigns.tip,
-      address: socket.assigns.address, mode: socket.assigns.delivery_mode}
+      address: socket.assigns.address, address_id: socket.assigns.address_id, mode: socket.assigns.delivery_mode}
+  end
+
+  # The address this checkout delivers to: its id goes on the order (so the server
+  # prices the same spot) and its miles from the store price grocery delivery.
+  defp put_address(socket, address, brand_id) do
+    delivery = address && %{"latitude" => address.latitude, "longitude" => address.longitude}
+    assign(socket, address_id: address && address.id, delivery_miles: Checkout.delivery_miles(brand_id, delivery))
   end
 
   # A started payment was sized for the old total; any price change starts over.
@@ -367,8 +381,19 @@ defmodule UdoWeb.CheckoutLive do
   defp stripe_phone(_), do: nil
 
    @impl true
-   def handle_info({:address_selected, %{display: display}}, socket) do
-     {:noreply, socket |> assign(address: display, current_address: display) |> check_address_zone()}
+   # A different address can mean a different delivery fee (grocery is priced by
+   # the mile): reprice now, and drop a hold made for the old price.
+   def handle_info({:address_selected, %{display: display} = picked}, socket) do
+     user = socket.assigns.current_user
+     address = (picked[:id] && Udo.Addresses.get_user_address(user.id, picked[:id])) || Udo.Addresses.get_default_address(user.id)
+
+     {:noreply,
+      socket
+      |> assign(address: display, current_address: display)
+      |> put_address(address, socket.assigns.brand_id)
+      |> with_fees()
+      |> reset_payment()
+      |> check_address_zone()}
    end
 
       # Handles clicking the close button or backdrop in PaymentModal

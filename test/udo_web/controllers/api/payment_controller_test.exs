@@ -9,8 +9,8 @@ defmodule UdoWeb.Api.PaymentControllerTest do
   @body %{
     "restaurantId" => "brand-1",
     "restaurantName" => "Store",
-    "deliveryFee" => 2.0,
-    "serviceFee" => 1.0,
+    "deliveryFee" => 5.0,
+    "serviceFee" => 1.5,
     "tip" => 0,
     "items" => [%{"itemId" => "p1", "itemName" => "Milk", "price" => 3.49, "quantity" => 2}]
   }
@@ -40,6 +40,16 @@ defmodule UdoWeb.Api.PaymentControllerTest do
 
     assert %{"paymentIntentId" => "pi_app"} =
              conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", @body) |> json_response(200)
+  end
+
+  test "an old build that showed lower fees than the server's: 426, asked to update, no hold", %{conn: conn} do
+    expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+    body = Map.merge(@body, %{"deliveryFee" => 2.0, "serviceFee" => 1.0})
+
+    assert %{"error" => "update_app", "message" => message} =
+             conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", body) |> json_response(426)
+
+    assert message =~ "update U-DO"
   end
 
   describe "with a saved cart (cartId)" do

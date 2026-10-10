@@ -1,0 +1,283 @@
+defmodule UdoWeb.AdminPricingLive do
+  use UdoWeb, :live_view
+  require Logger
+
+  # /admin/pricing — the grocery prices (Udo.Payments.Checkout.pricing/0): what
+  # customers pay and what drivers earn. Restaurants keep fixed prices for now.
+
+  alias Udo.Payments
+  alias Udo.Payments.Checkout
+
+  on_mount {UdoWeb.AdminLive, :require_admin}
+
+  # {key, label, hint}. The unit comes from the key: *_cents $, *_bps %, *_miles mi.
+  @groups [
+    {"Delivery fee", "What the customer pays to get it delivered.",
+     [
+       {"delivery_base_cents", "Base fee", "Every delivery starts here."},
+       {"delivery_per_mile_cents", "Per mile", "Store → customer, straight line."},
+       {"included_miles", "Miles included", "Per mile starts after these."},
+       {"default_miles", "Miles when unknown", "Used before we know the address (cart drawer)."},
+       {"max_delivery_cents", "Max delivery fee", "Blank = no cap."},
+       {"free_delivery_over_cents", "Free delivery over", "Cart subtotal. Blank = off. Wins over the min below."}
+     ]},
+    {"Service fee", "What the company charges on every order.",
+     [
+       {"service_flat_cents", "Flat fee", "Every order."},
+       {"service_bps", "Percent of subtotal", "Added to the flat fee."},
+       {"service_min_cents", "Min (flat + %)", "Blank = no min."},
+       {"service_max_cents", "Max (flat + %)", "Blank = no max."},
+       {"customer_per_item_cents", "Per item", "Per unit in the cart, added to the service fee."},
+       {"small_order_under_cents", "Small order under", "Cart subtotal. 0 = off."},
+       {"small_order_fee_cents", "Small order fee", "Added when the cart is under that."},
+       {"min_fees_cents", "Min price per order", "Delivery + service are topped up to this (on the service fee)."}
+     ]},
+    {"Driver pay", "What the driver earns. The customer's tip goes on top.",
+     [
+       {"driver_base_cents", "Base pay", "Every order."},
+       {"driver_per_item_cents", "Per item", "Per unit picked."},
+       {"driver_per_mile_cents", "Per mile", "Store → customer, straight line."},
+       {"driver_min_cents", "Min pay", "Base pay is never below this."}
+     ]},
+    {"Estimates, not charged", "Only used for the money-loss warning below.",
+     [
+       {"stripe_bps", "Stripe percent", "Of the whole card charge."},
+       {"stripe_fixed_cents", "Stripe per charge", "Per card charge."}
+     ]}
+  ]
+
+  # Subtotal, units, miles: orders checked for a loss when prices are saved.
+  @samples [{4_000, 5, 2.0}, {8_000, 15, 5.0}, {15_000, 30, 10.0}]
+
+  @impl true
+  def mount(_params, _session, socket) do
+    settings = Checkout.pricing()
+
+    {:ok,
+     assign(socket,
+       page_title: "Pricing · Admin",
+       tab: "grocery",
+       groups: @groups,
+       settings: settings,
+       form: Checkout.pricing_form(settings),
+       errors: %{},
+       sample_losses: losses(settings),
+       sample: %{"subtotal" => "40.00", "items" => "10", "miles" => "3", "tip" => "5.00"}
+     ), layout: {UdoWeb.Layouts, :app}}
+  end
+
+  @impl true
+  def handle_params(params, _url, socket) do
+    {:noreply, assign(socket, tab: if(params["tab"] == "restaurants", do: "restaurants", else: "grocery"))}
+  end
+
+  @impl true
+  def handle_event("change", %{"p" => params}, socket) do
+    errors = case Checkout.parse_pricing(params) do
+      {:ok, _} -> %{}
+      {:error, errors} -> errors
+    end
+
+    {:noreply, assign(socket, form: Map.merge(socket.assigns.form, params), errors: errors)}
+  end
+
+  def handle_event("save", %{"p" => params}, socket) do
+    old = socket.assigns.settings
+
+    case Checkout.update_pricing(params) do
+      {:ok, settings} ->
+        changed = for {k, v} <- settings, old[k] != v, do: "#{k} #{inspect(old[k])}→#{inspect(v)}"
+        Logger.info("[pricing] grocery prices saved by user #{socket.assigns.current_user.id}: #{Enum.join(changed, ", ")}")
+
+        {:noreply,
+         socket
+         |> assign(settings: settings, form: Checkout.pricing_form(settings), errors: %{}, sample_losses: losses(settings))
+         |> put_flash(:info, "Grocery prices saved.")}
+
+      {:error, errors} when is_map(errors) ->
+        {:noreply, socket |> assign(form: Map.merge(socket.assigns.form, params), errors: errors) |> put_flash(:error, "Fix the boxes in red. Nothing was saved.")}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Couldn't save. Please try again.")}
+    end
+  end
+
+  def handle_event("sample", %{"sample" => params}, socket) do
+    {:noreply, assign(socket, sample: Map.merge(socket.assigns.sample, params))}
+  end
+
+  # The form as typed when it's valid (so the preview follows the boxes), else what's saved.
+  defp draft(form, settings) do
+    case Checkout.parse_pricing(form) do
+      {:ok, values} -> Map.merge(settings, values)
+      _ -> settings
+    end
+  end
+
+  @doc false
+  # One order priced with `p`, all in cents: what the customer pays, the driver earns
+  # and what U-DO keeps after the driver and Stripe's estimated cut.
+  def order_quote(p, subtotal, units, miles, tip) do
+    f = Checkout.fees(Payments.cents_to_money(subtotal), item_count: units, miles: miles, kind: :grocery, pricing: p)
+    delivery = Payments.cents(f.delivery_fee)
+    service = Payments.cents(f.service_fee)
+    tax = Payments.cents(f.tax)
+    total = subtotal + delivery + service + tax + tip
+    driver = Checkout.driver_pay(:grocery, units, miles, p)
+    stripe = Checkout.stripe_fee_cents(total, p)
+
+    %{delivery: delivery, service: service, tax: tax, tip: tip, total: total, driver: driver, stripe: stripe,
+      keeps: delivery + service - driver - stripe}
+  end
+
+  defp losses(p) do
+    for {subtotal, units, miles} <- @samples, q = order_quote(p, subtotal, units, miles, 0), q.keeps < 0 do
+      "#{units} items, #{miles} mi, $#{Payments.cents_to_money(subtotal)} cart: U-DO loses $#{Payments.cents_to_money(-q.keeps)}"
+    end
+  end
+
+  defp sample_quote(sample, p) do
+    order_quote(p, to_cents(sample["subtotal"]), to_int(sample["items"]), to_miles(sample["miles"]), to_cents(sample["tip"]))
+  end
+
+  defp to_cents(text) do
+    case Decimal.parse(String.trim(to_string(text))) do
+      {d, ""} -> if Decimal.negative?(d), do: 0, else: Payments.cents(d)
+      _ -> 0
+    end
+  end
+
+  defp to_int(text) do
+    case Integer.parse(String.trim(to_string(text))) do
+      {n, ""} when n >= 0 -> n
+      _ -> 0
+    end
+  end
+
+  defp to_miles(text) do
+    case Float.parse(String.trim(to_string(text))) do
+      {f, ""} when f >= 0 -> f
+      _ -> 0.0
+    end
+  end
+
+  defp unit(key) do
+    cond do
+      String.ends_with?(key, "_bps") -> "%"
+      String.ends_with?(key, "_miles") -> "mi"
+      true -> "$"
+    end
+  end
+
+  defp usd(cents) when cents < 0, do: "-$" <> Payments.cents_to_money(-cents)
+  defp usd(cents), do: "$" <> Payments.cents_to_money(cents)
+
+  @impl true
+  def render(assigns) do
+    assigns = assign(assigns, q: sample_quote(assigns.sample, draft(assigns.form, assigns.settings)))
+
+    ~H"""
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-center gap-3 mb-1">
+        <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+        </.link>
+        <h1 class="text-2xl font-bold text-gray-900">💵 Pricing</h1>
+      </div>
+      <p class="text-sm text-gray-500 mb-6">What customers pay and what drivers earn.</p>
+
+      <div class="flex gap-2 border-b border-gray-200 mb-6">
+        <.link
+          :for={{id, label} <- [{"grocery", "Grocery"}, {"restaurants", "Restaurants"}]}
+          id={"tab-#{id}"}
+          patch={~p"/admin/pricing?tab=#{id}"}
+          class={[
+            "px-4 py-2 text-sm font-semibold border-b-2 -mb-px",
+            @tab == id && "border-orange-500 text-orange-600",
+            @tab != id && "border-transparent text-gray-500 hover:text-gray-700"
+          ]}
+        >
+          {label}
+        </.link>
+      </div>
+
+      <div :if={@tab == "restaurants"} id="restaurants-note" class="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-700">
+        Coming soon. Restaurant prices are still $5.00 delivery + $1.50 service.
+      </div>
+
+      <div :if={@tab == "grocery"} class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <form id="pricing-form" phx-change="change" phx-submit="save" class="lg:col-span-2 space-y-6">
+          <div class="rounded-xl bg-yellow-50 border border-yellow-200 px-4 py-3 text-sm text-yellow-900 space-y-1">
+            <p>Miles are a straight line on the map. Real driving is often 20–40% longer.</p>
+            <p>Before raising prices, raise the app min versions on /admin. Old apps that would show lower fees are asked to update.</p>
+          </div>
+
+          <div :if={@sample_losses != []} id="sample-losses" class="rounded-xl bg-yellow-50 border border-yellow-300 px-4 py-3 text-sm text-yellow-900">
+            <p class="font-semibold">These saved prices lose money on some orders:</p>
+            <p :for={line <- @sample_losses}>{line}</p>
+          </div>
+
+          <div :for={{title, about, fields} <- @groups} class="rounded-2xl border border-gray-200 bg-white p-5">
+            <h2 class="font-semibold text-gray-900">{title}</h2>
+            <p class="text-sm text-gray-500 mb-4">{about}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label :for={{key, label, hint} <- fields} class="block text-xs text-gray-600">
+                {label} <span class="text-gray-400">({unit(key)})</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  name={"p[#{key}]"}
+                  value={@form[key]}
+                  class={[
+                    "mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900",
+                    @errors[key] && "border-red-400",
+                    !@errors[key] && "border-gray-200"
+                  ]}
+                />
+                <span :if={@errors[key]} class="block mt-1 text-xs text-red-600">{@errors[key]}</span>
+                <span class="block mt-1 text-[11px] text-gray-400">{hint}</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="px-5 py-2 rounded-lg bg-orange-500 text-white text-sm font-semibold shadow-sm hover:bg-orange-600">
+            Save grocery prices
+          </button>
+        </form>
+
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 lg:sticky lg:top-4">
+          <h2 class="font-semibold text-gray-900">Try it</h2>
+          <p class="text-sm text-gray-500 mb-4">One grocery order, with the prices in the boxes (saved or not).</p>
+          <form id="try-form" phx-change="sample" class="grid grid-cols-2 gap-3">
+            <label :for={{key, label} <- [{"subtotal", "Cart ($)"}, {"items", "Items"}, {"miles", "Miles"}, {"tip", "Tip ($)"}]} class="block text-xs text-gray-600">
+              {label}
+              <input type="text" inputmode="decimal" name={"sample[#{key}]"} value={@sample[key]}
+                class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+            </label>
+          </form>
+
+          <div id="try-result" class="mt-4 space-y-1 text-sm">
+            <p class="flex justify-between"><span>Delivery fee</span><span>{usd(@q.delivery)}</span></p>
+            <p class="flex justify-between"><span>Service fee</span><span>{usd(@q.service)}</span></p>
+            <p class="flex justify-between text-gray-500"><span>Tax</span><span>{usd(@q.tax)}</span></p>
+            <p class="flex justify-between text-gray-500"><span>Tip</span><span>{usd(@q.tip)}</span></p>
+            <p class="flex justify-between font-semibold border-t pt-1"><span>Customer pays</span><span>{usd(@q.total)}</span></p>
+            <p class="flex justify-between pt-3"><span>Driver base pay</span><span>{usd(@q.driver)}</span></p>
+            <p class="flex justify-between text-gray-500"><span>Driver total (with tip)</span><span>{usd(@q.driver + @q.tip)}</span></p>
+            <p class="flex justify-between text-gray-500"><span>Stripe (estimate)</span><span>{usd(@q.stripe)}</span></p>
+            <p class={["flex justify-between font-semibold border-t pt-1", @q.keeps < 0 && "text-red-600"]}>
+              <span>U-DO keeps</span><span id="try-keeps">{usd(@q.keeps)}</span>
+            </p>
+            <p class="text-[11px] text-gray-400">Fees − driver base pay − Stripe. Tax goes to the state, the tip to the driver.</p>
+            <p :if={@q.keeps < 0} id="loss-warning" class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+              U-DO loses money on this order.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+end
