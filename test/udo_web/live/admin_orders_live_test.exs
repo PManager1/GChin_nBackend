@@ -111,4 +111,24 @@ defmodule UdoWeb.AdminOrdersLiveTest do
 
     assert get_in(Udo.Personalize.get(), ["adminOrders", "sendTextMsg"]) == true
   end
+
+  test "an open order with no driver for 10+ minutes gets the red tag; Re-send all asks, then sends", ctx do
+    %{conn: conn, order: order} = ctx
+    long_ago = NaiveDateTime.utc_now() |> NaiveDateTime.add(-15 * 60, :second) |> NaiveDateTime.truncate(:second)
+    offered = DateTime.utc_now() |> DateTime.add(-60, :second) |> DateTime.truncate(:second)
+    order |> Ecto.Changeset.change(inserted_at: long_ago, last_offered_at: offered) |> Repo.update!()
+
+    {:ok, view, html} = live(conn, ~p"/admin/orders")
+    assert html =~ "No driver · 15 min"
+    assert has_element?(view, ~s|[phx-click="resend_one"][phx-value-id="#{order.id}"]|)
+
+    html = view |> element(~s|[phx-click="resend_all_ask"]|) |> render_click()
+    assert html =~ "Re-send 1 open order to 0 online drivers?"
+
+    Udo.Orders.subscribe_offers()
+    view |> element(~s|#resend-confirm [phx-click="resend_all"]|) |> render_click()
+    order_id = order.id
+    assert_receive {:offer, %{offer_id: ^order_id}}
+    assert render(view) =~ "Re-sent 1 open order."
+  end
 end

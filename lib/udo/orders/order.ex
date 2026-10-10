@@ -409,7 +409,8 @@ defmodule Udo.Orders do
   def decline_offer(order_id, worker) do
     with {:ok, id} <- Ecto.UUID.cast(order_id),
          true <- Repo.exists?(from o in Order, where: o.id == ^id) do
-      now = DateTime.utc_now() |> DateTime.truncate(:second)
+      # A plain UTC time: the column is `timestamp` (utc_datetime).
+      now = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
       row = %{id: Ecto.UUID.bingenerate(), order_id: Ecto.UUID.dump!(id), worker_id: Ecto.UUID.dump!(worker.id), declined_at: now}
       Repo.insert_all("offer_declines", [row], on_conflict: [set: [declined_at: now]], conflict_target: [:order_id, :worker_id])
     end

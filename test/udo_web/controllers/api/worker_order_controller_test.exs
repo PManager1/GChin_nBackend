@@ -47,6 +47,14 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
              conn |> authed(other) |> post(~p"/api/v1/worker/orders/#{order.id}/claim") |> json_response(409)
   end
 
+  test "✕ on an offer: 204, and the decline is saved; an unknown id is a quiet 204", ctx do
+    %{conn: conn, worker: worker, order: order} = ctx
+
+    assert conn |> authed(worker) |> post(~p"/api/v1/worker/offers/#{order.id}/decline") |> response(204)
+    assert Udo.Orders.declined?(order.id, worker.id)
+    assert conn |> authed(worker) |> post(~p"/api/v1/worker/offers/#{Ecto.UUID.generate()}/decline") |> response(204)
+  end
+
   test "a worker with an active order gets 409 busy on a second claim", ctx do
     %{conn: conn, customer: customer, worker: worker, order: order} = ctx
     {:ok, _} = Udo.Picking.claim(order.id, worker)

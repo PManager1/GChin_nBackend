@@ -229,6 +229,24 @@ defmodule UdoWeb.OrderChannelTest do
       assert_push "offer_taken", %{offer_id: ^id, reason: "claimed"}
     end
 
+    test "an offer the worker declined (✕) isn't in their join reply or sent live", ctx do
+      %{customer: customer} = ctx
+      ana = provider!("Ana")
+      declined = order!(customer)
+      :ok = Udo.Orders.send_offer(declined, push: false)
+      :ok = Udo.Orders.decline_offer(declined.id, ana)
+
+      assert {:ok, %{offers: []}, _socket} = subscribe_and_join(socket_for(ana), "offers:lobby", %{})
+
+      :ok = Udo.Orders.send_offer(declined, push: false)
+      refute_push "offer", _
+
+      fresh = order!(customer)
+      fresh_id = fresh.id
+      :ok = Udo.Orders.send_offer(fresh, push: false)
+      assert_push "offer", %{offer_id: ^fresh_id}
+    end
+
     test "a worker busy with an order gets no offers, in the join reply or live", ctx do
       %{customer: customer, worker: worker, order: order} = ctx
       {:ok, _} = Picking.claim(order.id, worker)

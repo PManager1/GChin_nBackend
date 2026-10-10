@@ -323,6 +323,126 @@ defmodule Udo.PickingWorkerTest do
     end
   end
 
+  describe "declines (✕) and admin re-send" do
+    defp online_provider!(name) do
+      provider = provider!(name)
+      :ok = Udo.Orders.set_online(provider.id, true)
+      provider
+    end
+
+    # Moves a decline back in time.
+    defp age_decline!(order_id, worker_id, seconds) do
+      at = NaiveDateTime.utc_now() |> NaiveDateTime.add(-seconds, :second) |> NaiveDateTime.truncate(:second)
+
+      from(d in "offer_declines",
+        where: d.order_id == type(^order_id, :binary_id) and d.worker_id == type(^worker_id, :binary_id)
+      )
+      |> Repo.update_all(set: [declined_at: at])
+    end
+
+    defp declines_count, do: Repo.aggregate(from(d in "offer_declines"), :count)
+
+    test "a decline counts for 15 minutes; going offline or the sweeper clears it", %{customer: customer} do
+      ana = online_provider!("Ana")
+      order = order!(customer)
+
+      :ok = Udo.Orders.decline_offer(order.id, ana)
+      assert Udo.Orders.declined?(order.id, ana.id)
+      refute Udo.Orders.declined?(order.id, provider!("Bea").id)
+      # Declining again only moves the time: one row per order + worker.
+      :ok = Udo.Orders.decline_offer(order.id, ana)
+      assert declines_count() == 1
+
+      age_decline!(order.id, ana.id, 16 * 60)
+      refute Udo.Orders.declined?(order.id, ana.id)
+
+      :ok = Udo.Orders.decline_offer(order.id, ana)
+      :ok = Udo.Orders.set_online(ana.id, false)
+      refute Udo.Orders.declined?(order.id, ana.id)
+      assert declines_count() == 0
+
+      :ok = Udo.Orders.decline_offer(order.id, ana)
+      age_decline!(order.id, ana.id, 25 * 60 * 60)
+      assert Udo.Orders.prune_declines() == 1
+      assert declines_count() == 0
+
+      # An unknown or bad id is quiet.
+      assert Udo.Orders.decline_offer(Ecto.UUID.generate(), ana) == :ok
+      assert Udo.Orders.decline_offer("nope", ana) == :ok
+    end
+
+    test "a declined offer leaves that worker's join list and push list", %{customer: customer} do
+      ana = online_provider!("Ana")
+      bea = online_provider!("Bea")
+      order = offered!(customer, 30)
+
+      for p <- [ana, bea] do
+        {:ok, _} = Udo.Devices.register(p, Udo.Accounts.generate_user_session_token(p), "token-#{p.id}", "ios", "pro")
+      end
+
+      :ok = Udo.Orders.decline_offer(order.id, ana)
+
+      assert Enum.map(Udo.Orders.open_offers_for(bea.id), & &1.offer_id) == [order.id]
+      assert Udo.Orders.open_offers_for(ana.id) == []
+
+      tokens = Udo.Devices.provider_pro_devices(online_only: true, declined_order: order.id) |> Enum.map(& &1.token)
+      assert "token-#{bea.id}" in tokens
+      refute "token-#{ana.id}" in tokens
+    end
+
+    test "re-send all: open real orders go out again live with declines cleared; mocks stay out", %{customer: customer} do
+      ana = online_provider!("Ana")
+      first = offered!(customer, 30)
+      second = offered!(customer, 30)
+      mock_store!("grocery")
+      {:ok, mock} = Udo.Orders.create_mock_order(tester!(), "grocery")
+      :ok = Udo.Orders.decline_offer(first.id, ana)
+
+      Udo.Orders.subscribe_offers()
+      assert Udo.Orders.open_offer_counts() == %{orders: 2, drivers: 1}
+      assert Udo.Orders.resend_all_open() == {:ok, 2}
+
+      {first_id, second_id, mock_id} = {first.id, second.id, mock.id}
+      assert_receive {:offer, %{offer_id: ^first_id}}
+      assert_receive {:offer, %{offer_id: ^second_id}}
+      refute_received {:offer, %{offer_id: ^mock_id}}
+      refute Udo.Orders.declined?(first.id, ana.id)
+    end
+
+    test "re-send one order clears only its declines", %{customer: customer, order: claimed} do
+      ana = online_provider!("Ana")
+      first = offered!(customer, 30)
+      other = offered!(customer, 30)
+      :ok = Udo.Orders.decline_offer(first.id, ana)
+      :ok = Udo.Orders.decline_offer(other.id, ana)
+
+      Udo.Orders.subscribe_offers()
+      assert Udo.Orders.resend_open(first.id) == :ok
+      first_id = first.id
+      assert_receive {:offer, %{offer_id: ^first_id}}
+      refute Udo.Orders.declined?(first.id, ana.id)
+      assert Udo.Orders.declined?(other.id, ana.id)
+
+      # A taken order isn't re-sent.
+      assert Udo.Orders.resend_open(claimed.id) == {:error, :offer_taken}
+    end
+
+    test "the admin's red 'No driver' tag: open real orders after 10 minutes, never mocks", ctx do
+      %{customer: customer, order: claimed} = ctx
+      now = DateTime.utc_now()
+      waiting = order!(customer)
+      placed = fn order, minutes_ago -> %{order | inserted_at: DateTime.to_naive(DateTime.add(now, -minutes_ago * 60, :second))} end
+
+      assert Udo.Orders.no_driver_minutes(placed.(waiting, 14), now) == 14
+      assert Udo.Orders.no_driver_minutes(placed.(waiting, 9), now) == nil
+      assert Udo.Orders.no_driver_minutes(placed.(claimed, 30), now) == nil
+
+      mock_store!("grocery")
+      {:ok, mock} = Udo.Orders.create_mock_order(tester!(), "grocery")
+      assert Udo.Orders.no_driver_minutes(placed.(mock, 30), now) == nil
+    end
+  end
+
   describe "offer route lines" do
     setup %{worker: worker} do
       Udo.ZoneFixtures.stub_google()
