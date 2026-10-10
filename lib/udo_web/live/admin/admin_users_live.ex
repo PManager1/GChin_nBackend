@@ -445,9 +445,14 @@ defmodule UdoWeb.AdminUsersLive do
           <div :if={(@addresses || []) == []} class="text-center py-4 text-sm text-gray-500 bg-gray-50 rounded-lg">
             No saved addresses
           </div>
-          <div :if={(@addresses || []) != []} class="space-y-2">
-            <.address_row :for={a <- @addresses} a={a} />
-          </div>
+          <details :if={(@addresses || []) != []} class="bg-gray-50 border border-gray-200 rounded-lg">
+            <summary class="cursor-pointer px-3 py-2 text-xs font-medium text-gray-600">
+              Show addresses ({length(@addresses)})
+            </summary>
+            <div class="space-y-2 px-3 pb-3">
+              <.address_row :for={a <- @addresses} a={a} />
+            </div>
+          </details>
         </div>
 
         <div class="border-t border-gray-100 mt-4 pt-4">

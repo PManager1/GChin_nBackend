@@ -49,6 +49,15 @@ defmodule UdoWeb.AdminUsersLiveTest do
     assert html =~ "No saved addresses"
   end
 
+  test "saved addresses are folded behind a count", %{conn: conn, customer: customer} do
+    Udo.ZoneFixtures.legacy_address!(customer, "123 Fold St")
+    {:ok, view, _html} = live(conn, ~p"/admin/users")
+
+    open_card(view, customer.id)
+    assert has_element?(view, "details summary", "Show addresses (1)")
+    assert has_element?(view, "details", "123 Fold St")
+  end
+
   test "non-admins are sent home", %{customer: customer} do
     conn = login(build_conn(), customer)
     assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/users")
