@@ -114,7 +114,7 @@ def render(assigns) do
         <div class="order-4 -mx-4 h-px basis-[calc(100%+2rem)] bg-gray-200 sm:-mx-6 sm:basis-[calc(100%+3rem)] md:hidden" aria-hidden="true"></div>
 
         <!-- Delivery / Pickup toggle -->
-        <div class="order-6 font-['Nunito'] grid flex-shrink-0 cursor-pointer grid-cols-2 gap-0.5 rounded-full border border-gray-200 bg-gray-100 p-0.5 shadow-inner md:order-none">
+        <div class="order-6 grid flex-shrink-0 cursor-pointer grid-cols-2 gap-0.5 rounded-full border border-gray-200 bg-gray-100 p-0.5 shadow-inner md:order-none">
           <button
             type="button"
             phx-click="set_delivery_mode"

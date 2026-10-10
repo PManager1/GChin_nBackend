@@ -2,7 +2,7 @@
    https://tailwindcss.com/docs/configuration */
 
 
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Nunito:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Figtree:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 /* @import "tailwindcss" source(none); */
@@ -127,8 +127,8 @@
 @custom-variant landscape (@media (orientation: landscape) and (max-width: 1023px));
 
 @theme {
-  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Inter Tight', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Inter Tight', 'Figtree', ui-sans-serif, system-ui, sans-serif;
   --z-60: 60;
   --z-9999: 9999;
   --color-cream: #faf7f5;
@@ -154,7 +154,7 @@
 .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
 
 body {
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Figtree', sans-serif;
   background-color: #f9f7f5;
 }
 ::selection {
