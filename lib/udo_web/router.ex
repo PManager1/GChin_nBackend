@@ -21,6 +21,11 @@ defmodule UdoWeb.Router do
     plug UdoWeb.Plugs.ApiAuth
   end
 
+  # Signed-in admin only (Bearer token + Udo.Admin.AdminUsers.admin?/1). 401 / 403 otherwise.
+  pipeline :admin_api do
+    plug UdoWeb.Plugs.ApiAuth, admin: true
+  end
+
   # Open App button + the files iOS/Android check before letting a link open the app.
   scope "/", UdoWeb.Api do
     get "/open-app", AppConfigController, :open_app
@@ -91,8 +96,9 @@ end
 
 
 
+  # Admin tools (SUS, IC Brands screens). Every route here needs a signed-in admin.
   scope "/api/v1/admin", UdoWeb.Admin do
-    pipe_through :api
+    pipe_through [:api, :admin_api]
 
     get "/brands/:brand_id/products", ProductController, :index
     # iOS aisle items: add one item, upload a photo (R2, becomes primary), pick the primary image
@@ -133,24 +139,44 @@ end
 
     get "/orders", AdminOrderController, :index
     delete "/orders/:id", AdminOrderController, :delete
-
-  end
-
-  # Admin writes that need a signed-in admin (Bearer token; the controller checks the role).
-  scope "/api/v1/admin", UdoWeb.Admin do
-    pipe_through [:api, :api_auth]
-
     patch "/orders/:id/status", AdminOrderController, :update_status
   end
 
+  # Admin tools served by UdoWeb controllers (same paths as before). Needs a signed-in admin.
+  scope "/api/v1", UdoWeb do
+    pipe_through [:api, :admin_api]
 
-  # Svelte Admin API routes (matching /api/v1 under UdoWeb)
+    get "/admin/brands", BrandController, :index
+    post "/admin/brands", BrandController, :create
+    get "/admin/personalize", BrandController, :personalize
+    put "/admin/personalize", BrandController, :update_personalize
+    post "/admin/brands/:id/open", BrandController, :open
+    put "/admin/brands/:id", BrandController, :update
+    delete "/admin/brands/:id", BrandController, :delete
+    delete "/admin/brands/:id/carousel", BrandController, :delete_carousel
+    get "/admin/brand-tags", BrandController, :brand_tags
+    get "/admin/categories", Admin.CategoryController, :index
+
+    # Image uploads to Cloudflare R2 (optional "folder" field, default "Brands")
+    post "/admin/brands/:id/logo", UploadImageController, :brand_logo
+    post "/admin/brands/:id/banner", UploadImageController, :brand_banner
+    post "/admin/brands/:id/carousel", UploadImageController, :brand_carousel
+
+    # Brand location writes. :id is the brand id on the /brands/:id/... and /admin/brands/:id/... paths.
+    post "/brands/:id/locations", BrandLocationController, :create
+    post "/brands/:id/locations/fetch-google", BrandLocationController, :fetch_google
+    delete "/brands/:id/locations", BrandLocationController, :delete_all
+    post "/admin/brands/:id/locations", BrandLocationController, :create
+    delete "/admin/brands/:id/locations", BrandLocationController, :delete_all
+    put "/admin/locations/:id", BrandLocationController, :update
+    delete "/admin/locations/:id", BrandLocationController, :delete
+  end
+
+
+  # Public brand reads (storefront, apps). No token.
   scope "/api/v1", UdoWeb do
     pipe_through :api
 
-    get "/admin/brands", BrandController, :index
-    get "/admin/personalize", BrandController, :personalize
-    put "/admin/personalize", BrandController, :update_personalize
     get "/brands/:id/menuOnline", BrandController, :menu_online
 
     # iOS TagHome (Pizza, Burgers, ...). Must stay above "/brands/:id" or "sectioned" is read as an id.
@@ -161,35 +187,9 @@ end
 
     # Add these two routes for individual brand views:
     get "/brands/:id", BrandController, :show
-    post "/admin/brands/:id/open", BrandController, :open
-    put "/admin/brands/:id", BrandController, :update
-    delete "/admin/brands/:id", BrandController, :delete
-    delete "/admin/brands/:id/carousel", BrandController, :delete_carousel
-
-    # Image uploads to Cloudflare R2 (optional "folder" field, default "Brands")
-    post "/admin/brands/:id/logo", UploadImageController, :brand_logo
-    post "/admin/brands/:id/banner", UploadImageController, :brand_banner
-    post "/admin/brands/:id/carousel", UploadImageController, :brand_carousel
-    get "/admin/brand-tags", BrandController, :brand_tags
     get "/brands/:brand_id/aisles", Admin.ProductController, :index
-
-
     get "/brands", BrandController, :public_index
-    post "/admin/brands", BrandController, :create
-
-
-    # Brand locations
     get "/brands/:id/locations", BrandLocationController, :index
-    post "/brands/:id/locations", BrandLocationController, :create
-    post "/brands/:id/locations/fetch-google", BrandLocationController, :fetch_google
-    # SU LocationsTab (admin-prefixed). :id is the brand id here.
-    post "/admin/brands/:id/locations", BrandLocationController, :create
-    delete "/admin/brands/:id/locations", BrandLocationController, :delete_all
-    put "/admin/locations/:id", BrandLocationController, :update
-    delete "/admin/locations/:id", BrandLocationController, :delete
-    delete "/brands/:id/locations", BrandLocationController, :delete_all
-
-    get "/admin/categories", Admin.CategoryController, :index
 
     # Address autocomplete
     get "/autocomplete", BrandLocationController, :autocomplete

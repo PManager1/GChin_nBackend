@@ -158,6 +158,63 @@ defmodule Udo.PickingCompleteTest do
     assert {:ok, %Order{status: "completed"}} = Picking.deliver(order.id, ctx.worker)
   end
 
+  describe "proof of delivery" do
+    setup ctx do
+      order = pick_all(ctx.order, ctx.worker)
+      {:ok, order} = Picking.complete(order.id, ctx.worker)
+      {:ok, order} = Picking.start_delivery(order.id, ctx.worker)
+      {:ok, order: order}
+    end
+
+    test "with proof: true a photo (or a reason) is required", ctx do
+      assert {:error, :photo_required} = Picking.deliver(ctx.order.id, ctx.worker, proof: true)
+      assert {:error, :photo_required} = Picking.deliver(ctx.order.id, ctx.worker, proof: "true", photo_url: " ")
+      assert Repo.get!(Order, ctx.order.id).status == "in_transit"
+    end
+
+    test "saves the R2 photo and the note; old builds without proof still deliver", ctx do
+      {:ok, order} =
+        Picking.deliver(ctx.order.id, ctx.worker,
+          proof: true,
+          photo_url: "https://r2.test/Deliveries/delivery_1.jpeg",
+          note: "  Left by the side door  "
+        )
+
+      assert order.status == "completed"
+      assert order.delivery_photo_url == "https://r2.test/Deliveries/delivery_1.jpeg"
+      assert order.delivery_proof_note == "Left by the side door"
+      assert order.delivery_no_photo_reason == nil
+    end
+
+    test "only our own Cloudflare photos are accepted", ctx do
+      assert {:error, :invalid_photo} =
+               Picking.deliver(ctx.order.id, ctx.worker, proof: true, photo_url: "https://evil.test/x.jpg")
+    end
+
+    test "a no-photo reason delivers and is kept for admin review", ctx do
+      assert {:error, :invalid_no_photo_reason} =
+               Picking.deliver(ctx.order.id, ctx.worker, proof: true, no_photo_reason: "lazy")
+
+      assert {:error, :no_photo_details_required} =
+               Picking.deliver(ctx.order.id, ctx.worker, proof: true, no_photo_reason: "other")
+
+      {:ok, order} =
+        Picking.deliver(ctx.order.id, ctx.worker,
+          proof: true,
+          no_photo_reason: "other",
+          no_photo_details: "Customer asked for no photo"
+        )
+
+      assert order.status == "completed"
+      assert order.delivery_photo_url == nil
+      assert order.delivery_no_photo_reason == "other: Customer asked for no photo"
+    end
+
+    test "old builds send no proof and deliver as before", ctx do
+      assert {:ok, %Order{status: "completed", delivery_photo_url: nil}} = Picking.deliver(ctx.order.id, ctx.worker)
+    end
+  end
+
   test "delivery steps need a picked order", ctx do
     assert {:error, :not_picked} = Picking.start_delivery(ctx.order.id, ctx.worker)
     assert {:error, :not_picked} = Picking.deliver(ctx.order.id, ctx.worker)

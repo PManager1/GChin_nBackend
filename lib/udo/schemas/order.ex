@@ -51,6 +51,10 @@ defmodule Udo.Orders.Order do
     field :evidence_hold, :boolean, default: false
     # Last time online workers were sent this order as an offer (Udo.Orders.send_offer/2).
     field :last_offered_at, :utc_datetime
+    # Proof of delivery (Udo.Picking.deliver/3). The no-photo reason is for admins only.
+    field :delivery_photo_url, :string
+    field :delivery_proof_note, :string
+    field :delivery_no_photo_reason, :string
 
     belongs_to :user, Udo.Accounts.User
     belongs_to :shopper, Udo.Accounts.User
@@ -86,7 +90,10 @@ defmodule Udo.Orders.Order do
     :checkout_totals,
     :final_adjustments,
     :rev,
-    :payment_status
+    :payment_status,
+    :delivery_photo_url,
+    :delivery_proof_note,
+    :delivery_no_photo_reason
   ]
 
   def changeset(order, attrs) do

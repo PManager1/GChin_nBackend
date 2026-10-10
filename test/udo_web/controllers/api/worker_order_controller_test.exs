@@ -125,6 +125,42 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
       %{"data" => %{"status" => "completed", "chat" => %{"state" => "read_only"}}} =
         conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/deliver") |> json_response(200)
     end
+
+    test "deliver with proof: photo required, then saved and returned", ctx do
+      %{conn: conn, worker: worker, order: order} = ctx
+      {:ok, order} = Udo.Picking.claim(order.id, worker)
+
+      order =
+        Enum.reduce(order.items_snapshot, order, fn item, acc ->
+          line = line(acc, item["name"])
+          extra = if line["sold_by_weight"], do: %{"weight" => "2"}, else: %{}
+          params = Map.merge(%{"status" => "found", "base_version" => line["version"]}, extra)
+          {:ok, acc} = Udo.Picking.update_item(acc.id, worker, line["line_id"], params)
+          acc
+        end)
+
+      {:ok, _} = Udo.Picking.complete(order.id, worker)
+      {:ok, _} = Udo.Picking.start_delivery(order.id, worker)
+      path = ~p"/api/v1/worker/orders/#{order.id}/deliver"
+
+      assert %{"error" => "photo_required", "data" => %{"status" => "in_transit"}} =
+               conn |> authed(worker) |> post(path, %{"proof" => true}) |> json_response(422)
+
+      %{"data" => delivered} =
+        conn
+        |> authed(worker)
+        |> post(path, %{
+          "proof" => true,
+          "photo_url" => "https://r2.test/Deliveries/delivery_1.jpeg",
+          "note" => "By the door"
+        })
+        |> json_response(200)
+
+      assert delivered["status"] == "completed"
+      assert delivered["delivery_photo_url"] == "https://r2.test/Deliveries/delivery_1.jpeg"
+      assert delivered["delivery_proof_note"] == "By the door"
+      refute Map.has_key?(delivered, "delivery_no_photo_reason")
+    end
   end
 
   describe "customer cancel" do

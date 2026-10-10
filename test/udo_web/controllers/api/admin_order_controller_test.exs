@@ -23,6 +23,34 @@ defmodule UdoWeb.Api.AdminOrderControllerTest do
     assert Udo.Repo.get!(Udo.Orders.Order, order.id).status == "confirmed"
   end
 
+  describe "admin API lock (:admin_api pipeline)" do
+    test "admin routes refuse no token (401) and non-admins (403)", %{conn: conn} do
+      user = user!()
+
+      for {method, path} <- [
+            {:get, "/api/v1/admin/users"},
+            {:post, "/api/v1/admin/brands/some-brand/products"},
+            {:delete, "/api/v1/admin/brands/some-brand"},
+            {:post, "/api/v1/brands/some-brand/locations"},
+            {:delete, "/api/v1/admin/locations/some-location"}
+          ] do
+        assert conn |> dispatch(@endpoint, method, path, %{}) |> json_response(401)
+
+        assert %{"error" => "Admins only"} =
+                 conn |> authed(user) |> dispatch(@endpoint, method, path, %{}) |> json_response(403)
+      end
+    end
+
+    test "an admin gets through", %{conn: conn} do
+      assert conn |> authed(admin!()) |> get(~p"/api/v1/admin/users") |> json_response(200)
+    end
+
+    test "public brand reads still need no token", %{conn: conn} do
+      refute conn |> get(~p"/api/v1/brands") |> Map.get(:status) in [401, 403]
+      refute conn |> get(~p"/api/v1/brands/some-brand/locations") |> Map.get(:status) in [401, 403]
+    end
+  end
+
   test "an admin moves the order; bad moves get a readable error", %{conn: conn, order: order} do
     admin = admin!()
     path = ~p"/api/v1/admin/orders/#{order.id}/status"

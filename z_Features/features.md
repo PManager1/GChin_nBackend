@@ -47,6 +47,8 @@ Anything else ?
 but do let him use IC and AC / do shopping and other things online. 
 
 
+> when the woeker IP takes the image  the image shoudl show up on the IC app. 
+
 
 
 Live picking screen

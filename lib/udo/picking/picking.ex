@@ -380,16 +380,69 @@ defmodule Udo.Picking do
   """
   def deliver(order_id, worker, opts \\ []) do
     now = now(opts)
+    proof = delivery_proof(opts)
 
     mutate(order_id, :delivered, fn order ->
       cond do
         order.shopper_id != worker.id -> {:error, :not_your_order}
         order.status == "completed" -> :noop
         order.status not in ["picked", "in_transit"] -> {:error, :not_picked}
-        true -> {:ok, %{status: "completed", delivered_at: now}, &Udo.Payments.capture/1}
+        match?({:error, _}, proof) -> proof
+        true ->
+          {:ok, changes} = proof
+          {:ok, Map.merge(%{status: "completed", delivered_at: now}, changes), &Udo.Payments.capture/1}
       end
     end)
   end
+
+  @no_photo_reasons ~w(camera_broken no_signal other)
+
+  # Proof of delivery from the driver app. Builds with the photo step send `proof: true`:
+  # then a photo on our Cloudflare R2 is required, or a no-photo reason (flagged for
+  # admin review). Old builds send nothing and deliver as before.
+  #   :photo_url        - R2 URL from POST /upload/image
+  #   :note             - the driver's note to the customer (optional)
+  #   :no_photo_reason  - camera_broken | no_signal | other
+  #   :no_photo_details - free text, required for "other"
+  defp delivery_proof(opts) do
+    photo = blank_to_nil(opts[:photo_url])
+    reason = blank_to_nil(opts[:no_photo_reason])
+    details = opts[:no_photo_details] |> blank_to_nil() |> cap(200)
+
+    cond do
+      photo && not Udo.Upload.UploadImage.r2_url?(photo) ->
+        {:error, :invalid_photo}
+
+      reason && reason not in @no_photo_reasons ->
+        {:error, :invalid_no_photo_reason}
+
+      reason == "other" and is_nil(details) ->
+        {:error, :no_photo_details_required}
+
+      opts[:proof] in [true, "true"] and is_nil(photo) and is_nil(reason) ->
+        {:error, :photo_required}
+
+      true ->
+        {:ok,
+         %{
+           delivery_photo_url: photo,
+           delivery_proof_note: opts[:note] |> blank_to_nil() |> cap(500),
+           delivery_no_photo_reason: if(photo, do: nil, else: reason && Enum.join([reason | List.wrap(details)], ": "))
+         }}
+    end
+  end
+
+  defp blank_to_nil(value) when is_binary(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp blank_to_nil(_), do: nil
+
+  defp cap(nil, _max), do: nil
+  defp cap(text, max), do: String.slice(text, 0, max)
 
   defp release_changes(order, reason) do
     items =

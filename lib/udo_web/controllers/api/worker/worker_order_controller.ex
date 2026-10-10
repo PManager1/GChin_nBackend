@@ -87,7 +87,19 @@ defmodule UdoWeb.Api.WorkerOrderController do
 
   def start_delivery(conn, %{"id" => id}), do: reply(conn, id, Picking.start_delivery(id, conn.assigns.current_user))
 
-  def deliver(conn, %{"id" => id}), do: reply(conn, id, Picking.deliver(id, conn.assigns.current_user))
+  # Body (IP builds with the photo step): proof: true, photo_url, note,
+  # no_photo_reason, no_photo_details. Old builds send no body.
+  def deliver(conn, %{"id" => id} = params) do
+    proof = [
+      proof: params["proof"],
+      photo_url: params["photo_url"],
+      note: params["note"],
+      no_photo_reason: params["no_photo_reason"],
+      no_photo_details: params["no_photo_details"]
+    ]
+
+    reply(conn, id, Picking.deliver(id, conn.assigns.current_user, proof))
+  end
 
   def search_products(conn, %{"brand_id" => brand_id} = params) do
     json(conn, %{data: Udo.Products.search_store(brand_id, params["q"])})
@@ -176,6 +188,10 @@ defmodule UdoWeb.Api.WorkerOrderController do
   defp error_status(:invalid_substitute), do: {:unprocessable_entity, "invalid_substitute"}
   defp error_status(:payment_not_authorized), do: {:conflict, "payment_not_authorized"}
   defp error_status({:unfinished, _line_ids}), do: {:conflict, "unfinished"}
+  defp error_status(:photo_required), do: {:unprocessable_entity, "photo_required"}
+  defp error_status(:invalid_photo), do: {:unprocessable_entity, "invalid_photo"}
+  defp error_status(:invalid_no_photo_reason), do: {:unprocessable_entity, "invalid_no_photo_reason"}
+  defp error_status(:no_photo_details_required), do: {:unprocessable_entity, "no_photo_details_required"}
   defp error_status(:not_picked), do: {:conflict, "not_picked"}
   defp error_status(_), do: {:unprocessable_entity, "invalid"}
 

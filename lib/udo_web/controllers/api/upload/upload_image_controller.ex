@@ -10,10 +10,17 @@ defmodule UdoWeb.UploadImageController do
   # Every action accepts an optional "folder" form field.
   # Without it, images go in the "Brands" folder on Cloudflare R2.
 
+  # Same limits as product photos (ProductController).
+  @image_types ~w(image/jpeg image/png image/heic image/heif image/webp)
+  @max_bytes 10_000_000
+
   # POST /api/v1/upload/image   form: image, folder (optional)
-  # Uploads only; nothing is saved to the database.
+  # Uploads only; nothing is saved to the database. Signed-in users only (router :api_auth).
   def create(conn, params) do
-    case UploadImage.upload(params["image"], params["folder"]) do
+    case UploadImage.upload(params["image"], params["folder"],
+           allowed_types: @image_types,
+           max_bytes: @max_bytes
+         ) do
       {:ok, url} -> json(conn, %{url: url})
       {:error, reason} -> upload_error(conn, reason)
     end
