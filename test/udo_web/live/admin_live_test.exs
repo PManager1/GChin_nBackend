@@ -98,4 +98,71 @@ defmodule UdoWeb.AdminLiveTest do
       assert view |> element("#seen-ac") |> render() =~ "No launches reported yet."
     end
   end
+
+  describe "drag-and-drop card order" do
+    # Ids of the cards in a grid, in the order they appear on the page.
+    defp card_order(html, prefix) do
+      Regex.scan(~r/id="#{prefix}([^"]+)"/, html, capture: :all_but_first) |> List.flatten()
+    end
+
+    test "a new order is saved for everyone and shown on the next visit", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin")
+
+      render_hook(view, "reorder_cards", %{"ids" => ["zones", "orders", "min-version"]})
+
+      saved = Udo.Personalize.get()["adminDashboard"]["cardOrder"]
+      assert Enum.take(saved, 3) == ["zones", "orders", "min-version"]
+      # Cards missing from the list are added back at the end.
+      assert length(saved) == 13 + 20
+
+      {:ok, _view, html} = live(conn, ~p"/admin")
+      assert html |> card_order("dash-") |> Enum.take(3) == ["zones", "orders", "min-version"]
+    end
+
+    test "unknown ids are dropped", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin")
+
+      render_hook(view, "reorder_cards", %{"ids" => ["nope", "drivers", "drivers"]})
+
+      saved = Udo.Personalize.get()["adminDashboard"]["cardOrder"]
+      refute "nope" in saved
+      assert hd(saved) == "drivers"
+      assert saved == Enum.uniq(saved)
+    end
+
+    test "SUS-this cards and our cards can be mixed in one order", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin")
+
+      render_hook(view, "reorder_cards", %{"ids" => ["sus-pricing", "orders", "sus-users-management"]})
+
+      {:ok, _view, html} = live(conn, ~p"/admin")
+      assert html |> card_order("dash-") |> Enum.take(3) == ["sus-pricing", "orders", "sus-users-management"]
+    end
+  end
+
+  describe "search bar" do
+    test "hides cards that don't match the title or description", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin")
+
+      view |> form("#card-search", q: "refund") |> render_change()
+
+      assert has_element?(view, "#dash-refunds:not(.hidden)")
+      assert has_element?(view, "#dash-orders.hidden")
+      # SUS-this cards match on their description too ("neighborhoods" is only in Zone Interests').
+      view |> form("#card-search", q: "NEIGHBORHOODS") |> render_change()
+      assert has_element?(view, "#dash-sus-zone-interests:not(.hidden)")
+      assert has_element?(view, "#dash-refunds.hidden")
+    end
+
+    test "shows a message when nothing matches, and everything again when cleared", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin")
+
+      view |> form("#card-search", q: "zzzz") |> render_change()
+      assert has_element?(view, "#no-cards")
+
+      view |> form("#card-search", q: "") |> render_change()
+      refute has_element?(view, "#no-cards")
+      refute has_element?(view, "#admin-cards > .hidden")
+    end
+  end
 end

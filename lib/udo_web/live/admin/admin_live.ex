@@ -35,6 +35,35 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🔎", title: "Search Overlay Items", description: "Toggle search suggestions on/off. Manage recent, popular & trending items.", badge: "LIVE", links: [{"Open Admin Page →", "/searchOverlayAdmin/"}]}
   ]
 
+  # SUS-this cards by id ("sus-users-management", ...), so they can sit anywhere in the grid.
+  @sus_list Enum.map(@sus_cards, fn c ->
+              {"sus-" <> (c.title |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "-") |> String.trim("-")), c}
+            end)
+  @sus_by_id Map.new(@sus_list)
+
+  # Default order of all cards on the page (our cards, then the SUS-this ones). Admins can
+  # drag any card anywhere; the order is saved for everyone in Udo.Personalize under
+  # "adminDashboard" => "cardOrder".
+  @card_ids ~w(orders notify-providers min-version active-users drivers stores delivery-time
+               reviews refunds support promos abandoned-carts zones) ++ Enum.map(@sus_list, &elem(&1, 0))
+
+  # Titles of our cards, also used by the search bar.
+  @card_titles %{
+    "orders" => "1 -----------",
+    "notify-providers" => "Send Notification to All Providers",
+    "active-users" => "2 ----------- Users",
+    "drivers" => "-----------3 Online",
+    "stores" => "-----------5",
+    "delivery-time" => "Avg Delivery Time",
+    "reviews" => "Reviews",
+    "refunds" => "Refunds",
+    "support" => "Support Chats",
+    "promos" => "Promos Used",
+    "abandoned-carts" => "Abandoned Carts",
+    "zones" => "Delivery Zones",
+    "min-version" => "App updates - Min Version"
+  }
+
   # App updates - Min Version card: labels for the 4 apps (Udo.AppVersion.apps/0).
   @app_labels %{"ic" => "iOS Customer", "ip" => "iOS Pro", "ac" => "Android Customer", "ap" => "Android Pro"}
 
@@ -59,13 +88,17 @@ defmodule UdoWeb.AdminLive do
 
   @impl true
   def mount(_params, _session, socket) do
+    saved = Udo.Personalize.get()["adminDashboard"] || %{}
+
     {:ok,
      assign(socket,
        page_title: "Admin · U-DO",
        expanded_id: nil,
+       search: "",
        notification_text: "",
        sending: false,
-       sent_notifications: []
+       sent_notifications: [],
+       card_order: ordered(saved["cardOrder"], @card_ids)
      )
      |> load_min_version(), layout: {UdoWeb.Layouts, :app}}
   end
@@ -90,6 +123,18 @@ defmodule UdoWeb.AdminLive do
   def handle_event("toggle_card", %{"id" => id}, socket) do
     expanded_id = if socket.assigns.expanded_id == id, do: nil, else: id
     {:noreply, assign(socket, expanded_id: expanded_id)}
+  end
+
+  # Sent by the .SortableCards hook after a drag. Saved for all admins.
+  def handle_event("reorder_cards", %{"ids" => ids}, socket) when is_list(ids) do
+    order = ordered(ids, @card_ids)
+    Udo.Personalize.update(%{"adminDashboard" => %{"cardOrder" => order}})
+    Logger.info("[admin] card order saved by #{user_label(socket.assigns[:current_user])}")
+    {:noreply, assign(socket, card_order: order)}
+  end
+
+  def handle_event("search_cards", %{"q" => q}, socket) do
+    {:noreply, assign(socket, search: q)}
   end
 
   def handle_event("notification_change", %{"message" => text}, socket) do
@@ -152,6 +197,29 @@ defmodule UdoWeb.AdminLive do
         {:noreply, assign(socket, msg_form: Map.merge(socket.assigns.msg_form, params), msg_errors: errors)}
     end
   end
+
+  defp card_title(id), do: @card_titles[id]
+
+  # Search bar: case-insensitive match on the card title (and description for SUS-this cards).
+  defp card_matches?(id, search) do
+    case String.trim(search) do
+      "" ->
+        true
+
+      q ->
+        sus = @sus_by_id[id]
+        text = if sus, do: sus.title <> " " <> sus.description, else: card_title(id)
+        String.contains?(String.downcase(text), String.downcase(q))
+    end
+  end
+
+  # Saved ids that still exist, then any card not in the saved list (e.g. a new one).
+  defp ordered(saved, defaults) when is_list(saved) do
+    saved = Enum.filter(Enum.uniq(saved), &(&1 in defaults))
+    saved ++ (defaults -- saved)
+  end
+
+  defp ordered(_saved, defaults), do: defaults
 
   defp save_min_versions(socket, params) do
     case Udo.AppVersion.update(params) do
@@ -231,17 +299,92 @@ defmodule UdoWeb.AdminLive do
             Admin (5000) ↗
           </a>
         </div>
-        <p class="text-sm text-gray-500 mt-1">Click a card to see more details</p>
+        <p class="text-sm text-gray-500 mt-1">Click a card to see more details. Drag a card to move it.</p>
+        <form id="card-search" phx-change="search_cards" phx-submit="search_cards" class="mt-4">
+          <input
+            type="search"
+            name="q"
+            value={@search}
+            phx-debounce="150"
+            placeholder="Search cards…"
+            autocomplete="off"
+            class="w-full sm:max-w-sm rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 focus:border-orange-400 focus:ring-2 focus:ring-orange-200 focus:outline-none"
+          />
+        </form>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-        <.orders_card expanded_id={@expanded_id} />
-        <.notify_providers_card
-          expanded_id={@expanded_id}
-          text={@notification_text}
-          sending={@sending}
-          sent={@sent_notifications}
-        />
+      <p :if={!Enum.any?(@card_order, &card_matches?(&1, @search))} id="no-cards" class="text-sm text-gray-500">
+        No cards match "{@search}".
+      </p>
+
+      <div id="admin-cards" phx-hook=".SortableCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+        <div
+          :for={id <- @card_order}
+          id={"dash-" <> id}
+          data-id={id}
+          class={["cursor-move", !card_matches?(id, @search) && "hidden", id == "min-version" && @expanded_id == id && "sm:col-span-2 lg:col-span-3"]}
+        >
+          <.dashboard_card {assigns} id={id} />
+        </div>
+      </div>
+    </div>
+
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".SortableCards">
+      // Plain browser drag-and-drop. Each child of the grid is a card with data-id.
+      // After a drop, the new order is sent to the server, which saves it for everyone.
+      export default {
+        mounted() {
+          let dragged = null
+
+          // Only drag when the press isn't on a form field, button or link.
+          this.el.addEventListener("pointerdown", e => {
+            const card = e.target.closest("[data-id]")
+            if (card) card.draggable = !e.target.closest("input, textarea, select, button, a")
+          })
+
+          this.el.addEventListener("dragstart", e => {
+            dragged = e.target.closest("[data-id]")
+            if (!dragged) return
+            e.dataTransfer.effectAllowed = "move"
+            dragged.classList.add("opacity-40")
+          })
+
+          this.el.addEventListener("dragover", e => {
+            if (!dragged) return
+            e.preventDefault()
+            const over = e.target.closest("[data-id]")
+            if (!over || over === dragged || over.parentElement !== this.el) return
+            const box = over.getBoundingClientRect()
+            const after = e.clientY > box.top + box.height / 2 || e.clientX > box.left + box.width / 2
+            over.parentElement.insertBefore(dragged, after ? over.nextSibling : over)
+          })
+
+          this.el.addEventListener("drop", e => e.preventDefault())
+
+          this.el.addEventListener("dragend", () => {
+            if (!dragged) return
+            dragged.classList.remove("opacity-40")
+            dragged.draggable = false
+            dragged = null
+            const ids = [...this.el.children].map(c => c.dataset.id)
+            this.pushEvent("reorder_cards", {ids})
+          })
+        }
+      }
+    </script>
+    """
+  end
+
+  # Picks the card component for an id in @card_order (our cards or a SUS-this one).
+  defp dashboard_card(%{id: id} = assigns) do
+    case id do
+      "orders" -> ~H"<.orders_card expanded_id={@expanded_id} />"
+      "notify-providers" ->
+        ~H"""
+        <.notify_providers_card expanded_id={@expanded_id} text={@notification_text} sending={@sending} sent={@sent_notifications} />
+        """
+      "min-version" ->
+        ~H"""
         <.min_version_card
           expanded_id={@expanded_id}
           settings={@mv_settings}
@@ -252,27 +395,21 @@ defmodule UdoWeb.AdminLive do
           msg_form={@msg_form}
           msg_errors={@msg_errors}
         />
-        <.active_users_card expanded_id={@expanded_id} />
-
-        <.drivers_card expanded_id={@expanded_id} />
-        <.stores_card expanded_id={@expanded_id} />
-        <.delivery_time_card expanded_id={@expanded_id} />
-
-        <.reviews_card expanded_id={@expanded_id} />
-        <.refunds_card expanded_id={@expanded_id} />
-        <.support_card expanded_id={@expanded_id} />
-
-        <.promos_card expanded_id={@expanded_id} />
-        <.abandoned_carts_card expanded_id={@expanded_id} />
-        <.zones_card expanded_id={@expanded_id} />
-      </div>
-
-      <h2 class="mt-10 mb-4 text-lg font-semibold text-gray-800">From SUS-this admin</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-        <.link_card :for={c <- sus_cards()} {c} />
-      </div>
-    </div>
-    """
+        """
+      "active-users" -> ~H"<.active_users_card expanded_id={@expanded_id} />"
+      "drivers" -> ~H"<.drivers_card expanded_id={@expanded_id} />"
+      "stores" -> ~H"<.stores_card expanded_id={@expanded_id} />"
+      "delivery-time" -> ~H"<.delivery_time_card expanded_id={@expanded_id} />"
+      "reviews" -> ~H"<.reviews_card expanded_id={@expanded_id} />"
+      "refunds" -> ~H"<.refunds_card expanded_id={@expanded_id} />"
+      "support" -> ~H"<.support_card expanded_id={@expanded_id} />"
+      "promos" -> ~H"<.promos_card expanded_id={@expanded_id} />"
+      "abandoned-carts" -> ~H"<.abandoned_carts_card expanded_id={@expanded_id} />"
+      "zones" -> ~H"<.zones_card expanded_id={@expanded_id} />"
+      sus_id ->
+        assigns = assign(assigns, :sus, @sus_by_id[sus_id])
+        ~H"<.link_card {@sus} />"
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -281,7 +418,7 @@ defmodule UdoWeb.AdminLive do
 
   defp orders_card(assigns) do
     ~H"""
-    <.card id="orders" icon="📦" title="1 -----------" expanded_id={@expanded_id}>
+    <.card id="orders" icon="📦" title={card_title("orders")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">128</p></:summary>
       <.rows items={["Pending: 23", "In transit: 41", "Completed: 64"]} />
       <p class="text-sm text-gray-600">Peak hour was 6–7 PM.</p>
@@ -297,7 +434,7 @@ defmodule UdoWeb.AdminLive do
 
   defp notify_providers_card(assigns) do
     ~H"""
-    <.card id="notify-providers" icon="🔔" title="Send Notification to All Providers" expanded_id={@expanded_id}>
+    <.card id="notify-providers" icon="🔔" title={card_title("notify-providers")} expanded_id={@expanded_id}>
       <:summary>
         <p class="text-sm text-gray-600">
           {length(@sent)} sent this session
@@ -355,9 +492,8 @@ defmodule UdoWeb.AdminLive do
     <.card
       id="min-version"
       icon="⬆️"
-      title="App updates - Min Version"
+      title={card_title("min-version")}
       expanded_id={@expanded_id}
-      class={@expanded_id == "min-version" && "sm:col-span-2 lg:col-span-3"}
     >
       <:summary>
         <p class="text-sm text-gray-600">
@@ -527,7 +663,7 @@ defmodule UdoWeb.AdminLive do
 
   defp active_users_card(assigns) do
     ~H"""
-    <.card id="active-users" icon="🧑‍🤝‍🧑" title="2 ----------- Users" expanded_id={@expanded_id}>
+    <.card id="active-users" icon="🧑‍🤝‍🧑" title={card_title("active-users")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">1,942</p></:summary>
       <.rows items={["New signups: 87", "Returning: 1,855", "Churned: 12"]} />
       <p class="text-sm text-gray-600">Most active area: Washington, DC.</p>
@@ -537,7 +673,7 @@ defmodule UdoWeb.AdminLive do
 
   defp drivers_card(assigns) do
     ~H"""
-    <.card id="drivers" icon="🛵" title="-----------3 Online" expanded_id={@expanded_id}>
+    <.card id="drivers" icon="🛵" title={card_title("drivers")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">56</p></:summary>
       <.rows items={["On delivery: 38", "Idle: 18", "Avg rating: 4.8"]} />
       <p class="text-sm text-gray-600">3 drivers flagged for late deliveries.</p>
@@ -547,7 +683,7 @@ defmodule UdoWeb.AdminLive do
 
   defp stores_card(assigns) do
     ~H"""
-    <.card id="stores" icon="🏬" title="-----------5" expanded_id={@expanded_id}>
+    <.card id="stores" icon="🏬" title={card_title("stores")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">73</p></:summary>
       <.rows items={["Open now: 61", "Closed: 12", "Pending approval: 4"]} />
       <p class="text-sm text-gray-600">Newest store: Fresh Mart.</p>
@@ -557,7 +693,7 @@ defmodule UdoWeb.AdminLive do
 
   defp delivery_time_card(assigns) do
     ~H"""
-    <.card id="delivery-time" icon="⏱️" title="Avg Delivery Time" expanded_id={@expanded_id}>
+    <.card id="delivery-time" icon="⏱️" title={card_title("delivery-time")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">32 min</p></:summary>
       <.rows items={["Standard: 38 min", "Priority: 24 min", "Scheduled: on time 96%"]} />
       <.bars />
@@ -567,7 +703,7 @@ defmodule UdoWeb.AdminLive do
 
   defp reviews_card(assigns) do
     ~H"""
-    <.card id="reviews" icon="⭐" title="Reviews" expanded_id={@expanded_id}>
+    <.card id="reviews" icon="⭐" title={card_title("reviews")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">4.7</p></:summary>
       <.rows items={["5 stars: 812", "4 stars: 203", "1–3 stars: 41"]} />
       <p class="text-sm text-gray-600">Top complaint: missing items.</p>
@@ -577,7 +713,7 @@ defmodule UdoWeb.AdminLive do
 
   defp refunds_card(assigns) do
     ~H"""
-    <.card id="refunds" icon="🔁" title="Refunds" expanded_id={@expanded_id}>
+    <.card id="refunds" icon="🔁" title={card_title("refunds")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">9</p></:summary>
       <.rows items={["Approved: 6", "Pending: 2", "Denied: 1"]} />
       <p class="text-sm text-gray-600">Total refunded: $214.50.</p>
@@ -587,7 +723,7 @@ defmodule UdoWeb.AdminLive do
 
   defp support_card(assigns) do
     ~H"""
-    <.card id="support" icon="💬" title="Support Chats" expanded_id={@expanded_id}>
+    <.card id="support" icon="💬" title={card_title("support")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">34</p></:summary>
       <.rows items={["Open: 7", "Resolved: 27", "Avg response: 2 min"]} />
     </.card>
@@ -596,7 +732,7 @@ defmodule UdoWeb.AdminLive do
 
   defp promos_card(assigns) do
     ~H"""
-    <.card id="promos" icon="🏷️" title="Promos Used" expanded_id={@expanded_id}>
+    <.card id="promos" icon="🏷️" title={card_title("promos")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">211</p></:summary>
       <.rows items={["WELCOME10: 120", "FREESHIP: 64", "FALL25: 27"]} />
       <p class="text-sm text-gray-600">FALL25 expires Oct 31.</p>
@@ -606,7 +742,7 @@ defmodule UdoWeb.AdminLive do
 
   defp abandoned_carts_card(assigns) do
     ~H"""
-    <.card id="abandoned-carts" icon="🛒" title="Abandoned Carts" expanded_id={@expanded_id}>
+    <.card id="abandoned-carts" icon="🛒" title={card_title("abandoned-carts")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">47</p></:summary>
       <.rows items={["Avg cart value: $42", "Recovered: 11", "Reminder emails sent: 36"]} />
     </.card>
@@ -615,7 +751,7 @@ defmodule UdoWeb.AdminLive do
 
   defp zones_card(assigns) do
     ~H"""
-    <.card id="zones" icon="📍" title="Delivery Zones" expanded_id={@expanded_id}>
+    <.card id="zones" icon="📍" title={card_title("zones")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">8</p></:summary>
       <.rows items={["Busiest: Downtown", "Slowest: Northeast", "New zone planned: Arlington"]} />
     </.card>
@@ -681,7 +817,6 @@ defmodule UdoWeb.AdminLive do
     """
   end
 
-  defp sus_cards, do: @sus_cards
 
   attr :icon, :string, required: true
   attr :title, :string, required: true
