@@ -1,6 +1,11 @@
 **_Big ones _**
 
 
+> Big - IP - we want the worker to be hooked on stipe ie as he keep on accepting the offers, his money in the stripe account shoudl keep on going up and it shoudl be reflected on the IP's Earnings tab. 
+
+
+
+
 > Big - On IP make the test api work. 
 
 > Big -  Finish the /Store to synch the cart and also update its design like we used to have. 
@@ -352,6 +357,9 @@ Tell people messages are saved. Add a small line in the chat, like “Voice mess
 
 
 **_Before Launch _**
+
+> make sure the /admin on 4000 is protected only for users with admin previlege. 
+
 
 The chat / message functionaity currenlty anybody with provider and customer role can chat with each other 
 But in real world we should only let them chat if they are matched i.e. ONLY if the driver has accepted that order not otherwise. 

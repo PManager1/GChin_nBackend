@@ -9,10 +9,11 @@ defmodule UdoWeb.AdminLive do
 
   # Copies of the cards on the SUS-this admin home (SUS-this/src/routes/admin/+page.svelte).
   # Cards only: their pages still live in SUS-this, so links open it on port 5000.
+  # A link tagged :here is a page already copied into this app (e.g. /admin/orders).
   @sus_base "http://localhost:5000"
 
   @sus_cards [
-    %{icon: "👥", title: "Users Management", description: "CRUD operations for users and profiles.", links: [{"Open Users Page →", "/admin/users"}]},
+    %{icon: "👥", title: "Users Management", description: "CRUD operations for users and profiles.", links: [{"Open Users Page →", "/admin/users", :here}]},
     %{icon: "➕", title: "Add Food Item", description: "Add new food items to restaurant menus with images and pricing.", badge: "PAGE", links: [{"Open Page →", "/AddFoodItem/"}]},
     %{icon: "🏷️", title: "Food Categories", description: "Manage shared food categories that appear on /addfooditem. Edit, delete, and toggle on/off.", badge: "PAGE", links: [{"Open Admin Page →", "/foodcategories/"}]},
     %{icon: "🧑‍🍳", title: "Restaurant Owners", description: "View all users and their linked restaurants. Click to expand restaurant details.", badge: "PAGE", links: [{"Open Restaurant Owners →", "/admin/restaurant-owners/"}]},
@@ -20,10 +21,10 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🍽️", title: "Restaurants", description: "Browse and filter restaurants by category.", badge: "API"},
     %{icon: "📋", title: "All Services", description: "View, enable & disable all service categories available on the platform.", badge: "PAGE", links: [{"Open Services Page →", "/admin/services"}]},
     %{icon: "🏢", title: "Brands", description: "Manage enterprise brands — Pizza Hut, Safeway, Taco Bell. Brands, locations, menus & catalogs.", badge: "PAGE", links: [{"Open Brands →", "/admin/brands"}, {"open BrandInfo", "/admin/brandinfo"}]},
-    %{icon: "🧾", title: "Orders", description: "View all brand orders — grocery, restaurant, pharmacy, and convenience store orders with status tracking.", badge: "PAGE", links: [{"Open Orders →", "/admin/orders"}]},
+    %{icon: "🧾", title: "Orders", description: "View all brand orders — grocery, restaurant, pharmacy, and convenience store orders with status tracking.", badge: "PAGE", links: [{"Open Orders →", "/admin/orders", :here}]},
     %{icon: "🎁", title: "AppData", description: "User analytics, referral tracking, and campus logistics.", badge: "PAGE", links: [{"Open Rewards →", "/admin/rewards"}, {"Open AppData →", "/admin/appdata"}]},
     %{icon: "📍", title: "Downloads", description: "View where users opened the app after download.", badge: "PAGE", links: [{"Open Downloads →", "/admin/downloads"}]},
-    %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/admin/zone-interests"}]},
+    %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/admin/zone-interests", :here}]},
     %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
     %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Internal Model →", "/Model-Internal"}]},
     %{icon: "🔔", title: "Push Notifications", description: "Send push notifications to iOS users."},
@@ -417,13 +418,13 @@ defmodule UdoWeb.AdminLive do
           </span>
           <div :if={@links != []} class="flex flex-wrap items-center gap-3 mt-2">
             <a
-              :for={{label, path} <- @links}
-              href={@base <> path}
+              :for={link <- @links}
+              href={link_href(@base, link)}
               target="_blank"
               rel="noopener noreferrer"
               class="text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline"
             >
-              {label}
+              {elem(link, 0)}
             </a>
           </div>
         </div>
@@ -431,6 +432,9 @@ defmodule UdoWeb.AdminLive do
     </div>
     """
   end
+
+  defp link_href(_base, {_label, path, :here}), do: path
+  defp link_href(base, {_label, path}), do: base <> path
 
   attr :items, :list, required: true
 

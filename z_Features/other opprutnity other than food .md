@@ -26,5 +26,14 @@ https://www.youtube.com/watch?v=mAyZZc_DjSE
 
 
 
+> Let people post coments anonymously for the houses  and homes speically the students 
+who will be living with the other residents. 
+so let pepole know whats the real truth of the house they will be moving in . 
+
+Its like glassdoor of rental  houses/ homes. 
+
+
+
+
 
 

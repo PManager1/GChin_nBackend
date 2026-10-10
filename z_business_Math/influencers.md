@@ -15,3 +15,11 @@ Would you be interested in hearing more about it? If so, got 10 minutes for a qu
 Thanks! 🙏
 
 
+Another influencer 
+https://www.youtube.com/watch?v=e1i8vz5E5vs
+
+This guy 
+https://youtu.be/e1i8vz5E5vs?t=5
+
+
+

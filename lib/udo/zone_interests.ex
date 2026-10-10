@@ -54,6 +54,12 @@ defmodule Udo.ZoneInterests do
     end
   end
 
+  @doc "Every waitlist entry, newest first (admin /admin/zone-interests)."
+  @spec list_all() :: [ZoneInterest.t()]
+  def list_all do
+    Repo.all(from z in ZoneInterest, order_by: [desc: z.inserted_at])
+  end
+
   @doc "The contact we already have on file, email first."
   def default_contact(%{email: email}) when is_binary(email) and email != "", do: email
   def default_contact(%{phone: phone}) when is_binary(phone) and phone != "", do: phone

@@ -1,0 +1,91 @@
+defmodule UdoWeb.AdminOrdersLiveTest do
+  use UdoWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest
+  import Udo.ChatFixtures, only: [user!: 0]
+
+  alias Udo.Admin.AdminProfile
+  alias Udo.Orders.Order
+  alias Udo.Picking.Items
+  alias Udo.Repo
+
+  defp login(conn, user),
+    do: init_test_session(conn, %{"user_token" => Udo.Accounts.generate_user_session_token(user)})
+
+  setup %{conn: conn} do
+    admin = user!()
+    Repo.insert!(%AdminProfile{id: admin.id, roles: ["admin"]})
+    customer = user!()
+
+    # No payment_intent_id, so status changes never reach Stripe.
+    order =
+      %Order{}
+      |> Order.changeset(%{
+        user_id: customer.id,
+        brand_id: "brand-1",
+        brand_name: "Fresh Mart",
+        subtotal: "6.98",
+        delivery_fee: "2.00",
+        service_fee: "1.00",
+        tax: "0.56",
+        tip: "0.00",
+        total_amount: "10.54",
+        delivery_address: %{"street" => "1 Main St", "city" => "DC"},
+        items_snapshot: [Items.new_line(%{"name" => "Milk", "price" => 3.49, "qty" => 2})],
+        status: "confirmed"
+      })
+      |> Repo.insert!()
+
+    {:ok, conn: login(conn, admin), order: order, customer: customer}
+  end
+
+  test "admin sees the order and can expand it", %{conn: conn, order: order} do
+    {:ok, view, html} = live(conn, ~p"/admin/orders")
+
+    assert html =~ "Brand Orders"
+    assert html =~ "Fresh Mart"
+    assert html =~ "$10.54"
+
+    html = view |> element(~s|[phx-click="toggle"][phx-value-id="#{order.id}"]|, "Fresh Mart") |> render_click()
+    assert html =~ "Milk"
+    assert html =~ "1 Main St"
+  end
+
+  test "non-admins are sent home", %{customer: customer} do
+    conn = login(build_conn(), customer)
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/orders")
+  end
+
+  test "cancel asks first, then cancels the order", %{conn: conn, order: order} do
+    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+
+    view
+    |> form("#status-form-#{order.id}-0", %{order_id: order.id, status: "cancelled"})
+    |> render_change()
+
+    assert has_element?(view, "#status-confirm", "Cancel this order?")
+    assert Repo.get!(Order, order.id).status == "confirmed"
+
+    view |> form("#status-confirm", %{reason: "test"}) |> render_submit()
+
+    refute has_element?(view, "#status-confirm")
+    assert Repo.get!(Order, order.id).status == "cancelled"
+  end
+
+  test "delete removes an unclaimed order", %{conn: conn, order: order} do
+    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+
+    view |> element(~s|button[phx-click="delete"][phx-value-id="#{order.id}"]|) |> render_click()
+
+    refute render(view) =~ "Fresh Mart"
+    assert Repo.get(Order, order.id) == nil
+  end
+
+  test "send text msg switch is saved", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+
+    view |> element(~s|button[phx-click="toggle_send_text"]|) |> render_click()
+
+    assert get_in(Udo.Personalize.get(), ["adminOrders", "sendTextMsg"]) == true
+  end
+end

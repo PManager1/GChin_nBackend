@@ -16,6 +16,10 @@ defmodule Udo.Admin.AdminUsers do
   alias Udo.Admin.AdminProfile
 
   @valid_statuses ~w(active account_under_review deactivated)
+  @allowed_roles ~w(user customer driver provider restaurant-owner admin tester)
+
+  @doc "Roles an admin can give a user (lowercase)."
+  def allowed_roles, do: @allowed_roles
 
   @doc """
   Admins: the profile has an "admin" role, or the user's email/phone is listed
@@ -44,11 +48,13 @@ defmodule Udo.Admin.AdminUsers do
   end
 
   @doc """
-  Returns a list of all profiles (with phone) ordered by creation date.
+  Returns profiles (with phone), newest first.
+  Options: `:limit` and `:offset` for paging. No limit returns everyone.
   """
-  def list_profiles do
+  def list_profiles(opts \\ []) do
     base_query()
     |> order_by([p], desc: p.created_at)
+    |> paginate(opts)
     |> Repo.all()
   end
 
@@ -68,7 +74,7 @@ defmodule Udo.Admin.AdminUsers do
   @doc """
   Searches profiles by name, email, or role.
   """
-  def search_profiles(query_string) when is_binary(query_string) do
+  def search_profiles(query_string, opts \\ []) when is_binary(query_string) do
     search = "%#{query_string}%"
 
     base_query()
@@ -82,15 +88,34 @@ defmodule Udo.Admin.AdminUsers do
         ilike(u.phone, ^search)
     )
     |> order_by([p], desc: p.created_at)
+    |> paginate(opts)
     |> Repo.all()
+  end
+
+  defp paginate(query, opts) do
+    query =
+      case opts[:limit] do
+        nil -> query
+        n -> limit(query, ^n)
+      end
+
+    case opts[:offset] do
+      nil -> query
+      n -> offset(query, ^n)
+    end
   end
 
   @doc """
   Replaces a profile's roles. The first role becomes the primary `role`.
+  Roles are saved lowercase and must all be in `allowed_roles/0`; an empty list is refused.
   """
   def update_roles(id, [_ | _] = roles) do
-    if Enum.all?(roles, &(is_binary(&1) and &1 != "")) do
-      update_profile_fields(id, roles: roles, role: hd(roles))
+    if Enum.all?(roles, &is_binary/1) do
+      roles = roles |> Enum.map(&String.downcase/1) |> Enum.uniq()
+
+      if Enum.all?(roles, &(&1 in @allowed_roles)),
+        do: update_profile_fields(id, roles: roles, role: hd(roles)),
+        else: {:error, :invalid_roles}
     else
       {:error, :invalid_roles}
     end
@@ -119,6 +144,8 @@ defmodule Udo.Admin.AdminUsers do
 
   @doc """
   Permanently deletes a user's addresses, profile and user row in one transaction.
+  Users with orders or chat messages can't be deleted (those rows need the user):
+  returns `{:error, :has_linked_data}` and nothing is removed.
   """
   def delete_user(id) do
     with {:ok, uuid} <- cast_id(id),
@@ -136,7 +163,14 @@ defmodule Udo.Admin.AdminUsers do
       _ -> {:error, :not_found}
     end
   rescue
-    e in Postgrex.Error -> {:error, Exception.message(e)}
+    e in Postgrex.Error ->
+      case e.postgres do
+        %{code: code} when code in [:not_null_violation, :foreign_key_violation] ->
+          {:error, :has_linked_data}
+
+        _ ->
+          {:error, Exception.message(e)}
+      end
   end
 
   defp update_profile_fields(id, fields) do
