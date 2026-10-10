@@ -45,10 +45,11 @@ defmodule Udo.Push do
   devices on a platform whose push keys aren't configured.
 
   Options: `title`, `data` (rides along for the app to route the tap) and
-  `online_only: true` (only providers whose Online switch is on).
+  `online_only: true` (only providers whose Online switch is on), `free_only: true`
+  (skip providers busy with an order), `declined_order: id` (skip providers who declined it).
   """
   def send_to_providers(body, opts \\ []) when is_binary(body) do
-    devices = Devices.provider_pro_devices(online_only: Keyword.get(opts, :online_only, false))
+    devices = Devices.provider_pro_devices(Keyword.take(opts, [:online_only, :free_only, :declined_order]))
     data = Keyword.get(opts, :data, %{"type" => "admin_broadcast"})
     note = %{app: "pro", title: Keyword.get(opts, :title, @title), body: body, data: data}
 

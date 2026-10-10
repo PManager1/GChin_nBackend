@@ -55,9 +55,36 @@ defmodule Udo.Devices do
         p.is_provider == true or
           fragment("EXISTS (SELECT 1 FROM unnest(?) AS r WHERE lower(r) = 'provider')", p.roles),
       where: p.is_online == true or not ^Keyword.get(opts, :online_only, false),
+      # free_only: skip workers busy with an order (Udo.Orders.busy?/1).
+      where:
+        not ^Keyword.get(opts, :free_only, false) or
+          fragment(
+            "NOT EXISTS (SELECT 1 FROM orders o WHERE o.shopper_id = ? AND o.status = ANY(?))",
+            p.id,
+            ^Udo.Orders.busy_statuses()
+          ),
       select: %{token: d.token, platform: d.platform}
     )
+    |> skip_declined(Keyword.get(opts, :declined_order))
     |> Repo.all()
+  end
+
+  # declined_order: skip workers who tapped ✕ on that order in the last 15 minutes.
+  defp skip_declined(query, nil), do: query
+
+  defp skip_declined(query, order_id) do
+    cutoff = Udo.Orders.decline_cutoff()
+
+    where(
+      query,
+      [_d, _t, p],
+      fragment(
+        "NOT EXISTS (SELECT 1 FROM offer_declines x WHERE x.worker_id = ? AND x.order_id = ? AND x.declined_at > ?)",
+        p.id,
+        type(^order_id, :binary_id),
+        type(^cutoff, :utc_datetime)
+      )
+    )
   end
 
   @doc "One user's devices for an app (\"pro\" or \"udo\") with an unexpired session."

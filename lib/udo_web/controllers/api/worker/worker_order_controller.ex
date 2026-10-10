@@ -14,6 +14,7 @@ defmodule UdoWeb.Api.WorkerOrderController do
     GET   /api/v1/worker/online                   (the Online switch: `{is_online}`)
     POST  /api/v1/worker/online  {is_online}      (online workers get offer pushes)
     GET   /api/v1/worker/offers/:id               (one offer, after a push tap; 409 offer_taken)
+    POST  /api/v1/worker/offers/:id/decline       (✕ on the popup: no offer or push for it for 15 min; 204)
     POST  /api/v1/worker/offers/:id/route  {lat, lng}  (road lines for the popup map; 3 per offer, then 429)
     POST  /api/v1/worker/mock_order  {type}       (FIX: testers only, temporary)
     DELETE /api/v1/worker/mock_orders             (FIX: testers only, temporary)
@@ -31,7 +32,6 @@ defmodule UdoWeb.Api.WorkerOrderController do
 
   plug :require_provider
 
-  @active ~w(picking picked in_transit)
 
   def index(conn, params) do
     me = conn.assigns.current_user
@@ -39,7 +39,7 @@ defmodule UdoWeb.Api.WorkerOrderController do
     {orders, role} =
       case params["scope"] do
         "mine" ->
-          {Order |> where([o], o.shopper_id == ^me.id and o.status in @active), :worker}
+          {Order |> where([o], o.shopper_id == ^me.id and o.status in ^Udo.Orders.busy_statuses()), :worker}
 
         _ ->
           # Only orders whose card is held (or that predate payments).
@@ -126,6 +126,12 @@ defmodule UdoWeb.Api.WorkerOrderController do
     end
   end
 
+  # ✕ on the popup. Always 204: an order that's gone or taken needs nothing more.
+  def decline(conn, %{"id" => id}) do
+    :ok = Udo.Orders.decline_offer(id, conn.assigns.current_user)
+    send_resp(conn, :no_content, "")
+  end
+
   # POST, so the worker's location is never in a URL. Bad or missing lat/lng = no driver line.
   def offer_route(conn, %{"id" => id} = params) do
     case Udo.Orders.offer_route(id, conn.assigns.current_user, phone_point(params)) do
@@ -193,6 +199,7 @@ defmodule UdoWeb.Api.WorkerOrderController do
   defp error_status(:not_your_order), do: {:forbidden, "not_your_order"}
   defp error_status(:claimed_by_other), do: {:conflict, "claimed_by_other"}
   defp error_status(:not_claimable), do: {:conflict, "not_claimable"}
+  defp error_status(:busy), do: {:conflict, "busy"}
   defp error_status(:not_picking), do: {:conflict, "not_picking"}
   defp error_status(:use_admin_reassign), do: {:conflict, "use_admin_reassign"}
   defp error_status({:stale, _item}), do: {:conflict, "stale"}

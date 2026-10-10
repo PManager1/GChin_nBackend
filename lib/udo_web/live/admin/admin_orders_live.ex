@@ -37,10 +37,18 @@ defmodule UdoWeb.AdminOrdersLive do
        pending_change: nil,
        saving_id: nil,
        select_rev: 0,
-       send_text_msg: get_in(prefs, ["adminOrders", "sendTextMsg"]) == true
+       send_text_msg: get_in(prefs, ["adminOrders", "sendTextMsg"]) == true,
+       # "Re-send all" confirm box: %{orders: n, drivers: m} while open.
+       resend_counts: nil,
+       # Keeps the red "No driver · N min" tags current (ticks every 30 s).
+       now: DateTime.utc_now()
      )
+     |> tap(fn socket -> if connected?(socket), do: :timer.send_interval(30_000, :tick) end)
      |> load_orders(), layout: {UdoWeb.Layouts, :app}}
   end
+
+  @impl true
+  def handle_info(:tick, socket), do: {:noreply, assign(socket, now: DateTime.utc_now())}
 
   # Driver pay is the same number the driver sees on the offer (pay + tip).
   defp load_orders(socket) do
@@ -109,6 +117,28 @@ defmodule UdoWeb.AdminOrdersLive do
 
   def handle_event("cancel_confirm", _params, socket),
     do: {:noreply, assign(socket, pending_change: nil)}
+
+  # "Re-send all open orders": first the confirm box with the counts, then the send.
+  def handle_event("resend_all_ask", _params, socket),
+    do: {:noreply, assign(socket, resend_counts: Udo.Orders.open_offer_counts())}
+
+  def handle_event("resend_all_cancel", _params, socket), do: {:noreply, assign(socket, resend_counts: nil)}
+
+  def handle_event("resend_all", _params, socket) do
+    {:ok, count} = Udo.Orders.resend_all_open()
+
+    {:noreply,
+     socket
+     |> assign(resend_counts: nil)
+     |> put_flash(:info, "Re-sent #{count} open order#{if count != 1, do: "s"}.")}
+  end
+
+  def handle_event("resend_one", %{"id" => id}, socket) do
+    case Udo.Orders.resend_open(id) do
+      :ok -> {:noreply, put_flash(socket, :info, "Order re-sent to online drivers.")}
+      _ -> {:noreply, socket |> put_flash(:error, "That order isn't open anymore.") |> load_orders()}
+    end
+  end
 
   def handle_event("toggle_send_text", _params, socket) do
     value = !socket.assigns.send_text_msg
@@ -214,6 +244,13 @@ defmodule UdoWeb.AdminOrdersLive do
             </button>
           </label>
           <button
+            phx-click="resend_all_ask"
+            class="text-sm text-white bg-orange-500 hover:bg-orange-600 font-semibold rounded-lg px-3 py-1.5"
+            title="Send every open order to online drivers again (clears their ✕ declines)"
+          >
+            Re-send all open orders
+          </button>
+          <button
             phx-click="refresh"
             class="text-sm text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1"
           >
@@ -268,10 +305,12 @@ defmodule UdoWeb.AdminOrdersLive do
           saving={@saving_id == row.order.id}
           statuses={@statuses}
           select_rev={@select_rev}
+          now={@now}
         />
       </div>
 
       <.confirm_box :if={@pending_change} change={@pending_change} />
+      <.resend_box :if={@resend_counts} counts={@resend_counts} />
 
       <footer class="text-center text-xs text-gray-400 py-6 mt-6 border-t border-gray-100">
         UDO Admin · Brand Orders
@@ -285,6 +324,7 @@ defmodule UdoWeb.AdminOrdersLive do
   attr :saving, :boolean, default: false
   attr :statuses, :list, required: true
   attr :select_rev, :integer, default: 0
+  attr :now, :any, required: true
 
   defp order_row(assigns) do
     o = assigns.row.order
@@ -292,6 +332,8 @@ defmodule UdoWeb.AdminOrdersLive do
     assigns =
       assign(assigns,
         o: o,
+        no_driver: Udo.Orders.no_driver_minutes(o, assigns.now),
+        open?: Udo.Orders.open_order?(o),
         items: o.items_snapshot || [],
         addr: o.delivery_address || %{},
         customer: customer_name(assigns.row)
@@ -330,6 +372,12 @@ defmodule UdoWeb.AdminOrdersLive do
               >
                 No photo – needs review
               </span>
+              <span
+                :if={@no_driver}
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white"
+              >
+                No driver · {@no_driver} min
+              </span>
             </div>
             <div class="flex flex-wrap items-center gap-3 mt-1 text-xs text-gray-500">
               <span>#{@o.order_number || String.slice(@o.id, -8, 8)}</span>
@@ -345,6 +393,15 @@ defmodule UdoWeb.AdminOrdersLive do
         </div>
 
         <div class="flex items-center gap-2 flex-shrink-0">
+          <button
+            :if={@open?}
+            phx-click="resend_one"
+            phx-value-id={@o.id}
+            title="Send this order to online drivers again (clears their ✕ declines)"
+            class="text-[11px] font-semibold text-orange-600 hover:bg-orange-50 rounded-full px-2.5 py-1 border border-orange-200"
+          >
+            Re-send
+          </button>
           <button
             phx-click="delete"
             phx-value-id={@o.id}
@@ -601,6 +658,50 @@ defmodule UdoWeb.AdminOrdersLive do
           </button>
         </div>
       </form>
+    </div>
+    """
+  end
+
+  attr :counts, :map, required: true
+
+  # It buzzes every free online driver once, so it asks first.
+  defp resend_box(assigns) do
+    ~H"""
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+      phx-window-keydown="resend_all_cancel"
+      phx-key="Escape"
+    >
+      <div
+        id="resend-confirm"
+        phx-click-away="resend_all_cancel"
+        class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
+        role="dialog"
+        aria-modal="true"
+      >
+        <h2 class="text-lg font-bold text-gray-900">Re-send open orders?</h2>
+        <p class="mt-2 text-sm text-gray-600">
+          Re-send {@counts.orders} open order{if @counts.orders != 1, do: "s"} to {@counts.drivers} online driver{if @counts.drivers != 1, do: "s"}?
+          Their ✕ declines are cleared. Each driver gets one notification. Mock orders and busy drivers are skipped.
+        </p>
+        <div class="mt-5 flex gap-2">
+          <button
+            type="button"
+            phx-click="resend_all_cancel"
+            class="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            phx-click="resend_all"
+            disabled={@counts.orders == 0}
+            class="flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-50"
+          >
+            Re-send
+          </button>
+        </div>
+      </div>
     </div>
     """
   end

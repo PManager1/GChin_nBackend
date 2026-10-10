@@ -382,7 +382,148 @@ defmodule Udo.Orders do
     body = Enum.join(Enum.reject([offer.place_name, offer.distance && "#{offer.distance} mi"], &is_nil/1), " · ")
     # Small on purpose (a push holds ~4 KB): the app loads the full offer on tap.
     data = %{"type" => "offer", "offer_id" => offer.offer_id, "pay_total" => offer.pay_total}
-    Udo.Push.notify_providers(title, body, data, online_only: true)
+    Udo.Push.notify_providers(title, body, data, online_only: true, free_only: true, declined_order: offer.offer_id)
+  end
+
+  ## Busy workers: one order at a time. A worker with an active order gets no offers
+  # (lobby or push) and can't claim another (`Udo.Picking.claim/2`).
+
+  @busy_statuses ~w(picking picked in_transit)
+
+  def busy_statuses, do: @busy_statuses
+
+  @doc "True when the worker has an order between Accept and delivered."
+  def busy?(worker_id) do
+    Repo.exists?(from o in Order, where: o.shopper_id == ^worker_id and o.status in @busy_statuses)
+  end
+
+  ## Declines: a worker tapped ✕ on an offer (table `offer_declines`, one row per order + worker).
+  # For 15 minutes that worker gets no lobby offer and no push for the order (the 2-minute
+  # resend too). Going offline or an admin re-send deletes the rows; the sweeper drops rows
+  # older than a day. The 60-second popup timer running out is not a decline.
+
+  @decline_ttl_s 15 * 60
+  @decline_keep_s 24 * 60 * 60
+
+  @doc "Saves the worker's ✕ on an offer. Quiet for an unknown order (the app hides it either way)."
+  def decline_offer(order_id, worker) do
+    with {:ok, id} <- Ecto.UUID.cast(order_id),
+         true <- Repo.exists?(from o in Order, where: o.id == ^id) do
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+      row = %{id: Ecto.UUID.bingenerate(), order_id: Ecto.UUID.dump!(id), worker_id: Ecto.UUID.dump!(worker.id), declined_at: now}
+      Repo.insert_all("offer_declines", [row], on_conflict: [set: [declined_at: now]], conflict_target: [:order_id, :worker_id])
+    end
+
+    :ok
+  end
+
+  @doc "Declines newer than this still count."
+  def decline_cutoff(now \\ DateTime.utc_now()), do: DateTime.add(now, -@decline_ttl_s, :second)
+
+  @doc "True when the worker declined this order in the last 15 minutes."
+  def declined?(order_id, worker_id) do
+    Repo.exists?(declines_query(worker_id) |> where([d], d.order_id == type(^order_id, :binary_id)))
+  end
+
+  defp declined_order_ids(worker_id) do
+    declines_query(worker_id) |> select([d], type(d.order_id, :binary_id)) |> Repo.all() |> MapSet.new()
+  end
+
+  defp declines_query(worker_id) do
+    cutoff = decline_cutoff()
+
+    from d in "offer_declines",
+      where: d.worker_id == type(^worker_id, :binary_id) and d.declined_at > type(^cutoff, :utc_datetime)
+  end
+
+  @doc "Going offline: the worker's declines are gone (a new shift shows everything again)."
+  def clear_declines(worker_id) do
+    from(d in "offer_declines", where: d.worker_id == type(^worker_id, :binary_id)) |> Repo.delete_all()
+    :ok
+  end
+
+  defp clear_order_declines(order_ids) do
+    from(d in "offer_declines", where: d.order_id in type(^order_ids, {:array, :binary_id})) |> Repo.delete_all()
+  end
+
+  @doc "Sweeper: drops declines older than a day, so the table stays small. Returns how many."
+  def prune_declines(now \\ DateTime.utc_now()) do
+    cutoff = DateTime.add(now, -@decline_keep_s, :second)
+    {count, _} = from(d in "offer_declines", where: d.declined_at < type(^cutoff, :utc_datetime)) |> Repo.delete_all()
+    count
+  end
+
+  ## Admin re-send (/admin/orders): offers out again, declines on them dropped.
+
+  @doc """
+  Every open real order (no mocks) goes out again live, with declines on them dropped.
+  One push per free online worker ("8 orders are waiting"), not one per order, so a phone
+  buzzes once; with a single order it's that order's normal push. Busy workers are skipped
+  by the usual rule. Returns `{:ok, count}`.
+  """
+  def resend_all_open do
+    orders = open_real_orders()
+    clear_order_declines(Enum.map(orders, & &1.id))
+    Enum.each(orders, &send_offer(&1, push: false))
+
+    case orders do
+      [] -> :ok
+      [order] -> push_offer(offer(order))
+      many -> Udo.Push.notify_providers("#{length(many)} orders are waiting", "Open U-DO Pro to see them.", %{"type" => "offers_waiting"}, online_only: true, free_only: true)
+    end
+
+    {:ok, length(orders)}
+  end
+
+  @doc "One open order out again (its declines dropped), with its normal push."
+  def resend_open(order_id) do
+    with {:ok, order} <- open_offer(order_id) do
+      clear_order_declines([order.id])
+      send_offer(order)
+    end
+  end
+
+  @doc "For the admin confirm box: open real orders, and online workers who aren't busy."
+  def open_offer_counts do
+    drivers =
+      from(p in Udo.Admin.AdminProfile,
+        where: p.is_online == true,
+        where:
+          p.is_provider == true or
+            fragment("EXISTS (SELECT 1 FROM unnest(?) AS r WHERE lower(r) = 'provider')", p.roles),
+        where: p.id not in subquery(from o in Order, where: not is_nil(o.shopper_id) and o.status in @busy_statuses, select: o.shopper_id)
+      )
+      |> Repo.aggregate(:count)
+
+    %{orders: length(open_real_orders()), drivers: drivers}
+  end
+
+  @stuck_after_s 10 * 60
+
+  @doc """
+  The admin's red "No driver" tag: minutes an open real order has waited for a driver,
+  once that's 10 or more; else nil. Mock orders never (they stay open forever).
+  """
+  def no_driver_minutes(%Order{} = order, now \\ DateTime.utc_now()) do
+    age = if order.inserted_at, do: seconds_since(order.inserted_at, now), else: 0
+
+    if age >= @stuck_after_s and open_order?(order) and not mock_order?(order),
+      do: div(age, 60)
+  end
+
+  @doc "Nobody has it yet and it can still be claimed (card held): the same rule as an open offer."
+  def open_order?(%Order{} = order),
+    do: is_nil(order.shopper_id) and Status.claimable?(order.status) and Udo.Payments.payment_ok?(order)
+
+  defp seconds_since(%NaiveDateTime{} = at, now), do: NaiveDateTime.diff(DateTime.to_naive(now), at)
+  defp seconds_since(%DateTime{} = at, now), do: DateTime.diff(now, at)
+
+  defp open_real_orders do
+    open_offers_query()
+    |> where([o], o.id not in subquery(select(mock_orders_query(), [m], m.id)))
+    |> order_by([o], asc: o.inserted_at)
+    |> limit(50)
+    |> Repo.all()
   end
 
   @doc "Tells every lobby the offer is gone (claimed or cancelled): their popups close."
@@ -413,6 +554,12 @@ defmodule Udo.Orders do
     open_offers_query() |> order_by([o], desc: o.inserted_at) |> limit(20) |> Repo.all() |> Enum.map(&offer/1)
   end
 
+  @doc "`open_offers/0` without the ones this worker declined in the last 15 minutes."
+  def open_offers_for(worker_id) do
+    declined = declined_order_ids(worker_id)
+    Enum.reject(open_offers(), &MapSet.member?(declined, &1.offer_id))
+  end
+
   @doc "One offer by id: `{:ok, offer}`, `{:error, :offer_taken}` or `{:error, :not_found}`."
   def get_offer(order_id) do
     with {:ok, order} <- open_offer(order_id), do: {:ok, offer(order)}
@@ -421,9 +568,7 @@ defmodule Udo.Orders do
   defp open_offer(order_id) do
     with {:ok, id} <- Ecto.UUID.cast(order_id),
          %Order{} = order <- Repo.get(Order, id) do
-      if is_nil(order.shopper_id) and Status.claimable?(order.status) and Udo.Payments.payment_ok?(order),
-        do: {:ok, order},
-        else: {:error, :offer_taken}
+      if open_order?(order), do: {:ok, order}, else: {:error, :offer_taken}
     else
       _ -> {:error, :not_found}
     end
@@ -733,6 +878,8 @@ defmodule Udo.Orders do
     from(p in Udo.Admin.AdminProfile, where: p.id == ^user_id)
     |> Repo.update_all(set: [is_online: online?, online_at: if(online?, do: now)])
 
+    # Going offline forgets the worker's ✕ declines: the next shift shows everything again.
+    if not online?, do: clear_declines(user_id)
     :ok
   end
 end

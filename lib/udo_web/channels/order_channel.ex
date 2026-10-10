@@ -24,7 +24,8 @@ defmodule UdoWeb.OrderChannel do
     * server → everyone `"tracking_ended"` `%{reason: "completed" | "cancelled" | "released"}`
 
   Offers, `"offers:lobby"` (providers only; the apps join while their Online switch is on):
-  the join reply is `%{offers: [offer]}`, the offers still open; then each new or re-sent
+  the join reply is `%{offers: [offer]}`, the offers still open (none while the worker is busy
+  with an order, `Udo.Orders.busy?/1`, and none they declined, `Udo.Orders.declined?/2`); then each new or re-sent
   order arrives as `"offer"` (`Udo.Orders.offer/1`), and `"offer_taken"`
   `%{offer_id, reason: "claimed" | "cancelled"}` closes it. Accepting is the normal claim.
   """
@@ -41,7 +42,14 @@ defmodule UdoWeb.OrderChannel do
       Udo.Orders.subscribe_offers()
       # FIX: mock orders go only to testers.
       tester? = Udo.Admin.AdminUsers.tester?(socket.assigns.current_user)
-      offers = Enum.filter(Udo.Orders.open_offers(), &(tester? or not &1.mock))
+      # A worker busy with an order gets no offers, and none they declined (✕) in the last
+      # 15 minutes. New ones are skipped in handle_info the same way.
+      me = socket.assigns.current_user.id
+
+      offers =
+        if Udo.Orders.busy?(me),
+          do: [],
+          else: Enum.filter(Udo.Orders.open_offers_for(me), &(tester? or not &1.mock))
       {:ok, %{offers: offers}, assign(socket, role: :offers, tester?: tester?)}
     else
       {:error, %{reason: "unauthorized"}}
@@ -117,7 +125,11 @@ defmodule UdoWeb.OrderChannel do
   @impl true
   def handle_info({:offer, offer}, socket) do
     # FIX: mock orders go only to testers.
-    if socket.assigns.tester? or not offer.mock, do: push(socket, "offer", offer)
+    me = socket.assigns.current_user.id
+
+    if (socket.assigns.tester? or not offer.mock) and not Udo.Orders.busy?(me) and
+         not Udo.Orders.declined?(offer.offer_id, me),
+       do: push(socket, "offer", offer)
     {:noreply, socket}
   end
 

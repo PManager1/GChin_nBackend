@@ -228,6 +228,18 @@ defmodule UdoWeb.OrderChannelTest do
       {:ok, _} = Picking.claim(order.id, worker)
       assert_push "offer_taken", %{offer_id: ^id, reason: "claimed"}
     end
+
+    test "a worker busy with an order gets no offers, in the join reply or live", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      {:ok, _} = Picking.claim(order.id, worker)
+      open = order!(customer)
+      :ok = Udo.Orders.send_offer(open, push: false)
+
+      assert {:ok, %{offers: []}, _socket} = subscribe_and_join(socket_for(worker), "offers:lobby", %{})
+
+      :ok = Udo.Orders.send_offer(order!(customer), push: false)
+      refute_push "offer", _
+    end
   end
 
   describe "mock offers (FIX: temporary, testers only)" do

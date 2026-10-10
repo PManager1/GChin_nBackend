@@ -243,7 +243,9 @@ defmodule Udo.Picking do
 
   @doc """
   Takes the order. Repeating it by the same worker is a no-op; another
-  worker's claim is `{:error, :claimed_by_other}`.
+  worker's claim is `{:error, :claimed_by_other}`. A worker who already has an
+  active order gets `{:error, :busy}` (one order at a time). The worker's profile
+  row is locked first, so two claims at once on two orders can't both get through.
   """
   def claim(order_id, worker) do
     mutate(order_id, :claimed, fn order ->
@@ -256,6 +258,9 @@ defmodule Udo.Picking do
 
         not Status.claimable?(order.status) ->
           {:error, :not_claimable}
+
+        locked_busy?(worker.id) ->
+          {:error, :busy}
 
         not Udo.Payments.payment_ok?(order) ->
           {:error, :payment_not_authorized}
@@ -809,6 +814,13 @@ defmodule Udo.Picking do
   end
 
   defp lock(id), do: Order |> where([o], o.id == ^id) |> lock("FOR UPDATE") |> Repo.one()
+
+  # Locks the worker's profile row (serializes one worker's claims, see claim/2), then
+  # checks for an active order.
+  defp locked_busy?(worker_id) do
+    Udo.Admin.AdminProfile |> where([p], p.id == ^worker_id) |> lock("FOR UPDATE") |> select([p], p.id) |> Repo.one()
+    Udo.Orders.busy?(worker_id)
+  end
 
   defp save(order, changes) do
     now = now()

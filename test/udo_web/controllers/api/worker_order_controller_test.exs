@@ -47,6 +47,15 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
              conn |> authed(other) |> post(~p"/api/v1/worker/orders/#{order.id}/claim") |> json_response(409)
   end
 
+  test "a worker with an active order gets 409 busy on a second claim", ctx do
+    %{conn: conn, customer: customer, worker: worker, order: order} = ctx
+    {:ok, _} = Udo.Picking.claim(order.id, worker)
+    next = order!(customer)
+
+    assert %{"error" => "busy"} =
+             conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{next.id}/claim") |> json_response(409)
+  end
+
   test "picking an item answers with the whole order; a stale write gets 409 and the current order", ctx do
     %{conn: conn, worker: worker, order: order} = ctx
     conn |> authed(worker) |> post(~p"/api/v1/worker/orders/#{order.id}/claim") |> json_response(200)

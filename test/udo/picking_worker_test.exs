@@ -36,6 +36,20 @@ defmodule Udo.PickingWorkerTest do
       {:ok, cancelled} = Picking.customer_cancel(order!(customer).id, customer)
       assert Picking.claim(cancelled.id, provider!()) == {:error, :not_claimable}
     end
+
+    test "one order at a time: a busy worker can't claim another until theirs is given back", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      next = order!(customer)
+
+      assert Udo.Orders.busy?(worker.id)
+      assert Picking.claim(next.id, worker) == {:error, :busy}
+      assert Repo.get!(Order, next.id).shopper_id == nil
+
+      {:ok, _} = Picking.unclaim(order.id, worker)
+      refute Udo.Orders.busy?(worker.id)
+      assert {:ok, %Order{shopper_id: shopper_id}} = Picking.claim(next.id, worker)
+      assert shopper_id == worker.id
+    end
   end
 
   describe "update_item/4" do
@@ -264,11 +278,12 @@ defmodule Udo.PickingWorkerTest do
     end
 
     test "unclaimed orders are re-offered after 2 minutes; claimed, recent or never-offered ones aren't", ctx do
-      %{customer: customer, worker: worker} = ctx
+      %{customer: customer} = ctx
       due = offered!(customer, 150)
       _recent = offered!(customer, 60)
       _never = order!(customer)
-      {:ok, _} = Picking.claim(offered!(customer, 150).id, worker)
+      # A second worker: the setup's worker is busy with its order (one at a time).
+      {:ok, _} = Picking.claim(offered!(customer, 150).id, provider!("Second"))
 
       Udo.Orders.subscribe_offers()
       now = DateTime.utc_now()

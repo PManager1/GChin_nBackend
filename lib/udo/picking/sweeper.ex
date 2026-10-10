@@ -78,10 +78,11 @@ defmodule Udo.Picking.Sweeper do
     voids = retry_voids(now)
     captures = retry_captures(now)
     offers = Udo.Orders.resend_offers(now)
+    declines = Udo.Orders.prune_declines(now)
     orphans = if Keyword.get(opts, :orphans, true), do: release_orphans(now), else: 0
     pruned = if Keyword.get(opts, :prune, false), do: Udo.Tracking.prune(Udo.Tracking.retention_days(), now), else: 0
     voice = if Keyword.get(opts, :voice, false), do: Udo.Messages.delete_expired_voice(now), else: 0
-    %{expired: expired, voids: voids, captures: captures, offers: offers, orphans: orphans, pruned: pruned, voice: voice}
+    %{expired: expired, voids: voids, captures: captures, offers: offers, declines: declines, orphans: orphans, pruned: pruned, voice: voice}
   end
 
   # Replacements nobody answered: removed once their deadline (plus grace) passes.
