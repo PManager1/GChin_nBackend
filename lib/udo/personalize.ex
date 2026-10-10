@@ -40,6 +40,22 @@ defmodule Udo.Personalize do
     end
   end
 
+  @recent_brands_max 5
+
+  @doc "Brand ids opened most recently (newest first), shared by all admins."
+  def recent_brand_ids do
+    case get()["recentBrands"] do
+      ids when is_list(ids) -> Enum.filter(ids, &is_binary/1)
+      _ -> []
+    end
+  end
+
+  @doc "Moves `brand_id` to the front of the recent brands list (max #{@recent_brands_max})."
+  def record_recent_brand(brand_id) when is_binary(brand_id) do
+    ids = [brand_id | List.delete(recent_brand_ids(), brand_id)] |> Enum.take(@recent_brands_max)
+    update(%{"recentBrands" => ids})
+  end
+
   # ── Private ──
 
   # Migrated data may hold more than one personalize row; use the latest.

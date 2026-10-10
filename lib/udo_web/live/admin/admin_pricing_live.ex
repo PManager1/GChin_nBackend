@@ -46,6 +46,10 @@ defmodule UdoWeb.AdminPricingLive do
      ]}
   ]
 
+  # Driver and customer addresses picked on the map are kept (newest first) in the
+  # "personalize" metadata row, under "adminPricing" → "savedPlaces" → who.
+  @saved_max 10
+
   # Subtotal, units, miles: orders checked for a loss when prices are saved.
   @samples [{4_000, 5, 2.0}, {8_000, 15, 5.0}, {15_000, 30, 10.0}]
 
@@ -72,6 +76,7 @@ defmodule UdoWeb.AdminPricingLive do
        queries: %{"store" => "", "driver" => "", "customer" => ""},
        suggestions: %{"store" => [], "driver" => [], "customer" => []},
        legs: %{},
+       saved: saved_places(),
        places_session: Ecto.UUID.generate()
      ), layout: {UdoWeb.Layouts, :app}}
   end
@@ -149,9 +154,29 @@ defmodule UdoWeb.AdminPricingLive do
       )
 
     case result do
-      {:ok, place} -> {:noreply, put_place(socket, who, %{lat: place.lat, lng: place.lng, label: label})}
-      {:error, _} -> {:noreply, put_flash(socket, :error, "Couldn't find that place. Try another suggestion.")}
+      {:ok, place} ->
+        place = %{lat: place.lat, lng: place.lng, label: label}
+        {:noreply, socket |> save_place(who, place) |> put_place(who, place)}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Couldn't find that place. Try another suggestion.")}
     end
+  end
+
+  # A saved address: no Google call, its spot is already known.
+  def handle_event("saved_pick", %{"who" => who, "label" => label}, socket) when who in ~w(driver customer) do
+    case Enum.find(socket.assigns.saved[who], &(&1["label"] == label)) do
+      %{"lat" => lat, "lng" => lng} ->
+        socket = assign(socket, queries: Map.put(socket.assigns.queries, who, label), suggestions: Map.put(socket.assigns.suggestions, who, []))
+        {:noreply, put_place(socket, who, %{lat: lat, lng: lng, label: label})}
+
+      nil ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("saved_remove", %{"who" => who, "label" => label}, socket) when who in ~w(driver customer) do
+    {:noreply, store_saved(socket, who, Enum.reject(socket.assigns.saved[who], &(&1["label"] == label)))}
   end
 
   def handle_event("loc_clear", %{"who" => who}, socket) when who in ~w(store driver customer) do
@@ -174,6 +199,27 @@ defmodule UdoWeb.AdminPricingLive do
     socket
     |> assign(places: places, legs: legs, sample: sample)
     |> push_event("pricing_map", map_payload(places, legs))
+  end
+
+  defp saved_places do
+    saved = get_in(Udo.Personalize.get(), ["adminPricing", "savedPlaces"]) || %{}
+    for who <- ~w(driver customer), into: %{}, do: {who, List.wrap(saved[who])}
+  end
+
+  # The store box isn't saved: our stores are already in the list.
+  defp save_place(socket, who, %{lat: lat, lng: lng, label: label}) when who in ~w(driver customer) do
+    others = Enum.reject(socket.assigns.saved[who], &(&1["label"] == label))
+    store_saved(socket, who, Enum.take([%{"label" => label, "lat" => lat, "lng" => lng} | others], @saved_max))
+  end
+
+  defp save_place(socket, _who, _place), do: socket
+
+  # Lists replace the old value in Personalize.update/1, so the other box's list is kept.
+  defp store_saved(socket, who, list) do
+    case Udo.Personalize.update(%{"adminPricing" => %{"savedPlaces" => %{who => list}}}) do
+      {:ok, _} -> assign(socket, saved: Map.put(socket.assigns.saved, who, list))
+      {:error, _} -> put_flash(socket, :error, "Couldn't save that address.")
+    end
   end
 
   defp leg(%{lat: a, lng: b}, %{lat: c, lng: d}) do
@@ -323,7 +369,7 @@ defmodule UdoWeb.AdminPricingLive do
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <p class="text-xs font-semibold text-gray-700 mb-1">🔴 Store</p>
+            <p class="text-xs font-semibold text-gray-700 mb-1">🏪 Store</p>
             <form id="branch-form" phx-change="pick_branch">
               <select name="branch" class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">
                 <option value="" selected={@store_choice == ""}>Pick one of our stores…</option>
@@ -338,11 +384,11 @@ defmodule UdoWeb.AdminPricingLive do
           </div>
           <div>
             <p class="text-xs font-semibold text-gray-700 mb-1">🔵 Driver</p>
-            <.place_box who="driver" query={@queries["driver"]} suggestions={@suggestions["driver"]} place={@places["driver"]} />
+            <.place_box who="driver" query={@queries["driver"]} suggestions={@suggestions["driver"]} place={@places["driver"]} saved={@saved["driver"]} />
           </div>
           <div>
             <p class="text-xs font-semibold text-gray-700 mb-1">🟢 Customer</p>
-            <.place_box who="customer" query={@queries["customer"]} suggestions={@suggestions["customer"]} place={@places["customer"]} />
+            <.place_box who="customer" query={@queries["customer"]} suggestions={@suggestions["customer"]} place={@places["customer"]} saved={@saved["customer"]} />
           </div>
         </div>
 
@@ -450,6 +496,13 @@ defmodule UdoWeb.AdminPricingLive do
     <script :type={Phoenix.LiveView.ColocatedHook} name=".PricingMap">
       // Google Maps (browser key) loads once. The server sends markers and route
       // lines with push_event("pricing_map", ...).
+      // The store is a red pin with a white shop front (awning, wall, door).
+      const STORE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">
+        <path d="M18 0C8 0 0 8 0 18c0 13 18 26 18 26s18-13 18-26C36 8 28 0 18 0z" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+        <path d="M8 9h20l2 6H6z" fill="#fff"/>
+        <path d="M9 16h18v10H9z" fill="#fff"/>
+        <path d="M16 19h4v7h-4z" fill="#dc2626"/>
+      </svg>`
       const PINS = {
         red: "https://maps.google.com/mapfiles/ms/icons/red-dot.png",
         blue: "https://maps.google.com/mapfiles/ms/icons/blue-dot.png",
@@ -490,7 +543,10 @@ defmodule UdoWeb.AdminPricingLive do
 
           this.data.markers.forEach(m => {
             const pos = {lat: m.lat, lng: m.lng}
-            this.drawn.push(new maps.Marker({position: pos, map: this.map, icon: PINS[m.color], title: m.label}))
+            const icon = m.who === "store"
+              ? {url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(STORE_SVG), scaledSize: new maps.Size(36, 44), anchor: new maps.Point(18, 44)}
+              : PINS[m.color]
+            this.drawn.push(new maps.Marker({position: pos, map: this.map, icon, title: m.label}))
             bounds.extend(pos)
           })
 
@@ -512,6 +568,7 @@ defmodule UdoWeb.AdminPricingLive do
   attr :query, :string, default: ""
   attr :suggestions, :list, default: []
   attr :place, :map, default: nil
+  attr :saved, :list, default: []
 
   # An address box with Google suggestions (server-side, like the address popup).
   defp place_box(assigns) do
@@ -542,6 +599,15 @@ defmodule UdoWeb.AdminPricingLive do
         >
           {s.description}
         </button>
+      </div>
+      <div :if={@saved != []} id={"saved-#{@who}"} class="mt-2 space-y-1">
+        <p class="text-[11px] text-gray-400">Saved</p>
+        <div :for={s <- @saved} class="flex items-center gap-1 rounded-lg bg-gray-50 text-xs text-gray-700">
+          <button type="button" phx-click="saved_pick" phx-value-who={@who} phx-value-label={s["label"]} class="flex-1 truncate px-2 py-1 text-left hover:text-orange-600" title={s["label"]}>
+            {s["label"]}
+          </button>
+          <button type="button" phx-click="saved_remove" phx-value-who={@who} phx-value-label={s["label"]} class="px-2 py-1 text-gray-400 hover:text-red-600" aria-label="Remove">✕</button>
+        </div>
       </div>
     </div>
     """

@@ -36,11 +36,19 @@ defmodule UdoWeb.BrandController do
       |> maybe_filter_type(type_param)
       |> group_and_count()
 
-    json(conn, %{
-      brands: brands,
-      totalPages: total_pages,
-      typeCounts: type_counts
-    })
+    body = %{brands: brands, totalPages: total_pages, typeCounts: type_counts}
+
+    # Page 1 also carries the "Recently used" brands for the IC Brands screen.
+    body = if page == 1, do: Map.put(body, :recentBrands, recent_brands()), else: body
+
+    json(conn, body)
+  end
+
+  # Brands opened last (POST /admin/brands/:id/open), newest first. Deleted brands drop out.
+  defp recent_brands do
+    ids = Udo.Personalize.recent_brand_ids()
+    by_id = from(b in Brand, where: b.id in ^ids) |> Repo.all() |> Map.new(&{&1.id, &1})
+    ids |> Enum.map(&by_id[&1]) |> Enum.reject(&is_nil/1)
   end
 
   defp maybe_search(queryable, nil), do: queryable
@@ -181,8 +189,18 @@ defmodule UdoWeb.BrandController do
     end
   end
 
+  # POST /api/v1/admin/brands/:id/open — the IC and SUS-this brand pages call this when opened.
+  # Saves the brand as recently used (shared personalize row, not per user).
   def open(conn, %{"id" => id}) do
-    json(conn, %{success: true, id: id})
+    case Udo.Personalize.record_recent_brand(id) do
+      {:ok, _} ->
+        json(conn, %{success: true, id: id})
+
+      {:error, changeset} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{error: "Could not save recent brand", details: changeset_errors(changeset)})
+    end
   end
 
   # GET /api/v1/admin/brand-tags

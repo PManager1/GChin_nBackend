@@ -142,6 +142,31 @@ defmodule UdoWeb.AdminPricingLiveTest do
       assert :binary.match(legs, "Driver → store") < :binary.match(legs, "Store → customer")
     end
 
+    test "picked driver and customer addresses are saved, can be reused and removed", %{conn: conn} do
+      Udo.ZoneFixtures.stub_google()
+
+      {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+      refute has_element?(view, "#saved-driver")
+
+      view |> form("#loc-driver", q: "1600 Penn") |> render_change()
+      view |> element("#suggest-driver button", "1600 Pennsylvania Ave NW") |> render_click()
+
+      assert [%{"label" => label, "lat" => _, "lng" => _}] = get_in(Udo.Personalize.get(), ["adminPricing", "savedPlaces", "driver"])
+      assert label =~ "1600 Pennsylvania Ave NW"
+      assert has_element?(view, "#saved-driver", "1600 Pennsylvania Ave NW")
+      refute has_element?(view, "#saved-customer")
+
+      # Still there after a reload; picking it puts the driver on the map without Google.
+      {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+      view |> element(~s|#saved-driver button[phx-click="saved_pick"]|) |> render_click()
+      assert_push_event(view, "pricing_map", %{markers: [%{who: "driver", color: "blue"}]})
+      assert has_element?(view, ~s|#loc-driver input[name="q"][value="#{label}"]|)
+
+      view |> element(~s|#saved-driver button[phx-click="saved_remove"]|) |> render_click()
+      refute has_element?(view, "#saved-driver")
+      assert get_in(Udo.Personalize.get(), ["adminPricing", "savedPlaces", "driver"]) == []
+    end
+
     test "Google down: the miles are the straight line × 1.3, and say so", %{conn: conn} do
       Udo.ZoneFixtures.stub_google(%{"routes" => fn _ -> :timeout end})
       store = Udo.PickingFixtures.mock_store!("grocery")
