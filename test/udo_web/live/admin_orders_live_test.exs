@@ -45,6 +45,8 @@ defmodule UdoWeb.AdminOrdersLiveTest do
     assert html =~ "Brand Orders"
     assert html =~ "Fresh Mart"
     assert html =~ "$10.54"
+    # Not a grocery store: $7.00 + $0.50 × 2 units, no tip.
+    assert html =~ "| Driver pay = $8.00"
 
     html = view |> element(~s|[phx-click="toggle"][phx-value-id="#{order.id}"]|, "Fresh Mart") |> render_click()
     assert html =~ "Milk"

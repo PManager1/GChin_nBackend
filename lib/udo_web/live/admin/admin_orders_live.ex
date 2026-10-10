@@ -42,7 +42,11 @@ defmodule UdoWeb.AdminOrdersLive do
      |> load_orders(), layout: {UdoWeb.Layouts, :app}}
   end
 
-  defp load_orders(socket), do: assign(socket, orders: AdminOrders.list_orders())
+  # Driver pay is the same number the driver sees on the offer (pay + tip).
+  defp load_orders(socket) do
+    rows = Enum.map(AdminOrders.list_orders(), &Map.put(&1, :driver_pay, Udo.Orders.offer_pay(&1.order).total))
+    assign(socket, orders: rows)
+  end
 
   @impl true
   def handle_event("refresh", _params, socket), do: {:noreply, load_orders(socket)}
@@ -331,7 +335,10 @@ defmodule UdoWeb.AdminOrdersLive do
               <span>#{@o.order_number || String.slice(@o.id, -8, 8)}</span>
               <span :if={@customer}>👤 {@customer}</span>
               <span>{length(@items)} item{if length(@items) != 1, do: "s"}</span>
-              <span>${to_money(@o.total_amount)}</span>
+              <span>
+                ${to_money(@o.total_amount)}
+                <span class="text-black">| Driver pay = ${to_money(@row.driver_pay)}</span>
+              </span>
             </div>
             <div class="mt-1 text-xs text-gray-400">{format_time(@o.inserted_at)}</div>
           </div>
