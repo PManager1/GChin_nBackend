@@ -347,10 +347,12 @@ defmodule UdoWeb.CheckoutLive do
 
   # The address this checkout delivers to: its id goes on the order (so the server
   # prices the same spot) and its road miles from the store price grocery delivery
-  # (one Google call per address, reused by the hold).
+  # (one Google call per address, reused by the hold). Only once connected: the first,
+  # static render would be a second call for the same page load.
   defp put_address(socket, address, brand_id) do
     delivery = address && %{"latitude" => address.latitude, "longitude" => address.longitude}
-    assign(socket, address_id: address && address.id, delivery_miles: Checkout.delivery_miles(brand_id, delivery))
+    miles = if connected?(socket), do: Checkout.delivery_miles(brand_id, delivery)
+    assign(socket, address_id: address && address.id, delivery_miles: miles)
   end
 
   # A started payment was sized for the old total; any price change starts over.

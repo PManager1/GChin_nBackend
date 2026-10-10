@@ -31,7 +31,8 @@ defmodule UdoWeb.AdminZoneInterestsLiveTest do
     assert html =~ "waiting@example.com"
     assert html =~ "22201"
     assert html =~ "38.881600"
-    assert has_element?(view, "#zone-map[data-key]")
+    # The browser key (Maps JavaScript only), never the server key.
+    assert has_element?(view, ~s|#zone-map[data-key="browser-test-key"]|)
   end
 
   test "shows the empty state when nobody signed up", %{conn: conn} do

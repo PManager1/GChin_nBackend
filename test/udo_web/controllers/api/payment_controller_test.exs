@@ -52,6 +52,15 @@ defmodule UdoWeb.Api.PaymentControllerTest do
     assert message =~ "update U-DO"
   end
 
+  test "an order for another address than the hold: 409 with a message the app shows as is", %{conn: conn} do
+    assert UdoWeb.Api.PaymentErrors.handles?(:address_changed)
+
+    assert %{"error" => "address_changed", "message" => message} =
+             conn |> UdoWeb.Api.PaymentErrors.render(:address_changed) |> json_response(409)
+
+    assert message =~ "Your card wasn't charged"
+  end
+
   describe "with a saved cart (cartId)" do
     setup do
       user = user!()
