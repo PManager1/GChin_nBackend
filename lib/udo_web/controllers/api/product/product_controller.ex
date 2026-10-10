@@ -64,6 +64,9 @@ defmodule UdoWeb.Admin.ProductController do
       {:ok, item} ->
         json(conn, %{status: "success", item: ProductJSON.item(item)})
 
+      {:error, :unknown_category} ->
+        conn |> put_status(422) |> json(%{status: "error", message: "This store has no category with that name"})
+
       {:error, reason} ->
         conn |> put_status(422) |> json(%{status: "error", message: inspect(reason)})
     end

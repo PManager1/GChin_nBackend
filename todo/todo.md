@@ -1,5 +1,8 @@
 
 ========
+
+On IP/ AP on driverview page , it shows the route to the location in teh map behind it but its not picking the shortest distance when it shold. 
+
 ========
 ========
 ========

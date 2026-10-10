@@ -279,8 +279,10 @@ defmodule Udo.Products do
 
   @doc """
   Partial update of a store item. Master product fields: name, description, images,
-  raw_image_url. Store fields: price, available. Returns {:ok, item} (same shape as
-  `get_brand_product/2`) or {:error, reason}.
+  raw_image_url. Store fields: price, available, category (aisle name; "Uncategorized"
+  or "" takes it out of its aisle). Returns {:ok, item} (same shape as
+  `get_brand_product/2`) or {:error, reason}; {:error, :unknown_category} when the store
+  has no aisle with that name.
 
   `images` and `raw_image_url` keep the primary-image rule: exactly one image has
   isPrimary, and products.image_url is that image's url.
@@ -289,6 +291,8 @@ defmodule Udo.Products do
     bp = Repo.get_by(BrandProduct, brand_id: brand_id, product_id: product_id)
     p = Repo.get(Product, product_id)
 
+    aisle = if is_binary(params["category"]), do: find_aisle(brand_id, params["category"]), else: :keep
+
     cond do
       is_nil(p) ->
         {:error, "Product #{product_id} not found"}
@@ -296,12 +300,16 @@ defmodule Udo.Products do
       is_nil(bp) ->
         {:error, "BrandProduct for brand #{brand_id} not found"}
 
+      aisle == :unknown ->
+        {:error, :unknown_category}
+
       true ->
         product_changes =
           %{}
           |> put_if_string(:name, params["name"])
           |> put_if_string(:description, params["description"])
           |> Map.merge(image_changes(p, params))
+          |> Map.merge(product_category_changes(aisle))
 
         bp_changes =
           %{}
@@ -312,6 +320,7 @@ defmodule Udo.Products do
             end
           end)
           |> then(fn m -> if is_boolean(params["available"]), do: Map.put(m, :is_available, params["available"]), else: m end)
+          |> then(fn m -> if aisle == :keep, do: m, else: Map.put(m, :brand_aisle_id, aisle && aisle.id) end)
 
         result =
           Repo.transaction(fn ->
@@ -378,12 +387,9 @@ defmodule Udo.Products do
       product_id = "prod_" <> slugify(name)
 
       aisle =
-        case params["category"] do
-          cat when is_binary(cat) and cat not in ["", "Uncategorized"] ->
-            Repo.one(from a in BrandAisle, where: a.brand_id == ^brand_id and a.name == ^cat, limit: 1)
-
-          _ ->
-            nil
+        case find_aisle(brand_id, params["category"]) do
+          %BrandAisle{} = found -> found
+          _ -> nil
         end
 
       if Repo.get_by(BrandProduct, brand_id: brand_id, product_id: product_id) do
@@ -432,6 +438,24 @@ defmodule Udo.Products do
       end
     end
   end
+
+  # The store's aisle with this name. nil for "Uncategorized" / blank, :unknown if none matches.
+  defp find_aisle(brand_id, cat) when is_binary(cat) and cat not in ["", "Uncategorized"] do
+    Repo.one(from a in BrandAisle, where: a.brand_id == ^brand_id and a.name == ^cat, limit: 1) || :unknown
+  end
+
+  defp find_aisle(_brand_id, _cat), do: nil
+
+  # Moving an item to another aisle also moves it in the customer gstore, which groups by
+  # products.category_id. Aisles with no known category leave it as it is.
+  defp product_category_changes(%BrandAisle{} = aisle) do
+    case aisle_category_id(aisle) do
+      nil -> %{}
+      id -> %{category_id: id}
+    end
+  end
+
+  defp product_category_changes(_aisle), do: %{}
 
   # Category for a new item in this aisle: the aisle's own category_id, otherwise the one most
   # of its products use (imported aisles don't store category_id; their products do).

@@ -39,4 +39,39 @@ defmodule UdoWeb.Admin.ProductControllerTest do
       assert Enum.all?(items, &Map.has_key?(&1, "adminNote"))
     end
   end
+
+  describe "PATCH /api/v1/admin/brands/:brand_id/products/:id category" do
+    setup %{conn: conn, store: store} do
+      token = Udo.Accounts.generate_user_session_token(Udo.PickingFixtures.admin!())
+      %{product: product} = product!(store, "Cheese", "4.00")
+
+      dairy =
+        Udo.Repo.insert!(%Udo.Brands.BrandAisle{id: Udo.Brands.Brand.new_id(), name: "Dairy", brand_id: store.id})
+
+      {:ok,
+       conn: put_req_header(conn, "authorization", "Bearer " <> token),
+       path: ~p"/api/v1/admin/brands/#{store.id}/products/#{product.id}",
+       dairy: dairy}
+    end
+
+    test "moves the item to another category and back to Uncategorized", %{conn: conn, path: path} do
+      assert %{"item" => %{"category" => "Dairy"}} =
+               conn |> patch(path, %{category: "Dairy"}) |> json_response(200)
+
+      assert %{"item" => %{"category" => ""}} =
+               conn |> patch(path, %{category: "Uncategorized"}) |> json_response(200)
+    end
+
+    test "leaves the category alone when none is sent", %{conn: conn, path: path} do
+      conn |> patch(path, %{category: "Dairy"}) |> json_response(200)
+
+      assert %{"item" => %{"category" => "Dairy", "price" => 5.0}} =
+               conn |> patch(path, %{price: 5}) |> json_response(200)
+    end
+
+    test "refuses a category the store doesn't have", %{conn: conn, path: path} do
+      assert %{"message" => "This store has no category with that name"} =
+               conn |> patch(path, %{category: "Nope"}) |> json_response(422)
+    end
+  end
 end
