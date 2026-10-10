@@ -81,6 +81,31 @@ defmodule UdoWeb.Api.AppConfigControllerTest do
     refute build_conn() |> get(@path) |> json_response(200) |> Map.fetch!("configVersion") == v1
   end
 
+  describe "GET /api/v1/app-version (force update)" do
+    test "no token needed: the 4 old min keys, store links and messages", %{conn: conn} do
+      {:ok, _} = Udo.AppVersion.update(%{"ac_min_version" => "1.2", "pro_update_title" => "Update for jobs"})
+      body = conn |> get("/api/v1/app-version") |> json_response(200)
+
+      assert %{"ic_min_version" => "0.0.0", "ip_min_version" => "0.0.0", "ac_min_version" => "1.2",
+               "ap_min_version" => "0.0.0", "pro_update_title" => "Update for jobs",
+               "customer_update_title" => "Update required"} = body
+
+      for app <- ~w(ic ip ac ap), do: assert(Map.has_key?(body, "#{app}_store_url"))
+    end
+
+    test "launch=1 counts a launch; a return-to-front check does not", %{conn: conn} do
+      get(conn, "/api/v1/app-version", app: "ic", v: "1.2.0", launch: "1")
+      get(build_conn(), "/api/v1/app-version", app: "ic", v: "1.2.0")
+
+      assert [%{version: "1.2.0", count: 1}] = Udo.AppVersion.seen()["ic"]
+    end
+
+    test "a bad app or version still gets the settings", %{conn: conn} do
+      assert %{"ic_min_version" => "0.0.0"} =
+               conn |> get("/api/v1/app-version", app: "zz", v: "x", launch: "1") |> json_response(200)
+    end
+  end
+
   describe "Open App (mobile web header button)" do
     @iphone "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
     @android "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36"

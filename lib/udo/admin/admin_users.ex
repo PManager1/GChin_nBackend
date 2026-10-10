@@ -40,6 +40,21 @@ defmodule Udo.Admin.AdminUsers do
       Enum.any?([user.email, user.phone], &(&1 && String.downcase(&1) in allowlist))
   end
 
+  @doc """
+  Testers: the profile has a "tester" role (any case). Testers get the test tools in the
+  worker apps (mock orders, the "where to go" options after Accept). Admins are not
+  testers unless they have the role too. The one rule for this: change it only here.
+  """
+  def tester?(nil), do: false
+  def tester?(%{id: user_id}), do: Repo.exists?(where(testers_query(), [p], p.id == ^user_id))
+
+  @doc "Profiles with the tester role, as a query (ids are user ids)."
+  def testers_query do
+    from p in AdminProfile,
+      where: fragment("EXISTS (SELECT 1 FROM unnest(?) AS r WHERE lower(r) = 'tester')", p.roles),
+      select: p.id
+  end
+
   defp base_query do
     from p in AdminProfile,
       left_join: u in User,

@@ -19,6 +19,30 @@ defmodule Udo.PickingFixtures do
     user
   end
 
+  @doc "A provider with the Tester role (mixed case on purpose: the check ignores case)."
+  def tester!(first_name \\ "Tess") do
+    user = provider!(first_name)
+    Repo.update_all(from(p in "profiles", where: p.id == type(^user.id, :binary_id)), set: [roles: ["Tester"]])
+    user
+  end
+
+  @doc "A store with a located branch, for mock orders: grocery (2 pictured products) or restaurant."
+  def mock_store!(type \\ "grocery") do
+    brand_type = if type == "restaurant", do: "restaurant", else: "grocery"
+    store = Udo.CatalogFixtures.store!(%{name: if(type == "restaurant", do: "Taco Spot", else: "Fresh Mart"), brand_type: brand_type})
+
+    Repo.update_all(from(l in Udo.Brands.BrandLocation, where: l.brand_id == ^store.id),
+      set: [latitude: 38.9, longitude: -77.03, city: "Washington"]
+    )
+
+    if type == "grocery" do
+      Udo.CatalogFixtures.product!(store, "Milk", "3.49")
+      Udo.CatalogFixtures.product!(store, "Bread", "2.50")
+    end
+
+    store
+  end
+
   @doc """
   2 × Milk 3.49, 1 × Bread 1.25, 2 lb Bananas 0.59/lb (by weight).
   Subtotal 9.41, tax 0.75, fees 3.00 → total 13.16.

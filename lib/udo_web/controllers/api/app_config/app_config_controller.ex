@@ -11,6 +11,8 @@ defmodule UdoWeb.Api.AppConfigController do
   secret, AWS, the SMS hook secret, a Supabase service-role key, the server Google key).
   The Supabase anon key is left out until RLS is on for every table it can reach.
 
+  GET /api/v1/app-version (public): the force-update settings, see `version/2`.
+
   Also serves the web side of "Open App" (the mobile web header button):
   GET /open-app sends a phone to its store, and the two /.well-known files tell
   iOS and Android which app may open /open-app links once the apps support it.
@@ -24,6 +26,20 @@ defmodule UdoWeb.Api.AppConfigController do
     conn
     |> put_resp_header("cache-control", "public, max-age=300")
     |> json(Map.put(config, :configVersion, version(config)))
+  end
+
+  # GET /api/v1/app-version (public): min versions, store links and the blocker screen
+  # text for the 4 apps (see Udo.AppVersion). The old Go backend served the same 4
+  # *_min_version keys, so old app builds keep working. A launch (launch=1 with app + v)
+  # is counted for the "Versions in use" table on /admin; return-to-front checks are not.
+  def version(conn, params) do
+    with "1" <- params["launch"],
+         app when is_binary(app) <- params["app"],
+         v when is_binary(v) <- params["v"] do
+      Udo.AppVersion.record_seen(app, v)
+    end
+
+    json(conn, Udo.AppVersion.get())
   end
 
   # The allowlist. One line per key the apps may see.

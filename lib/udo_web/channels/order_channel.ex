@@ -39,7 +39,10 @@ defmodule UdoWeb.OrderChannel do
     if Udo.Messages.provider?(socket.assigns.current_user) do
       # Subscribe before reading, so no offer can fall between the two.
       Udo.Orders.subscribe_offers()
-      {:ok, %{offers: Udo.Orders.open_offers()}, assign(socket, :role, :offers)}
+      # FIX: mock orders go only to testers.
+      tester? = Udo.Admin.AdminUsers.tester?(socket.assigns.current_user)
+      offers = Enum.filter(Udo.Orders.open_offers(), &(tester? or not &1.mock))
+      {:ok, %{offers: offers}, assign(socket, role: :offers, tester?: tester?)}
     else
       {:error, %{reason: "unauthorized"}}
     end
@@ -113,7 +116,8 @@ defmodule UdoWeb.OrderChannel do
 
   @impl true
   def handle_info({:offer, offer}, socket) do
-    push(socket, "offer", offer)
+    # FIX: mock orders go only to testers.
+    if socket.assigns.tester? or not offer.mock, do: push(socket, "offer", offer)
     {:noreply, socket}
   end
 
@@ -166,8 +170,9 @@ defmodule UdoWeb.OrderChannel do
 
   defp role(user, provider?, %Order{} = order) do
     cond do
-      order.user_id == user.id -> :customer
+      # Shopper first: someone shopping their own order (a tester's mock order) gets the worker view.
       order.shopper_id == user.id -> :worker
+      order.user_id == user.id -> :customer
       provider? and is_nil(order.shopper_id) and Status.claimable?(order.status) -> :preview
       true -> nil
     end

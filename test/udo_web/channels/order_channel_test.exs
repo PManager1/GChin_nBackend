@@ -229,4 +229,30 @@ defmodule UdoWeb.OrderChannelTest do
       assert_push "offer_taken", %{offer_id: ^id, reason: "claimed"}
     end
   end
+
+  describe "mock offers (FIX: temporary, testers only)" do
+    setup do
+      mock_store!("grocery")
+      {:ok, tester: tester!()}
+    end
+
+    test "a regular worker never sees a mock offer, live or in the join reply", %{worker: worker, tester: tester} do
+      {:ok, mock} = Udo.Orders.create_mock_order(tester, "grocery")
+      assert {:ok, %{offers: offers}, _socket} = subscribe_and_join(socket_for(worker), "offers:lobby", %{})
+      refute Enum.any?(offers, &(&1.offer_id == mock.id))
+
+      :ok = Udo.Orders.send_offer(mock)
+      refute_push "offer", %{mock: true}
+    end
+
+    test "a tester gets mock offers, and shops their own as the worker", %{tester: tester} do
+      {:ok, _reply, _socket} = subscribe_and_join(socket_for(tester), "offers:lobby", %{})
+      {:ok, mock} = Udo.Orders.create_mock_order(tester, "grocery")
+      id = mock.id
+      assert_push "offer", %{offer_id: ^id, mock: true}
+
+      {:ok, _} = Picking.claim(mock.id, tester)
+      assert {:ok, %{customer: %{}}, _socket} = subscribe_and_join(socket_for(tester), "order:#{mock.id}", %{})
+    end
+  end
 end

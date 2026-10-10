@@ -9,7 +9,9 @@ defmodule UdoWeb.Api.ProfileJSON do
         first_name: profile.first_name || "",
         last_name: profile.last_name || "",
         phone_number: user.phone || Map.get(user, :phone_number) || "",
-        profile_image_url: profile.profile_image_url || ""
+        profile_image_url: profile.profile_image_url || "",
+        # Tester role: the worker apps show the test tools (mock orders, after-Accept options).
+        is_tester: Udo.Admin.AdminUsers.tester?(user)
       }
     }
   end

@@ -31,9 +31,11 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🔍", title: "Search Overlay API", description: "CRUD + toggle for search overlay items."},
     %{icon: "🖼️", title: "Profile Images", description: "Update provider profile images."},
     %{icon: "✉️", title: "Early Access Signups", description: "View all teaser signups from the /t landing page.", badge: "PAGE", links: [{"Open Signups Page →", "/admin/early-access/"}]},
-    %{icon: "🔎", title: "Search Overlay Items", description: "Toggle search suggestions on/off. Manage recent, popular & trending items.", badge: "LIVE", links: [{"Open Admin Page →", "/searchOverlayAdmin/"}]},
-    %{icon: "⬆️", title: "App updates - Min Version", description: "Force users to update when their app version is below the minimum."}
+    %{icon: "🔎", title: "Search Overlay Items", description: "Toggle search suggestions on/off. Manage recent, popular & trending items.", badge: "LIVE", links: [{"Open Admin Page →", "/searchOverlayAdmin/"}]}
   ]
+
+  # App updates - Min Version card: labels for the 4 apps (Udo.AppVersion.apps/0).
+  @app_labels %{"ic" => "iOS Customer", "ip" => "iOS Pro", "ac" => "Android Customer", "ap" => "Android Pro"}
 
   # Admins only (Udo.Admin.AdminUsers.admin?/1). Everyone else is sent home.
   def on_mount(:require_admin, _params, _session, socket) do
@@ -63,7 +65,24 @@ defmodule UdoWeb.AdminLive do
        notification_text: "",
        sending: false,
        sent_notifications: []
-     ), layout: {UdoWeb.Layouts, :app}}
+     )
+     |> load_min_version(), layout: {UdoWeb.Layouts, :app}}
+  end
+
+  # ── App updates - Min Version ──
+
+  defp load_min_version(socket) do
+    settings = Udo.AppVersion.get()
+
+    assign(socket,
+      mv_settings: settings,
+      mv_seen: Udo.AppVersion.seen(),
+      mv_form: settings,
+      mv_errors: %{},
+      mv_confirm: nil,
+      msg_form: settings,
+      msg_errors: %{}
+    )
   end
 
   @impl true
@@ -94,6 +113,76 @@ defmodule UdoWeb.AdminLive do
          socket
          |> assign(sending: true)
          |> start_async(:push, fn -> {message, Udo.Push.send_to_providers(message)} end)}
+    end
+  end
+
+  # Save min versions + store links. If a min goes up, ask first (see min_version_card).
+  def handle_event("mv_save", %{"mv" => params}, socket) do
+    errors = Udo.AppVersion.errors(params)
+    socket = assign(socket, mv_form: Map.merge(socket.assigns.mv_form, params), mv_errors: errors)
+
+    cond do
+      errors != %{} -> {:noreply, socket}
+      (raises = min_raises(params, socket.assigns.mv_settings)) != [] -> {:noreply, assign(socket, mv_confirm: raises)}
+      true -> save_min_versions(socket, params)
+    end
+  end
+
+  def handle_event("mv_confirm", _params, socket) do
+    params = Map.take(socket.assigns.mv_form, Enum.flat_map(Udo.AppVersion.apps(), &["#{&1}_min_version", "#{&1}_store_url"]))
+    save_min_versions(socket, params)
+  end
+
+  def handle_event("mv_cancel", _params, socket) do
+    {:noreply, assign(socket, mv_confirm: nil)}
+  end
+
+  def handle_event("msg_change", %{"msg" => params}, socket) do
+    {:noreply, assign(socket, msg_form: Map.merge(socket.assigns.msg_form, params), msg_errors: Udo.AppVersion.errors(params))}
+  end
+
+  def handle_event("msg_save", %{"msg" => params}, socket) do
+    case Udo.AppVersion.update(params) do
+      {:ok, settings} ->
+        Logger.info("[app-version] messages saved by #{user_label(socket.assigns[:current_user])}")
+        {:noreply, socket |> assign(mv_settings: settings, msg_form: settings, msg_errors: %{}) |> put_flash(:info, "Update message saved.")}
+
+      {:error, errors} ->
+        {:noreply, assign(socket, msg_form: Map.merge(socket.assigns.msg_form, params), msg_errors: errors)}
+    end
+  end
+
+  defp save_min_versions(socket, params) do
+    case Udo.AppVersion.update(params) do
+      {:ok, settings} ->
+        Logger.info("[app-version] min versions saved by #{user_label(socket.assigns[:current_user])}: " <>
+          Enum.map_join(Udo.AppVersion.apps(), " ", &"#{&1}=#{settings["#{&1}_min_version"]}"))
+
+        {:noreply,
+         socket
+         |> assign(mv_settings: settings, mv_form: settings, mv_errors: %{}, mv_confirm: nil)
+         |> put_flash(:info, "Min versions saved.")}
+
+      {:error, errors} ->
+        {:noreply, assign(socket, mv_errors: errors, mv_confirm: nil)}
+    end
+  end
+
+  # Apps whose min goes up: how many recent launches would be blocked, and whether
+  # anyone has launched the new min yet (if not, it may not be in the store).
+  defp min_raises(params, settings) do
+    for app <- Udo.AppVersion.apps(),
+        new = String.trim(params["#{app}_min_version"] || ""),
+        new != "",
+        old = settings["#{app}_min_version"],
+        Udo.AppVersion.compare(new, old) == :gt do
+      %{
+        app: app,
+        from: old,
+        to: new,
+        below: Udo.AppVersion.opens_below(app, new),
+        never_seen: not Udo.AppVersion.seen_at_least?(app, new)
+      }
     end
   end
 
@@ -151,6 +240,16 @@ defmodule UdoWeb.AdminLive do
           text={@notification_text}
           sending={@sending}
           sent={@sent_notifications}
+        />
+        <.min_version_card
+          expanded_id={@expanded_id}
+          settings={@mv_settings}
+          seen={@mv_seen}
+          form={@mv_form}
+          errors={@mv_errors}
+          confirm={@mv_confirm}
+          msg_form={@msg_form}
+          msg_errors={@msg_errors}
         />
         <.active_users_card expanded_id={@expanded_id} />
 
@@ -236,6 +335,193 @@ defmodule UdoWeb.AdminLive do
       </div>
     </.card>
     """
+  end
+
+  attr :expanded_id, :string
+  attr :settings, :map, required: true
+  attr :seen, :map, required: true
+  attr :form, :map, required: true
+  attr :errors, :map, required: true
+  attr :confirm, :list, default: nil
+  attr :msg_form, :map, required: true
+  attr :msg_errors, :map, required: true
+
+  # Two forms with their own Save buttons, so editing the message can never change a min.
+  defp min_version_card(assigns) do
+    assigns = assign(assigns, labels: @app_labels, apps: Udo.AppVersion.apps())
+
+    ~H"""
+    <.card
+      id="min-version"
+      icon="⬆️"
+      title="App updates - Min Version"
+      expanded_id={@expanded_id}
+      class={@expanded_id == "min-version" && "sm:col-span-2 lg:col-span-3"}
+    >
+      <:summary>
+        <p class="text-sm text-gray-600">
+          {Enum.map_join(@apps, " · ", &"#{String.upcase(&1)} #{@settings["#{&1}_min_version"]}")}
+        </p>
+      </:summary>
+
+      <p class="text-sm text-gray-500">
+        Apps below the min version see a screen they can't close, with an "Update now" button.
+        Raise a min only after the new build is in the store and most launches below are on it.
+      </p>
+
+      <%!-- Form A: min versions + store links --%>
+      <form id="min-version-form" phx-submit="mv_save" class="space-y-3 pt-2">
+        <h3 class="text-sm font-semibold text-gray-800">Min versions</h3>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div :for={app <- @apps} class="rounded-xl bg-gray-50 p-3 space-y-2">
+            <p class="text-sm font-semibold text-gray-700">{@labels[app]} ({String.upcase(app)})</p>
+            <label class="block text-xs text-gray-500">
+              Min version
+              <input
+                type="text"
+                name={"mv[#{app}_min_version]"}
+                value={@form["#{app}_min_version"]}
+                placeholder="1.2.0"
+                class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+              />
+            </label>
+            <p class="text-[11px] text-gray-400">Type 0.0.0 to unblock everyone.</p>
+            <p :if={@errors["#{app}_min_version"]} class="text-xs text-red-600">{@errors["#{app}_min_version"]}</p>
+            <label class="block text-xs text-gray-500">
+              Store link
+              <input
+                type="text"
+                name={"mv[#{app}_store_url]"}
+                value={@form["#{app}_store_url"]}
+                placeholder="https://"
+                class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+              />
+            </label>
+            <p :if={@errors["#{app}_store_url"]} class="text-xs text-red-600">{@errors["#{app}_store_url"]}</p>
+          </div>
+        </div>
+
+        <div :if={@confirm} id="min-version-confirm" class="rounded-xl border border-red-200 bg-red-50 p-4 space-y-2">
+          <p class="text-sm font-semibold text-red-800">You are raising a min version. Are you sure?</p>
+          <div :for={r <- @confirm} class="text-sm text-red-800">
+            <p>
+              {String.upcase(r.app)} min {r.from} → {r.to}.
+              {r.below} launches in the last 30 days are below this and will be blocked.
+            </p>
+            <p :if={r.never_seen} class="font-semibold">
+              No one has opened version {r.to} yet. Is it live in the store?
+            </p>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" phx-click="mv_confirm" class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
+              Yes, save
+            </button>
+            <button type="button" phx-click="mv_cancel" class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-sm font-semibold text-gray-700">
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        <div :if={!@confirm} class="flex justify-end">
+          <button type="submit" class="px-4 py-2 rounded-lg bg-orange-500 text-white text-sm font-semibold shadow-sm hover:bg-orange-600">
+            Save min versions
+          </button>
+        </div>
+      </form>
+
+      <%!-- Form B: blocker screen text, with a live preview --%>
+      <form id="update-message-form" phx-submit="msg_save" phx-change="msg_change" class="space-y-3 pt-6">
+        <h3 class="text-sm font-semibold text-gray-800">Message</h3>
+        <p class="text-xs text-gray-500">Write the message and save it before you raise a min.</p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div :for={{who, label} <- [{"customer", "Customers (IC + AC)"}, {"pro", "Pros (IP + AP)"}]} class="space-y-2">
+            <p class="text-sm font-semibold text-gray-700">{label}</p>
+            <label class="block text-xs text-gray-500">
+              Title ({String.length(@msg_form["#{who}_update_title"] || "")}/{Udo.AppVersion.max_title()})
+              <input
+                type="text"
+                name={"msg[#{who}_update_title]"}
+                value={@msg_form["#{who}_update_title"]}
+                class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+              />
+            </label>
+            <p :if={@msg_errors["#{who}_update_title"]} class="text-xs text-red-600">{@msg_errors["#{who}_update_title"]}</p>
+            <label class="block text-xs text-gray-500">
+              Message ({String.length(@msg_form["#{who}_update_message"] || "")}/{Udo.AppVersion.max_message()})
+              <textarea
+                name={"msg[#{who}_update_message]"}
+                rows="3"
+                class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+              >{@msg_form["#{who}_update_message"]}</textarea>
+            </label>
+            <p :if={@msg_errors["#{who}_update_message"]} class="text-xs text-red-600">{@msg_errors["#{who}_update_message"]}</p>
+
+            <%!-- Preview of the blocker screen. Blank boxes show the default text, like the apps do. --%>
+            <div id={"preview-#{who}"} class="mx-auto max-w-[240px] rounded-[28px] border-4 border-gray-800 bg-white px-4 py-8 text-center space-y-3">
+              <div class="text-3xl">⬆️</div>
+              <p class="font-bold text-gray-900">{preview_text(@msg_form["#{who}_update_title"], Udo.AppVersion.default_title())}</p>
+              <p class="text-xs text-gray-600">{preview_text(@msg_form["#{who}_update_message"], Udo.AppVersion.default_message())}</p>
+              <div class="rounded-lg bg-orange-500 py-2 text-xs font-semibold text-white">Update now</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button
+            type="submit"
+            disabled={@msg_errors != %{}}
+            class="px-4 py-2 rounded-lg bg-orange-500 text-white text-sm font-semibold shadow-sm hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Save message
+          </button>
+        </div>
+      </form>
+
+      <%!-- Versions in use --%>
+      <div class="space-y-3 pt-6">
+        <h3 class="text-sm font-semibold text-gray-800">Versions in use</h3>
+        <p class="text-xs text-gray-500">
+          App launches per version. Only new app builds report their version. Old builds don't show here.
+        </p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div :for={app <- @apps} id={"seen-#{app}"} class="rounded-xl bg-gray-50 p-3">
+            <p class="text-sm font-semibold text-gray-700 mb-2">{@labels[app]} ({String.upcase(app)})</p>
+            <p :if={@seen[app] == []} class="text-xs text-gray-400">No launches reported yet.</p>
+            <table :if={@seen[app] != []} class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-xs text-gray-400">
+                  <th class="font-medium py-1">Version</th>
+                  <th class="font-medium py-1">Launches</th>
+                  <th class="font-medium py-1">Last seen</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr :for={{row, i} <- Enum.with_index(@seen[app])} class="border-t border-gray-100">
+                  <td class={["py-1", i == 0 && "font-bold text-gray-900"]}>
+                    {row.version}
+                    <span
+                      :if={Udo.AppVersion.blocked?(row.version, @settings["#{app}_min_version"])}
+                      class="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700"
+                    >
+                      will be blocked
+                    </span>
+                  </td>
+                  <td class="py-1">{row.count}</td>
+                  <td class="py-1 text-xs text-gray-500">{row.last_seen && Calendar.strftime(row.last_seen, "%b %d, %Y")}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </.card>
+    """
+  end
+
+  defp preview_text(value, default) do
+    case String.trim(value || "") do
+      "" -> default
+      text -> text
+    end
   end
 
   defp active_users_card(assigns) do
@@ -343,6 +629,7 @@ defmodule UdoWeb.AdminLive do
   attr :icon, :string, required: true
   attr :title, :string, required: true
   attr :expanded_id, :string, default: nil
+  attr :class, :any, default: nil
   slot :summary
   slot :inner_block, required: true
 
@@ -353,6 +640,7 @@ defmodule UdoWeb.AdminLive do
     ~H"""
     <div class={[
       "bg-white rounded-2xl border shadow-sm p-6 transition-all duration-300 hover:shadow-lg",
+      @class,
       if(@expanded, do: "border-orange-400 ring-2 ring-orange-200", else: "border-gray-200")
     ]}>
       <div

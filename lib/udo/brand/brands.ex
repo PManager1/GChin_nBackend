@@ -13,6 +13,9 @@ defmodule Udo.Brands do
   @doc "Restaurants and local businesses: menus with options, not a grocery catalog."
   def food_store?(brand_type), do: brand_type in @food_types
 
+  @doc "The brand types `food_store?/1` counts as food (for queries)."
+  def food_types, do: @food_types
+
   @doc """
   Whether the apps keep this store's cart on the server (synced with the web).
   Grocery catalogs do; food stores stay on the phone until menu options are

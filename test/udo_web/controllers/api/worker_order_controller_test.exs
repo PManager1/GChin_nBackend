@@ -175,4 +175,116 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
                conn |> authed(worker) |> get(~p"/api/v1/worker/offers/#{order.id}") |> json_response(409)
     end
   end
+
+  describe "mock orders (FIX: temporary, testers only)" do
+    import Ecto.Query
+    alias Udo.Orders.Order
+
+    setup do
+      {:ok, tester: tester!(), grocery: mock_store!("grocery")}
+    end
+
+    test "a tester creates a mock grocery order: real products, no card hold, offered as mock", ctx do
+      %{conn: conn, tester: tester, grocery: store} = ctx
+      Udo.Orders.subscribe_offers()
+
+      assert %{"data" => %{"mock" => true, "type" => "grocery", "offer_id" => id, "details" => %{"items" => items}}} =
+               conn |> authed(tester) |> post(~p"/api/v1/worker/mock_order", %{type: "grocery"}) |> json_response(200)
+
+      assert length(items) == 2
+      assert Enum.all?(items, &String.starts_with?(&1["image_url"], "https://img.test/"))
+      assert_receive {:offer, %{offer_id: ^id, mock: true}}
+
+      order = Repo.get!(Order, id)
+      assert order.brand_id == store.id
+      assert order.delivery_notes == "[MOCK ORDER]"
+      assert is_nil(order.payment_intent_id)
+      assert order.user_id == tester.id
+      assert Udo.Orders.mock_order?(order)
+    end
+
+    test "a mock restaurant order has the restaurant card; a second tap within 5 seconds is refused", ctx do
+      %{conn: conn, tester: tester} = ctx
+      mock_store!("restaurant")
+
+      assert %{"data" => %{"type" => "restaurant", "mock" => true}} =
+               conn |> authed(tester) |> post(~p"/api/v1/worker/mock_order", %{type: "restaurant"}) |> json_response(200)
+
+      assert %{"error" => "too_soon"} =
+               conn |> authed(tester) |> post(~p"/api/v1/worker/mock_order", %{type: "grocery"}) |> json_response(429)
+
+      assert %{"error" => "invalid_type"} =
+               conn |> authed(tester) |> post(~p"/api/v1/worker/mock_order", %{type: "dog_walk"}) |> json_response(422)
+    end
+
+    test "a regular worker, or an admin without the Tester role, can't use or see mock orders", ctx do
+      %{conn: conn, tester: tester, worker: worker} = ctx
+      admin = admin!()
+      Repo.update_all(from(p in "profiles", where: p.id == type(^admin.id, :binary_id)), set: [is_provider: true])
+      {:ok, mock} = Udo.Orders.create_mock_order(tester, "grocery")
+
+      for user <- [worker, admin] do
+        assert %{"error" => "testers_only"} =
+                 conn |> authed(user) |> post(~p"/api/v1/worker/mock_order", %{type: "grocery"}) |> json_response(403)
+
+        assert conn |> authed(user) |> delete(~p"/api/v1/worker/mock_orders") |> json_response(403)
+
+        %{"data" => available} = conn |> authed(user) |> get(~p"/api/v1/worker/orders") |> json_response(200)
+        refute Enum.any?(available, &(&1["id"] == mock.id))
+      end
+
+      %{"data" => available} = conn |> authed(tester) |> get(~p"/api/v1/worker/orders") |> json_response(200)
+      assert Enum.any?(available, &(&1["id"] == mock.id))
+    end
+
+    test "the marker alone isn't a mock: a real paid order, or an old one from a non-tester", ctx do
+      %{customer: customer, tester: tester} = ctx
+
+      paid =
+        order!(customer, %{delivery_notes: "[MOCK ORDER]"})
+        |> Ecto.Changeset.change(payment_intent_id: "pi_real", payment_status: "authorized")
+        |> Repo.update!()
+
+      old = order!(customer, %{delivery_notes: "[MOCK ORDER]"})
+      refute Udo.Orders.mock_order?(paid)
+      refute Udo.Orders.mock_order?(old)
+
+      {:ok, mock} = Udo.Orders.create_mock_order(tester, "grocery")
+      {:ok, _claimed} = Udo.Picking.claim(mock.id, tester)
+
+      assert {:ok, 1} = Udo.Orders.delete_mock_orders()
+      refute Repo.get(Order, mock.id)
+      assert Repo.get(Order, paid.id)
+      assert Repo.get(Order, old.id)
+    end
+
+    test "a tester can shop their own mock order to the end, and no card is ever touched", ctx do
+      %{tester: tester} = ctx
+
+      touched = "a mock order touched the card"
+      Mox.stub(Udo.PaymentsMock, :retrieve_intent, fn _ -> flunk(touched) end)
+      Mox.stub(Udo.PaymentsMock, :cancel_intent, fn _, _ -> flunk(touched) end)
+      Mox.stub(Udo.PaymentsMock, :capture_intent, fn _, _, _ -> flunk(touched) end)
+      Mox.stub(Udo.PaymentsMock, :refund, fn _, _, _ -> flunk(touched) end)
+
+      {:ok, mock} = Udo.Orders.create_mock_order(tester, "grocery")
+      {:ok, order} = Udo.Picking.claim(mock.id, tester)
+
+      order =
+        Enum.reduce(order.items_snapshot, order, fn item, order ->
+          item = Enum.find(order.items_snapshot, &(&1["line_id"] == item["line_id"]))
+          {:ok, order} = Udo.Picking.update_item(order.id, tester, item["line_id"], %{"status" => "found", "base_version" => item["version"]})
+          order
+        end)
+
+      assert {:ok, done} = Udo.Picking.complete(order.id, tester)
+      assert done.status == "picked"
+      assert done.payment_status == "unpaid"
+    end
+
+    test "the tester flag is in the profile reply", %{conn: conn, tester: tester, worker: worker} do
+      assert %{"data" => %{"is_tester" => true}} = conn |> authed(tester) |> get(~p"/api/v1/me") |> json_response(200)
+      assert %{"data" => %{"is_tester" => false}} = conn |> authed(worker) |> get(~p"/api/v1/me") |> json_response(200)
+    end
+  end
 end

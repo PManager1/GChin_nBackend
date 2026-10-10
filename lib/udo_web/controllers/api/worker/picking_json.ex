@@ -55,7 +55,10 @@ defmodule UdoWeb.Api.PickingJSON do
   defp extra(order, :worker) do
     %{
       customer: person(order.user_id),
-      delivery_address: if((Status.rank(order.status) || 0) >= 3, do: order.delivery_address),
+      # FIX: mock orders (fake address) send it right away so testers can try the drive.
+      delivery_address:
+        if((Status.rank(order.status) || 0) >= 3 or Udo.Orders.mock_order?(order), do: order.delivery_address),
+      pickup: pickup(order),
       delivery_notes: order.delivery_notes,
       replacements_enabled: Picking.replacements_enabled?(),
       chat: chat(order, order.shopper_id)
@@ -93,6 +96,36 @@ defmodule UdoWeb.Api.PickingJSON do
   defp urls(list), do: Enum.map(list, &(is_map(&1) && (&1["url"] || &1["image_url"])))
 
   defp photos(urls), do: urls |> Enum.filter(&(is_binary(&1) and &1 != "")) |> Enum.uniq()
+
+  # Where the shopper picks up: the brand's location nearest the delivery spot (a store
+  # address isn't private). FIX: save the chosen store location on the order at checkout
+  # and use it here (a brand with two nearby stores could point to the wrong one).
+  defp pickup(%Order{brand_id: brand_id} = order) do
+    import Ecto.Query
+
+    locations =
+      from(l in Udo.Brands.BrandLocation,
+        where: l.brand_id == ^brand_id and l.is_active == true and not is_nil(l.latitude) and not is_nil(l.longitude)
+      )
+      |> Repo.all()
+
+    nearest =
+      case order.delivery_address do
+        %{"latitude" => lat, "longitude" => lng} when is_number(lat) and is_number(lng) ->
+          Enum.min_by(locations, &Udo.Geofencing.haversine_miles(&1.latitude, &1.longitude, lat, lng), fn -> nil end)
+
+        _ ->
+          List.first(locations)
+      end
+
+    nearest &&
+      %{
+        name: order.brand_name,
+        address: [nearest.address, nearest.city, nearest.state] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(", "),
+        latitude: nearest.latitude,
+        longitude: nearest.longitude
+      }
+  end
 
   # First name ("Jay 650" → "Jay") and initial only: never a last name or phone.
   defp person(user_id) do

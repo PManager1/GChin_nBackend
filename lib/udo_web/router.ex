@@ -84,6 +84,9 @@ end
 
     # Client-safe keys for all apps (Stripe pk, ...). Fetched at launch, no token.
     get "/appconfig", AppConfigController, :show
+
+    # Force update: min version + store link + message per app (ic/ip/ac/ap). Checked at launch, no token.
+    get "/app-version", AppConfigController, :version
   end
 
 
@@ -292,6 +295,9 @@ end
     get   "/worker/online", WorkerOrderController, :online
     post  "/worker/online", WorkerOrderController, :set_online
     get   "/worker/offers/:id", WorkerOrderController, :offer
+    # FIX: temporary mock orders for testers. Remove before launch.
+    post   "/worker/mock_order", WorkerOrderController, :mock_order
+    delete "/worker/mock_orders", WorkerOrderController, :delete_mock_orders
     # The customer's answer to a proposed replacement.
     post  "/orders/:id/items/:line_id/review", OrderController, :review
     post  "/orders/:id/cancel", OrderController, :cancel

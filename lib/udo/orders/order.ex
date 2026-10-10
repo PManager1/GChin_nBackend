@@ -238,7 +238,9 @@ defmodule Udo.Orders do
       pay_total: pay.total,
       base_pay: pay.base,
       tip: pay.tip,
-      details: offer_details(type, order, miles)
+      details: offer_details(type, order, miles),
+      # FIX: mock orders (testers only); the apps show a TEST ORDER badge.
+      mock: mock_order?(order)
     }
   end
 
@@ -314,7 +316,8 @@ defmodule Udo.Orders do
 
     offer = offer(order)
     Phoenix.PubSub.broadcast(@pubsub, @offers_topic, {:offer, offer})
-    if Keyword.get(opts, :push, true), do: push_offer(offer)
+    # FIX: mock orders never push: only testers may see them, live in the lobby.
+    if Keyword.get(opts, :push, true) and not offer.mock, do: push_offer(offer)
     :ok
   end
 
@@ -372,7 +375,170 @@ defmodule Udo.Orders do
       where: not is_nil(o.last_offered_at)
   end
 
+  ## FIX: temporary mock orders for testing offers (testers only). Remove before launch.
+  #
+  # A mock order is a real orders row with no card hold, marked "[MOCK ORDER]" in the
+  # notes and placed by a tester (Udo.Admin.AdminUsers.tester?/1). All three must hold:
+  # customers type the notes, and orders from before Stripe have no card hold either.
+
+  @mock_note "[MOCK ORDER]"
+  @mock_cooldown_s 5
+
+  @doc "A mock order: the marker, no card hold, and a tester as the customer."
+  def mock_order?(%Order{delivery_notes: @mock_note, payment_intent_id: nil, user_id: user_id}),
+    do: Udo.Admin.AdminUsers.tester?(%{id: user_id})
+
+  def mock_order?(_order), do: false
+
+  # The same three checks as `mock_order?/1`, in SQL.
+  defp mock_orders_query do
+    from o in Order,
+      where: o.delivery_notes == @mock_note and is_nil(o.payment_intent_id),
+      where: o.user_id in subquery(Udo.Admin.AdminUsers.testers_query())
+  end
+
+  @doc """
+  A mock order from a random real store, offered like a real one (to testers only).
+  `type` is "grocery" (real catalog products with images) or "restaurant" (made-up menu
+  lines). The tester is the customer; the delivery spot is a fake place ~1.5 mi from the
+  store. `{:ok, order}`, or `{:error, :too_soon | :no_store}`.
+  """
+  def create_mock_order(user, type) when type in ~w(grocery restaurant) do
+    with :ok <- mock_cooldown(user.id),
+         {brand, location} <- mock_store(type) || {:error, :no_store},
+         [_ | _] = lines <- mock_lines(type, brand) do
+      subtotal = lines |> Enum.map(& &1["line_total"]) |> Udo.Money.sum()
+      tax = Udo.Money.mult(subtotal, "0.06")
+      fees = %{delivery_fee: "5.00", service_fee: "1.50", tip: "2.00"}
+      total = Udo.Money.sum([subtotal, tax, fees.delivery_fee, fees.service_fee, fees.tip])
+
+      attrs =
+        Map.merge(fees, %{
+          user_id: user.id,
+          brand_id: brand.id,
+          brand_name: brand.name,
+          brand_logo_url: brand.logo_url,
+          status: "confirmed",
+          subtotal: subtotal,
+          tax: tax,
+          total_amount: total,
+          item_count: lines |> Enum.map(& &1["qty"]) |> Enum.sum(),
+          items_snapshot: lines,
+          delivery_notes: @mock_note,
+          delivery_address: %{
+            "street" => "[MOCK] 100 Test St",
+            "city" => location.city,
+            "latitude" => location.latitude + 0.015,
+            "longitude" => location.longitude + 0.015
+          }
+        })
+
+      with {:ok, order} <- %Order{} |> Order.changeset(attrs) |> Repo.insert() do
+        send_offer(order)
+        {:ok, order}
+      end
+    else
+      [] -> {:error, :no_store}
+      error -> error
+    end
+  end
+
+  def create_mock_order(_user, _type), do: {:error, :invalid_type}
+
+  defp mock_cooldown(user_id) do
+    since = NaiveDateTime.add(NaiveDateTime.utc_now(), -@mock_cooldown_s, :second)
+
+    recent? =
+      Repo.exists?(
+        from o in Order,
+          where: o.user_id == ^user_id and o.delivery_notes == @mock_note and o.inserted_at > ^since
+      )
+
+    if recent?, do: {:error, :too_soon}, else: :ok
+  end
+
+  # A random active store of this type with a located branch (grocery: with pictured products).
+  defp mock_store(type) do
+    food = Udo.Brands.food_types()
+
+    query =
+      from b in Udo.Brands.Brand,
+        as: :brand,
+        join: l in Udo.Brands.BrandLocation,
+        on: l.brand_id == b.id and l.is_active == true and not is_nil(l.latitude) and not is_nil(l.longitude),
+        where: b.is_active == true,
+        order_by: fragment("random()"),
+        limit: 1,
+        select: {b, l}
+
+    query =
+      case type do
+        "restaurant" ->
+          where(query, [b], b.brand_type in ^food)
+
+        "grocery" ->
+          where(query, [b], b.brand_type not in ^food)
+          |> where([b], exists(pictured_products_query() |> where([bp], bp.brand_id == parent_as(:brand).id)))
+      end
+
+    Repo.one(query)
+  end
+
+  defp pictured_products_query do
+    from bp in Udo.Brands.BrandProduct,
+      join: p in Udo.Products.Product,
+      on: p.id == bp.product_id,
+      where: bp.is_available == true and not is_nil(p.image_url) and p.image_url != ""
+  end
+
+  defp mock_lines("grocery", brand) do
+    pictured_products_query()
+    |> where([bp], bp.brand_id == ^brand.id)
+    |> order_by(fragment("random()"))
+    |> limit(6)
+    |> select([bp, p], %{product_id: p.id, name: p.name, price: bp.price, image_url: p.image_url})
+    |> Repo.all()
+    |> Enum.map(fn product ->
+      Udo.Picking.Items.new_line(%{
+        "product_id" => product.product_id,
+        "name" => product.name,
+        "price" => product.price || "1.00",
+        "qty" => Enum.random(1..2),
+        "image_url" => product.image_url
+      })
+    end)
+  end
+
+  defp mock_lines("restaurant", _brand) do
+    [
+      Udo.Picking.Items.new_line(%{"name" => "Chicken burrito bowl", "price" => "11.50", "qty" => 1}),
+      Udo.Picking.Items.new_line(%{"name" => "Chips & guacamole", "price" => "4.25", "qty" => 2})
+    ]
+  end
+
+  @doc """
+  Deletes every mock order (claimed or not) and its messages; tracking points go with
+  the order. Open popups close. Returns `{:ok, count}`.
+  """
+  def delete_mock_orders do
+    ids = mock_orders_query() |> select([o], o.id) |> Repo.all()
+
+    Ecto.Multi.new()
+    |> Ecto.Multi.delete_all(:messages, from(m in Udo.Messages.Message, where: m.order_id in ^ids))
+    |> Ecto.Multi.delete_all(:orders, from(o in Order, where: o.id in ^ids))
+    |> Repo.transaction()
+    |> case do
+      {:ok, _} ->
+        Enum.each(ids, &offer_taken(&1, "cancelled"))
+        {:ok, length(ids)}
+
+      {:error, _step, reason, _changes} ->
+        {:error, reason}
+    end
+  end
+
   ## Worker "Online" switch: online workers get offer pushes.
+  # FIX: a worker who quits the app without going offline stays online (logout does turn it off).
 
   def online?(user_id) do
     Repo.one(from p in Udo.Admin.AdminProfile, where: p.id == ^user_id, select: p.is_online) == true

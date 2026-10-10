@@ -14,6 +14,8 @@ defmodule UdoWeb.Api.WorkerOrderController do
     GET   /api/v1/worker/online                   (the Online switch: `{is_online}`)
     POST  /api/v1/worker/online  {is_online}      (online workers get offer pushes)
     GET   /api/v1/worker/offers/:id               (one offer, after a push tap; 409 offer_taken)
+    POST  /api/v1/worker/mock_order  {type}       (FIX: testers only, temporary)
+    DELETE /api/v1/worker/mock_orders             (FIX: testers only, temporary)
 
   Every write answers with the whole order (worker view) so the app can
   replace its state; a conflict (409) carries the current order too.
@@ -46,6 +48,8 @@ defmodule UdoWeb.Api.WorkerOrderController do
       end
 
     orders = orders |> order_by([o], desc: o.inserted_at) |> limit(50) |> Repo.all()
+    # FIX: mock orders are listed only for testers.
+    orders = if Udo.Admin.AdminUsers.tester?(me), do: orders, else: Enum.reject(orders, &Udo.Orders.mock_order?/1)
     json(conn, %{data: Enum.map(orders, &PickingJSON.order(&1, role))})
   end
 
@@ -106,6 +110,34 @@ defmodule UdoWeb.Api.WorkerOrderController do
       {:ok, offer} -> json(conn, %{data: offer})
       {:error, :offer_taken} -> conn |> put_status(:conflict) |> json(%{error: "offer_taken"})
       {:error, :not_found} -> not_found(conn)
+    end
+  end
+
+  # FIX: temporary mock orders for testing offers (testers only). Remove before launch.
+  def mock_order(conn, params) do
+    me = conn.assigns.current_user
+
+    cond do
+      not Udo.Admin.AdminUsers.tester?(me) ->
+        conn |> put_status(:forbidden) |> json(%{error: "testers_only"})
+
+      true ->
+        case Udo.Orders.create_mock_order(me, params["type"]) do
+          {:ok, order} -> json(conn, %{data: Udo.Orders.offer(order)})
+          {:error, :too_soon} -> conn |> put_status(:too_many_requests) |> json(%{error: "too_soon"})
+          {:error, :no_store} -> conn |> put_status(:unprocessable_entity) |> json(%{error: "no_store"})
+          {:error, _} -> conn |> put_status(:unprocessable_entity) |> json(%{error: "invalid_type"})
+        end
+    end
+  end
+
+  # FIX: temporary, with mock_order/2.
+  def delete_mock_orders(conn, _params) do
+    if Udo.Admin.AdminUsers.tester?(conn.assigns.current_user) do
+      {:ok, count} = Udo.Orders.delete_mock_orders()
+      json(conn, %{deleted: count})
+    else
+      conn |> put_status(:forbidden) |> json(%{error: "testers_only"})
     end
   end
 
