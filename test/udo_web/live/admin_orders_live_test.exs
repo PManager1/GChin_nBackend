@@ -51,6 +51,27 @@ defmodule UdoWeb.AdminOrdersLiveTest do
     assert html =~ "1 Main St"
   end
 
+  test "delivered without a photo: badge, filter, and the reason in the details", %{conn: conn, order: order} do
+    order
+    |> Ecto.Changeset.change(
+      status: "completed",
+      delivery_proof_note: "By the side door",
+      delivery_no_photo_reason: "camera_broken"
+    )
+    |> Repo.update!()
+
+    {:ok, view, html} = live(conn, ~p"/admin/orders")
+    assert html =~ "No photo – needs review"
+
+    html = view |> element("form") |> render_change(%{"status" => "needs_review", "type" => ""})
+    assert html =~ "Fresh Mart"
+
+    html = view |> element(~s|[phx-click="toggle"][phx-value-id="#{order.id}"]|, "Fresh Mart") |> render_click()
+    assert html =~ "Proof of delivery"
+    assert html =~ "By the side door"
+    assert html =~ "camera_broken"
+  end
+
   test "non-admins are sent home", %{customer: customer} do
     conn = login(build_conn(), customer)
     assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/orders")

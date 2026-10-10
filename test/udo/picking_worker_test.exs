@@ -210,6 +210,59 @@ defmodule Udo.PickingWorkerTest do
       assert offer.details == %{restaurant_name: "Taco Spot", pickup_to_dropoff_mi: nil}
     end
 
+    # The store's branch is at 38.9, -77.03 (mock_store!/1).
+    defp located_offer(customer, delivery) do
+      store = mock_store!("restaurant")
+      Udo.Orders.offer(order!(customer, %{brand_id: store.id, brand_name: "Taco Spot", delivery_address: delivery}))
+    end
+
+    test "map pins: the store, and a rough customer spot with a half-mile distance", %{customer: customer} do
+      offer = located_offer(customer, %{"street" => "1 Main St", "latitude" => 38.9137, "longitude" => -77.0444})
+
+      assert offer.pickup == %{lat: 38.9, lng: -77.03}
+      # Rounded to 2 decimals: a ~0.5 mi grid point, never the house.
+      assert offer.dropoff == %{lat: 38.91, lng: -77.04}
+      # ~1.2 mi exact → 1.0 shown.
+      assert offer.distance == 1.0
+      assert offer.details.pickup_to_dropoff_mi == 1.0
+      refute offer.mock
+    end
+
+    test "a very short trip shows 0.5 mi, never 0", %{customer: customer} do
+      offer = located_offer(customer, %{"latitude" => 38.903, "longitude" => -77.03})
+      assert offer.distance == 0.5
+    end
+
+    test "a customer with no lat/lng: no distance and no customer pin, the store pin still shows", %{customer: customer} do
+      offer = located_offer(customer, %{"street" => "1 Main St", "city" => "Arlington"})
+
+      assert offer.distance == nil
+      assert offer.dropoff == nil
+      assert offer.details.pickup_to_dropoff_mi == nil
+      assert offer.pickup == %{lat: 38.9, lng: -77.03}
+    end
+
+    test "a store with no located branch has no store pin and no distance", %{customer: customer} do
+      store = Udo.CatalogFixtures.store!()
+      offer = Udo.Orders.offer(order!(customer, %{brand_id: store.id, delivery_address: %{"latitude" => 38.9, "longitude" => -77.0}}))
+
+      assert offer.pickup == nil
+      assert offer.distance == nil
+      assert offer.dropoff == %{lat: 38.9, lng: -77.0}
+    end
+
+    test "a mock order's customer pin is exact (it's a fake place)" do
+      mock_store!("grocery")
+      {:ok, order} = Udo.Orders.create_mock_order(tester!(), "grocery")
+      offer = Udo.Orders.offer(order)
+
+      assert offer.mock
+      assert offer.dropoff == %{lat: 38.9 + 0.015, lng: -77.03 + 0.015}
+      assert offer.pickup == %{lat: 38.9, lng: -77.03}
+      # Exact to 0.1 mi: ~1.3 mi.
+      assert offer.distance == 1.3
+    end
+
     test "unclaimed orders are re-offered after 2 minutes; claimed, recent or never-offered ones aren't", ctx do
       %{customer: customer, worker: worker} = ctx
       due = offered!(customer, 150)

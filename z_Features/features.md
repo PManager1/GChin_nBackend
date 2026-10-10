@@ -41,6 +41,24 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 **_FEATURES _**
 
+> mechanical formaula that will calculate the price when user creates the order, i.e how much to charge per mil etc  , this formulat needs to be created 
+on the /admin page. 
+
+> when placing order make it pick from teh recent store location and amke sure the store location is available and its never nil. 
+
+
+> on IP While the worker is doing the job , give the worker the optoin to give up the order while he has started or on the job . 
+
+Give him options etc.
+
+
+> Build an ai or automation ansering system that will anser questions when the person has any question at each step of the way. 
+
+
+
+
+
+
 > If the provider (worker) / user is banned ie selected banned from the platform dont let 
 him login on the IP and AP application always upon loggin in show him a banner that your account has been locked or deactivated ( based on what is selected ). 
 Anything else ?

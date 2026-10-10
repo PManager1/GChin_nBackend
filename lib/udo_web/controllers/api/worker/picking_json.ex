@@ -102,26 +102,10 @@ defmodule UdoWeb.Api.PickingJSON do
 
   defp photos(urls), do: urls |> Enum.filter(&(is_binary(&1) and &1 != "")) |> Enum.uniq()
 
-  # Where the shopper picks up: the brand's location nearest the delivery spot (a store
-  # address isn't private). FIX: save the chosen store location on the order at checkout
-  # and use it here (a brand with two nearby stores could point to the wrong one).
-  defp pickup(%Order{brand_id: brand_id} = order) do
-    import Ecto.Query
-
-    locations =
-      from(l in Udo.Brands.BrandLocation,
-        where: l.brand_id == ^brand_id and l.is_active == true and not is_nil(l.latitude) and not is_nil(l.longitude)
-      )
-      |> Repo.all()
-
-    nearest =
-      case order.delivery_address do
-        %{"latitude" => lat, "longitude" => lng} when is_number(lat) and is_number(lng) ->
-          Enum.min_by(locations, &Udo.Geofencing.haversine_miles(&1.latitude, &1.longitude, lat, lng), fn -> nil end)
-
-        _ ->
-          List.first(locations)
-      end
+  # Where the shopper picks up (a store address isn't private): the same branch as the
+  # offer's map pin, `Udo.Orders.pickup_location/1`.
+  defp pickup(%Order{} = order) do
+    nearest = Udo.Orders.pickup_location(order)
 
     nearest &&
       %{

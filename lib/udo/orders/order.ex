@@ -222,10 +222,18 @@ defmodule Udo.Orders do
   The order as workers see it before claiming. `type` picks the popup ("grocery",
   "restaurant"; apps skip types they don't know). Never the street address: only the
   delivery city, until the shopper has finished picking (as in `UdoWeb.Api.PickingJSON`).
+
+  Map pins: `pickup` is the store (`pickup_location/1`), `dropoff` the customer. For a
+  real order `dropoff` is a rough spot (rounded to ~0.5 mi) and `distance` is rounded to
+  the half mile, so the two together can't pinpoint the house. Mock orders are exact.
+  No customer lat/lng: `distance` and `dropoff` are nil.
   """
   def offer(%Order{} = order) do
     type = offer_type(order.brand_id)
-    miles = trip_miles(order)
+    mock = mock_order?(order)
+    store = pickup_location(order)
+    customer = delivery_point(order.delivery_address)
+    miles = shown_miles(exact_miles(store, customer), mock)
     pay = offer_pay(order)
 
     %{
@@ -239,8 +247,10 @@ defmodule Udo.Orders do
       base_pay: pay.base,
       tip: pay.tip,
       details: offer_details(type, order, miles),
+      pickup: store && %{lat: store.latitude, lng: store.longitude},
+      dropoff: dropoff_point(customer, mock),
       # FIX: mock orders (testers only); the apps show a TEST ORDER badge.
-      mock: mock_order?(order)
+      mock: mock
     }
   end
 
@@ -285,23 +295,49 @@ defmodule Udo.Orders do
     %{base: Udo.Money.to_string(base), tip: Udo.Money.to_string(tip), total: Udo.Money.to_string(Udo.Money.add(base, tip))}
   end
 
-  # Store → customer miles, from the store's location nearest the customer.
-  # FIX: add worker → store leg once we use the worker's location.
-  defp trip_miles(%Order{brand_id: brand_id, delivery_address: %{"latitude" => lat, "longitude" => lng}})
-       when is_number(lat) and is_number(lng) do
-    from(l in Udo.Brands.BrandLocation,
-      where: l.brand_id == ^brand_id and l.is_active == true and not is_nil(l.latitude) and not is_nil(l.longitude),
-      select: {l.latitude, l.longitude}
-    )
-    |> Repo.all()
-    |> Enum.map(fn {store_lat, store_lng} -> Udo.Geofencing.haversine_miles(store_lat, store_lng, lat, lng) end)
-    |> case do
-      [] -> nil
-      miles -> miles |> Enum.min() |> Kernel.*(1.0) |> Float.round(1)
+  # FIX: uses the branch nearest the customer because the order
+  # doesn't save which branch it comes from. Next ticket: save the
+  # branch on the order (needs a new column, Jay must approve), then
+  # use it here. Pricing by store should use exact miles, not the
+  # rounded offer distance.
+  @doc """
+  Where the shopper picks up: the brand's active, located branch nearest the delivery
+  spot (the first one when the customer has no lat/lng), or nil. A `BrandLocation`.
+  Used by the offer's map pin and by `UdoWeb.Api.PickingJSON` ("drive to the shop").
+  """
+  def pickup_location(%Order{brand_id: brand_id, delivery_address: delivery}) do
+    locations =
+      from(l in Udo.Brands.BrandLocation,
+        where: l.brand_id == ^brand_id and l.is_active == true and not is_nil(l.latitude) and not is_nil(l.longitude)
+      )
+      |> Repo.all()
+
+    case delivery_point(delivery) do
+      {lat, lng} -> Enum.min_by(locations, &Udo.Geofencing.haversine_miles(&1.latitude, &1.longitude, lat, lng), fn -> nil end)
+      nil -> List.first(locations)
     end
   end
 
-  defp trip_miles(_order), do: nil
+  defp delivery_point(%{"latitude" => lat, "longitude" => lng}) when is_number(lat) and is_number(lng),
+    do: {lat * 1.0, lng * 1.0}
+
+  defp delivery_point(_delivery), do: nil
+
+  # Store → customer miles. FIX: add worker → store leg once we use the worker's location.
+  defp exact_miles(%{latitude: store_lat, longitude: store_lng}, {lat, lng}),
+    do: Udo.Geofencing.haversine_miles(store_lat, store_lng, lat, lng) * 1.0
+
+  defp exact_miles(_store, _customer), do: nil
+
+  # What the worker sees: mock 0.1 mi; real orders the nearest half mile, never "0 mi".
+  defp shown_miles(nil, _mock), do: nil
+  defp shown_miles(miles, true), do: Float.round(miles, 1)
+  defp shown_miles(miles, false), do: max(round(miles * 2) / 2, 0.5)
+
+  # The customer pin: exact for mock orders (a fake place), a ~0.5 mi grid point otherwise.
+  defp dropoff_point(nil, _mock), do: nil
+  defp dropoff_point({lat, lng}, true), do: %{lat: lat, lng: lng}
+  defp dropoff_point({lat, lng}, false), do: %{lat: Float.round(lat, 2), lng: Float.round(lng, 2)}
 
   defp neighborhood(%{"city" => city}) when is_binary(city) and city != "", do: city
   defp neighborhood(_delivery), do: nil

@@ -158,7 +158,8 @@ defmodule UdoWeb.AdminOrdersLive do
   def render(assigns) do
     filtered =
       Enum.filter(assigns.orders, fn r ->
-        (assigns.status_filter == "" or r.order.status == assigns.status_filter) and
+        (assigns.status_filter == "" or r.order.status == assigns.status_filter or
+           (assigns.status_filter == "needs_review" and needs_review?(r.order))) and
           (assigns.type_filter == "" or r.brand_type == assigns.type_filter)
       end)
 
@@ -231,6 +232,9 @@ defmodule UdoWeb.AdminOrdersLive do
           class="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"
         >
           <option value="">All Statuses</option>
+          <option value="needs_review" selected={@status_filter == "needs_review"}>
+            No photo – needs review
+          </option>
           <option :for={s <- @status_options} value={s} selected={s == @status_filter}>
             {String.replace(s || "", "_", " ")}
           </option>
@@ -316,6 +320,12 @@ defmodule UdoWeb.AdminOrdersLive do
             <div class="flex items-center gap-2 flex-wrap">
               <h3 class="font-semibold text-gray-900 text-sm">{@o.brand_name || "Unknown Brand"}</h3>
               <span class="text-xs text-gray-400">{type_icon(@row.brand_type)} {@row.brand_type}</span>
+              <span
+                :if={needs_review?(@o)}
+                class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700"
+              >
+                No photo – needs review
+              </span>
             </div>
             <div class="flex flex-wrap items-center gap-3 mt-1 text-xs text-gray-500">
               <span>#{@o.order_number || String.slice(@o.id, -8, 8)}</span>
@@ -403,6 +413,25 @@ defmodule UdoWeb.AdminOrdersLive do
           <.info label="State" value={@addr["state"]} />
           <.info label="Zip" value={@addr["zip"]} />
           <.info :if={@o.delivery_notes} label="Instructions" value={@o.delivery_notes} />
+        </.section>
+
+        <.section
+          :if={@o.delivery_photo_url || @o.delivery_proof_note || @o.delivery_no_photo_reason}
+          title="Proof of delivery"
+        >
+          <a :if={@o.delivery_photo_url} href={@o.delivery_photo_url} target="_blank" rel="noopener">
+            <img
+              src={@o.delivery_photo_url}
+              alt="Delivery photo"
+              class="w-48 max-h-48 object-cover rounded-lg border border-gray-200 my-1"
+            />
+          </a>
+          <.info :if={@o.delivery_proof_note} label="Driver note" value={@o.delivery_proof_note} />
+          <.info
+            :if={@o.delivery_no_photo_reason}
+            label="No photo, reason"
+            value={@o.delivery_no_photo_reason}
+          />
         </.section>
 
         <div>
@@ -596,6 +625,9 @@ defmodule UdoWeb.AdminOrdersLive do
   # ---------------------------------------------------------------------------
   # Small helpers (same rules as the Svelte page)
   # ---------------------------------------------------------------------------
+
+  # Delivered without a photo (driver's "Can't take a photo?"): admins check these.
+  defp needs_review?(order), do: order.status == "completed" and order.delivery_no_photo_reason != nil
 
   defp customer_name(row) do
     case Enum.reject([row.customer_first_name, row.customer_last_name], &(&1 in [nil, ""])) do
