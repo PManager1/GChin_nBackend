@@ -197,7 +197,14 @@ defmodule Udo.PickingWorkerTest do
           delivery_address: %{"street" => "1 Main St", "city" => "Arlington", "latitude" => 38.88, "longitude" => -77.1},
           items_snapshot: [
             Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2, "product_id" => milk.product.id}),
-            Udo.Picking.Items.new_line(%{"name" => "Bread", "price" => "1.25", "qty" => 1, "image_url" => "https://img.test/bread.png"})
+            Udo.Picking.Items.new_line(%{
+              "name" => "Bananas",
+              "price" => "1.25",
+              "qty" => 1,
+              "image_url" => "https://img.test/bananas.png",
+              "sold_by_weight" => true,
+              "unit" => "lb"
+            })
           ]
         })
 
@@ -209,10 +216,11 @@ defmodule Udo.PickingWorkerTest do
       assert offer.neighborhood == "Arlington"
       # Mock pay: $7.00 + $0.50 × 3 units, plus the real tip.
       assert {offer.base_pay, offer.tip, offer.pay_total} == {"8.50", "2.00", "10.50"}
-      assert %{item_count: 2, unit_count: 3, store_name: "Fresh Mart", items: [milk_item, bread_item]} = offer.details
+      assert %{item_count: 2, unit_count: 3, store_name: "Fresh Mart", items: [milk_item, banana_item]} = offer.details
       # A line without an image takes the catalog's.
-      assert milk_item == %{name: "Milk", qty: 2, image_url: "https://img.test/Milk.png"}
-      assert bread_item.image_url == "https://img.test/bread.png"
+      assert milk_item == %{name: "Milk", qty: 2, image_url: "https://img.test/Milk.png", sold_by_weight: false, unit: nil}
+      # By-weight lines carry the unit, so the photo badge reads "1 lb".
+      assert %{image_url: "https://img.test/bananas.png", sold_by_weight: true, unit: "lb"} = banana_item
       refute inspect(offer) =~ "Main St"
     end
 

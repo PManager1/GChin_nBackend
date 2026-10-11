@@ -280,7 +280,14 @@ defmodule Udo.Orders do
       items:
         Enum.map(items, fn item ->
           image = blank_to_nil(item["image_url"]) || get_in(catalog, [item["product_id"], :image_url])
-          %{name: item["name"], image_url: image, qty: item["qty"]}
+          # sold_by_weight + unit: the apps show "2 lb" instead of "×2" on the photo.
+          %{
+            name: item["name"],
+            image_url: image,
+            qty: item["qty"],
+            sold_by_weight: item["sold_by_weight"] == true,
+            unit: item["unit"]
+          }
         end)
     }
   end
