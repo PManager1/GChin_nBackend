@@ -1,0 +1,143 @@
+defmodule Udo.SiteVariables do
+  @moduledoc """
+  Site-wide values edited on /admin/site-variables: the company name (every page),
+  and the Contact Us phone + email.
+
+  Stored in the `metadata` table as one row (id and type "site_variables"), values in
+  the `data` jsonb column. Pages never read the database: they read an in-memory copy
+  (`:persistent_term`). This process fills it at boot and re-reads the row every
+  minute, so a save on one server reaches the others within a minute. A save also
+  refreshes the copy on its own server right away. If the database is down, the last
+  good copy (or the defaults) stays.
+  """
+  use GenServer
+  require Logger
+
+  alias Udo.{Metadata, Repo}
+
+  @row_id "site_variables"
+  @key {__MODULE__, :values}
+  @refresh_ms 60_000
+  @name_max 60
+
+  @defaults %{"company_name" => "U-DO", "contact_phone" => nil, "contact_email" => nil}
+
+  def keys, do: Map.keys(@defaults)
+
+  @doc "All values, defaults filled in. In memory, no database call."
+  def get, do: :persistent_term.get(@key, @defaults)
+
+  @doc "The company name shown on every page."
+  def company_name, do: get()["company_name"]
+
+  @doc "The Contact Us phone and email (nil when not set)."
+  def contact, do: Map.take(get(), ["contact_phone", "contact_email"])
+
+  @doc """
+  Saves the /admin/site-variables form. Returns `{:ok, values}` or
+  `{:error, %{key => reason}}`; nothing is saved when any value is wrong.
+  Keys not given keep their value.
+  """
+  def update(params) when is_map(params) do
+    with {:ok, values} <- parse(params),
+         {:ok, row} <- save(values) do
+      values = with_defaults(row.data)
+      put_cache(values)
+      {:ok, values}
+    end
+  end
+
+  @doc "Form values → `{:ok, map}` or `{:error, %{key => reason}}`. Blank phone/email clears it."
+  def parse(params) do
+    {values, errors} =
+      Enum.reduce(Map.take(params, keys()), {%{}, %{}}, fn {key, raw}, {values, errors} ->
+        case parse_value(key, raw |> to_string() |> String.trim()) do
+          {:ok, value} -> {Map.put(values, key, value), errors}
+          {:error, reason} -> {values, Map.put(errors, key, reason)}
+        end
+      end)
+
+    if errors == %{}, do: {:ok, values}, else: {:error, errors}
+  end
+
+  defp parse_value("company_name", ""), do: {:error, "enter a name"}
+
+  defp parse_value("company_name", name) do
+    if String.length(name) > @name_max,
+      do: {:error, "max #{@name_max} characters"},
+      else: {:ok, name}
+  end
+
+  defp parse_value(_key, ""), do: {:ok, nil}
+
+  defp parse_value("contact_phone", phone) do
+    case Udo.ZoneInterest.parse_contact(phone) do
+      {:phone, _digits} -> {:ok, phone}
+      _ -> {:error, "enter a valid phone number"}
+    end
+  end
+
+  defp parse_value("contact_email", email) do
+    case Udo.ZoneInterest.parse_contact(email) do
+      {:email, email} -> {:ok, email}
+      _ -> {:error, "enter a valid email"}
+    end
+  end
+
+  defp save(values) do
+    case Repo.get(Metadata, @row_id) do
+      nil ->
+        %Metadata{}
+        |> Metadata.changeset(%{id: @row_id, type: @row_id, data: values})
+        |> Repo.insert()
+
+      row ->
+        row |> Metadata.changeset(%{data: Map.merge(row.data || %{}, values)}) |> Repo.update()
+    end
+  end
+
+  defp with_defaults(data) do
+    data = data || %{}
+    Map.new(@defaults, fn {key, default} -> {key, Map.get(data, key, default)} end)
+  end
+
+  @doc false
+  # Tests: back to the defaults (the saved row is rolled back, the copy isn't).
+  def clear_cache, do: :persistent_term.erase(@key)
+
+  # Writing a persistent_term is slow-ish for the whole VM, so only when it changed.
+  defp put_cache(values) do
+    if get() != values, do: :persistent_term.put(@key, values)
+    :ok
+  end
+
+  # ── In-memory copy refresher ──
+
+  def start_link(_opts), do: GenServer.start_link(__MODULE__, :ok, name: __MODULE__)
+
+  @impl true
+  def init(:ok) do
+    # Off in tests: there the copy is only filled by update/1.
+    if Application.get_env(:udo, :site_variables_refresh, true), do: send(self(), :load)
+    {:ok, nil}
+  end
+
+  @impl true
+  def handle_info(:load, state) do
+    load()
+    Process.send_after(self(), :load, @refresh_ms)
+    {:noreply, state}
+  end
+
+  defp load do
+    case Repo.get(Metadata, @row_id) do
+      nil -> put_cache(@defaults)
+      row -> put_cache(with_defaults(row.data))
+    end
+  rescue
+    error ->
+      Logger.warning(
+        "[site_variables] load failed, keeping last copy: #{Exception.message(error)}"
+      )
+  end
+end

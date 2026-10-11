@@ -78,7 +78,7 @@ defmodule UdoWeb.AdminPricingLive do
        legs: %{},
        saved: saved_places(),
        places_session: Ecto.UUID.generate()
-     ), layout: {UdoWeb.Layouts, :app}}
+     ), layout: {UdoWeb.Layouts, :admin}}
   end
 
   @impl true
@@ -269,7 +269,7 @@ defmodule UdoWeb.AdminPricingLive do
 
   defp losses(p) do
     for {subtotal, units, miles} <- @samples, q = order_quote(p, subtotal, units, miles, 0), q.keeps < 0 do
-      "#{units} items, #{miles} mi, $#{Payments.cents_to_money(subtotal)} cart: U-DO loses $#{Payments.cents_to_money(-q.keeps)}"
+      "#{units} items, #{miles} mi, $#{Payments.cents_to_money(subtotal)} cart: #{Udo.SiteVariables.company_name()} loses $#{Payments.cents_to_money(-q.keeps)}"
     end
   end
 
@@ -482,11 +482,11 @@ defmodule UdoWeb.AdminPricingLive do
             </p>
             <p class="flex justify-between text-gray-500"><span>Stripe (estimate)</span><span>{usd(@q.stripe)}</span></p>
             <p class={["flex justify-between font-semibold border-t pt-1", @q.keeps < 0 && "text-red-600"]}>
-              <span>U-DO keeps</span><span id="try-keeps">{usd(@q.keeps)}</span>
+              <span>{Udo.SiteVariables.company_name()} keeps</span><span id="try-keeps">{usd(@q.keeps)}</span>
             </p>
             <p class="text-[11px] text-gray-400">Fees − driver base pay − Stripe. Tax goes to the state, the tip to the driver.</p>
             <p :if={@q.keeps < 0} id="loss-warning" class="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-              U-DO loses money on this order.
+              {Udo.SiteVariables.company_name()} loses money on this order.
             </p>
           </div>
         </div>

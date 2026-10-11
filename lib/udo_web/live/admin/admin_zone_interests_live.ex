@@ -18,7 +18,7 @@ defmodule UdoWeb.AdminZoneInterestsLive do
        # The browser key (Maps JavaScript only): the server key never goes to a browser.
        maps_key: Application.get_env(:udo, :google_maps_browser_key),
        selected_id: nil
-     ), layout: {UdoWeb.Layouts, :app}}
+     ), layout: {UdoWeb.Layouts, :admin}}
   end
 
   # Row click: the map itself is moved by the hook; this only keeps the row highlight.

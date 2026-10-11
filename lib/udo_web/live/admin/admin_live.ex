@@ -28,6 +28,7 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
     %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Internal Model →", "/Model-Internal"}]},
     %{icon: "💵", title: "Pricing", description: "Grocery prices: delivery per mile, service fee, min fees per order and driver pay per item.", badge: "PAGE", links: [{"Open Pricing →", "/admin/pricing", :here}]},
+    %{icon: "🌐", title: "Site Variables", description: "Site-wide info: company name on every page, Contact Us phone and email.", badge: "PAGE", links: [{"Open Site Variables →", "/admin/site-variables", :here}]},
     %{icon: "🔔", title: "Push Notifications", description: "Send push notifications to iOS users."},
     %{icon: "🔍", title: "Search Overlay API", description: "CRUD + toggle for search overlay items."},
     %{icon: "🖼️", title: "Profile Images", description: "Update provider profile images."},
@@ -92,15 +93,15 @@ defmodule UdoWeb.AdminLive do
 
     {:ok,
      assign(socket,
-       page_title: "Admin · U-DO",
+       page_title: "Admin · #{Udo.SiteVariables.company_name()}",
        expanded_id: nil,
        search: "",
        notification_text: "",
        sending: false,
        sent_notifications: [],
-       card_order: ordered(saved["cardOrder"], @card_ids)
+       card_order: with_new_cards(saved["cardOrder"], @card_ids)
      )
-     |> load_min_version(), layout: {UdoWeb.Layouts, :app}}
+     |> load_min_version(), layout: {UdoWeb.Layouts, :admin}}
   end
 
   # ── App updates - Min Version ──
@@ -219,7 +220,24 @@ defmodule UdoWeb.AdminLive do
     saved ++ (defaults -- saved)
   end
 
-  defp ordered(_saved, defaults), do: defaults
+  # Page load: cards added since the order was saved go in their default spot
+  # (right after the card before them in @card_ids), not at the very end.
+  defp with_new_cards(saved, defaults) when is_list(saved) do
+    saved = Enum.filter(Enum.uniq(saved), &(&1 in defaults))
+
+    defaults
+    |> Enum.with_index()
+    |> Enum.reduce(saved, fn {id, i}, acc ->
+      if id in acc do
+        acc
+      else
+        prev = defaults |> Enum.take(i) |> Enum.reverse() |> Enum.find(&(&1 in acc))
+        List.insert_at(acc, if(prev, do: Enum.find_index(acc, &(&1 == prev)) + 1, else: 0), id)
+      end
+    end)
+  end
+
+  defp with_new_cards(_saved, defaults), do: defaults
 
   defp save_min_versions(socket, params) do
     case Udo.AppVersion.update(params) do
@@ -274,7 +292,7 @@ defmodule UdoWeb.AdminLive do
      |> put_flash(:error, "Sending failed: #{inspect(reason)}")}
   end
 
-  defp push_summary(%{total: 0}), do: "No providers are logged into U-DO Pro right now."
+  defp push_summary(%{total: 0}), do: "No providers are logged into #{Udo.SiteVariables.company_name()} Pro right now."
 
   defp push_summary(r) do
     "Sent to #{r.sent} of #{r.total} devices (#{r.ios} iOS, #{r.android} Android)" <>

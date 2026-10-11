@@ -64,7 +64,7 @@ defmodule UdoWeb.AdminUsersLive do
        addresses: %{},
        photos: nil
      )
-     |> load_users(), layout: {UdoWeb.Layouts, :app}}
+     |> load_users(), layout: {UdoWeb.Layouts, :admin}}
   end
 
   # First page (or the next page when `append?`). Asks for one extra row to know if there's more.
@@ -320,7 +320,7 @@ defmodule UdoWeb.AdminUsersLive do
       <.photo_modal :if={@photos} photos={@photos} />
 
       <footer class="text-center text-xs text-gray-400 py-6 mt-8 border-t border-gray-100">
-        UDO Admin · Users
+        {Udo.SiteVariables.company_name()} Admin · Users
       </footer>
     </div>
     """
