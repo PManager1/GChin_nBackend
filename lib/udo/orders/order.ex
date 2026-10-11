@@ -477,7 +477,7 @@ defmodule Udo.Orders do
     case orders do
       [] -> :ok
       [order] -> push_offer(offer(order))
-      many -> Udo.Push.notify_providers("#{length(many)} orders are waiting", "Open U-DO Pro to see them.", %{"type" => "offers_waiting"}, online_only: true, free_only: true)
+      many -> Udo.Push.notify_providers("#{length(many)} orders are waiting", "Open #{Udo.SiteVariables.company_name()} Pro to see them.", %{"type" => "offers_waiting"}, online_only: true, free_only: true)
     end
 
     {:ok, length(orders)}

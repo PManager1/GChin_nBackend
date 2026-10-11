@@ -18,7 +18,7 @@ defmodule UdoWeb.ChatLive do
 
       {:ok,
        assign(socket,
-         page_title: "Chat · U-DO",
+         page_title: "Chat · #{Udo.SiteVariables.company_name()}",
          threads: threads,
          active_order_id: nil,
          chat_header: nil,

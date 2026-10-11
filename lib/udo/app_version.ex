@@ -27,7 +27,6 @@ defmodule Udo.AppVersion do
   @version_re ~r/\A\d{1,6}(\.\d{1,6}){0,2}\z/
 
   @default_title "Update required"
-  @default_message "A new version of U-DO is available. Please update to keep using the app."
   @max_title 60
   @max_message 300
 
@@ -37,7 +36,9 @@ defmodule Udo.AppVersion do
   def max_title, do: @max_title
   def max_message, do: @max_message
   def default_title, do: @default_title
-  def default_message, do: @default_message
+
+  def default_message,
+    do: "A new version of #{Udo.SiteVariables.company_name()} is available. Please update to keep using the app."
 
   @doc """
   All settings, with defaults filled in: `<app>_min_version` ("0.0.0" blocks no one),
@@ -58,7 +59,7 @@ defmodule Udo.AppVersion do
 
     messages =
       Map.new(@message_keys, fn key ->
-        default = if String.ends_with?(key, "_title"), do: @default_title, else: @default_message
+        default = if String.ends_with?(key, "_title"), do: @default_title, else: default_message()
         {key, present(data[key]) || default}
       end)
 

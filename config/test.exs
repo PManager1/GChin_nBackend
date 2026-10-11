@@ -41,6 +41,8 @@ config :udo, :payments_adapter, Udo.PaymentsMock
 config :udo, :stripe_req_options, plug: {Req.Test, Udo.Payments.Stripe}, retry: false
 config :udo, :stripe, secret_key: "sk_test_fake", publishable_key: "pk_test_fake", webhook_secret: "whsec_test"
 config :udo, :sweeper, false
+# Udo.SiteVariables: no minute-by-minute reload (no DB sandbox for it); update/1 fills the copy.
+config :udo, :site_variables_refresh, false
 
 # SMS (Udo.Auth.SnsClient / Supabase SMS hook): AWS SNS is stubbed with Req.Test.
 config :udo, :sns_req_options, plug: {Req.Test, Udo.Auth.SnsClient}, retry: false

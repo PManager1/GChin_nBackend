@@ -9,6 +9,12 @@ defmodule Udo.Accounts.User do
     field :email, :string
     field :hashed_password, :string
 
+    # Referral code (see Udo.Referrals). Every new user gets a random one on insert.
+    field :referral_code, :string, autogenerate: {Udo.Referrals, :generate_code, []}
+    field :previous_code, :string
+    field :referral_code_changed_at, :utc_datetime_usec
+    field :referral_disabled_at, :utc_datetime_usec
+
     # in User schema
     # has_one :profile, Udo.Accounts.Profile
     has_one :profile, Udo.Accounts.Profile, foreign_key: :id, references: :id

@@ -7,6 +7,21 @@ defmodule UdoWeb.Layouts do
 
   embed_templates "layouts/*"
 
+  @doc """
+  Layout for the /admin pages: same as `app.html.heex`, without the site header
+  (address, cart, sign-in are for customers, not admin tools).
+  """
+  def admin(assigns) do
+    ~H"""
+    <main id="page">
+      <div class="mx-auto px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+        <.flash_group flash={@flash} id="app-flash-group" />
+        {@inner_content}
+      </div>
+    </main>
+    """
+  end
+
 
   attr :flash, :map, required: true, doc: "the map of flash messages"
   attr :id, :string, default: "flash-group", doc: "the optional id of flash container"

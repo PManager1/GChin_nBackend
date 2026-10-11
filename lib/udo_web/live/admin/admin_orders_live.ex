@@ -44,7 +44,7 @@ defmodule UdoWeb.AdminOrdersLive do
        now: DateTime.utc_now()
      )
      |> tap(fn socket -> if connected?(socket), do: :timer.send_interval(30_000, :tick) end)
-     |> load_orders(), layout: {UdoWeb.Layouts, :app}}
+     |> load_orders(), layout: {UdoWeb.Layouts, :admin}}
   end
 
   @impl true
@@ -313,7 +313,7 @@ defmodule UdoWeb.AdminOrdersLive do
       <.resend_box :if={@resend_counts} counts={@resend_counts} />
 
       <footer class="text-center text-xs text-gray-400 py-6 mt-6 border-t border-gray-100">
-        UDO Admin · Brand Orders
+        {Udo.SiteVariables.company_name()} Admin · Brand Orders
       </footer>
     </div>
     """

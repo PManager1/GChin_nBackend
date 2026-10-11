@@ -1,0 +1,66 @@
+defmodule Udo.SiteVariablesTest do
+  # Not async: the in-memory copy is shared by every test.
+  use Udo.DataCase, async: false
+
+  alias Udo.{Metadata, Repo, SiteVariables}
+
+  setup do
+    SiteVariables.clear_cache()
+    on_exit(&SiteVariables.clear_cache/0)
+  end
+
+  test "defaults before anything is saved" do
+    assert SiteVariables.company_name() == "U-DO"
+    assert SiteVariables.contact() == %{"contact_phone" => nil, "contact_email" => nil}
+  end
+
+  test "update saves the row and refreshes the in-memory copy" do
+    assert {:ok, values} =
+             SiteVariables.update(%{
+               "company_name" => "  Acme  ",
+               "contact_phone" => "(555) 123-4567",
+               "contact_email" => "Help@Acme.com"
+             })
+
+    assert values["company_name"] == "Acme"
+    assert SiteVariables.company_name() == "Acme"
+
+    assert SiteVariables.contact() == %{
+             "contact_phone" => "(555) 123-4567",
+             "contact_email" => "help@acme.com"
+           }
+
+    assert Repo.get!(Metadata, "site_variables").data["company_name"] == "Acme"
+  end
+
+  test "keys not given keep their value; blank phone/email clears it" do
+    {:ok, _} = SiteVariables.update(%{"company_name" => "Acme", "contact_email" => "a@b.co"})
+    {:ok, _} = SiteVariables.update(%{"contact_email" => ""})
+
+    assert SiteVariables.company_name() == "Acme"
+    assert SiteVariables.contact()["contact_email"] == nil
+  end
+
+  test "bad values are rejected and nothing is saved" do
+    assert {:error, errors} =
+             SiteVariables.update(%{
+               "company_name" => "",
+               "contact_phone" => "123",
+               "contact_email" => "nope"
+             })
+
+    assert errors == %{
+             "company_name" => "enter a name",
+             "contact_phone" => "enter a valid phone number",
+             "contact_email" => "enter a valid email"
+           }
+
+    assert Repo.get(Metadata, "site_variables") == nil
+    assert SiteVariables.company_name() == "U-DO"
+  end
+
+  test "company name is at most 60 characters" do
+    assert {:error, %{"company_name" => "max 60 characters"}} =
+             SiteVariables.update(%{"company_name" => String.duplicate("a", 61)})
+  end
+end

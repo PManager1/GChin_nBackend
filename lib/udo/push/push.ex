@@ -21,7 +21,6 @@ defmodule Udo.Push do
 
   # iOS bundle ids per app (IP = pro, IC = udo). APNs requires the topic to match the app.
   @ios_topics %{"pro" => "com.udopro.udopro", "udo" => "com.udonowapp.app"}
-  @title "U-DO"
 
   @doc "Supervision children for the configured push services (none in dev without keys)."
   def children do
@@ -51,7 +50,7 @@ defmodule Udo.Push do
   def send_to_providers(body, opts \\ []) when is_binary(body) do
     devices = Devices.provider_pro_devices(Keyword.take(opts, [:online_only, :free_only, :declined_order]))
     data = Keyword.get(opts, :data, %{"type" => "admin_broadcast"})
-    note = %{app: "pro", title: Keyword.get(opts, :title, @title), body: body, data: data}
+    note = %{app: "pro", title: Keyword.get_lazy(opts, :title, &Udo.SiteVariables.company_name/0), body: body, data: data}
 
     by_platform = Enum.frequencies_by(devices, & &1.platform)
 

@@ -15,7 +15,7 @@ defmodule UdoWeb.OrderLive do
 
       {:ok,
        assign(socket,
-         page_title: "Orders · U-DO",
+         page_title: "Orders · #{Udo.SiteVariables.company_name()}",
          orders: orders,
          filtered_orders: orders,
          reorderable: Reorder.reorderable_ids(orders),
@@ -35,7 +35,7 @@ defmodule UdoWeb.OrderLive do
     else
       {:ok,
        assign(socket,
-         page_title: "Orders · U-DO",
+         page_title: "Orders · #{Udo.SiteVariables.company_name()}",
          orders: [],
          filtered_orders: [],
          reorderable: MapSet.new(),

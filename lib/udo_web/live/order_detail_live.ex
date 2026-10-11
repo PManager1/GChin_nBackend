@@ -22,7 +22,7 @@ defmodule UdoWeb.OrderDetailLive do
       order ->
         {:ok,
          assign(socket,
-           page_title: "Order #{order.order_number} · U-DO",
+           page_title: "Order #{order.order_number} · #{Udo.SiteVariables.company_name()}",
            order: order,
            map_open: false,
            path: [],

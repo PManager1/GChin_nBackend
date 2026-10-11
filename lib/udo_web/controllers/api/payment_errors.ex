@@ -57,7 +57,7 @@ defmodule UdoWeb.Api.PaymentErrors do
 
   # An old app build would show lower fees than the server charges (Checkout.start/4).
   defp describe(:update_app),
-    do: {426, "update_app", "Please update U-DO to check out. Prices have changed since this version."}
+    do: {426, "update_app", "Please update #{Udo.SiteVariables.company_name()} to check out. Prices have changed since this version."}
 
   # The order's address isn't the one the hold was priced for (Checkout.place_order/3).
   defp describe(:address_changed),

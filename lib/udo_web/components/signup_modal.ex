@@ -50,7 +50,7 @@ defmodule UdoWeb.SignupModal do
                 <p class="text-gray-600 mt-2">Enter the 6-digit code we sent you</p>
               <% else %>
                 <h2 class="text-xl font-semibold text-gray-900">You're just a few steps away from getting started</h2>
-                <p class="text-gray-600 mt-2">Verify your number to continue with UDO</p>
+                <p class="text-gray-600 mt-2">Verify your number to continue with {Udo.SiteVariables.company_name()}</p>
               <% end %>
             </div>
 
@@ -112,7 +112,7 @@ defmodule UdoWeb.SignupModal do
 
                 <p class="text-center text-sm text-gray-600">You'll stay signed in for faster access</p>
                 <p class="text-xs text-gray-500 text-center leading-relaxed">
-                  By continuing, I agree to the <a href="/terms/" class="text-orange-500 hover:underline">User Terms</a>, <a href="/privacy/" class="text-orange-500 hover:underline">Privacy Policy</a> and I authorize U-DO and its partner technology companies to send me text notifications.
+                  By continuing, I agree to the <a href="/terms/" class="text-orange-500 hover:underline">User Terms</a>, <a href="/privacy/" class="text-orange-500 hover:underline">Privacy Policy</a> and I authorize {Udo.SiteVariables.company_name()} and its partner technology companies to send me text notifications.
                 </p>
               </.form>
             <% else %>

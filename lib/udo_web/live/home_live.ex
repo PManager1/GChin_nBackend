@@ -44,7 +44,7 @@ defmodule UdoWeb.HomeLive do
       <%!-- Hero --%>
       <section class="bg-white">
         <div class="max-w-7xl mx-auto px-4 py-12 md:py-20">
-          <p class="text-sm font-semibold uppercase tracking-widest text-orange-600">Why U-DO exists</p>
+          <p class="text-sm font-semibold uppercase tracking-widest text-orange-600">Why {Udo.SiteVariables.company_name()} exists</p>
           <h1 class="mt-3 text-4xl md:text-5xl font-bold leading-tight max-w-3xl">
             The people who bring your food deserve a fair deal.
           </h1>
@@ -126,14 +126,14 @@ defmodule UdoWeb.HomeLive do
         </div>
       </section>
 
-      <%!-- Why we built U-DO --%>
+      <%!-- Why we built it --%>
       <section class="max-w-7xl mx-auto px-4 py-16">
         <div class="max-w-3xl">
-          <h2 class="text-3xl font-bold">Why we built U-DO</h2>
+          <h2 class="text-3xl font-bold">Why we built {Udo.SiteVariables.company_name()}</h2>
           <p class="mt-4 text-lg text-gray-700">
             DoorDash, Uber Eats, and Instacart are billion-dollar companies. Yet the people who
             actually do their deliveries often don't earn enough to cover the basics. We don't think
-            that's fair. So we built U-DO the other way around.
+            that's fair. So we built {Udo.SiteVariables.company_name()} the other way around.
           </p>
         </div>
 
@@ -167,10 +167,10 @@ defmodule UdoWeb.HomeLive do
           <h2 class="text-4xl font-bold text-orange-600">David vs. Goliath</h2>
           <p class="mx-auto mt-6 max-w-2xl text-lg text-gray-700">
             They're the giants. We're the underdog, and we're proud of it. We've lived through hard
-            times, and that made us more empathetic. We built U-DO around that.
+            times, and that made us more empathetic. We built {Udo.SiteVariables.company_name()} around that.
           </p>
           <p class="mx-auto mt-6 max-w-2xl text-2xl font-semibold">
-            Every order is a vote. When you choose U-DO, you save money and the worker gets paid
+            Every order is a vote. When you choose {Udo.SiteVariables.company_name()}, you save money and the worker gets paid
             more. That's how David wins.
           </p>
           <div class="mt-10 flex flex-wrap justify-center gap-4">

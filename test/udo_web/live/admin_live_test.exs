@@ -25,6 +25,13 @@ defmodule UdoWeb.AdminLiveTest do
     assert has_element?(view, ~s|a[href="http://localhost:5000/admin/brandinfo"]|, "open BrandInfo")
   end
 
+  test "admin pages have no site header", %{conn: conn} do
+    for path <- ~w(/admin /admin/orders /admin/users /admin/zone-interests /admin/pricing /admin/site-variables) do
+      {:ok, view, _html} = live(conn, path)
+      refute has_element?(view, "header"), "#{path} still shows the header"
+    end
+  end
+
   describe "App updates - Min Version card" do
     test "lowering or keeping a min saves right away", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/admin")
@@ -113,10 +120,23 @@ defmodule UdoWeb.AdminLiveTest do
       saved = Udo.Personalize.get()["adminDashboard"]["cardOrder"]
       assert Enum.take(saved, 3) == ["zones", "orders", "min-version"]
       # Cards missing from the list are added back at the end.
-      assert length(saved) == 13 + 20
+      assert length(saved) == 13 + 21
 
       {:ok, _view, html} = live(conn, ~p"/admin")
       assert html |> card_order("dash-") |> Enum.take(3) == ["zones", "orders", "min-version"]
+    end
+
+    test "a card added after the order was saved shows in its default spot", %{conn: conn} do
+      # A saved order from before the Site Variables card existed.
+      before = ~w(orders sus-fin-models sus-pricing sus-push-notifications)
+      Udo.Personalize.update(%{"adminDashboard" => %{"cardOrder" => before}})
+
+      {:ok, _view, html} = live(conn, ~p"/admin")
+      order = card_order(html, "dash-")
+
+      assert Enum.take(order, 5) == ~w(orders notify-providers min-version active-users drivers)
+      i = Enum.find_index(order, &(&1 == "sus-pricing"))
+      assert Enum.at(order, i + 1) == "sus-site-variables"
     end
 
     test "unknown ids are dropped", %{conn: conn} do

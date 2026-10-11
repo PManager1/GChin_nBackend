@@ -20,6 +20,8 @@ defmodule Udo.Application do
       {DNSCluster, query: Application.get_env(:udo, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Udo.PubSub},
       {Task.Supervisor, name: Udo.TaskSupervisor},
+      # Site-wide values (company name, ...) kept in memory, reloaded every minute.
+      Udo.SiteVariables,
       # Start a worker by calling: Udo.Worker.start_link(arg)
       # {Udo.Worker, arg},
       # Start to serve requests, typically the last entry
