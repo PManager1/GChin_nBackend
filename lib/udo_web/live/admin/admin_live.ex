@@ -14,6 +14,7 @@ defmodule UdoWeb.AdminLive do
 
   @sus_cards [
     %{icon: "👥", title: "Users Management", description: "CRUD operations for users and profiles.", links: [{"Open Users Page →", "/admin/users", :here}]},
+    %{icon: "🤝", title: "Referrals", description: "Search users: their referral code, how many people they referred, and when.", badge: "PAGE", links: [{"Open Referrals →", "/admin/refer", :here}]},
     %{icon: "➕", title: "Add Food Item", description: "Add new food items to restaurant menus with images and pricing.", badge: "PAGE", links: [{"Open Page →", "/AddFoodItem/"}]},
     %{icon: "🏷️", title: "Food Categories", description: "Manage shared food categories that appear on /addfooditem. Edit, delete, and toggle on/off.", badge: "PAGE", links: [{"Open Admin Page →", "/foodcategories/"}]},
     %{icon: "🧑‍🍳", title: "Restaurant Owners", description: "View all users and their linked restaurants. Click to expand restaurant details.", badge: "PAGE", links: [{"Open Restaurant Owners →", "/admin/restaurant-owners/"}]},

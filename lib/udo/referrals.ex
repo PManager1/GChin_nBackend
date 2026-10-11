@@ -7,8 +7,13 @@ defmodule Udo.Referrals do
   """
   import Ecto.Query
 
+  require Logger
+
   alias Udo.Accounts.User
+  alias Udo.Admin.AdminProfile
+  alias Udo.Referrals.Referral
   alias Udo.Repo
+
 
   # ---------------------------------------------------------------------------
   # Banned words ("config"): custom codes can't be a reserved word or contain
@@ -16,7 +21,7 @@ defmodule Udo.Referrals do
   # ---------------------------------------------------------------------------
 
   @reserved ~w(
-    ADMIN ADMINISTRATOR BIGSHIFT BIG-SHIFT SUPPORT HELP STAFF TEAM OFFICIAL SECURITY
+    ADMIN ADMINISTRATOR UDO UDONOW UDO-NOW BIGSHIFT BIG-SHIFT SUPPORT HELP STAFF TEAM OFFICIAL SECURITY
     ROOT SYSTEM API APP WWW MAIL BILLING PAYMENTS REFUND FREE PROMO TEST NULL UNDEFINED
     DOORDASH UBEREATS UBER INSTACART GRUBHUB POSTMATES GOPUFF SEAMLESS CAVIAR SHIPT
   )
@@ -101,5 +106,500 @@ defmodule Udo.Referrals do
     |> Repo.update_all(set: [referral_code: generate_code()])
 
     Repo.get!(User, user.id)
+  end
+
+  @doc "The shareable link for a code, on this site (prod: https://www.udonow.com/r/CODE)."
+  def link(code), do: UdoWeb.Endpoint.url() <> "/r/" <> code
+
+  # ---------------------------------------------------------------------------
+  # Custom codes
+  # ---------------------------------------------------------------------------
+
+  # 3–30 characters: letters, digits and single hyphens, not at either end.
+  @code_format ~r/^[A-Z0-9](?:[A-Z0-9]|-(?!-)){1,28}[A-Z0-9]$/
+  @change_every_days 30
+
+  @doc """
+  Checks a custom code. Returns `{:ok, "JOES-PIZZA"}` (trimmed, uppercase) or
+  `{:error, rule}`: `:too_short`, `:too_long`, `:bad_format`, `:reserved` or `:not_allowed`.
+  """
+  def validate_code(code) when is_binary(code) do
+    code = code |> String.trim() |> String.upcase()
+
+    cond do
+      String.length(code) < 3 -> {:error, :too_short}
+      String.length(code) > 30 -> {:error, :too_long}
+      not Regex.match?(@code_format, code) -> {:error, :bad_format}
+      code in @reserved or String.replace(code, "-", "") in @reserved -> {:error, :reserved}
+      blocked?(code) -> {:error, :not_allowed}
+      true -> {:ok, code}
+    end
+  end
+
+  def validate_code(_), do: {:error, :bad_format}
+
+  @doc "A short, plain message for each rule (shown to users and admins)."
+  def error_message(:too_short), do: "Code must be at least 3 characters."
+  def error_message(:too_long), do: "Code can be at most 30 characters."
+  def error_message(:bad_format), do: "Use letters, numbers and single hyphens (not at the start or end)."
+  def error_message(:reserved), do: "That word is reserved."
+  def error_message(:not_allowed), do: "That code isn't allowed."
+  def error_message(:taken), do: "That code is already taken."
+  def error_message(:same), do: "That's already the current code."
+  def error_message(:too_soon), do: "The code can only be changed once every #{@change_every_days} days."
+  def error_message(:note_required), do: "Please add a note."
+  def error_message(:not_found), do: "Not found."
+  def error_message(:not_allowed_now), do: "That action doesn't fit this referral's status."
+  def error_message(other), do: "Something went wrong (#{inspect(other)})."
+
+  @doc """
+  Changes a user's code. The old code moves to `previous_code` (and keeps working);
+  any older one stops working. Users can change once per 30 days; `admin: true` skips
+  that limit and doesn't use up the user's change. Returns `{:ok, user}` or `{:error, rule}`.
+  """
+  def change_code(%User{} = user, new_code, opts \\ []) do
+    with {:ok, code} <- validate_code(new_code) do
+      Repo.transaction(fn ->
+        # Two people asking for the same code at once: the second waits, then sees it taken.
+        Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [code])
+        user = Repo.get!(User, user.id)
+
+        cond do
+          code == user.referral_code -> Repo.rollback(:same)
+          taken_by_other?(code, user.id) -> Repo.rollback(:taken)
+          not opts[:admin] and too_soon?(user) -> Repo.rollback(:too_soon)
+          true -> :ok
+        end
+
+        set = [referral_code: code, previous_code: user.referral_code]
+        set = if opts[:admin], do: set, else: [{:referral_code_changed_at, now()} | set]
+
+        from(u in User, where: u.id == ^user.id) |> Repo.update_all(set: set)
+        Repo.get!(User, user.id)
+      end)
+    end
+  rescue
+    # The unique index caught a code taken outside this function.
+    Ecto.ConstraintError -> {:error, :taken}
+    e in Postgrex.Error ->
+      if match?(%{postgres: %{code: :unique_violation}}, e), do: {:error, :taken}, else: reraise(e, __STACKTRACE__)
+  end
+
+  # The user's own previous code is fine: changing back just swaps the two.
+  defp taken_by_other?(code, user_id) do
+    Repo.exists?(
+      from u in User,
+        where: (u.referral_code == ^code or u.previous_code == ^code) and u.id != ^user_id
+    )
+  end
+
+  defp too_soon?(%User{referral_code_changed_at: nil}), do: false
+
+  defp too_soon?(%User{referral_code_changed_at: at}),
+    do: DateTime.diff(now(), at, :day) < @change_every_days
+
+  defp now, do: DateTime.utc_now()
+
+  # ---------------------------------------------------------------------------
+  # Admin (/admin/refer): search, counts, detail, actions
+  # ---------------------------------------------------------------------------
+
+  @per_page 25
+  @admin_roles ~w(restaurant driver customer)
+
+  def per_page, do: @per_page
+  def admin_roles, do: @admin_roles
+
+  # The one role rule (profiles.role / roles / is_provider): restaurant-owner →
+  # "restaurant"; driver, provider or is_provider → "driver"; everyone else "customer".
+  defmacrop role_of(p) do
+    quote do
+      fragment(
+        """
+        CASE
+          WHEN lower(coalesce(?, '')) = 'restaurant-owner'
+            OR EXISTS (SELECT 1 FROM unnest(coalesce(?, '{}'::text[])) r WHERE lower(r) = 'restaurant-owner')
+            THEN 'restaurant'
+          WHEN coalesce(?, false)
+            OR lower(coalesce(?, '')) IN ('driver', 'provider')
+            OR EXISTS (SELECT 1 FROM unnest(coalesce(?, '{}'::text[])) r WHERE lower(r) IN ('driver', 'provider'))
+            THEN 'driver'
+          ELSE 'customer'
+        END
+        """,
+        field(unquote(p), :role),
+        field(unquote(p), :roles),
+        field(unquote(p), :is_provider),
+        field(unquote(p), :role),
+        field(unquote(p), :roles)
+      )
+    end
+  end
+
+  # First + last name, else display name, else email/phone (admin pages only).
+  defmacrop display_name(p, u) do
+    quote do
+      fragment(
+        "coalesce(nullif(trim(coalesce(?, '') || ' ' || coalesce(?, '')), ''), nullif(?, ''), ?, ?, ?)",
+        field(unquote(p), :first_name),
+        field(unquote(p), :last_name),
+        field(unquote(p), :name),
+        field(unquote(u), :email),
+        field(unquote(p), :email),
+        field(unquote(u), :phone)
+      )
+    end
+  end
+
+  @doc """
+  Turns URL/form params into admin filters. Unknown or bad values are dropped,
+  so a hand-edited URL can't break the page.
+  """
+  def admin_filters(params) do
+    %{
+      q: params |> Map.get("q", "") |> to_string() |> String.trim(),
+      role: if(params["role"] in @admin_roles, do: params["role"]),
+      has_referrals: params["has_referrals"] in ["true", "on"],
+      flagged_only: params["flagged_only"] in ["true", "on"],
+      from: parse_date(params["from"]),
+      to: parse_date(params["to"]),
+      sort: if(params["sort"] == "qualified", do: :qualified, else: :joined),
+      page: parse_page(params["page"])
+    }
+  end
+
+  defp parse_date(s) when is_binary(s) do
+    case Date.from_iso8601(s) do
+      {:ok, d} -> d
+      _ -> nil
+    end
+  end
+
+  defp parse_date(_), do: nil
+
+  defp parse_page(s) when is_binary(s) do
+    case Integer.parse(s) do
+      {n, ""} when n > 0 -> n
+      _ -> 1
+    end
+  end
+
+  defp parse_page(_), do: 1
+
+  @doc """
+  One page of users with their referral counts. Returns `{rows, total}`.
+  Each row: id, name, role, code, disabled, pending, qualified, rejected, total,
+  joined, referred_by_id, referred_by_name, referred_at.
+  Options: `per_page` (default 25; the CSV export uses bigger pages).
+  """
+  def admin_list(filters, opts \\ []) do
+    per_page = opts[:per_page] || @per_page
+    base = admin_base_query(filters)
+    total = base |> exclude(:order_by) |> select([u], count(u.id)) |> Repo.one()
+
+    rows =
+      base
+      |> admin_order(filters.sort)
+      |> limit(^per_page)
+      |> offset(^((filters.page - 1) * per_page))
+      |> select([u, p: p, c: c, rb: rb, rp: rp, ru: ru], %{
+        id: u.id,
+        name: display_name(p, u),
+        role: role_of(p),
+        code: u.referral_code,
+        disabled: not is_nil(u.referral_disabled_at),
+        pending: coalesce(c.pending, 0),
+        qualified: coalesce(c.qualified, 0),
+        rejected: coalesce(c.rejected, 0),
+        total: coalesce(c.total, 0),
+        joined: u.inserted_at,
+        referred_by_id: rb.referrer_id,
+        referred_by_name: display_name(rp, ru),
+        referred_at: rb.referred_at
+      })
+      |> Repo.all()
+
+    {rows, total}
+  end
+
+  defp admin_base_query(f) do
+    counts =
+      from r in Referral,
+        group_by: r.referrer_id,
+        select: %{
+          referrer_id: r.referrer_id,
+          pending: filter(count(r.id), r.status == ^:pending),
+          qualified: filter(count(r.id), r.status == ^:qualified),
+          rejected: filter(count(r.id), r.status == ^:rejected),
+          total: count(r.id)
+        }
+
+    from(u in User,
+      left_join: p in AdminProfile,
+      as: :p,
+      on: p.id == u.id,
+      left_join: c in subquery(counts),
+      as: :c,
+      on: c.referrer_id == u.id,
+      # Who referred this user (at most one row: referred_id is unique).
+      left_join: rb in Referral,
+      as: :rb,
+      on: rb.referred_id == u.id,
+      left_join: rp in AdminProfile,
+      as: :rp,
+      on: rp.id == rb.referrer_id,
+      left_join: ru in User,
+      as: :ru,
+      on: ru.id == rb.referrer_id
+    )
+    |> filter_search(f.q)
+    |> filter_role(f.role)
+    |> filter_has_referrals(f.has_referrals)
+    |> filter_flagged(f.flagged_only)
+    |> filter_dates(f.from, f.to)
+  end
+
+  defp filter_search(query, ""), do: query
+
+  defp filter_search(query, q) do
+    like = "%" <> (q |> String.downcase() |> escape_like()) <> "%"
+    code_prefix = (q |> String.upcase() |> escape_like()) <> "%"
+
+    # The two name checks match the trigram index expressions on profiles exactly.
+    where(
+      query,
+      [u, p: p],
+      fragment("lower(coalesce(?, '') || ' ' || coalesce(?, '')) LIKE ?", p.first_name, p.last_name, ^like) or
+        fragment("lower(coalesce(?, '')) LIKE ?", p.name, ^like) or
+        ilike(u.email, ^like) or ilike(p.email, ^like) or ilike(u.phone, ^like) or
+        like(u.referral_code, ^code_prefix) or like(u.previous_code, ^code_prefix)
+    )
+  end
+
+  defp escape_like(s), do: String.replace(s, ~r/[\\%_]/, "\\\\\\0")
+
+  defp filter_role(query, nil), do: query
+  defp filter_role(query, role), do: where(query, [p: p], role_of(p) == ^role)
+
+  defp filter_has_referrals(query, false), do: query
+  defp filter_has_referrals(query, true), do: where(query, [c: c], c.total > 0)
+
+  # Users with a flagged referral, as referrer or as the referred person.
+  defp filter_flagged(query, false), do: query
+
+  defp filter_flagged(query, true) do
+    flagged = from r in Referral, where: not is_nil(r.flagged_at), select: r.referrer_id
+    where(query, [u, rb: rb], u.id in subquery(flagged) or not is_nil(rb.flagged_at))
+  end
+
+  # Date referred: the user referred someone, or was referred, in the range.
+  defp filter_dates(query, nil, nil), do: query
+
+  defp filter_dates(query, from, to) do
+    from_at = from && DateTime.new!(from, ~T[00:00:00], "Etc/UTC")
+    to_at = to && DateTime.new!(Date.add(to, 1), ~T[00:00:00], "Etc/UTC")
+
+    in_range =
+      Referral
+      |> then(&if from_at, do: where(&1, [r], r.referred_at >= ^from_at), else: &1)
+      |> then(&if to_at, do: where(&1, [r], r.referred_at < ^to_at), else: &1)
+
+    referrers = select(in_range, [r], r.referrer_id)
+    referred = select(in_range, [r], r.referred_id)
+    where(query, [u], u.id in subquery(referrers) or u.id in subquery(referred))
+  end
+
+  defp admin_order(query, :qualified),
+    do: order_by(query, [u, c: c], desc: coalesce(c.qualified, 0), desc: u.inserted_at, asc: u.id)
+
+  defp admin_order(query, :joined), do: order_by(query, [u], desc: u.inserted_at, asc: u.id)
+
+  @doc """
+  The stats strip: total referrals, how many qualified, the qualified rate (0–100)
+  and counts per role pair, e.g. `%{{"restaurant", "customer"} => 12}`.
+  """
+  def admin_stats do
+    rows =
+      Repo.all(
+        from r in Referral,
+          group_by: [r.referrer_role, r.referred_role, r.status],
+          select: {r.referrer_role, r.referred_role, r.status, count(r.id)}
+      )
+
+    total = rows |> Enum.map(&elem(&1, 3)) |> Enum.sum()
+    qualified = for({_, _, :qualified, n} <- rows, do: n) |> Enum.sum()
+
+    pairs =
+      Enum.reduce(rows, %{}, fn {from, to, _status, n}, acc ->
+        Map.update(acc, {to_string(from), to_string(to)}, n, &(&1 + n))
+      end)
+
+    %{
+      total: total,
+      qualified: qualified,
+      rate: if(total > 0, do: round(qualified * 100 / total), else: 0),
+      pairs: pairs
+    }
+  end
+
+  @doc """
+  Everything the detail page shows for one user, or `{:error, :not_found}`:
+  the user row (name, role, phone, email, codes), who referred them, and the
+  people they referred (newest first, first 500).
+  """
+  def admin_detail(user_id) do
+    with {:ok, id} <- Ecto.UUID.cast(user_id),
+         %{} = user <- admin_user(id) do
+      referred_by =
+        Repo.one(
+          from r in Referral,
+            left_join: p in AdminProfile,
+            on: p.id == r.referrer_id,
+            left_join: u in User,
+            on: u.id == r.referrer_id,
+            where: r.referred_id == ^id,
+            select: %{referral: r, name: display_name(p, u)}
+        )
+
+      referred =
+        Repo.all(
+          from r in Referral,
+            left_join: p in AdminProfile,
+            on: p.id == r.referred_id,
+            left_join: u in User,
+            on: u.id == r.referred_id,
+            where: r.referrer_id == ^id,
+            order_by: [desc: r.referred_at, desc: r.id],
+            limit: 500,
+            select: %{referral: r, name: display_name(p, u)}
+        )
+
+      {:ok, %{user: user, referred_by: referred_by, referred: referred}}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp admin_user(id) do
+    Repo.one(
+      from u in User,
+        left_join: p in AdminProfile,
+        on: p.id == u.id,
+        where: u.id == ^id,
+        select: %{
+          id: u.id,
+          name: display_name(p, u),
+          role: role_of(p),
+          phone: u.phone,
+          email: coalesce(u.email, p.email),
+          code: u.referral_code,
+          previous_code: u.previous_code,
+          disabled_at: u.referral_disabled_at,
+          changed_at: u.referral_code_changed_at,
+          joined: u.inserted_at
+        }
+    )
+  end
+
+  @doc "Admin changes a user's code (no 30-day limit). The note goes to the log."
+  def admin_change_code(user_id, code, admin, note) do
+    with {:ok, note} <- require_note(note),
+         %User{} = user <- get_user(user_id),
+         {:ok, user} <- change_code(user, code, admin: true) do
+      log_admin(admin, "change_code", "user:#{user.id}", note)
+      {:ok, user}
+    else
+      nil -> {:error, :not_found}
+      error -> error
+    end
+  end
+
+  @doc "Admin turns a user's code off (`true`) or back on (`false`). The note goes to the log."
+  def admin_set_disabled(user_id, disabled?, admin, note) do
+    with {:ok, note} <- require_note(note),
+         %User{} = user <- get_user(user_id) do
+      at = if disabled?, do: now()
+      from(u in User, where: u.id == ^user.id) |> Repo.update_all(set: [referral_disabled_at: at])
+      log_admin(admin, if(disabled?, do: "disable_code", else: "enable_code"), "user:#{user.id}", note)
+      {:ok, Repo.get!(User, user.id)}
+    else
+      nil -> {:error, :not_found}
+      error -> error
+    end
+  end
+
+  @doc """
+  An admin action on one referral: `:flag`, `:reject` (pending only), `:reverse`
+  (qualified → rejected), `:qualify` (pending only, e.g. restaurants) or `:note`.
+  Every action needs a note; it is added to `referrals.note` with the date and admin,
+  `reviewed_by` is set, and the action is logged.
+  """
+  def admin_referral_action(referral_id, action, admin, note)
+      when action in [:flag, :reject, :reverse, :qualify, :note] do
+    with {:ok, note} <- require_note(note),
+         %Referral{} = referral <- get_referral(referral_id),
+         {:ok, changes} <- action_changes(action, referral) do
+      line = "[#{Date.utc_today()} #{admin_name(admin)}] #{action}: #{note}"
+      all_notes = if referral.note in [nil, ""], do: line, else: referral.note <> "\n" <> line
+
+      {:ok, referral} =
+        referral
+        |> Ecto.Changeset.change(Map.merge(changes, %{note: all_notes, reviewed_by: admin.id}))
+        |> Repo.update()
+
+      log_admin(admin, to_string(action), "referral:#{referral.id}", note)
+      {:ok, referral}
+    else
+      nil -> {:error, :not_found}
+      error -> error
+    end
+  end
+
+  defp action_changes(:flag, _), do: {:ok, %{flagged_at: now()}}
+  defp action_changes(:note, _), do: {:ok, %{}}
+  defp action_changes(:reject, %{status: :pending}), do: {:ok, %{status: :rejected, rejected_at: now()}}
+  defp action_changes(:reverse, %{status: :qualified}), do: {:ok, %{status: :rejected, rejected_at: now()}}
+
+  defp action_changes(:qualify, %{status: :pending}),
+    do: {:ok, %{status: :qualified, qualified_at: now(), qualified_by: :admin}}
+
+  defp action_changes(_, _), do: {:error, :not_allowed_now}
+
+  defp require_note(note) when is_binary(note) do
+    case String.trim(note) do
+      "" -> {:error, :note_required}
+      note -> {:ok, note}
+    end
+  end
+
+  defp require_note(_), do: {:error, :note_required}
+
+  defp get_user(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> Repo.get(User, id)
+      :error -> nil
+    end
+  end
+
+  defp get_referral(id) do
+    case Integer.parse(to_string(id)) do
+      {id, ""} -> Repo.get(Referral, id)
+      _ -> nil
+    end
+  end
+
+  defp admin_name(%{id: id}) do
+    Repo.one(
+      from u in User,
+        left_join: p in AdminProfile,
+        on: p.id == u.id,
+        where: u.id == ^id,
+        select: fragment("coalesce(nullif(?, ''), 'admin')", p.first_name)
+    ) || "admin"
+  end
+
+  # Ids only, never phone numbers or emails. The note is typed by the admin.
+  defp log_admin(admin, action, target, note) do
+    Logger.info("[referrals] admin=#{admin.id} action=#{action} target=#{target} note=#{inspect(note)}")
   end
 end

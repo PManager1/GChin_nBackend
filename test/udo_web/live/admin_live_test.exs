@@ -26,7 +26,7 @@ defmodule UdoWeb.AdminLiveTest do
   end
 
   test "admin pages have no site header", %{conn: conn} do
-    for path <- ~w(/admin /admin/orders /admin/users /admin/zone-interests /admin/pricing /admin/site-variables) do
+    for path <- ~w(/admin /admin/orders /admin/users /admin/zone-interests /admin/pricing /admin/site-variables /admin/refer) do
       {:ok, view, _html} = live(conn, path)
       refute has_element?(view, "header"), "#{path} still shows the header"
     end

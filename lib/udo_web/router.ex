@@ -40,6 +40,8 @@ defmodule UdoWeb.Router do
     # Web chat voice player (session login; range requests for Safari)
     get "/chat/audio/:id", Api.MessageController, :web_audio
     delete "/session", SessionController, :delete
+    # Admin CSV of /admin/refer (checks admin itself; before the /admin/refer/:user_id page)
+    get "/admin/refer/export.csv", Api.ReferralController, :export_csv
 
     # Place the live route here
 
@@ -68,6 +70,8 @@ defmodule UdoWeb.Router do
         live "/admin/zone-interests", AdminZoneInterestsLive, :index
         live "/admin/pricing", AdminPricingLive, :index
         live "/admin/site-variables", AdminSiteVariablesLive, :index
+        live "/admin/refer", AdminReferralsLive, :index
+        live "/admin/refer/:user_id", AdminReferralsLive, :show
     end
 end
 

@@ -56,6 +56,49 @@ defmodule Udo.ReferralsTest do
     end
   end
 
+  describe "validate_code/1" do
+    test "cleans up and accepts good codes" do
+      assert Referrals.validate_code(" joes-pizza ") == {:ok, "JOES-PIZZA"}
+      assert Referrals.validate_code("K7M") == {:ok, "K7M"}
+    end
+
+    test "each rule" do
+      assert Referrals.validate_code("AB") == {:error, :too_short}
+      assert Referrals.validate_code(String.duplicate("A", 31)) == {:error, :too_long}
+      assert Referrals.validate_code("-JOE") == {:error, :bad_format}
+      assert Referrals.validate_code("JOE-") == {:error, :bad_format}
+      assert Referrals.validate_code("JO--E") == {:error, :bad_format}
+      assert Referrals.validate_code("JOE PIZZA") == {:error, :bad_format}
+      assert Referrals.validate_code("admin") == {:error, :reserved}
+      assert Referrals.validate_code("udo-now") == {:error, :reserved}
+      assert Referrals.validate_code("xfuckx") == {:error, :not_allowed}
+    end
+  end
+
+  describe "change_code/3" do
+    test "the old code becomes previous_code; a second change within 30 days is refused" do
+      user = user!()
+      old = user.referral_code
+
+      assert {:ok, user} = Referrals.change_code(user, "joes-pizza")
+      assert user.referral_code == "JOES-PIZZA"
+      assert user.previous_code == old
+      assert Referrals.taken?(old)
+
+      assert Referrals.change_code(user, "joes-pizza-2") == {:error, :too_soon}
+      assert {:ok, _} = Referrals.change_code(user, "joes-pizza-2", admin: true)
+    end
+
+    test "can't take someone's active or previous code" do
+      a = user!()
+      b = user!()
+      {:ok, _} = Referrals.change_code(a, "AAA-CODE")
+
+      assert Referrals.change_code(b, "aaa-code") == {:error, :taken}
+      assert Referrals.change_code(b, a.referral_code) == {:error, :taken}
+    end
+  end
+
   describe "users get a code" do
     test "every new user gets one on insert" do
       user = Repo.insert!(%User{id: Ecto.UUID.generate(), phone: "+15550001111"})
