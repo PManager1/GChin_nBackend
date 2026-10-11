@@ -143,6 +143,23 @@
   --shadow-lift: 0 2px 4px rgb(26 26 26 / 0.05), 0 16px 32px rgb(26 26 26 / 0.1);
 }
 
+/* /owner page (OwnerLive) tokens. "o-" prefix so they don't clash with the names above or daisyUI.
+   The --bg/--ink/... vars only have values inside #owner-page. */
+@theme inline {
+  --color-o-bg: var(--bg);
+  --color-o-surface: var(--surface);
+  --color-o-ink: var(--ink);
+  --color-o-muted: var(--muted);
+  --color-o-line: var(--line);
+  --color-o-accent: var(--accent);
+  --color-o-accentfg: var(--accent-fg);
+  --color-o-hot: var(--hot);
+  --color-o-paper: var(--paper);
+  --color-o-tint: var(--tint);
+  --font-o-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-o-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @keyframes riseIn, shimmer, fadeIn, modalIn {
   riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
   shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }

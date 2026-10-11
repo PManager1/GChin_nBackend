@@ -29,7 +29,8 @@ defmodule UdoWeb.OrderDetailLive do
            tracking_subscribed?: false,
            tracking_ended: nil,
            live_point?: false,
-           mapbox_token: Application.get_env(:udo, :mapbox_public_token)
+           mapbox_token: Application.get_env(:udo, :mapbox_public_token),
+           full_bleed: true
          ), layout: {UdoWeb.Layouts, :app}}
     end
   end

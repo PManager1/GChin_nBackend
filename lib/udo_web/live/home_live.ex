@@ -32,7 +32,8 @@ defmodule UdoWeb.HomeLive do
      assign(socket,
        cart_count: 0,
        current_address: current_address,
-       cart_open: false
+       cart_open: false,
+       full_bleed: true
      ), layout: {UdoWeb.Layouts, :app}}
   end
 

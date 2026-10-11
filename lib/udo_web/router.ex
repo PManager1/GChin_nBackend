@@ -63,6 +63,7 @@ defmodule UdoWeb.Router do
         live "/checkout", CheckoutLive, :index
         live "/checkout/complete", CheckoutCompleteLive, :index
         live "/about", AboutLive, :index
+        live "/owner", OwnerLive, :index
         live "/contact", ContactLive, :index
         live "/admin", AdminLive, :index
         live "/admin/orders", AdminOrdersLive, :index

@@ -86,7 +86,8 @@ defmodule UdoWeb.AvailabilityLive do
         loading: false,
         saving: false,
         saved_msg: "",
-        error: auth_error
+        error: auth_error,
+        full_bleed: true
       )
 
     {:ok, socket, layout: {UdoWeb.Layouts, :app}}

@@ -30,7 +30,8 @@ defmodule UdoWeb.OrderLive do
          show_chat: false,
          active_chat_order_id: nil,
          chat_messages: [],
-         message_input: "", typing_label: nil, typing_timer: nil, last_typing_sent_at: 0
+         message_input: "", typing_label: nil, typing_timer: nil, last_typing_sent_at: 0,
+         full_bleed: true
        ), layout: {UdoWeb.Layouts, :app}}
     else
       {:ok,
@@ -50,7 +51,8 @@ defmodule UdoWeb.OrderLive do
         show_chat: false,
         active_chat_order_id: nil,
         chat_messages: [],
-        message_input: "", typing_label: nil, typing_timer: nil, last_typing_sent_at: 0
+        message_input: "", typing_label: nil, typing_timer: nil, last_typing_sent_at: 0,
+         full_bleed: true
        ), layout: {UdoWeb.Layouts, :app}}
     end
   end
