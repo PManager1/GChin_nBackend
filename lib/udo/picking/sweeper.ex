@@ -6,6 +6,10 @@ defmodule Udo.Picking.Sweeper do
     * missed voids: a cancelled order whose card is still held (the release
       after cancel failed, or the server stopped first) is released again
     * missed captures: a picked order whose card is still only held is charged again
+    * the tax tick (every 5 minutes, `Udo.Payments.Tax.run/1`): picked orders Stripe Tax didn't
+      answer for are asked again (with backoff), charged orders are recorded with Stripe Tax,
+      refunds are reversed, day-5 orders are charged with the checkout tax, and admins are
+      alerted once per step
     * open offers: an order nobody claimed is offered to online workers again
       every 2 minutes (`Udo.Orders.resend_offers/1`)
     * orphaned holds (every 5 minutes): a card held more than 30 minutes ago
@@ -35,13 +39,14 @@ defmodule Udo.Picking.Sweeper do
   @settle_after_s 60
   @prune_every_s 86_400
   @voice_every_s 3_600
+  @tax_every_s 300
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
   @impl true
   def init(_opts) do
     schedule()
-    {:ok, %{last_orphan_sweep: 0, last_prune: 0, last_voice: 0}}
+    {:ok, %{last_orphan_sweep: 0, last_prune: 0, last_voice: 0, last_tax: 0}}
   end
 
   @impl true
@@ -50,10 +55,12 @@ defmodule Udo.Picking.Sweeper do
     orphans? = DateTime.to_unix(now) - state.last_orphan_sweep >= @orphan_every_s
     prune? = DateTime.to_unix(now) - state.last_prune >= @prune_every_s
     voice? = DateTime.to_unix(now) - state.last_voice >= @voice_every_s
+    tax? = DateTime.to_unix(now) - state.last_tax >= @tax_every_s
 
     state =
       try do
-        sweep(now, orphans: orphans?, prune: prune?, voice: voice?)
+        sweep(now, orphans: orphans?, prune: prune?, voice: voice?, tax: tax?)
+        state = if tax?, do: %{state | last_tax: DateTime.to_unix(now)}, else: state
         state = if orphans?, do: %{state | last_orphan_sweep: DateTime.to_unix(now)}, else: state
         state = if voice?, do: %{state | last_voice: DateTime.to_unix(now)}, else: state
         if prune?, do: %{state | last_prune: DateTime.to_unix(now)}, else: state
@@ -71,7 +78,7 @@ defmodule Udo.Picking.Sweeper do
 
   @doc """
   One pass. `orphans: true` also asks Stripe for abandoned holds; `prune: true` deletes old paths;
-  `voice: true` removes expired voice files.
+  `voice: true` removes expired voice files; `tax: true` runs the tax jobs (`Udo.Payments.Tax.run/1`).
   """
   def sweep(now \\ DateTime.utc_now(), opts \\ []) do
     expired = expire_replacements(now)
@@ -82,7 +89,10 @@ defmodule Udo.Picking.Sweeper do
     orphans = if Keyword.get(opts, :orphans, true), do: release_orphans(now), else: 0
     pruned = if Keyword.get(opts, :prune, false), do: Udo.Tracking.prune(Udo.Tracking.retention_days(), now), else: 0
     voice = if Keyword.get(opts, :voice, false), do: Udo.Messages.delete_expired_voice(now), else: 0
-    %{expired: expired, voids: voids, captures: captures, offers: offers, declines: declines, orphans: orphans, pruned: pruned, voice: voice}
+    tax = if Keyword.get(opts, :tax, false), do: Payments.Tax.run(now), else: %{taxed: 0}
+
+    %{expired: expired, voids: voids, captures: captures, offers: offers, declines: declines, orphans: orphans, pruned: pruned,
+      voice: voice, taxed: tax.taxed, tax: tax}
   end
 
   # Replacements nobody answered: removed once their deadline (plus grace) passes.
@@ -114,6 +124,8 @@ defmodule Udo.Picking.Sweeper do
     Order
     |> where([o], o.status in ~w(picked in_transit completed) and o.payment_status == "authorized")
     |> where([o], not is_nil(o.payment_intent_id) and o.picking_completed_at < ^cutoff)
+    # Orders waiting for their final tax can't be charged yet (the tax jobs handle them).
+    |> where([o], fragment("coalesce(?->>'todo', '')", o.tax_details) not in ^Payments.Tax.waiting_todos())
     |> limit(100)
     |> Repo.all()
     |> Enum.count(&(Payments.capture(&1) == :ok))

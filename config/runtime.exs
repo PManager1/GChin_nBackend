@@ -42,6 +42,15 @@ if config_env() != :test do
     webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET")
 end
 
+# Tax always comes from Stripe Tax (Udo.Payments.calculate_tax/3); there is no fallback rate.
+# Tax codes (Stripe's txcd_…): an unset one uses the Stripe account's default code.
+config :udo, :tax_codes, %{
+  grocery: System.get_env("TAX_CODE_GROCERY"),
+  restaurant: System.get_env("TAX_CODE_RESTAURANT"),
+  service_fee: System.get_env("TAX_CODE_SERVICE_FEE"),
+  delivery: System.get_env("TAX_CODE_DELIVERY")
+}
+
 # SMS OTP delivery (Udo.Auth.SnsClient via the Supabase "Send SMS" hook, /api/v1/auth/sms-hook).
 # Dev: udo3/.env. Prod: gigalixir config:set SUPABASE_SMS_HOOK_SECRET=v1,whsec_… AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=…
 # The AWS key needs sns:Publish.

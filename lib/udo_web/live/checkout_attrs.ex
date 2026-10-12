@@ -5,14 +5,14 @@ defmodule UdoWeb.CheckoutAttrs do
   redirect), so both build exactly the same order and the same price.
 
   The money fields here are what the page shows; the server reprices the order
-  (`Udo.Payments.Checkout.priced/1`) before holding the card or placing it, with
-  its own fees (`Checkout.fees/2`) for the chosen `delivery_mode` and `address_id`.
+  (`Udo.Payments.Checkout.price/2`) before holding the card or placing it, with
+  its own fees (`Checkout.fees/2`) and Stripe's tax for the chosen `delivery_mode` and `address_id`.
   """
 
   alias Udo.Money
 
   @doc """
-  `fees`: `%{delivery_fee, service_fee, tip, address, address_id, mode}`, as shown on the page.
+  `fees`: `%{delivery_fee, service_fee, tip, address, address_id, mode, shown_tax_cents, tax_quote}`, as shown on the page.
   """
   def build(cart, brand_id, store_name, fees) do
     # The page's view of the lines; the server reprices them from the catalog
@@ -34,6 +34,9 @@ defmodule UdoWeb.CheckoutAttrs do
       "delivery_address" => %{"street" => fees.address},
       # The address picked on the page; without one the server uses the default.
       "address_id" => Map.get(fees, :address_id),
+      # The tax this page showed and its quote (Checkout.quote/3): the hold checks them.
+      "shown_tax_cents" => Map.get(fees, :shown_tax_cents),
+      "tax_quote" => Map.get(fees, :tax_quote),
       "items_snapshot" => lines,
       "status" => "pending"
     }

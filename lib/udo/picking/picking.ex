@@ -144,8 +144,10 @@ defmodule Udo.Picking do
     else
       kind = admin_kind(to)
 
+      tax = if to == "picked", do: final_tax_before_lock(order_id, check_open: false)
+
       mutate(order_id, kind, fn order ->
-        with {:ok, changes, after_commit} <- admin_changes(order, to, reason) do
+        with {:ok, changes, after_commit} <- admin_changes(order, to, reason, tax) do
           {:ok, changes, log_then(order.status, admin, notify?, after_commit)}
         end
       end, notify: notify?)
@@ -160,7 +162,7 @@ defmodule Udo.Picking do
   defp admin_kind("completed"), do: :delivered
   defp admin_kind(_), do: :status_changed
 
-  defp admin_changes(%Order{status: from} = order, to, reason) do
+  defp admin_changes(%Order{status: from} = order, to, reason, tax) do
     cond do
       Status.cancelled?(from) and Status.cancelled?(to) -> :noop
       from == to -> :noop
@@ -168,7 +170,7 @@ defmodule Udo.Picking do
       to == "cancelled" -> {:ok, cancel_attrs("admin", reason), nil}
       Status.pickable?(from) and Status.claimable?(to) -> {:ok, release_changes(order, "admin"), nil}
       to == "picking" and is_nil(order.shopper_id) -> {:error, :needs_shopper}
-      to == "picked" -> finish(order, order.items_snapshot, now())
+      to == "picked" -> finish(order, order.items_snapshot, now(), tax)
       to == "completed" -> {:ok, %{status: "completed", delivered_at: now()}, &Udo.Payments.capture/1}
       true -> {:ok, %{status: to}, nil}
     end
@@ -308,10 +310,16 @@ defmodule Udo.Picking do
   captures the final total from the card hold (Stripe releases the rest). A
   missed capture is retried by the sweeper. Repeating it is a no-op.
 
+  The tax is a fresh Stripe calculation for the picked basket, asked before the row
+  is locked. If Stripe can't answer, the order is still `picked` but "tax pending":
+  nothing is charged until `retry_tax/1` gets Stripe's answer (the sweeper and the
+  admin "Retry Stripe tax now" button).
+
   If nothing could be found, the order is cancelled instead and the hold released.
   """
   def complete(order_id, worker, opts \\ []) do
     now = now(opts)
+    tax = final_tax_before_lock(order_id, worker: worker)
 
     mutate(order_id, :completed, fn order ->
       items = order.items_snapshot
@@ -334,33 +342,230 @@ defmodule Udo.Picking do
           {:ok, cancel_attrs("shopper", "None of the items were available"), &Udo.Payments.release/1}
 
         true ->
-          finish(order, items, now)
+          finish(order, items, now, tax)
       end
     end)
   end
 
-  defp finish(order, items, now) do
-    totals = Totals.final(order, items)
+  # Stripe's tax for the order's basket as it is now, worked out before the row is locked
+  # (never a network call while the order is locked). It carries a fingerprint of the lines:
+  # if they changed by the time the lock is taken, the answer isn't used.
+  #
+  # Each call is billed, so Stripe is only asked when "picked" can go through: with `worker:`,
+  # only for that worker's order, still being picked, every line handled and something
+  # delivered (a repeated "done" tap or a wrong worker asks nothing). `check_open: false`
+  # (an admin moving the order to "picked", a retry) asks even with lines still open. While
+  # checkout is paused nothing is asked: `{:error, :paused}`.
+  defp final_tax_before_lock(order_id, opts) do
+    with {:ok, id} <- Ecto.UUID.cast(order_id),
+         %Order{} = order <- Repo.get(Order, id),
+         items = Items.normalize_all(order.items_snapshot),
+         :ok <- worth_asking(order, items, opts),
+         :ok <- if(Udo.Payments.Tax.paused?(), do: {:error, :paused}, else: :ok) do
+      items = Totals.final_lines(items)
 
-    if over_hold?(order, totals.total_amount) do
+      case Udo.Payments.Checkout.final_tax(order, items) do
+        {:ok, tax} -> {:ok, tax, basket_print(items)}
+        {:error, reason} -> {:error, reason}
+      end
+    else
+      {:error, reason} -> {:error, reason}
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp worth_asking(order, items, opts) do
+    worker = opts[:worker]
+    open? = Enum.any?(items, &unfinished?/1)
+
+    cond do
+      worker && (order.shopper_id != worker.id or not Status.pickable?(order.status)) -> {:error, :not_asked}
+      worker && not Enum.any?(items, &(&1["pick_status"] in @delivered)) -> {:error, :not_asked}
+      Keyword.get(opts, :check_open, true) and open? -> {:error, :not_asked}
+      true -> :ok
+    end
+  end
+
+  @doc false
+  def basket_print(items), do: :erlang.phash2(Enum.map(items, &{&1["line_id"], &1["line_total"]}))
+
+  defp finish(order, items, now, tax) do
+    lines = Totals.final_lines(items)
+    estimate = Totals.final(order, items, Totals.estimate_tax(order, lines))
+
+    # The basket itself (with the estimated tax) can't be more than the card hold.
+    if over_hold?(order, estimate.total_amount) do
       {:error, :over_authorization}
     else
-      summary = %{
-        "type" => "picked",
-        "at" => DateTime.to_iso8601(now),
-        "checkout_total" => order.checkout_totals && order.checkout_totals["total_amount"],
-        "final_total" => Udo.Money.to_string(totals.total_amount)
+      base = %{
+        status: "picked",
+        picking_completed_at: now,
+        last_pick_activity_at: now,
+        next_deadline_at: nil
       }
 
-      {:ok,
-       Map.merge(totals, %{
-         status: "picked",
-         picking_completed_at: now,
-         last_pick_activity_at: now,
-         next_deadline_at: nil,
-         final_adjustments: (order.final_adjustments || []) ++ [summary]
-       }), &Udo.Payments.capture/1}
+      case stripe_answer(tax, lines) do
+        {:ok, stripe} ->
+          {changes, after_commit} = final_tax_changes(order, items, stripe, now)
+          {:ok, Map.merge(base, changes), after_commit}
+
+        {:error, reason} ->
+          {:ok, Map.merge(base, Map.merge(estimate, %{tax_details: waiting_details(order.tax_details, reason, now)})),
+           &Udo.Payments.Tax.went_waiting/1}
+      end
     end
+  end
+
+  defp stripe_answer({:ok, stripe, print}, lines), do: if(print == basket_print(lines), do: {:ok, stripe}, else: {:error, :basket_changed})
+  defp stripe_answer({:error, reason}, _lines), do: {:error, reason}
+  defp stripe_answer(_none, _lines), do: {:error, :not_asked}
+
+  # Keys of a waiting job; cleared once the final tax is in.
+  @waiting_keys ~w(todo pending_since pending_reason tries next_try_at)
+
+  @doc false
+  # The real tax: Stripe's, for the picked basket. Captured right after the commit. A total over
+  # the card hold (only the tax can push it there: the basket was checked above) captures the
+  # hold and records the gap as a U-DO cost.
+  def final_tax_changes(order, items, stripe, now) do
+    tax = stripe.tax_cents |> Udo.Payments.cents_to_money() |> Udo.Money.new()
+    totals = Totals.final(order, items, tax)
+    total_cents = Udo.Payments.cents(totals.total_amount)
+    capture_cents = if order.authorized_cents, do: min(total_cents, order.authorized_cents), else: total_cents
+    uncovered = total_cents - capture_cents
+
+    details =
+      (order.tax_details || %{})
+      |> Map.drop(@waiting_keys)
+      |> Map.merge(%{"final_calculation_id" => stripe.calculation_id, "final_tax_cents" => stripe.tax_cents,
+                     "expires_at" => stripe[:expires_at], "capture_cents" => capture_cents, "uncovered_cents" => uncovered})
+      |> then(&if(is_nil(order.tax_details), do: Map.put(&1, "source", "legacy"), else: &1))
+
+    summary =
+      %{"type" => "picked", "at" => DateTime.to_iso8601(now),
+        "checkout_total" => order.checkout_totals && order.checkout_totals["total_amount"],
+        "final_total" => Udo.Money.to_string(totals.total_amount)}
+      |> then(&if(uncovered > 0, do: Map.put(&1, "uncovered", Udo.Payments.cents_to_money(uncovered)), else: &1))
+
+    if uncovered > 0 do
+      Logger.warning("[tax] order #{order.order_number}: Stripe's tax puts the total #{uncovered}¢ over the card hold; capturing the hold")
+    end
+
+    {Map.merge(totals, %{tax_details: details, final_adjustments: (order.final_adjustments || []) ++ [summary]}),
+     &Udo.Payments.capture/1}
+  end
+
+  # No final Stripe answer: picked, nothing charged, the estimate shown as "being finalized".
+  # An address Stripe can't tax waits for an admin (`fix_address`); anything else is retried.
+  defp waiting_details(details, reason, now) do
+    Map.merge(details || %{"source" => "legacy"}, %{
+      "todo" => Udo.Payments.Tax.todo_for(reason),
+      "pending_since" => (details || %{})["pending_since"] || DateTime.to_iso8601(now),
+      "pending_reason" => to_string(reason)
+    })
+  end
+
+  @doc "True while a picked order waits for Stripe's tax (nothing can be captured yet)."
+  def tax_pending?(order), do: Udo.Payments.Tax.waiting?(order)
+
+  @doc """
+  Asks Stripe again for a waiting order's tax (the tax tick and the admin button, both through
+  `Udo.Payments.Tax`, which claims the order first). An order that isn't waiting asks nothing.
+  Stripe is asked before the row lock; with its answer the order gets its final tax and is
+  captured. `{:ok, order}` (also when it's no longer waiting), or `{:error, reason}` with the
+  order still waiting (and its job updated: an address error moves it to `fix_address`).
+  """
+  def retry_tax(order_id) do
+    with {:ok, id} <- Ecto.UUID.cast(order_id),
+         %Order{} = order <- Repo.get(Order, id) do
+      if tax_pending?(order), do: ask_again(id), else: {:ok, order}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp ask_again(order_id) do
+    tax = final_tax_before_lock(order_id, check_open: false)
+
+    result =
+      mutate(order_id, :tax_final, fn order ->
+        cond do
+          not tax_pending?(order) ->
+            :noop
+
+          true ->
+            case stripe_answer(tax, Totals.final_lines(order.items_snapshot)) do
+              {:ok, stripe} -> final_tax_changes(order, order.items_snapshot, stripe, now()) |> then(fn {c, a} -> {:ok, c, a} end)
+              {:error, reason} -> {:ok, %{tax_details: waiting_details(order.tax_details, reason, now())}}
+            end
+        end
+      end, notify: false)
+
+    case result do
+      {:ok, order} -> if tax_pending?(order), do: {:error, waiting_reason(order)}, else: {:ok, order}
+      error -> error
+    end
+  end
+
+  defp waiting_reason(order) do
+    String.to_existing_atom(order.tax_details["pending_reason"] || "tax_unavailable")
+  rescue
+    ArgumentError -> :tax_unavailable
+  end
+
+  @doc """
+  Day 5 of the card hold with still no final Stripe answer (`Udo.Payments.Tax.charge_day5/1`):
+  the picked basket is charged with the tax Stripe gave at checkout (capped at the hold), that
+  checkout calculation is what gets recorded, and the order is marked for review. Only for
+  orders with a checkout calculation: an order placed before Stripe Tax is never charged this way.
+  """
+  def charge_with_checkout_tax(order_id, now) do
+    mutate(order_id, :tax_final, fn order ->
+      d = order.tax_details || %{}
+
+      if tax_pending?(order) and d["source"] == "stripe" and is_binary(d["calculation_id"]) and is_integer(d["tax_cents"]) do
+        stripe = %{tax_cents: d["tax_cents"], calculation_id: d["calculation_id"], expires_at: nil}
+        {changes, after_commit} = final_tax_changes(order, order.items_snapshot, stripe, now)
+        entry = %{"type" => "day5_checkout_tax", "at" => DateTime.to_iso8601(now), "reason" => d["pending_reason"]}
+
+        Logger.warning("[tax] order #{order.order_number}: day 5 of the card hold, charged with the checkout tax (review it)")
+
+        {:ok,
+         %{changes | tax_details: Map.merge(changes.tax_details, %{"charged_with" => "checkout_tax", "review_due" => true}),
+                     final_adjustments: changes.final_adjustments ++ [entry]}, after_commit}
+      else
+        :noop
+      end
+    end, notify: false)
+  end
+
+  @doc """
+  The admin's checked tax address (`Udo.Payments.Tax.check_address/3`) becomes the order's: its
+  calculation is the final tax if the basket is still the one checked, then it's charged. The
+  old and new address go on the order's audit list with the admin id.
+  """
+  def use_tax_address(order_id, %{address: address, tax: tax, print: print}, admin) do
+    mutate(order_id, :tax_final, fn order ->
+      items = order.items_snapshot
+
+      cond do
+        not tax_pending?(order) ->
+          {:error, :not_waiting}
+
+        basket_print(Totals.final_lines(items)) != print ->
+          {:error, :basket_changed}
+
+        true ->
+          {changes, after_commit} = final_tax_changes(order, items, tax, now())
+          new = Map.new(address, fn {k, v} -> {to_string(k), v} end)
+
+          entry = %{"type" => "tax_address", "at" => DateTime.to_iso8601(now()), "by" => to_string(admin.id),
+                    "old" => (order.tax_details || %{})["address"], "new" => new}
+
+          {:ok, %{changes | tax_details: Map.put(changes.tax_details, "address", new), final_adjustments: changes.final_adjustments ++ [entry]},
+           after_commit}
+      end
+    end, notify: false)
   end
 
   defp unfinished?(item) do
@@ -831,9 +1036,10 @@ defmodule Udo.Picking do
     {items, totals} =
       Totals.apply(order_after, Items.bump_versions(old_items, new_items, now))
 
+    # The running estimate first: the final numbers written at "picked" (Stripe's tax) win.
     attrs =
-      changes
-      |> Map.merge(totals)
+      totals
+      |> Map.merge(changes)
       |> Map.merge(%{items_snapshot: items, rev: (order.rev || 0) + 1})
       |> Map.put_new(:next_deadline_at, next_deadline(items))
 

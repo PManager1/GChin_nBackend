@@ -34,7 +34,10 @@ defmodule UdoWeb.Api.CartJSON do
         # Pickup vs delivery is chosen at checkout; the order's fee is final.
         delivery_is_estimate: true,
         service_fee: Money.to_string(summary.service_fee),
-        tax: Money.to_string(summary.tax),
+        # Tax comes from Stripe at checkout. Old app builds can't read a missing (null) tax,
+        # so they get "0.00"; new builds see `tax_pending` and show "Tax calculated at checkout".
+        tax: "0.00",
+        tax_pending: true,
         total: Money.to_string(summary.total)
       }
     }

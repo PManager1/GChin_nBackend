@@ -4,6 +4,7 @@ defmodule UdoWeb.AdminSiteVariablesLive do
   # /admin/site-variables — site-wide values (Udo.SiteVariables), opened from the
   # "Site Variables" card on /admin. One row per part of the site.
 
+  alias Udo.Payments.Tax
   alias Udo.SiteVariables
 
   on_mount {UdoWeb.AdminLive, :require_admin}
@@ -27,8 +28,31 @@ defmodule UdoWeb.AdminSiteVariablesLive do
        page_title: "Site Variables · Admin",
        rows: @rows,
        form: form_values(SiteVariables.get()),
-       errors: %{}
+       errors: %{},
+       switches: SiteVariables.switches(),
+       # The "Pause checkout" confirm step: %{orders, days_left} while it's open.
+       pause_confirm: nil
      ), layout: {UdoWeb.Layouts, :admin}}
+  end
+
+  # Checkout switches (Udo.Payments.Tax). Admin is checked again in each handler.
+
+  # Pausing shows what it does first: how many held cards will wait, and the oldest hold's days left.
+  @impl true
+  def handle_event("pause_ask", _params, socket) do
+    admin_only(socket, fn _admin -> assign(socket, pause_confirm: Tax.pause_preview()) end)
+  end
+
+  def handle_event("pause_cancel", _params, socket), do: {:noreply, assign(socket, pause_confirm: nil)}
+
+  def handle_event("switch", %{"key" => key, "on" => on}, socket) when key in ["checkout_paused", "day5_stopped"] do
+    admin_only(socket, fn admin ->
+      :ok = Tax.set_switch(key, on == "true", admin)
+
+      socket
+      |> assign(switches: SiteVariables.switches(), pause_confirm: nil)
+      |> put_flash(:info, switch_message(key, on == "true"))
+    end)
   end
 
   @impl true
@@ -51,6 +75,19 @@ defmodule UdoWeb.AdminSiteVariablesLive do
     end
   end
 
+  defp admin_only(socket, fun) do
+    admin = socket.assigns[:current_user]
+
+    if Udo.Admin.AdminUsers.admin?(admin),
+      do: {:noreply, fun.(admin)},
+      else: {:noreply, put_flash(socket, :error, "Admins only.")}
+  end
+
+  defp switch_message("checkout_paused", true), do: "Checkout is paused. No new orders; picked orders wait to be charged."
+  defp switch_message("checkout_paused", false), do: "Checkout is back on."
+  defp switch_message("day5_stopped", true), do: "Day-5 charges are stopped."
+  defp switch_message("day5_stopped", false), do: "Day-5 charges are back on."
+
   defp form_values(values), do: Map.new(values, fn {key, value} -> {key, value || ""} end)
 
   @impl true
@@ -68,6 +105,54 @@ defmodule UdoWeb.AdminSiteVariablesLive do
       <p class="text-sm text-gray-500 mb-6">
         Site-wide info. Changes show on the live site within about a minute.
       </p>
+
+      <div id="row-checkout" class="rounded-2xl border border-red-200 bg-white p-5 mb-6">
+        <h2 class="font-semibold text-gray-900">Checkout</h2>
+        <p class="text-sm text-gray-500 mb-4">
+          Emergency stop for tax and payments. Pausing blocks new card holds and orders on the web and in the apps
+          ("We're paused"), and picked orders wait to be charged until it's back on.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-sm font-semibold">
+            Pause checkout: {if @switches["checkout_paused"], do: "ON since #{@switches["checkout_paused"]["at"]}", else: "off"}
+          </span>
+          <button :if={!@switches["checkout_paused"] && !@pause_confirm} id="pause-ask" type="button" phx-click="pause_ask"
+            class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
+            Pause checkout
+          </button>
+          <button :if={@switches["checkout_paused"]} id="pause-off" type="button" phx-click="switch" phx-value-key="checkout_paused" phx-value-on="false"
+            class="px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700">
+            Turn checkout back on
+          </button>
+        </div>
+
+        <div :if={@pause_confirm} id="pause-confirm" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          {@pause_confirm.orders} order(s) with a held card will wait to be charged. The oldest card hold expires in
+          {@pause_confirm.days_left} day(s).
+          <div class="mt-2 flex gap-2">
+            <button id="pause-yes" type="button" phx-click="switch" phx-value-key="checkout_paused" phx-value-on="true"
+              class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold">Yes, pause</button>
+            <button type="button" phx-click="pause_cancel" class="px-3 py-1.5 rounded-lg bg-white border font-semibold">Cancel</button>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <span class="text-sm font-semibold">
+            Also stop day-5 charges: {if @switches["day5_stopped"], do: "ON since #{@switches["day5_stopped"]["at"]}", else: "off"}
+          </span>
+          <button id="day5-switch" type="button" phx-click="switch" phx-value-key="day5_stopped"
+            phx-value-on={to_string(!@switches["day5_stopped"])}
+            data-confirm={if !@switches["day5_stopped"], do: "Stop day-5 charges? Orders near the end of their card hold won't be charged."}
+            class="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 text-sm font-semibold hover:bg-red-50">
+            {if @switches["day5_stopped"], do: "Turn day-5 charges back on", else: "Stop day-5 charges"}
+          </button>
+        </div>
+        <p class="mt-1 text-xs text-gray-500">
+          Only for a bug in the charging code. Day 5: an order still without its final Stripe tax 5 days into its card hold
+          is charged with the tax Stripe gave at checkout.
+        </p>
+      </div>
 
       <form id="site-variables-form" phx-submit="save" class="space-y-6">
         <div

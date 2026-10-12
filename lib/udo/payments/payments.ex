@@ -91,10 +91,14 @@ defmodule Udo.Payments do
   def capture(%Order{payment_intent_id: nil}), do: :ok
   def capture(%Order{payment_status: "captured"}), do: :ok
 
+  # Stripe hasn't given the final tax yet: nothing is charged until it does (Udo.Payments.Tax).
+  def capture(%Order{tax_details: %{"todo" => todo}}) when todo in ["final_tax", "fix_address"], do: {:error, :tax_pending}
+
   def capture(%Order{payment_status: "authorized"} = order) do
-    case adapter().capture_intent(order.payment_intent_id, cents(order.total_amount), "capture:#{order.id}") do
+    case adapter().capture_intent(order.payment_intent_id, capture_cents(order), "capture:#{order.id}") do
       {:ok, _intent} ->
         put_status(order, "captured")
+        Udo.Payments.Tax.record(order.id)
         :ok
 
       {:error, reason} ->
@@ -106,6 +110,12 @@ defmodule Udo.Payments do
     Logger.error("[payments] order #{order.order_number} can't be charged: payment is #{order.payment_status}")
     {:error, {:not_capturable, order.payment_status}}
   end
+
+  @doc false
+  # What was (or will be) charged: the total with Stripe's tax, or the card hold when that tax
+  # put it over (Udo.Picking). Refund reversals count against this.
+  def capture_cents(%Order{tax_details: %{"capture_cents" => held}}) when is_integer(held), do: held
+  def capture_cents(order), do: cents(order.total_amount)
 
   ## Releasing a hold
 
@@ -147,6 +157,7 @@ defmodule Udo.Payments do
 
       {:ok, %{status: "succeeded"}} when action == :capture ->
         put_status(order, "captured")
+        Udo.Payments.Tax.record(order.id)
         :ok
 
       {:ok, %{status: "canceled"}} when action == :capture ->
@@ -248,6 +259,248 @@ defmodule Udo.Payments do
       {:error, {:stripe, "payment_method_unexpected_state", _}} -> :ok
       {:error, reason} -> {:error, reason}
     end
+  end
+
+  ## Tax
+  #
+  # Tax always comes from Stripe Tax. There is no fallback rate: if Stripe can't answer, no
+  # order is placed (checkout) and nothing is charged (picking waits in "tax pending").
+  # `tax_lines/3` decides what is taxed, `calculate_tax/3` asks Stripe. All money in cents.
+
+  @tax_timeout_ms 5_000
+  @tax_cache :udo_tax_cache
+  @tax_cache_ttl_s 600
+  @tax_cache_max 10_000
+
+  @doc """
+  What we ask tax on. Decided only here, so the accountant's answer is a one-place change:
+  each item line (its tax code from the store kind), the service fee as a line, and the
+  delivery fee as Stripe's shipping cost. The tip is never taxed. Zero-amount lines are left out.
+
+  A line's reference is its position in the order (`"item-0"`, `"item-1"`, ...): line ids are
+  new each time the cart is priced, the position is the same for the page, the hold and the order.
+
+  `items` are order lines (`line_total` in dollars), `fees` has `delivery_fee` and
+  `service_fee` (dollars), `kind` is `Udo.Payments.Checkout.pricing_kind/1`. Tax codes come
+  from `config :udo, :tax_codes`; a missing one means the Stripe account's default.
+  """
+  def tax_lines(items, fees, kind) do
+    codes = Application.get_env(:udo, :tax_codes, %{})
+    item_code = if kind == :grocery, do: codes[:grocery], else: codes[:restaurant]
+
+    item_lines =
+      items
+      |> Enum.with_index()
+      |> Enum.map(fn {line, i} -> %{ref: "item-#{i}", amount_cents: cents(line["line_total"] || 0), tax_code: item_code} end)
+      |> Enum.reject(&(&1.amount_cents <= 0))
+
+    service = cents(fees[:service_fee] || 0)
+
+    %{
+      lines: item_lines ++ if(service > 0, do: [%{ref: "service_fee", amount_cents: service, tax_code: codes[:service_fee]}], else: []),
+      shipping: %{amount_cents: cents(fees[:delivery_fee] || 0), tax_code: codes[:delivery]}
+    }
+  end
+
+  @doc """
+  The one function that works out tax: always Stripe Tax. `request` is from `tax_lines/3`;
+  `address` is `%{line1, city, state, postal_code, country}` (`Udo.Addresses.tax_address/1`).
+
+  Options: `user_id` (the cache is per user), `timeout` (ms, default 5000), `cache: false`
+  (always ask Stripe; "picked" uses it), `limit` (`Udo.Payments.Tax.allow_call/1`: a call that
+  would reach Stripe is counted first, and refused over the limit).
+
+  Returns `{:ok, %{tax_cents, shipping_tax_cents, calculation_id, expires_at, breakdown}}`, or:
+    * `{:error, :no_address}`: we have no address with a state and ZIP (fix it before asking);
+    * `{:error, :bad_address}`: Stripe can't place the address;
+    * `{:error, :nothing_to_tax}`: no lines (an empty basket);
+    * `{:error, :tax_unavailable}`: Stripe is down, slow or answered something we can't read
+      (or quotes are over the hourly cap);
+    * `{:error, :too_many_tax_checks}`: over a customer's (or an order's) hourly limit.
+  A failed call is never $0: $0 only when Stripe says $0 (a state we aren't registered in).
+  """
+  def calculate_tax(request, address, opts \\ [])
+
+  def calculate_tax(_request, nil, _opts), do: {:error, :no_address}
+  def calculate_tax(%{lines: []}, _address, _opts), do: {:error, :nothing_to_tax}
+
+  def calculate_tax(request, address, opts) do
+    with {:ok, behavior} <- tax_behavior(address) do
+      stripe_request = %{lines: request.lines, shipping: request[:shipping], address: address, tax_behavior: behavior}
+      key = {opts[:user_id], tax_request_hash(stripe_request)}
+
+      case cached_tax(key, opts) do
+        {:ok, tax} ->
+          {:ok, tax}
+
+        :miss ->
+          # Only a call that really reaches Stripe is billed, so only that counts toward the limits.
+          with :ok <- Udo.Payments.Tax.allow_call(opts[:limit]) do
+            ask_stripe(stripe_request, key, opts)
+          end
+      end
+    end
+  end
+
+  defp ask_stripe(stripe_request, key, opts) do
+    result = adapter().calculate_tax(stripe_request, timeout: opts[:timeout] || @tax_timeout_ms)
+    count_tax_event("calls")
+
+    case result do
+      {:ok, %{id: id, tax_cents: tax, shipping_tax_cents: ship} = calc}
+      when is_binary(id) and id != "" and is_integer(tax) and tax >= 0 and is_integer(ship) ->
+        tax = %{tax_cents: tax, shipping_tax_cents: ship, calculation_id: id, expires_at: calc[:expires_at],
+                breakdown: calc[:breakdown] || []}
+
+        put_cached_tax(key, tax)
+        {:ok, tax}
+
+      {:error, :bad_address} ->
+        {:error, :bad_address}
+
+      # Only the error code: Stripe's message can repeat the address.
+      {:error, reason} ->
+        Logger.warning("[tax] Stripe Tax unavailable: #{tax_error_code(reason)}")
+        {:error, :tax_unavailable}
+
+      {:ok, _unreadable} ->
+        Logger.warning("[tax] Stripe Tax answered without an id or amount")
+        {:error, :tax_unavailable}
+    end
+  end
+
+  @doc false
+  # The fingerprint of what Stripe is asked (lines, shipping, address, behavior): the cache key,
+  # and what a quote's signed answer must match before a hold reuses it.
+  def tax_request_hash(stripe_request), do: :crypto.hash(:sha256, :erlang.term_to_binary(stripe_request))
+
+  @doc """
+  Whether tax is added on top (`"exclusive"`) or included in the price, by the address's country
+  (`config :udo, :tax_behavior`). A country not in the setting can't be taxed: `{:error, :bad_address}`,
+  and Stripe isn't asked. U-DO only serves the US.
+  """
+  def tax_behavior(address) do
+    country = (address[:country] || "US") |> to_string() |> String.upcase()
+
+    case Application.get_env(:udo, :tax_behavior, %{})[country] do
+      behavior when behavior in ["exclusive", "inclusive"] -> {:ok, behavior}
+      _ -> {:error, :bad_address}
+    end
+  end
+
+  @doc """
+  Checked at boot (`Udo.Application`): our totals add tax on top, so only "exclusive" is
+  supported. "inclusive" stops the server from starting until the totals handle it.
+  """
+  def check_tax_behavior!(settings \\ Application.get_env(:udo, :tax_behavior, %{})) do
+    for {country, behavior} <- settings, behavior != "exclusive" do
+      raise ArgumentError, "tax_behavior #{inspect(behavior)} for #{country}: only \"exclusive\" is supported by the order totals"
+    end
+
+    :ok
+  end
+
+  defp tax_error_code({:stripe, code, _message}), do: code
+  defp tax_error_code({:network, reason}), do: "network #{inspect(reason)}"
+  defp tax_error_code(reason) when is_atom(reason), do: reason
+  defp tax_error_code(_reason), do: "other"
+
+  @doc """
+  Each line's tax for a calculation (`[%{"ref", "amount_cents", "tax_cents"}]`, every page),
+  plus the delivery fee's as `"ref" => "delivery_fee"`. `[]` when any page fails: never part of
+  the list (the picking estimate then uses the order's overall Stripe rate).
+  """
+  def line_taxes(nil, _shipping_tax_cents), do: []
+
+  def line_taxes(calculation_id, shipping_tax_cents) do
+    case adapter().tax_line_items(calculation_id, timeout: @tax_timeout_ms) do
+      {:ok, items} ->
+        Enum.map(items, &%{"ref" => &1.ref, "amount_cents" => &1.amount_cents, "tax_cents" => &1.tax_cents}) ++
+          [%{"ref" => "delivery_fee", "tax_cents" => shipping_tax_cents || 0}]
+
+      {:error, reason} ->
+        Logger.warning("[tax] couldn't read line taxes for #{calculation_id}: #{tax_error_code(reason)}")
+        []
+    end
+  end
+
+  # Cache: 10 minutes, in memory on each server (lost on deploy). The checkout page and the
+  # hold ask for the same request, so the hold reuses the page's calculation: the customer is
+  # held for exactly the tax they saw. A hold's calculation is never turned into a Stripe tax
+  # transaction (only the one made at "picked" is), so sharing one is safe.
+
+  @doc "Makes the in-memory tax cache (called once, in `Udo.Application`)."
+  def init_tax_cache do
+    if :ets.whereis(@tax_cache) == :undefined,
+      do: :ets.new(@tax_cache, [:named_table, :public, :set, read_concurrency: true, write_concurrency: true])
+
+    :ok
+  end
+
+  defp cached_tax(key, opts) do
+    oldest = System.os_time(:second) - @tax_cache_ttl_s
+
+    case opts[:cache] != false && :ets.lookup(@tax_cache, key) do
+      [{^key, tax, at}] when at > oldest -> {:ok, tax}
+      _ -> :miss
+    end
+  rescue
+    ArgumentError -> :miss
+  end
+
+  defp put_cached_tax(key, tax) do
+    if :ets.info(@tax_cache, :size) >= @tax_cache_max do
+      oldest = System.os_time(:second) - @tax_cache_ttl_s
+      :ets.select_delete(@tax_cache, [{{:_, :_, :"$1"}, [{:<, :"$1", oldest}], [true]}])
+    end
+
+    :ets.insert(@tax_cache, {key, tax, System.os_time(:second)})
+  rescue
+    ArgumentError -> :ok
+  end
+
+  ## Tax counters
+  #
+  # One `metadata` row per day (`tax_calls:2026-10-11`): real Stripe Tax calls (`calls`) and
+  # cart rate-limit hits (`limit_hits`). Bumped atomically, so every server adds to the same
+  # row. Written in the background: a database hiccup never fails a tax call.
+
+  @doc "Counts one tax event (`\"calls\"` or `\"limit_hits\"`) in the background."
+  def count_tax_event(field) do
+    if Application.get_env(:udo, :count_tax_events, true) do
+      Task.start(fn ->
+        try do
+          bump_tax_count(field, Date.utc_today())
+        rescue
+          e -> Logger.warning("[tax] couldn't count #{field}: #{Exception.message(e)}")
+        end
+      end)
+    end
+
+    :ok
+  end
+
+  @doc false
+  # The counter write itself (tests call it directly).
+  def bump_tax_count(field, date) when field in ["calls", "limit_hits"] do
+    Repo.query!(
+      """
+      INSERT INTO metadata (id, type, data, inserted_at, updated_at)
+      VALUES ($1, 'tax_calls', jsonb_build_object($2::text, 1), now(), now())
+      ON CONFLICT (id) DO UPDATE
+        SET data = metadata.data || jsonb_build_object($2::text, COALESCE((metadata.data->>$2::text)::int, 0) + 1),
+            updated_at = now()
+      """,
+      ["tax_calls:" <> Date.to_iso8601(date), field]
+    )
+
+    :ok
+  end
+
+  @doc "The day's counts: `%{\"calls\" => n, \"limit_hits\" => k}` (0 when nothing happened)."
+  def tax_counts(date \\ Date.utc_today()) do
+    data = (Repo.get(Udo.Metadata, "tax_calls:" <> Date.to_iso8601(date)) || %{data: %{}}).data || %{}
+    %{"calls" => data["calls"] || 0, "limit_hits" => data["limit_hits"] || 0}
   end
 
   ## Lookups

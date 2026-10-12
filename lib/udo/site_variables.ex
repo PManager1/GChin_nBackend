@@ -101,6 +101,37 @@ defmodule Udo.SiteVariables do
     Map.new(@defaults, fn {key, default} -> {key, Map.get(data, key, default)} end)
   end
 
+  ## Checkout switches
+  #
+  # "Pause checkout" and "Also stop day-5 charges" (`Udo.Payments.Tax`). Kept in the same row
+  # (`checkout_paused` / `day5_stopped`, each `%{"at", "by"}` or absent), but read fresh from the
+  # database, never from the 1-minute copy: a pause must stop every server at once.
+
+  @switches ~w(checkout_paused day5_stopped)
+
+  @doc "`%{\"checkout_paused\" => %{\"at\", \"by\"} | nil, \"day5_stopped\" => ...}`, from the database."
+  def switches do
+    data = (Repo.get(Metadata, @row_id) || %{data: %{}}).data || %{}
+    Map.new(@switches, &{&1, data[&1]})
+  end
+
+  @doc "Turns a switch on (with who and when) or off. One atomic write: never overwrites the other values."
+  def put_switch(key, on?, admin_id) when key in @switches do
+    value = if on?, do: %{"at" => DateTime.utc_now() |> DateTime.to_iso8601(), "by" => to_string(admin_id)}
+
+    Repo.query!(
+      """
+      INSERT INTO metadata (id, type, data, inserted_at, updated_at)
+      VALUES ($1, $1, jsonb_build_object($2::text, $3::jsonb), now(), now())
+      ON CONFLICT (id) DO UPDATE SET data = coalesce(metadata.data, '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb),
+        updated_at = now()
+      """,
+      [@row_id, key, value]
+    )
+
+    :ok
+  end
+
   @doc false
   # Tests: back to the defaults (the saved row is rolled back, the copy isn't).
   def clear_cache, do: :persistent_term.erase(@key)

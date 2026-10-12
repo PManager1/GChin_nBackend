@@ -48,9 +48,10 @@ defmodule UdoWeb.Api.CartControllerTest do
     assert %{"cart" => cart} = conn |> authed(user) |> get(~p"/api/v1/carts/#{store.id}") |> json_response(200)
     assert [%{"product_id" => id, "product_key" => id, "quantity" => 2, "price" => "3.49", "available" => true}] = cart["items"]
     assert id == milk.product.id
-    # 6.98 + 5.00 + 1.50 + 0.56 tax: the web drawer's total.
+    # 6.98 + 5.00 + 1.50, before tax: tax comes from Stripe at checkout. "0.00" only so old app
+    # builds can read it; tax_pending tells the app to show "Tax calculated at checkout".
     assert %{"subtotal" => "6.98", "delivery_fee" => "5.00", "delivery_is_estimate" => true, "service_fee" => "1.50",
-             "tax" => "0.56", "total" => "14.04", "item_count" => 2} = cart["summary"]
+             "tax" => "0.00", "tax_pending" => true, "total" => "13.48", "item_count" => 2} = cart["summary"]
   end
 
   test "PUT sets absolute quantities at the catalog price", %{conn: conn, user: user, store: store, milk: milk} do

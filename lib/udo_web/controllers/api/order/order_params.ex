@@ -29,13 +29,17 @@ defmodule UdoWeb.Api.OrderParams do
       # App builds that show the server's total send serverPricing; older ones keep their own fees.
       "server_pricing" => p["serverPricing"] in [true, "true"],
       "delivery_mode" => if(p["deliveryMode"] == "pickup", do: "pickup", else: "delivery"),
+      # The tax the app showed (from POST /payments/quote) and that quote's signed answer.
+      # Builds without them worked tax out on the phone: the hold asks them to update.
+      "shown_tax_cents" => p["shownTaxCents"],
+      "tax_quote" => p["taxQuote"],
       "status" => "pending"
     }
   end
 
   def from_request(params) when is_map(params) do
     params
-    |> Map.drop(["payment_status", "payment_intent_id", "paymentIntentId", "authorized_cents"])
+    |> Map.drop(["payment_status", "payment_intent_id", "paymentIntentId", "authorized_cents", "tax_details"])
     |> Map.update("items_snapshot", [], fn
       items when is_list(items) -> Enum.map(items, &new_line/1)
       _ -> []

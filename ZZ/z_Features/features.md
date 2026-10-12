@@ -41,6 +41,21 @@ Lets use the word gigRequest  or gigOffer to send out the offers to the nearby w
 
 **_FEATURES _**
 
+
+Geospacial: 
+
+> finish the geospacial and have a hook in the backend http://localhost:4000/admin/orders, so 
+we know what radius it will send the offers notifications to drivers on the IP and AP apps (only) how far and 
+
+a btn when turned on, how often ( every 1-2 min ) it will start getting the geo location data and keep saving in the database ( in which table) and in which table its going to save and how much of data has to be saved and when is it saving the data is it when the user is turned on the app or turned off the app ?
+
+
+>. Also there shoudl be min total charge that users shoudl have to pick or add extra fee to it. 
+
+
+
+
+
 > check the pricing how it chnages from the admin pricing calculator thing.  double check it.
 
 

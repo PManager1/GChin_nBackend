@@ -36,6 +36,8 @@ defmodule UdoWeb.CheckoutPrefillTest do
 
     token = Udo.Accounts.generate_user_session_token(user)
     {:ok, view, _html} = conn |> init_test_session(%{"user_token" => token}) |> live(~p"/checkout?brand_id=brand-1")
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     render_click(view, "start_payment")
   end
 

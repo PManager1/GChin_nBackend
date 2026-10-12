@@ -41,6 +41,9 @@ defmodule Udo.Orders.Order do
     field :repush_at, :utc_datetime
     field :estimated_total, :decimal
     field :checkout_totals, :map
+    # How the tax was worked out (Udo.Payments.calculate_tax/3): "source" (stripe | fixed |
+    # legacy), "calculation_id", "tax_cents", "line_taxes". nil on older orders (legacy).
+    field :tax_details, :map
     field :final_adjustments, {:array, :map}, default: []
     field :rev, :integer, default: 0
 
@@ -65,7 +68,7 @@ defmodule Udo.Orders.Order do
   # Once an order exists these change only through Udo.Picking (pick_changeset/2),
   # so no other code path can bypass the picking rules.
   @guarded [:status, :items_snapshot, :subtotal, :tax, :total_amount, :payment_status,
-            :payment_intent_id, :authorized_cents]
+            :payment_intent_id, :authorized_cents, :tax_details]
 
   @pick_fields [
     :status,
@@ -93,7 +96,9 @@ defmodule Udo.Orders.Order do
     :payment_status,
     :delivery_photo_url,
     :delivery_proof_note,
-    :delivery_no_photo_reason
+    :delivery_no_photo_reason,
+    # Picking writes the final Stripe tax, or "tax pending", here (Udo.Picking.finish).
+    :tax_details
   ]
 
   def changeset(order, attrs) do
@@ -116,7 +121,8 @@ defmodule Udo.Orders.Order do
       :items_snapshot,
       :delivery_notes,
       :payment_intent_id,
-      :authorized_cents
+      :authorized_cents,
+      :tax_details
     ])
     |> validate_required([
       :user_id,

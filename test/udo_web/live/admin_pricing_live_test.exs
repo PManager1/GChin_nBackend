@@ -65,19 +65,21 @@ defmodule UdoWeb.AdminPricingLiveTest do
     {:ok, view, _html} = live(conn, ~p"/admin/pricing")
 
     # Default prices, $40 cart, 10 items, $5 tip: fees 6.50, driver 12.00 → a loss.
-    # Charge 40 + 6.50 + 3.20 tax + 5 = 54.70; Stripe 2.9% + 0.30 = 1.89. Keeps 6.50 − 12.00 − 1.89.
-    assert view |> element("#try-keeps") |> render() =~ "-$7.39"
+    # Charge before tax (tax is Stripe's, at checkout) 40 + 6.50 + 5 = 51.50; Stripe 2.9% + 0.30 = 1.79.
+    # Keeps 6.50 − 12.00 − 1.79.
+    assert view |> element("#try-keeps") |> render() =~ "-$7.29"
+    assert has_element?(view, "#try-result", "From Stripe at checkout")
     assert has_element?(view, "#loss-warning")
 
-    # Unsaved boxes change the preview: service fee $15 → 20.00 − 12.00 − 2.28 = 5.72.
+    # Unsaved boxes change the preview: service fee $15 → charge 65.00, Stripe 2.19 → 20.00 − 12.00 − 2.19 = 5.81.
     view |> form("#pricing-form", p: %{"service_flat_cents" => "15.00"}) |> render_change()
-    assert view |> element("#try-keeps") |> render() =~ "$5.72"
+    assert view |> element("#try-keeps") |> render() =~ "$5.81"
     refute has_element?(view, "#loss-warning")
     assert Checkout.pricing()["service_flat_cents"] == 150
 
     # The order inputs change it too: 1 item → driver 7.50.
     view |> form("#try-form", sample: %{"items" => "1"}) |> render_change()
-    assert view |> element("#try-keeps") |> render() =~ "$10.22"
+    assert view |> element("#try-keeps") |> render() =~ "$10.31"
   end
 
   test "saving prices that lose money on sample orders warns, but still saves", %{conn: conn} do

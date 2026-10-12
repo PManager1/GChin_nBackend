@@ -44,6 +44,8 @@ defmodule UdoWeb.CheckoutPaymentTest do
 
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
 
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     html = render_click(view, "start_payment")
     assert_received {:hold, cents, meta}
     assert html =~ "We&#39;ll hold up to"
@@ -65,10 +67,11 @@ defmodule UdoWeb.CheckoutPaymentTest do
 
   test "cart drawer, checkout page, card hold and order agree on one total", %{conn: conn, user: user} do
     test_pid = self()
-    # The cart summary is what the drawer and the apps show (tip not included).
+    # The cart summary is what the drawer and the apps show (tip not included): before tax,
+    # since tax only comes from Stripe at checkout. 3.49 + 5.00 + 1.50
     summary = Udo.Carts.calculate_summary(Udo.Carts.get_cart(user.id, "brand-1"))
-    # 3.49 + 5.00 + 1.50 + 0.28 tax
-    assert Decimal.equal?(summary.total, "10.27")
+    assert Decimal.equal?(summary.total, "9.99")
+    assert summary.tax == nil
 
     expect(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts ->
       send(test_pid, {:hold, cents, meta})
@@ -76,21 +79,22 @@ defmodule UdoWeb.CheckoutPaymentTest do
     end)
 
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
-    html = render_click(view, "update_tip", %{"tip" => "0"})
-    assert html =~ "10.27"
+    # The page asks Stripe in the background: "Calculating…" until it answers, then 3.49 + 5.00 + 1.50 + Stripe's 0.28.
+    assert render_click(view, "update_tip", %{"tip" => "0"}) =~ "Calculating…"
+    assert render_async(view) =~ "10.27"
 
     render_click(view, "start_payment")
     assert_received {:hold, cents, meta}
-    assert cents == Udo.Payments.hold_cents(summary.total)
+    assert cents == Udo.Payments.hold_cents("10.27")
 
     expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_sum" -> {:ok, held("pi_sum", cents, user, meta)} end)
     render_hook(view, "payment_confirmed", %{"payment_intent_id" => "pi_sum"})
 
     order = Repo.get_by!(Order, payment_intent_id: "pi_sum")
-    assert Decimal.equal?(order.total_amount, summary.total)
+    assert Decimal.equal?(order.total_amount, "10.27")
     assert Decimal.equal?(order.delivery_fee, summary.delivery_fee)
     assert Decimal.equal?(order.service_fee, summary.service_fee)
-    assert Decimal.equal?(order.tax, summary.tax)
+    assert Decimal.equal?(order.tax, "0.28")
   end
 
   test "switching to pickup and back keeps the server's delivery fee", %{conn: conn, user: user} do
@@ -103,12 +107,16 @@ defmodule UdoWeb.CheckoutPaymentTest do
 
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
     render_click(view, "update_tip", %{"tip" => "0"})
-    # Pickup: no delivery fee. 3.49 + 1.50 + 0.28
-    assert render_click(view, "toggle_delivery_mode") =~ "5.27"
+    # Pickup: no delivery fee. 3.49 + 1.50 + Stripe's 0.28
+    render_click(view, "toggle_delivery_mode")
+    assert render_async(view) =~ "5.27"
     # Back to delivery: the same $5.00 as before, not an old hard-coded value.
-    assert render_click(view, "toggle_delivery_mode") =~ "10.27"
+    render_click(view, "toggle_delivery_mode")
+    assert render_async(view) =~ "10.27"
 
     render_click(view, "toggle_delivery_mode")
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     render_click(view, "start_payment")
     assert_received {:hold, cents, meta}
     assert cents == Udo.Payments.hold_cents("5.27")
@@ -124,12 +132,14 @@ defmodule UdoWeb.CheckoutPaymentTest do
     Repo.update_all(Udo.Address, set: [latitude: 38.9, longitude: -77.03])
 
     far =
-      Repo.insert!(%Udo.Address{user_id: user.id, display: "Far St, Washington, DC", address_type: "house", is_default: false,
+      Repo.insert!(%Udo.Address{user_id: user.id, display: "Far St, Washington, DC 20002", address_type: "house", is_default: false,
                                 latitude: 38.80, longitude: -76.92})
 
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
     assert :sys.get_state(view.pid).socket.assigns.delivery_fee == 5.0
 
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     render_click(view, "start_payment")
     assert :sys.get_state(view.pid).socket.assigns.payment
 
@@ -152,6 +162,8 @@ defmodule UdoWeb.CheckoutPaymentTest do
       {:ok, held("pi_far", cents, user, meta)}
     end)
 
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     render_click(view, "start_payment")
     assert_received {:hold_meta, %{"miles" => held_miles}}
     assert_in_delta String.to_float(held_miles), miles, 1.0e-9
@@ -181,15 +193,66 @@ defmodule UdoWeb.CheckoutPaymentTest do
   test "a declined card shows Stripe's message and places nothing", %{conn: conn, user: user} do
     stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts -> {:ok, held("pi_web", cents, user, meta)} end)
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     render_click(view, "start_payment")
 
     assert render_hook(view, "payment_failed", %{"message" => "Your card was declined."}) =~ "Your card was declined."
     assert Repo.aggregate(Order, :count) == 0
   end
 
+  test "Stripe Tax down: the page shows no tax number, says try again, and can't start a payment", %{conn: conn} do
+    stub(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:error, {:network, :timeout}} end)
+    expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    html = render_async(view)
+
+    assert html =~ "We can&#39;t calculate tax right now. Please try again in a minute."
+    assert has_element?(view, "#checkout-tax", "Not available")
+    assert has_element?(view, "#checkout-total", "Not available")
+    assert has_element?(view, ~s(button[phx-click="start_payment"][disabled]))
+
+    # Even if the button is pressed anyway, the server asks Stripe again and holds nothing.
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
+    assert render_click(view, "start_payment") =~ "try again in a minute"
+    assert Repo.aggregate(Order, :count) == 0
+  end
+
+  test "the tax changed since the page showed it: the new tax and total, a note, and the customer stays", %{conn: conn} do
+    expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold for a tax the customer didn't see") end)
+
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    render_async(view)
+
+    # The page is showing an older number (say, a quote from 10 minutes ago).
+    :sys.replace_state(view.pid, fn state ->
+      update_in(state.socket.assigns, &Map.merge(&1, %{tax_cents: 1, tax_quote: nil}))
+    end)
+
+    html = render_click(view, "start_payment")
+    assert html =~ "Tax was updated. Please check the total."
+    # One milk: the test Stripe's 0.28.
+    assert has_element?(view, "#checkout-tax", "$0.28")
+    refute :sys.get_state(view.pid).socket.assigns[:payment]
+  end
+
+  test "checkout paused: the page says so, asks Stripe nothing and holds nothing", %{conn: conn, user: user} do
+    :ok = Udo.SiteVariables.put_switch("checkout_paused", true, user.id)
+    expect(Udo.PaymentsMock, :calculate_tax, 0, fn _, _ -> flunk("no Stripe call while paused") end)
+    expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold while paused") end)
+
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    assert render_async(view) =~ "not taking orders right now"
+    assert has_element?(view, ~s(button[phx-click="start_payment"][disabled]))
+  end
+
   test "changing the tip discards a started payment", %{conn: conn, user: user} do
     stub(Udo.PaymentsMock, :create_intent, fn cents, meta, _opts -> {:ok, held("pi_web", cents, user, meta)} end)
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     assert render_click(view, "start_payment") =~ "Pay &amp; place order"
 
     html = render_click(view, "update_tip", %{"tip" => "20"})
@@ -206,6 +269,8 @@ defmodule UdoWeb.CheckoutPaymentTest do
     end)
 
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     render_click(view, "start_payment")
     assert_received {:hold, cents, meta}
 
@@ -230,6 +295,8 @@ defmodule UdoWeb.CheckoutPaymentTest do
     end)
 
     {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1")
+    # The page shows Stripe's tax first (Pay waits for it); the hold checks that number.
+    render_async(view)
     render_click(view, "start_payment")
     assert_received {:hold, cents, meta}
 
@@ -256,20 +323,23 @@ defmodule UdoWeb.CheckoutPaymentTest do
 
     assert html =~ "Driver tip"
     assert html =~ "Store · 650 W Baltimore St"
-    # 15% of 3.49 = 0.52; 10.27 + 0.52
+    # No tax number in the cart: Stripe works it out at checkout.
+    assert html =~ "Tax calculated at checkout"
+    assert html =~ "Total before tax"
+    # 15% of 3.49 = 0.52; 9.99 before tax + 0.52
     assert html =~ "$0.52"
-    assert html =~ "$10.79"
+    assert html =~ "$10.51"
     assert html =~ "tip=15"
   end
 
   test "checkout starts with the tip picked in the cart drawer", %{conn: conn} do
-    # 20% of 3.49 = 0.70; 10.27 + 0.70
-    {:ok, _view, html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=20")
-    assert html =~ "10.97"
+    # 20% of 3.49 = 0.70; 10.27 (with Stripe's tax) + 0.70
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=20")
+    assert render_async(view) =~ "10.97"
 
     # Unknown values fall back to 15%: 10.27 + 0.52
-    {:ok, _view, html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=99")
-    assert html =~ "10.79"
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=99")
+    assert render_async(view) =~ "10.79"
   end
 
   test "cart drawer: Custom tip shows an amount box, and the total and checkout link use it", %{conn: conn} do
@@ -280,17 +350,17 @@ defmodule UdoWeb.CheckoutPaymentTest do
     assert has_element?(view, "#cart-custom-tip-input")
 
     html = view |> form("#cart-custom-tip", %{amount: "7.50"}) |> render_change()
-    # 10.27 + 7.50
-    assert html =~ "$17.77"
+    # The drawer is before tax: 9.99 + 7.50
+    assert html =~ "$17.49"
     assert html =~ "tip_amount=7.50"
 
     # A minus amount is ignored: the tip stays $7.50.
-    assert view |> form("#cart-custom-tip", %{amount: "-3"}) |> render_change() =~ "$17.77"
+    assert view |> form("#cart-custom-tip", %{amount: "-3"}) |> render_change() =~ "$17.49"
   end
 
   test "checkout starts with the custom tip typed in the cart drawer", %{conn: conn} do
-    # 10.27 + 7.50
-    {:ok, _view, html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=custom&tip_amount=7.50")
-    assert html =~ "17.77"
+    # 10.27 (with Stripe's tax) + 7.50
+    {:ok, view, _html} = live(conn, ~p"/checkout?brand_id=brand-1&tip=custom&tip_amount=7.50")
+    assert render_async(view) =~ "17.77"
   end
 end

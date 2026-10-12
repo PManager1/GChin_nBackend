@@ -70,6 +70,7 @@ defmodule Udo.PickingFixtures do
           item_count: 5,
           delivery_address: %{"street" => "1 Main St"},
           items_snapshot: items,
+          tax_details: Udo.DataCase.stripe_tax_details(),
           status: "confirmed"
         },
         extra

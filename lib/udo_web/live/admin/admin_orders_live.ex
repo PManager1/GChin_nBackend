@@ -1,6 +1,8 @@
 defmodule UdoWeb.AdminOrdersLive do
   use UdoWeb, :live_view
 
+  require Logger
+
   # /admin/orders — copy of the SUS-this page (SUS-this/src/routes/admin/orders/+page.svelte).
   # Only calls existing code: Udo.Admin.AdminOrders, Udo.Picking.admin_set_status/4, Udo.Personalize.
 
@@ -40,6 +42,9 @@ defmodule UdoWeb.AdminOrdersLive do
        send_text_msg: get_in(prefs, ["adminOrders", "sendTextMsg"]) == true,
        # "Re-send all" confirm box: %{orders: n, drivers: m} while open.
        resend_counts: nil,
+       # Tax address form per order: the last "Check tax" answer and the form's errors.
+       tax_checks: %{},
+       tax_errors: %{},
        # Keeps the red "No driver · N min" tags current (ticks every 30 s).
        now: DateTime.utc_now()
      )
@@ -133,6 +138,71 @@ defmodule UdoWeb.AdminOrdersLive do
      |> put_flash(:info, "Re-sent #{count} open order#{if count != 1, do: "s"}.")}
   end
 
+  # Tax buttons. Each one checks the admin role again here, not only when the page opened.
+
+  # Asks Stripe again for a waiting order (the tax tick also does, with backoff).
+  def handle_event("retry_tax", %{"id" => id}, socket) do
+    admin_only(socket, fn admin ->
+      case Udo.Payments.Tax.retry_now(id) do
+        {:ok, _order} -> put_flash(socket, :info, "Stripe answered: the order has its tax and is being charged.")
+        {:error, reason} -> put_flash(socket, :error, "No final tax yet (#{tax_reason(reason)}). Nothing was charged.")
+      end
+      |> tap(fn _ -> Logger.info("[admin] retry tax on order #{id} by admin #{admin.id}") end)
+    end)
+  end
+
+  # "Check tax": one Stripe calculation at the typed address (shown before anything is charged).
+  def handle_event("check_tax_address", %{"order_id" => id, "a" => params}, socket) do
+    admin_only(socket, fn admin ->
+      case Udo.Payments.Tax.check_address(id, params, admin) do
+        {:ok, check} ->
+          assign(socket, tax_checks: Map.put(socket.assigns.tax_checks, id, Map.put(check, :form, params)),
+            tax_errors: Map.delete(socket.assigns.tax_errors, id))
+
+        {:error, %{} = errors} ->
+          assign(socket, tax_checks: Map.put(socket.assigns.tax_checks, id, %{form: params}), tax_errors: Map.put(socket.assigns.tax_errors, id, errors))
+
+        {:error, reason} ->
+          socket
+          |> assign(tax_checks: Map.put(socket.assigns.tax_checks, id, %{form: params}))
+          |> put_flash(:error, "Stripe couldn't tax that address (#{tax_reason(reason)}). Nothing was charged.")
+      end
+    end)
+  end
+
+  # "Use this and charge": the checked calculation becomes the final tax, then the card is charged.
+  def handle_event("use_tax_address", %{"id" => id}, socket) do
+    admin_only(socket, fn admin ->
+      case socket.assigns.tax_checks[id] do
+        %{tax: _} = check ->
+          case Udo.Payments.Tax.use_address(id, check, admin) do
+            {:ok, _order} ->
+              socket
+              |> assign(tax_checks: Map.delete(socket.assigns.tax_checks, id))
+              |> put_flash(:info, "Tax address saved. The order has its tax and is being charged.")
+
+            {:error, :basket_changed} ->
+              put_flash(socket, :error, "The basket changed since the check. Check tax again.")
+
+            {:error, reason} ->
+              put_flash(socket, :error, "Couldn't use it (#{tax_reason(reason)}). Nothing was charged.")
+          end
+
+        _ ->
+          put_flash(socket, :error, "Check tax first.")
+      end
+    end)
+  end
+
+  def handle_event("mark_tax_reviewed", %{"id" => id}, socket) do
+    admin_only(socket, fn admin ->
+      case Udo.Payments.Tax.mark_reviewed(id, admin) do
+        {:ok, _} -> put_flash(socket, :info, "Marked reviewed.")
+        {:error, _} -> put_flash(socket, :error, "Couldn't mark it reviewed. Please try again.")
+      end
+    end)
+  end
+
   def handle_event("resend_one", %{"id" => id}, socket) do
     case Udo.Orders.resend_open(id) do
       :ok -> {:noreply, put_flash(socket, :info, "Order re-sent to online drivers.")}
@@ -151,6 +221,24 @@ defmodule UdoWeb.AdminOrdersLive do
         {:noreply, put_flash(socket, :error, "Failed to save the send text msg setting.")}
     end
   end
+
+  defp admin_only(socket, fun) do
+    admin = socket.assigns[:current_user]
+
+    if Udo.Admin.AdminUsers.admin?(admin),
+      do: {:noreply, socket |> fun.(admin) |> load_orders()},
+      else: {:noreply, put_flash(socket, :error, "Admins only.")}
+  end
+
+  defp tax_reason(:tax_unavailable), do: "Stripe Tax isn't answering"
+  defp tax_reason(:bad_address), do: "Stripe can't place the address"
+  defp tax_reason(:no_address), do: "no address with a state and ZIP"
+  defp tax_reason(:paused), do: "checkout is paused"
+  defp tax_reason(:too_many_tax_checks), do: "3 checks an hour for one order: wait a few minutes before checking again"
+  defp tax_reason(:basket_changed), do: "the basket changed meanwhile"
+  defp tax_reason(:not_waiting), do: "the order isn't waiting for tax"
+  defp tax_reason(:busy), do: "another retry is running"
+  defp tax_reason(reason), do: to_string(reason)
 
   defp save_status(socket, id, to, reason) do
     admin = socket.assigns.current_user
@@ -306,6 +394,8 @@ defmodule UdoWeb.AdminOrdersLive do
           statuses={@statuses}
           select_rev={@select_rev}
           now={@now}
+          tax_check={@tax_checks[row.order.id]}
+          tax_errors={@tax_errors[row.order.id] || %{}}
         />
       </div>
 
@@ -319,12 +409,79 @@ defmodule UdoWeb.AdminOrdersLive do
     """
   end
 
+  attr :o, :map, required: true
+  attr :check, :map, default: nil
+  attr :errors, :map, default: %{}
+
+  # The order's tax job (Udo.Payments.Tax): waiting (with its reason, the hold's days left, a
+  # retry and the tax address form), the day-5 review, or a record/reversal that needs a person.
+  defp tax_box(assigns) do
+    d = assigns.o.tax_details || %{}
+    waiting? = Udo.Picking.tax_pending?(assigns.o)
+    form = if waiting?, do: (assigns.check && assigns.check[:form]) || Udo.Payments.Tax.prefill_address(assigns.o), else: %{}
+    assigns = assign(assigns, d: d, form: form, days: if(waiting?, do: Udo.Payments.Tax.hold_days_left(assigns.o)))
+
+    ~H"""
+    <div :if={Udo.Picking.tax_pending?(@o)} id={"tax-pending-#{@o.id}"} class="my-1 rounded bg-red-50 p-2 text-xs text-red-700">
+      <p :if={@d["todo"] == "fix_address"}>
+        Tax pending: Stripe can't tax this address ({@d["pending_reason"]}). Fix the tax address below. Nothing is charged until then.
+      </p>
+      <p :if={@d["todo"] != "fix_address"}>
+        Tax pending: no final Stripe tax ({@d["pending_reason"]}). Nothing is charged until Stripe answers.
+      </p>
+      <p class="font-semibold">Card hold: {@days} day(s) left.</p>
+      <button type="button" phx-click="retry_tax" phx-value-id={@o.id}
+        class="mt-1 block rounded bg-red-600 px-2 py-1 font-semibold text-white hover:bg-red-700">
+        Retry Stripe tax now
+      </button>
+
+      <form id={"tax-address-#{@o.id}"} phx-submit="check_tax_address" class="mt-2 grid grid-cols-2 gap-1">
+        <input type="hidden" name="order_id" value={@o.id} />
+        <label :for={{key, label} <- [{"line1", "Street"}, {"city", "City"}, {"state", "State"}, {"postal_code", "ZIP"}]} class="block">
+          {label}
+          <input type="text" name={"a[#{key}]"} value={@form[key]}
+            class={["w-full rounded border bg-white px-1 py-0.5 text-gray-900", @errors[key] && "border-red-500"]} />
+          <span :if={@errors[key]} class="block text-red-600">{@errors[key]}</span>
+        </label>
+        <button type="submit" class="col-span-2 rounded bg-gray-800 px-2 py-1 font-semibold text-white hover:bg-gray-900">
+          Check tax
+        </button>
+      </form>
+
+      <div :if={@check && @check[:tax]} id={"tax-check-#{@o.id}"} class="mt-2 rounded bg-white p-2 text-gray-800">
+        <p>Stripe taxed: {@check.address.line1}, {@check.address.city}, {@check.address.state} {@check.address.postal_code}</p>
+        <p>Tax ${Udo.Payments.cents_to_money(@check.tax.tax_cents)} · Total ${to_money(@check.total)}</p>
+        <button type="button" phx-click="use_tax_address" phx-value-id={@o.id}
+          data-confirm="Charge this order with this tax?"
+          class="mt-1 rounded bg-red-600 px-2 py-1 font-semibold text-white hover:bg-red-700">
+          Use this and charge
+        </button>
+      </div>
+    </div>
+
+    <div :if={@d["review_due"]} id={"tax-review-#{@o.id}"} class="my-1 rounded bg-amber-50 p-2 text-xs text-amber-800">
+      Charged with the checkout tax on day 5 of the card hold (Stripe had no final answer). Check the tax
+      transaction in the Stripe Dashboard.
+      <button type="button" phx-click="mark_tax_reviewed" phx-value-id={@o.id}
+        class="mt-1 block rounded bg-amber-600 px-2 py-1 font-semibold text-white hover:bg-amber-700">
+        Mark reviewed
+      </button>
+    </div>
+
+    <div :if={@d["todo"] in ["record_failed", "reverse_failed"]} id={"tax-failed-#{@o.id}"} class="my-1 rounded bg-red-50 p-2 text-xs text-red-700">
+      Tax not {if @d["todo"] == "record_failed", do: "recorded", else: "reversed"} with Stripe ({@d["failed_reason"]}). Fix it in the Stripe Dashboard.
+    </div>
+    """
+  end
+
   attr :row, :map, required: true
   attr :expanded, :boolean, default: false
   attr :saving, :boolean, default: false
   attr :statuses, :list, required: true
   attr :select_rev, :integer, default: 0
   attr :now, :any, required: true
+  attr :tax_check, :map, default: nil
+  attr :tax_errors, :map, default: %{}
 
   defp order_row(assigns) do
     o = assigns.row.order
@@ -524,7 +681,8 @@ defmodule UdoWeb.AdminOrdersLive do
             <.info label="Subtotal" value={"$" <> to_money(@o.subtotal)} />
             <.info label="Delivery Fee" value={"$" <> to_money(@o.delivery_fee)} />
             <.info label="Service Fee" value={"$" <> to_money(@o.service_fee)} />
-            <.info label="Tax" value={"$" <> to_money(@o.tax)} />
+            <.info :if={not Udo.Picking.tax_pending?(@o)} label="Tax" value={"$" <> to_money(@o.tax)} />
+            <.tax_box o={@o} check={@tax_check} errors={@tax_errors} />
             <.info :if={positive?(@o.tip)} label="Tip" value={"$" <> to_money(@o.tip)} />
             <div class="border-t border-gray-200 mt-1 pt-1 flex justify-between text-xs font-bold text-gray-900">
               <span>Total</span>

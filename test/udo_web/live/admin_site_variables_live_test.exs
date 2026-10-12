@@ -17,7 +17,7 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
 
     admin = user!()
     Repo.insert!(%AdminProfile{id: admin.id, roles: ["admin"]})
-    {:ok, conn: login(conn, admin)}
+    {:ok, conn: login(conn, admin), admin: admin}
   end
 
   test "the Site Variables card on /admin links to the page", %{conn: conn} do
@@ -85,5 +85,41 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
   test "non-admins are sent home" do
     conn = login(build_conn(), user!())
     assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/site-variables")
+  end
+
+  describe "checkout switches" do
+    test "Pause checkout asks first (held cards, days left), then shows a banner on /admin; turning it back on clears it",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+
+      assert render_click(view, "pause_ask") =~ "order(s) with a held card will wait to be charged"
+      refute Udo.Payments.Tax.paused?()
+
+      render_click(view, "switch", %{"key" => "checkout_paused", "on" => "true"})
+      assert Udo.Payments.Tax.paused?()
+
+      {:ok, _admin, html} = live(conn, ~p"/admin")
+      assert html =~ "Checkout is paused since"
+
+      render_click(view, "switch", %{"key" => "checkout_paused", "on" => "false"})
+      refute Udo.Payments.Tax.paused?()
+    end
+
+    test "Also stop day-5 charges: off by default, its own switch", %{conn: conn} do
+      refute Udo.Payments.Tax.day5_stopped?()
+      {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+
+      render_click(view, "switch", %{"key" => "day5_stopped", "on" => "true"})
+      assert Udo.Payments.Tax.day5_stopped?()
+      refute Udo.Payments.Tax.paused?()
+    end
+
+    test "a switch from someone who lost the admin role is refused in the handler", %{conn: conn, admin: admin} do
+      {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+      Repo.get!(AdminProfile, admin.id) |> Ecto.Changeset.change(roles: []) |> Repo.update!()
+
+      assert render_click(view, "switch", %{"key" => "checkout_paused", "on" => "true"}) =~ "Admins only."
+      refute Udo.Payments.Tax.paused?()
+    end
   end
 end

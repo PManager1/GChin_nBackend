@@ -59,4 +59,34 @@ defmodule Udo.Payments.Adapter do
   @callback create_customer(metadata :: map(), idempotency_key :: String.t()) :: {:ok, %{id: String.t()}} | {:error, error()}
   @callback attach_card(payment_method_id :: String.t(), customer_id :: String.t()) :: {:ok, card()} | {:error, error()}
   @callback detach_card(payment_method_id :: String.t()) :: {:ok, card()} | {:error, error()}
+
+  # Tax (Stripe Tax, `Udo.Payments.calculate_tax/3`). A calculation request is
+  # `%{lines: [%{ref, amount_cents, tax_code}], shipping: %{amount_cents, tax_code} | nil,
+  # address: %{line1, city, state, postal_code, country}}`; a nil `tax_code` means the
+  # account's default. Extra error: `:bad_address` (Stripe can't place the address).
+  # `opts[:timeout]` is in milliseconds.
+
+  @type tax_calculation :: %{
+          id: String.t(),
+          tax_cents: non_neg_integer(),
+          shipping_tax_cents: non_neg_integer(),
+          expires_at: integer() | nil,
+          breakdown: [map()]
+        }
+
+  @callback calculate_tax(request :: map(), opts :: keyword()) :: {:ok, tax_calculation()} | {:error, error() | :bad_address}
+
+  @doc "Every line's tax (`[%{ref, amount_cents, tax_cents}]`), all pages, or an error: never part of the list."
+  @callback tax_line_items(calculation_id :: String.t(), opts :: keyword()) :: {:ok, [map()]} | {:error, error()}
+
+  @doc "Records a calculation as a tax transaction (`reference` = order number): `{:ok, %{id}}`."
+  @callback record_tax(calculation_id :: String.t(), reference :: String.t(), idempotency_key :: String.t()) ::
+              {:ok, %{id: String.t()}} | {:error, error()}
+
+  @doc "A partial reversal of `flat_cents` (tax included) after a refund: `{:ok, %{id}}`."
+  @callback reverse_tax(transaction_id :: String.t(), reference :: String.t(), flat_cents :: pos_integer(), idempotency_key :: String.t()) ::
+              {:ok, %{id: String.t()}} | {:error, error()}
+
+  @doc "A payment intent's refunds, all pages: `[%{id, amount, status, created, metadata}]`."
+  @callback list_refunds(intent_id :: String.t()) :: {:ok, [map()]} | {:error, error()}
 end

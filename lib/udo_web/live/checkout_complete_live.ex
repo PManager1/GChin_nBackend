@@ -56,6 +56,10 @@ defmodule UdoWeb.CheckoutCompleteLive do
         {:error, reason} when reason == :cart_changed or elem(reason, 0) == :items_unavailable ->
           assign(socket, result: {:cart_error, UdoWeb.Api.PaymentErrors.message(reason)}, brand_id: meta["brand_id"])
 
+        # No tax from Stripe: no order, and the hold was released.
+        {:error, :hold_without_tax} ->
+          assign(socket, result: {:error, UdoWeb.Api.PaymentErrors.message(:hold_without_tax)})
+
         {:error, _reason} -> assign(socket, result: {:error, "We couldn't place this order, and your card wasn't charged."})
       end
     else

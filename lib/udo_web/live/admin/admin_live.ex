@@ -100,7 +100,9 @@ defmodule UdoWeb.AdminLive do
        notification_text: "",
        sending: false,
        sent_notifications: [],
-       card_order: with_new_cards(saved["cardOrder"], @card_ids)
+       card_order: with_new_cards(saved["cardOrder"], @card_ids),
+       # Picked orders waiting for Stripe's tax: nothing is charged until Stripe answers.
+       tax: Udo.Payments.Tax.admin_summary()
      )
      |> load_min_version(), layout: {UdoWeb.Layouts, :admin}}
   end
@@ -302,10 +304,58 @@ defmodule UdoWeb.AdminLive do
       "."
   end
 
+  defp tax_waiting_text(tax) do
+    [tax.final_tax > 0 && "#{tax.final_tax} order(s) can't be charged: Stripe Tax didn't answer#{if tax.since, do: " (since #{tax.since})"}.",
+     tax.fix_address > 0 && "#{tax.fix_address} order(s) need a tax address."]
+    |> Enum.filter(& &1)
+    |> Enum.join(" ")
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
     <div class="max-w-6xl mx-auto">
+      <%!-- Tax: each banner names its own reason (Udo.Payments.Tax.admin_summary/0). --%>
+      <.link
+        :if={@tax.paused}
+        id="checkout-paused-banner"
+        navigate={~p"/admin/site-variables"}
+        class="block mb-3 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800"
+      >
+        Checkout is paused since {@tax.paused["at"]}. No new orders; picked orders wait to be charged. Turn it back on →
+      </.link>
+      <.link
+        :if={@tax.day5_stopped}
+        id="day5-stopped-banner"
+        navigate={~p"/admin/site-variables"}
+        class="block mb-3 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800"
+      >
+        Day-5 charges stopped since {@tax.day5_stopped["at"]}. Orders near the end of their card hold won't be charged →
+      </.link>
+      <.link
+        :if={@tax.final_tax + @tax.fix_address > 0}
+        id="tax-pending-banner"
+        navigate={~p"/admin/orders"}
+        class="block mb-3 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700"
+      >
+        {tax_waiting_text(@tax)} Oldest card hold: {@tax.days_left} day(s) left. Open orders →
+      </.link>
+      <.link
+        :if={@tax.failed > 0}
+        id="tax-failed-banner"
+        navigate={~p"/admin/orders"}
+        class="block mb-3 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700"
+      >
+        {@tax.failed} order(s): tax not recorded or reversed with Stripe. Fix them in the Stripe Dashboard →
+      </.link>
+      <.link
+        :if={@tax.review > 0}
+        id="tax-review-banner"
+        navigate={~p"/admin/orders"}
+        class="block mb-6 rounded-xl bg-amber-500 px-4 py-3 text-sm font-semibold text-white hover:bg-amber-600"
+      >
+        {@tax.review} order(s) charged with the checkout tax on day 5: review them →
+      </.link>
       <div class="mb-8">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">Admin Dashboard</h1>

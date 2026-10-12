@@ -252,18 +252,18 @@ defmodule UdoWeb.AdminPricingLive do
   end
 
   @doc false
-  # One order priced with `p`, all in cents: what the customer pays, the driver earns
-  # and what U-DO keeps after the driver and Stripe's estimated cut.
+  # One order priced with `p`, all in cents: what the customer pays before tax, the driver
+  # earns and what U-DO keeps after the driver and Stripe's estimated cut. Tax isn't here: it
+  # comes from Stripe Tax at checkout, for the customer's address (never a fixed rate).
   def order_quote(p, subtotal, units, miles, tip) do
     f = Checkout.fees(Payments.cents_to_money(subtotal), item_count: units, miles: miles, kind: :grocery, pricing: p)
     delivery = Payments.cents(f.delivery_fee)
     service = Payments.cents(f.service_fee)
-    tax = Payments.cents(f.tax)
-    total = subtotal + delivery + service + tax + tip
+    total = subtotal + delivery + service + tip
     driver = Checkout.driver_pay(:grocery, units, miles, p)
     stripe = Checkout.stripe_fee_cents(total, p)
 
-    %{delivery: delivery, service: service, tax: tax, tip: tip, total: total, driver: driver, stripe: stripe,
+    %{delivery: delivery, service: service, tip: tip, total: total, driver: driver, stripe: stripe,
       keeps: delivery + service - driver - stripe}
   end
 
@@ -472,9 +472,9 @@ defmodule UdoWeb.AdminPricingLive do
           <div id="try-result" class="mt-4 space-y-1 text-sm">
             <p class="flex justify-between"><span>Delivery fee</span><span>{usd(@q.delivery)}</span></p>
             <p class="flex justify-between"><span>Service fee</span><span>{usd(@q.service)}</span></p>
-            <p class="flex justify-between text-gray-500"><span>Tax</span><span>{usd(@q.tax)}</span></p>
+            <p class="flex justify-between text-gray-500"><span>Tax</span><span>From Stripe at checkout</span></p>
             <p class="flex justify-between text-gray-500"><span>Tip</span><span>{usd(@q.tip)}</span></p>
-            <p class="flex justify-between font-semibold border-t pt-1"><span>Customer pays</span><span>{usd(@q.total)}</span></p>
+            <p class="flex justify-between font-semibold border-t pt-1"><span>Customer pays (before tax)</span><span>{usd(@q.total)}</span></p>
             <p class="flex justify-between pt-3"><span>Driver base pay</span><span>{usd(@q.driver)}</span></p>
             <p class="flex justify-between text-gray-500"><span>Driver total (with tip)</span><span>{usd(@q.driver + @q.tip)}</span></p>
             <p id="driver-with-leg" class="flex justify-between text-gray-500">

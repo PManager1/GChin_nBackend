@@ -96,3 +96,14 @@
 - **Testing IP and AP together happens on production.**
   - Live updates go through the server's channel, so both apps must talk to the same server.
   - Deploy the server change to gigalixir first, then test with IP and AP both on production.
+
+
+## Definition of done: web + all four apps
+A feature is NOT finished when the server and web work. It is finished only when it also works in every app where it applies:
+- Customer apps: Android (`AC/`) and iOS (`IC/`)
+- Provider/Pros apps: Android (`AP/`) and iOS (`IP/`)
+
+For every change, ask "what does this need in the customer apps, and in the pros apps?" before calling it done, and write the answer in the plan. Many features touch both sides (for example, tax, pricing, orders, picking, payouts, notifications). If an app change is deferred, list it as a separate ticket. Never let it be silently skipped. Also check old app builds in all four apps: a server change must not break versions already installed (use the app-version / force-update mechanism).
+
+
+

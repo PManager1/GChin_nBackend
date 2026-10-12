@@ -60,6 +60,32 @@ defmodule Udo.Payments.LogAdapter do
     {:ok, %{id: pm_id, brand: "visa", last4: "4242", exp_month: 12, exp_year: 2034}}
   end
 
+  # No tax: tests that care about tax set expectations on `Udo.PaymentsMock`.
+  @impl true
+  def calculate_tax(_request, _opts \\ []) do
+    log(:calculate_tax, [])
+    {:ok, %{id: "taxcalc_log_" <> Integer.to_string(System.unique_integer([:positive])), tax_cents: 0,
+            shipping_tax_cents: 0, expires_at: nil, breakdown: []}}
+  end
+
+  @impl true
+  def tax_line_items(_id, _opts \\ []), do: {:ok, []}
+
+  @impl true
+  def record_tax(calculation_id, _reference, _key) do
+    log(:record_tax, id: calculation_id)
+    {:ok, %{id: "tax_log_" <> Integer.to_string(System.unique_integer([:positive]))}}
+  end
+
+  @impl true
+  def reverse_tax(transaction_id, _reference, cents, _key) do
+    log(:reverse_tax, id: transaction_id, cents: cents)
+    {:ok, %{id: "tax_log_" <> Integer.to_string(System.unique_integer([:positive]))}}
+  end
+
+  @impl true
+  def list_refunds(_intent_id), do: {:ok, []}
+
   defp intent(id, status, amount, metadata, secret) do
     %{id: id, status: status, amount: amount, amount_received: 0, metadata: metadata, client_secret: secret,
       created: System.os_time(:second)}

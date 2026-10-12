@@ -13,11 +13,15 @@ defmodule Udo.PaymentsTest do
   setup :verify_on_exit!
 
   defp intent(attrs) do
-    Map.merge(
-      %{id: "pi_1", status: "requires_capture", amount: 0, amount_received: 0, client_secret: "pi_1_secret",
-        created: System.os_time(:second), metadata: %{}},
-      attrs
-    )
+    intent =
+      Map.merge(
+        %{id: "pi_1", status: "requires_capture", amount: 0, amount_received: 0, client_secret: "pi_1_secret",
+          created: System.os_time(:second), metadata: %{}},
+        attrs
+      )
+
+    # Every hold carries Stripe's tax (Checkout.start/4): 2 × Milk at 3.49 → 0.56 from the fake Stripe.
+    %{intent | metadata: Map.merge(held_tax_meta(56), intent.metadata)}
   end
 
   # An order holding `cents` on intent `id` (the fixture total is 13.16).
@@ -47,13 +51,11 @@ defmodule Udo.PaymentsTest do
   end
 
   describe "fees" do
-    test "one placeholder rule: $5.00 delivery, $1.50 service, tax from Totals" do
+    test "one placeholder rule: $5.00 delivery, $1.50 service, and no tax (tax only comes from Stripe)" do
       f = Checkout.fees(Decimal.new("57.94"), item_count: 3)
       assert Decimal.equal?(f.delivery_fee, "5.00")
       assert Decimal.equal?(f.service_fee, "1.50")
-      # The Aldi order: 8% of 57.94 = 4.6352, shown and charged as 4.64.
-      assert Decimal.equal?(f.tax, "4.64")
-      assert Decimal.equal?(f.tax, Udo.Picking.Totals.tax("57.94"))
+      refute Map.has_key?(f, :tax)
     end
 
     test "pickup has no delivery fee; an empty cart has no fees; the address is ignored for now" do
@@ -66,23 +68,169 @@ defmodule Udo.PaymentsTest do
 
     test "the server's fees are always charged, never the ones the app sent" do
       lines = [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})]
-      sent = %{"items_snapshot" => lines, "delivery_fee" => "3.99", "service_fee" => "2.99", "tip" => "1.00"}
+
+      sent = %{"items_snapshot" => lines, "delivery_fee" => "3.99", "service_fee" => "2.99", "tip" => "1.00",
+               "delivery_address" => %{"street" => "1600 Pennsylvania Ave NW, Washington, DC 20500"}}
 
       for attrs <- [sent, Map.put(sent, "server_pricing", true)] do
-        priced = Checkout.priced(attrs)
-        assert Decimal.equal?(priced["delivery_fee"], "5.00") and Decimal.equal?(priced["service_fee"], "1.50")
-        # 6.98 + 0.56 + 5.00 + 1.50 + 1.00
-        assert Decimal.equal?(priced["total_amount"], "15.04")
+        assert {:ok, q} = Checkout.price(attrs)
+        assert Decimal.equal?(q.delivery_fee, "5.00") and Decimal.equal?(q.service_fee, "1.50")
+        # 6.98 + Stripe's 0.56 + 5.00 + 1.50 + 1.00
+        assert Decimal.equal?(q.total, "15.04")
       end
 
-      pickup = Checkout.priced(Map.merge(sent, %{"server_pricing" => true, "delivery_mode" => "pickup"}))
-      assert Decimal.equal?(pickup["delivery_fee"], "0")
+      assert {:ok, pickup} = Checkout.price(Map.merge(sent, %{"server_pricing" => true, "delivery_mode" => "pickup"}))
+      assert Decimal.equal?(pickup.delivery_fee, "0")
     end
 
     test "app requests opt in with serverPricing" do
       base = %{"restaurantId" => "b1", "items" => [%{"itemName" => "Milk", "price" => 3.49, "quantity" => 1}]}
       assert UdoWeb.Api.OrderParams.from_request(Map.put(base, "serverPricing", true))["server_pricing"] == true
       assert UdoWeb.Api.OrderParams.from_request(base)["server_pricing"] == false
+    end
+  end
+
+  describe "tax" do
+    @address %{line1: "1600 Pennsylvania Ave NW", city: "Washington", state: "DC", postal_code: "20500", country: "US"}
+
+    defp lines(totals), do: Enum.map(totals, &%{"line_id" => Ecto.UUID.generate(), "line_total" => &1})
+    defp fee_money(delivery, service), do: %{delivery_fee: Decimal.new(delivery), service_fee: Decimal.new(service)}
+    # The cache is per user and shared by all tests: each test asks as its own user.
+    defp someone, do: "user-#{System.unique_integer([:positive])}"
+
+    defp calc(attrs \\ %{}),
+      do: Map.merge(%{id: "taxcalc_1", tax_cents: 64, shipping_tax_cents: 30, expires_at: 1_900_000_000, breakdown: []}, attrs)
+
+    test "which lines go to Stripe is decided in one place: items, the service fee, delivery as shipping; never the tip" do
+      request = Payments.tax_lines(lines(["3.49", "0.00", "6.98"]), fee_money("5.00", "1.50"), :grocery)
+
+      # The removed (zero) line is left out; a line is named by its place in the order, not its id.
+      assert Enum.map(request.lines, & &1.ref) == ["item-0", "item-2", "service_fee"]
+      assert Enum.map(request.lines, & &1.amount_cents) == [349, 698, 150]
+      assert request.shipping.amount_cents == 500
+      refute Map.has_key?(request, :items_cents)
+
+      # The same basket priced again (new line ids) asks for the same thing: the hold can reuse the page's tax.
+      assert Payments.tax_lines(lines(["3.49"]), fee_money("0", "0"), :fixed) == Payments.tax_lines(lines(["3.49"]), fee_money("0", "0"), :fixed)
+    end
+
+    test "tax codes come from config, by store kind" do
+      old = Application.get_env(:udo, :tax_codes)
+      Application.put_env(:udo, :tax_codes, %{grocery: "txcd_grocery", restaurant: "txcd_food", service_fee: "txcd_fee", delivery: "txcd_ship"})
+      on_exit(fn -> Application.put_env(:udo, :tax_codes, old) end)
+
+      grocery = Payments.tax_lines(lines(["1.00"]), fee_money("5.00", "1.50"), :grocery)
+      assert Enum.map(grocery.lines, & &1.tax_code) == ["txcd_grocery", "txcd_fee"]
+      assert grocery.shipping.tax_code == "txcd_ship"
+      assert hd(Payments.tax_lines(lines(["1.00"]), fee_money("5.00", "1.50"), :fixed).lines).tax_code == "txcd_food"
+    end
+
+    test "the answer is Stripe's, in cents, with its calculation id and expiry" do
+      request = Payments.tax_lines(lines(["9.13"]), fee_money("5.00", "1.50"), :grocery)
+
+      expect(Udo.PaymentsMock, :calculate_tax, fn sent, opts ->
+        assert sent == %{lines: request.lines, shipping: request.shipping, address: @address, tax_behavior: "exclusive"}
+        assert opts[:timeout] == 5_000
+        {:ok, calc()}
+      end)
+
+      assert Payments.calculate_tax(request, @address, user_id: someone()) ==
+               {:ok, %{tax_cents: 64, shipping_tax_cents: 30, calculation_id: "taxcalc_1", expires_at: 1_900_000_000, breakdown: []}}
+    end
+
+    test "there is no other source: unknown options are ignored, there's no fixed rate to fall back on" do
+      request = Payments.tax_lines(lines(["9.13"]), fee_money("5.00", "1.50"), :grocery)
+      expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:ok, calc()} end)
+      assert {:ok, %{calculation_id: "taxcalc_1"}} = Payments.calculate_tax(request, @address, source: :fixed, user_id: someone())
+      refute function_exported?(Payments, :fixed_tax, 1)
+      refute function_exported?(Payments, :tax_source, 0)
+    end
+
+    test "the same request from the same user is answered from the cache; a change asks again" do
+      user = someone()
+      request = Payments.tax_lines(lines(["9.13"]), fee_money("5.00", "1.50"), :grocery)
+
+      expect(Udo.PaymentsMock, :calculate_tax, 1, fn _, _ -> {:ok, calc()} end)
+      assert {:ok, %{calculation_id: "taxcalc_1"}} = Payments.calculate_tax(request, @address, user_id: user)
+      assert {:ok, %{calculation_id: "taxcalc_1"}} = Payments.calculate_tax(request, @address, user_id: user)
+
+      expect(Udo.PaymentsMock, :calculate_tax, 1, fn _, _ -> {:ok, calc(%{id: "taxcalc_2"})} end)
+      assert {:ok, %{calculation_id: "taxcalc_2"}} = Payments.calculate_tax(request, %{@address | postal_code: "20001"}, user_id: user)
+
+      expect(Udo.PaymentsMock, :calculate_tax, 1, fn _, _ -> {:ok, calc(%{id: "taxcalc_3"})} end)
+      assert {:ok, %{calculation_id: "taxcalc_3"}} = Payments.calculate_tax(request, @address, user_id: user, cache: false)
+    end
+
+    test "no address, a bad address and an outage are three different errors, never $0" do
+      request = Payments.tax_lines(lines(["9.13"]), fee_money("5.00", "1.50"), :grocery)
+
+      expect(Udo.PaymentsMock, :calculate_tax, 0, fn _, _ -> flunk("no call without an address") end)
+      assert Payments.calculate_tax(request, nil) == {:error, :no_address}
+
+      expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:error, :bad_address} end)
+      assert Payments.calculate_tax(request, @address, user_id: someone()) == {:error, :bad_address}
+
+      for failure <- [{:error, {:network, :timeout}}, {:error, {:stripe, "http_500", nil}}, {:error, :not_configured},
+                      {:ok, %{id: nil, tax_cents: 0}}, {:ok, %{id: "taxcalc_x", tax_cents: nil, shipping_tax_cents: 0}}] do
+        expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> failure end)
+        assert Payments.calculate_tax(request, @address, user_id: someone()) == {:error, :tax_unavailable}
+      end
+
+      # Never cached: the next try asks again.
+      user = someone()
+      expect(Udo.PaymentsMock, :calculate_tax, 2, fn _, _ -> {:error, {:network, :timeout}} end)
+      assert Payments.calculate_tax(request, @address, user_id: user) == {:error, :tax_unavailable}
+      assert Payments.calculate_tax(request, @address, user_id: user) == {:error, :tax_unavailable}
+    end
+
+    test "$0 is only Stripe's own $0 (a state we aren't registered in)" do
+      request = Payments.tax_lines(lines(["9.13"]), fee_money("5.00", "1.50"), :grocery)
+      expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:ok, calc(%{tax_cents: 0, shipping_tax_cents: 0})} end)
+      assert {:ok, %{tax_cents: 0, calculation_id: "taxcalc_1"}} = Payments.calculate_tax(request, @address, user_id: someone())
+    end
+
+    test "tax on top or included is a country setting; a country not in it can't be taxed (no call)" do
+      request = Payments.tax_lines(lines(["9.13"]), fee_money("5.00", "1.50"), :grocery)
+
+      expect(Udo.PaymentsMock, :calculate_tax, 0, fn _, _ -> flunk("no call for a country we don't tax") end)
+      assert Payments.calculate_tax(request, Map.put(@address, :country, "CA"), user_id: someone()) == {:error, :bad_address}
+
+      assert Payments.tax_behavior(@address) == {:ok, "exclusive"}
+      assert Payments.check_tax_behavior!() == :ok
+      # Our totals add tax on top: "inclusive" stops the server at boot instead of charging wrong.
+      assert_raise ArgumentError, ~r/only "exclusive"/, fn -> Payments.check_tax_behavior!(%{"US" => "inclusive"}) end
+    end
+
+    test "an empty basket has nothing to tax: an error, not $0" do
+      request = Payments.tax_lines([], fee_money("0", "0"), :grocery)
+      assert Payments.calculate_tax(request, @address) == {:error, :nothing_to_tax}
+    end
+
+    test "line taxes: every line plus the delivery fee's, or nothing at all" do
+      expect(Udo.PaymentsMock, :tax_line_items, fn "taxcalc_1", _opts ->
+        {:ok, for(i <- 1..25, do: %{ref: "item-#{i}", amount_cents: 100, tax_cents: 6})}
+      end)
+
+      taxes = Payments.line_taxes("taxcalc_1", 30)
+      assert length(taxes) == 26
+      assert hd(taxes) == %{"ref" => "item-1", "amount_cents" => 100, "tax_cents" => 6}
+      assert List.last(taxes) == %{"ref" => "delivery_fee", "tax_cents" => 30}
+
+      expect(Udo.PaymentsMock, :tax_line_items, fn "taxcalc_1", _opts -> {:error, {:stripe, "http_500", nil}} end)
+      assert Payments.line_taxes("taxcalc_1", 30) == []
+      assert Payments.line_taxes(nil, 0) == []
+    end
+
+    test "the daily counter adds up in one row, and starts at 0" do
+      day = ~D[2026-10-11]
+      assert Payments.tax_counts(day) == %{"calls" => 0, "limit_hits" => 0}
+
+      Payments.bump_tax_count("calls", day)
+      Payments.bump_tax_count("calls", day)
+      Payments.bump_tax_count("limit_hits", day)
+
+      assert Payments.tax_counts(day) == %{"calls" => 2, "limit_hits" => 1}
+      assert Payments.tax_counts(Date.add(day, 1)) == %{"calls" => 0, "limit_hits" => 0}
     end
   end
 
@@ -101,7 +249,9 @@ defmodule Udo.PaymentsTest do
         "service_fee" => "1.50",
         "tip" => "0.00",
         "delivery_address" => %{"street" => "1 Main St"},
-        "items_snapshot" => [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})]
+        "items_snapshot" => [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})],
+        # The tax the app showed (the test Stripe's answer for 6.98 of milk): the hold's tax gate.
+        "shown_tax_cents" => 56
       }
 
       # Saved carts are priced from the store's catalog.
@@ -526,7 +676,8 @@ defmodule Udo.PaymentsTest do
 
       # Showed more than the server's fees: charged the server's.
       expect(Udo.PaymentsMock, :create_intent, fn cents, _meta, [] -> {:ok, intent(%{status: "requires_payment_method", amount: cents})} end)
-      assert {:ok, %{total: "14.04"}} = Checkout.start(user, Map.merge(sent, %{"delivery_fee" => "9.00", "service_fee" => "1.50"}))
+      assert {:ok, %{total: "14.04"}} =
+               Checkout.start(user, Map.merge(sent, %{"delivery_fee" => "9.00", "service_fee" => "1.50", "shown_tax_cents" => 56}))
     end
 
     test "road miles are worked out once at the hold and carried to the order and the offer" do
@@ -611,7 +762,8 @@ defmodule Udo.PaymentsTest do
     store = mock_store!("grocery")
 
     attrs = %{"address_id" => address.id, "brand_id" => store.id, "brand_name" => "Fresh Mart", "server_pricing" => true,
-              "items_snapshot" => milk_lines(2), "tip" => "0.00", "delivery_address" => %{"street" => "1600 Pennsylvania Ave NW"}}
+              "items_snapshot" => milk_lines(2), "tip" => "0.00", "delivery_address" => %{"street" => "1600 Pennsylvania Ave NW"},
+              "shown_tax_cents" => 56}
 
     %{user: user, attrs: attrs, store: store}
   end
@@ -628,6 +780,32 @@ defmodule Udo.PaymentsTest do
     assert {:ok, _} = Checkout.start(user, attrs)
     assert_received {:hold, cents, meta}
     {cents, meta}
+  end
+
+  describe "capture" do
+    # Stripe keeps an idempotency key about 24 hours. A retry after that, of a capture that
+    # went through but whose answer was lost, gets an error instead of the first answer.
+    test "a capture error on a payment that already went through marks the order captured, with no alert" do
+      order = paid_order!(user!())
+
+      expect(Udo.PaymentsMock, :capture_intent, fn "pi_1", _cents, _key -> {:error, {:unexpected_state, "succeeded"}} end)
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{status: "succeeded"})} end)
+
+      log = ExUnit.CaptureLog.capture_log(fn -> assert Payments.capture(order) == :ok end)
+
+      assert Repo.get!(Order, order.id).payment_status == "captured"
+      refute log =~ "[payments]"
+    end
+
+    test "a capture that fails while the payment is still held stays authorized, for the sweeper to retry" do
+      order = paid_order!(user!())
+
+      expect(Udo.PaymentsMock, :capture_intent, fn "pi_1", _cents, _key -> {:error, {:network, :timeout}} end)
+      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_1" -> {:ok, intent(%{status: "requires_capture"})} end)
+
+      assert {:error, {:network, :timeout}} = Payments.capture(order)
+      assert Repo.get!(Order, order.id).payment_status == "authorized"
+    end
   end
 
   describe "picking with a card hold" do
@@ -841,7 +1019,8 @@ defmodule Udo.PaymentsKeyConfigTest do
       "service_fee" => "1.50",
       "tip" => "0.00",
       "delivery_address" => %{"street" => "1 Main St"},
-      "items_snapshot" => [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})]
+      "items_snapshot" => [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => 2})],
+      "shown_tax_cents" => 56
     }
 
     stripe = Application.get_env(:udo, :stripe)

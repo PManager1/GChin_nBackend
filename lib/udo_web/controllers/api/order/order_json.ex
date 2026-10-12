@@ -78,6 +78,8 @@ defmodule UdoWeb.Api.OrderJSON do
       delivery_fee: order.delivery_fee,
       service_fee: order.service_fee,
       tax: order.tax,
+      # Picked, but Stripe Tax hasn't answered yet: the app shows "Being finalized", not the tax.
+      tax_pending: Udo.Picking.tax_pending?(order),
       tip: order.tip,
       total_amount: order.total_amount,
       item_count: order.item_count,

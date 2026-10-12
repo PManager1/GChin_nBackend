@@ -54,7 +54,11 @@ defmodule Udo.Payments.Webhook do
   defp apply_event("payment_intent.amount_capturable_updated", order), do: put(order, "authorized")
   defp apply_event("payment_intent.succeeded", order), do: put(order, "captured")
   defp apply_event("payment_intent.payment_failed", order), do: put(order, "failed")
-  defp apply_event("charge.refunded", order), do: put(order, "refunded")
+  # The tax goes back too (a reversal, recorded on the tax tick by Udo.Payments.Tax).
+  defp apply_event("charge.refunded", order) do
+    Udo.Payments.Tax.refunded(order)
+    put(order, "refunded")
+  end
 
   # The hold is gone: an order not yet picked can't be paid for anymore.
   defp apply_event("payment_intent.canceled", order) do

@@ -2,9 +2,15 @@ defmodule UdoWeb.Api.PaymentControllerTest do
   use UdoWeb.ConnCase, async: true
 
   import Mox
-  import Udo.ChatFixtures, only: [user!: 0]
 
   setup :verify_on_exit!
+
+  # Tax comes from Stripe at the customer's address, so every shopper here has one.
+  defp user! do
+    user = Udo.ChatFixtures.user!()
+    Udo.ZoneFixtures.legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")
+    user
+  end
 
   @body %{
     "restaurantId" => "brand-1",
@@ -12,7 +18,9 @@ defmodule UdoWeb.Api.PaymentControllerTest do
     "deliveryFee" => 5.0,
     "serviceFee" => 1.5,
     "tip" => 0,
-    "items" => [%{"itemId" => "p1", "itemName" => "Milk", "price" => 3.49, "quantity" => 2}]
+    "items" => [%{"itemId" => "p1", "itemName" => "Milk", "price" => 3.49, "quantity" => 2}],
+    # The tax this build showed (the test Stripe's answer for 6.98 of milk, from POST /payments/quote).
+    "shownTaxCents" => 56
   }
 
   defp authed(conn, user) do
@@ -35,7 +43,7 @@ defmodule UdoWeb.Api.PaymentControllerTest do
              |> json_response(200)
   end
 
-  test "old builds without the header work as before", %{conn: conn} do
+  test "builds without the header work as before", %{conn: conn} do
     expect(Udo.PaymentsMock, :create_intent, fn cents, _meta, [] -> held(cents) end)
 
     assert %{"paymentIntentId" => "pi_app"} =
@@ -50,6 +58,96 @@ defmodule UdoWeb.Api.PaymentControllerTest do
              conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", body) |> json_response(426)
 
     assert message =~ "update U-DO"
+  end
+
+  test "a build that didn't show Stripe's tax (it worked tax out on the phone): 426, asked to update, no hold", %{conn: conn} do
+    expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+
+    assert %{"error" => "update_app"} =
+             conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", Map.delete(@body, "shownTaxCents")) |> json_response(426)
+  end
+
+  test "a build that showed another tax: 409 price_changed with the new numbers, no hold", %{conn: conn} do
+    expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+
+    assert %{"error" => "price_changed", "message" => message, "tax" => "0.56", "taxCents" => 56, "total" => "14.04", "taxQuote" => quote} =
+             conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", Map.put(@body, "shownTaxCents", 80)) |> json_response(409)
+
+    assert message =~ "Tax was updated"
+    assert is_binary(quote)
+  end
+
+  describe "POST /payments/quote" do
+    test "the server's price with Stripe's tax; the hold sends it back and reuses that calculation", %{conn: conn} do
+      user = user!()
+      expect(Udo.PaymentsMock, :calculate_tax, 1, &Udo.DataCase.fake_stripe_tax/2)
+
+      assert %{"subtotal" => "6.98", "deliveryFee" => "5.00", "serviceFee" => "1.50", "tax" => "0.56", "taxCents" => 56,
+               "total" => "14.04", "taxQuote" => quote} =
+               conn |> authed(user) |> post(~p"/api/v1/payments/quote", Map.delete(@body, "shownTaxCents")) |> json_response(200)
+
+      # The hold with that quote: no second Stripe Tax call, even from another server (this one's
+      # cache is cleared for this customer): the quote's answer is signed by the server.
+      :ets.match_delete(:udo_tax_cache, {{user.id, :_}, :_, :_})
+      expect(Udo.PaymentsMock, :create_intent, fn cents, %{"tax_cents" => "56"}, [] -> held(cents) end)
+
+      assert %{"total" => "14.04"} =
+               build_conn() |> authed(user) |> post(~p"/api/v1/payments/intents", Map.merge(@body, %{"taxQuote" => quote}))
+               |> json_response(200)
+    end
+
+    test "a quote for another basket isn't reused", %{conn: conn} do
+      user = user!()
+      %{"taxQuote" => quote} = conn |> authed(user) |> post(~p"/api/v1/payments/quote", @body) |> json_response(200)
+      :ets.match_delete(:udo_tax_cache, {{user.id, :_}, :_, :_})
+
+      # Another basket: Stripe is asked again (and the shown tax no longer matches).
+      expect(Udo.PaymentsMock, :calculate_tax, 1, &Udo.DataCase.fake_stripe_tax/2)
+      other = Map.merge(@body, %{"taxQuote" => quote, "items" => [%{"itemId" => "p1", "itemName" => "Milk", "price" => 3.49, "quantity" => 3}]})
+      assert %{"error" => "price_changed"} = build_conn() |> authed(user) |> post(~p"/api/v1/payments/intents", other) |> json_response(409)
+    end
+
+    test "Stripe down: 503; an address Stripe can't place: 422; paused: the apps' service_paused sheet (422)", %{conn: conn} do
+      user = user!()
+      expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:error, {:network, :timeout}} end)
+      assert %{"error" => "tax_unavailable"} = conn |> authed(user) |> post(~p"/api/v1/payments/quote", @body) |> json_response(503)
+
+      expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:error, :bad_address} end)
+      assert %{"error" => "bad_address"} = build_conn() |> authed(user) |> post(~p"/api/v1/payments/quote", @body) |> json_response(422)
+
+      :ok = Udo.SiteVariables.put_switch("checkout_paused", true, user.id)
+      expect(Udo.PaymentsMock, :calculate_tax, 0, fn _, _ -> flunk("no Stripe call while paused") end)
+      expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold while paused") end)
+      assert %{"error" => "service_paused"} = build_conn() |> authed(user) |> post(~p"/api/v1/payments/quote", @body) |> json_response(422)
+      assert %{"error" => "service_paused"} = build_conn() |> authed(user) |> post(~p"/api/v1/payments/intents", @body) |> json_response(422)
+    end
+
+    test "20 Stripe calls an hour per customer: then 429 and no Stripe call", %{conn: conn} do
+      user = user!()
+      for _ <- 1..20, do: assert(Udo.Payments.Tax.allow_call({:quote, user.id}) == :ok)
+
+      expect(Udo.PaymentsMock, :calculate_tax, 0, fn _, _ -> flunk("over the limit: no Stripe call") end)
+      assert %{"error" => "too_many_tax_checks", "message" => "Please wait a few minutes and try again."} =
+               conn |> authed(user) |> post(~p"/api/v1/payments/quote", @body) |> json_response(429)
+    end
+
+    test "quotes over the hourly cap are refused, but a paying customer's hold still goes through", %{conn: conn} do
+      hour = "tax_limit:" <> String.slice(DateTime.to_iso8601(DateTime.utc_now()), 0, 13)
+      Udo.Repo.query!("INSERT INTO metadata (id, type, data, inserted_at, updated_at) VALUES ($1, 'tax_limit', $2, now(), now())",
+        [hour, %{"quotes" => 800}])
+
+      user = user!()
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert %{"error" => "tax_unavailable"} = conn |> authed(user) |> post(~p"/api/v1/payments/quote", @body) |> json_response(503)
+        end)
+
+      assert log =~ "more than 800 tax quotes this hour"
+
+      expect(Udo.PaymentsMock, :create_intent, fn cents, _meta, [] -> held(cents) end)
+      assert %{"paymentIntentId" => "pi_app"} = build_conn() |> authed(user) |> post(~p"/api/v1/payments/intents", @body) |> json_response(200)
+    end
   end
 
   test "an order for another address than the hold: 409 with a message the app shows as is", %{conn: conn} do
@@ -67,7 +165,9 @@ defmodule UdoWeb.Api.PaymentControllerTest do
       store = Udo.CatalogFixtures.store!()
       milk = Udo.CatalogFixtures.product!(store, "Milk", "3.49")
       {:ok, line} = Udo.Carts.add_item(user.id, store.id, %{product_id: milk.product.id, name: "Milk", description: "", price: "3.49"})
-      body = Map.merge(@body, %{"restaurantId" => store.id, "serverPricing" => true, "cartId" => line.cart_id, "cartItemIds" => [line.id]})
+      # One milk from the catalog: Stripe's tax (the test fake) is 0.28.
+      body = Map.merge(@body, %{"restaurantId" => store.id, "serverPricing" => true, "cartId" => line.cart_id, "cartItemIds" => [line.id],
+                                "shownTaxCents" => 28})
       {:ok, user: user, milk: milk, body: body}
     end
 
@@ -97,6 +197,46 @@ defmodule UdoWeb.Api.PaymentControllerTest do
       # 3.49 + 0.28 tax + 5.00 + 1.50 (server fees)
       assert %{"total" => "10.27"} = conn |> authed(user) |> post(~p"/api/v1/payments/intents", body) |> json_response(200)
       assert_received {:meta, %{"cart_sig" => _}}
+    end
+  end
+
+  describe "no tax from Stripe, no hold" do
+    test "Stripe down: 503 tax_unavailable with the message the apps show, and no hold", %{conn: conn} do
+      expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:error, {:network, :timeout}} end)
+      expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+
+      assert %{"error" => "tax_unavailable", "message" => "We can't calculate tax right now. Please try again in a minute."} =
+               conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", @body) |> json_response(503)
+
+      assert Udo.Repo.aggregate(Udo.Orders.Order, :count) == 0
+    end
+
+    test "Stripe can't place the address: 422 bad_address; no address with a ZIP: 422 no_address", %{conn: conn} do
+      expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+      expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:error, :bad_address} end)
+
+      assert %{"error" => "bad_address"} =
+               conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", @body) |> json_response(422)
+
+      assert %{"error" => "no_address"} =
+               build_conn() |> authed(Udo.ChatFixtures.user!()) |> post(~p"/api/v1/payments/intents", @body) |> json_response(422)
+    end
+
+    test "placing an order for a hold with no Stripe tax on it: 409 checkout_again (not a 5xx the apps retry), no order",
+         %{conn: conn} do
+      user = user!()
+      held = %{id: "pi_app", status: "requires_capture", amount: 1404, amount_received: 0, client_secret: "s", created: 0,
+               metadata: %{"user_id" => user.id}}
+
+      stub(Udo.PaymentsMock, :retrieve_intent, fn "pi_app" -> {:ok, held} end)
+      expect(Udo.PaymentsMock, :cancel_intent, fn "pi_app", _ -> {:ok, %{held | status: "canceled"}} end)
+
+      body = Map.put(@body, "paymentIntentId", "pi_app")
+
+      assert %{"error" => "checkout_again"} =
+               conn |> authed(user) |> post(~p"/api/v1/orders", body) |> json_response(409)
+
+      assert Udo.Repo.aggregate(Udo.Orders.Order, :count) == 0
     end
   end
 

@@ -296,4 +296,61 @@ defmodule Udo.Addresses do
     end
   end
 
+  ## Tax address
+  #
+  # Saved addresses keep one line of text ("1600 Pennsylvania Ave NW, Washington, DC 20500,
+  # USA", as Google formats it), not separate fields. Stripe Tax needs the state and ZIP.
+
+  @state_zip ~r/^([A-Za-z]{2})\s+(\d{5}(?:-\d{4})?)$/
+  # A plain list: `~w` would split "united states" into two words.
+  @countries ["usa", "us", "united states"]
+
+  @doc """
+  An address as Stripe Tax wants it (`%{line1, city, state, postal_code, country}`), from
+  the one-line text, or a store branch (`Udo.Brands.BrandLocation`). nil when there's no
+  "ST 12345" part (or a branch has no state or ZIP): tax can't be worked out without it.
+  """
+  def tax_address(%Udo.Brands.BrandLocation{} = branch) do
+    with state when is_binary(state) and state != "" <- blank(branch.state),
+         zip when is_binary(zip) <- blank(branch.zip_code) do
+      %{line1: blank(branch.address), city: blank(branch.city), state: String.upcase(state), postal_code: zip,
+        country: blank(branch.country) |> us_country()}
+    else
+      _ -> nil
+    end
+  end
+
+  def tax_address(text) when is_binary(text) do
+    parts =
+      text
+      |> String.split(",")
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.reject(&(String.downcase(&1) in @countries))
+
+    case Enum.find_index(parts, &Regex.match?(@state_zip, &1)) do
+      nil ->
+        nil
+
+      i ->
+        [_, state, zip] = Regex.run(@state_zip, Enum.at(parts, i))
+        {city, street} = List.pop_at(Enum.take(parts, i), -1)
+        %{line1: blank(Enum.join(street, ", ")), city: city, state: String.upcase(state), postal_code: zip, country: "US"}
+    end
+  end
+
+  def tax_address(_other), do: nil
+
+  # Branch rows say "US", "USA" or nothing.
+  defp us_country(nil), do: "US"
+  defp us_country(country), do: if(String.downcase(country) in @countries, do: "US", else: String.upcase(country))
+
+  defp blank(nil), do: nil
+
+  defp blank(text) do
+    case String.trim(to_string(text)) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
 end

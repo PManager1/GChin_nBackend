@@ -302,10 +302,11 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
       }
     end
 
-    # Server price: 2 × 12.50 + 8% tax (2.00) + 5.00 + 1.50 + 3.00 = 36.50; hold = ⌈36.50 × 1.15⌉ = 4198¢
+    # Server price: 2 × 12.50 + Stripe's tax (2.00, as the hold carries it) + 5.00 + 1.50 + 3.00 = 36.50;
+    # hold = ⌈36.50 × 1.15⌉ = 4198¢
     defp held_card(user) do
       %{id: "pi_held", status: "requires_capture", amount: 4198, amount_received: 0, client_secret: nil,
-        created: 0, metadata: %{"app" => "udo", "user_id" => user.id}}
+        created: 0, metadata: Map.merge(Udo.DataCase.held_tax_meta(200), %{"app" => "udo", "user_id" => user.id})}
     end
 
     test "creates the order and returns top-level id and orderNumber", %{conn: conn, user: user} do
@@ -350,8 +351,9 @@ defmodule UdoWeb.Api.ServiceAreaControllerTest do
 
     test "out-of-zone address is a 422 and no order is created", %{conn: conn, user: user} do
       address = legacy_address!(user, "2325 Hollins Ferry Rd, Baltimore, MD 21230")
-      # Refused after the card was held → the hold is released right away.
-      expect(Udo.PaymentsMock, :retrieve_intent, fn "pi_held" -> {:ok, held_card(user)} end)
+      # Refused after the card was held → the hold is released right away (the hold is read
+      # first for its tax, then again by the release).
+      expect(Udo.PaymentsMock, :retrieve_intent, 2, fn "pi_held" -> {:ok, held_card(user)} end)
       expect(Udo.PaymentsMock, :cancel_intent, fn "pi_held", "cancel:pi:pi_held" -> {:ok, %{held_card(user) | status: "canceled"}} end)
 
       body = conn |> post("/api/v1/orders", ios_order(address.id)) |> json_response(422)

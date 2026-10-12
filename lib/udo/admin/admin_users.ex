@@ -48,6 +48,13 @@ defmodule Udo.Admin.AdminUsers do
   def tester?(nil), do: false
   def tester?(%{id: user_id}), do: Repo.exists?(where(testers_query(), [p], p.id == ^user_id))
 
+  @doc "Profiles with the admin role, as a query (ids are user ids). Used for admin alerts."
+  def admins_query do
+    from p in AdminProfile,
+      where: fragment("EXISTS (SELECT 1 FROM unnest(?) AS r WHERE lower(r) = 'admin')", p.roles),
+      select: p.id
+  end
+
   @doc "Profiles with the tester role, as a query (ids are user ids)."
   def testers_query do
     from p in AdminProfile,

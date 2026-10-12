@@ -49,8 +49,9 @@ defmodule UdoWeb.CheckoutLive do
     Enum.filter(cart.items, &MapSet.member?(ids, &1.id))
   end
 
-  # Fees and total from the server's rule (Checkout.fees/2) for the chosen mode;
-  # the order and the card hold are priced by the same function.
+  # Fees from the server's rule (Checkout.fees/2) for the chosen mode; the order and the
+  # card hold are priced by the same function. Tax only ever comes from Stripe (quote_tax/1):
+  # until it answers, the tax and the total show "Calculating…", never a guessed number.
   defp with_fees(socket) do
     a = socket.assigns
     fees =
@@ -62,14 +63,64 @@ defmodule UdoWeb.CheckoutLive do
       )
     delivery_fee = Decimal.to_float(fees.delivery_fee)
     service_fee = Decimal.to_float(fees.service_fee)
-    taxes = Decimal.to_float(fees.tax)
 
-    assign(socket,
-      delivery_fee: delivery_fee,
-      service_fee: service_fee,
-      taxes: taxes,
-      total: Float.round(a.subtotal + delivery_fee + service_fee + taxes + a.tip, 2)
-    )
+    socket
+    |> assign(delivery_fee: delivery_fee, service_fee: service_fee, taxes: nil, total: nil, tax_cents: nil, tax_quote: nil)
+    |> quote_tax()
+  end
+
+  # Tax and total: a number only once Stripe answered.
+  defp money_or_status(amount, :ready) when is_number(amount), do: "$" <> :erlang.float_to_binary(amount * 1.0, decimals: 2)
+  defp money_or_status(_amount, :error), do: "Not available"
+  defp money_or_status(_amount, _loading), do: "Calculating…"
+
+  # The server's own price for this checkout, with Stripe's tax (Checkout.quote/3, the same steps
+  # as the hold, which then reuses this calculation). Only once connected, and only with a cart.
+  # A newer quote always wins over an older one still on its way (start_async).
+  defp quote_tax(socket) do
+    a = socket.assigns
+
+    if connected?(socket) and a[:current_user] && a[:cart] && a.cart.items != [] do
+      user = a.current_user
+      attrs = order_attrs(socket)
+      miles = a[:delivery_miles]
+
+      socket
+      |> assign(tax_status: :loading)
+      |> start_async(:tax, fn -> Checkout.quote(user, attrs, miles: miles) end)
+    else
+      assign(socket, tax_status: :loading)
+    end
+  end
+
+  @impl true
+  def handle_async(:tax, {:ok, {:ok, q}}, socket) do
+    # A tax error shown earlier is answered now.
+    error = if socket.assigns.tax_status == :error, do: nil, else: socket.assigns.payment_error
+    {:noreply, socket |> show_quote(q) |> assign(payment_error: error)}
+  end
+
+  # No Stripe answer: no number at all, and checkout can't start.
+  def handle_async(:tax, {:ok, {:error, reason}}, socket) do
+    {:noreply, assign(socket, taxes: nil, total: nil, tax_cents: nil, tax_status: :error, payment_error: start_error_message(reason))}
+  end
+
+  # A newer quote replaced this one (the customer changed something): the newer one answers.
+  def handle_async(:tax, {:exit, {:shutdown, :cancel}}, socket), do: {:noreply, socket}
+
+  # Only that it crashed: the reason can carry the order's address.
+  def handle_async(:tax, {:exit, _reason}, socket) do
+    Logger.warning("[checkout] tax quote crashed")
+    {:noreply, assign(socket, taxes: nil, total: nil, tax_status: :error, payment_error: start_error_message(:tax_unavailable))}
+  end
+
+  # Stripe's tax and the total, with the quote the hold sends back (the tax gate checks it).
+  defp show_quote(socket, q) do
+    a = socket.assigns
+    taxes = Decimal.to_float(q.tax)
+
+    assign(socket, taxes: taxes, tax_status: :ready, tax_cents: q.tax_result.tax_cents, tax_quote: q[:tax_quote],
+      total: Float.round(a.subtotal + a.delivery_fee + a.service_fee + taxes + a.tip, 2))
   end
 
 
@@ -86,7 +137,6 @@ defmodule UdoWeb.CheckoutLive do
 
   #   subtotal = Decimal.to_float(summary.subtotal)
   #   delivery_fee = Decimal.to_float(summary.delivery_fee)
-  #   taxes = Float.round(subtotal * @tax_rate, 2)
   #   tip = Float.round(subtotal * 0.15, 2)
   #   total = Float.round(subtotal + delivery_fee + @service_fee + taxes + tip, 2)
 
@@ -109,7 +159,6 @@ defmodule UdoWeb.CheckoutLive do
   #       subtotal: subtotal,
   #       delivery_fee: delivery_fee,
   #       service_fee: @service_fee,
-  #       taxes: taxes,
   #       tip: tip,
   #       total: total,
   #       item_count: summary.item_count,
@@ -211,14 +260,18 @@ defmodule UdoWeb.CheckoutLive do
     do: "Your order changed while you were paying. Your card wasn't charged; please pay again."
 
   defp order_error_message({:payment_not_authorized, _}), do: "Your card wasn't authorized. Try again or use another card."
-  defp order_error_message(reason) when reason == :cart_changed or elem(reason, 0) == :items_unavailable,
-    do: UdoWeb.Api.PaymentErrors.message(reason)
+  defp order_error_message(reason)
+       when reason in [:cart_changed, :no_address, :bad_address, :nothing_to_tax, :tax_unavailable, :hold_without_tax] or
+              elem(reason, 0) == :items_unavailable,
+       do: UdoWeb.Api.PaymentErrors.message(reason)
   defp order_error_message(_), do: "Could not place order. Your card wasn't charged; please try again."
 
   defp cart_error?(reason), do: reason in [:cart_changed, :cart_not_found] or match?({:items_unavailable, _}, reason)
 
+  defp start_error_message(:paused), do: Udo.ServiceArea.Copy.paused_message()
+
   defp start_error_message(reason) do
-    if cart_error?(reason),
+    if cart_error?(reason) or reason in [:no_address, :bad_address, :tax_unavailable, :nothing_to_tax, :too_many_tax_checks, :update_app],
       do: UdoWeb.Api.PaymentErrors.message(reason),
       else: "Payments are unavailable right now. Please try again shortly."
   end
@@ -302,6 +355,11 @@ defmodule UdoWeb.CheckoutLive do
       {:ok, hold} ->
         {:noreply, assign(socket, payment: hold, payment_error: nil)}
 
+      # Stripe's tax changed since the page showed it (an older cached quote): the customer
+      # sees the new tax and total and stays here. Pay works again with the new numbers.
+      {:error, {:price_changed, q}} ->
+        {:noreply, socket |> show_quote(q) |> assign(payment_error: "Tax was updated. Please check the total.")}
+
       {:error, reason} ->
         Logger.warning("[checkout] couldn't start payment: #{inspect(reason)}")
         # A cart error means the page is out of date: show the cart as it is now.
@@ -355,7 +413,8 @@ defmodule UdoWeb.CheckoutLive do
 
   defp fees(socket) do
     %{delivery_fee: socket.assigns.delivery_fee, service_fee: socket.assigns.service_fee, tip: socket.assigns.tip,
-      address: socket.assigns.address, address_id: socket.assigns.address_id, mode: socket.assigns.delivery_mode}
+      address: socket.assigns.address, address_id: socket.assigns.address_id, mode: socket.assigns.delivery_mode,
+      shown_tax_cents: socket.assigns[:tax_cents], tax_quote: socket.assigns[:tax_quote]}
   end
 
   # The address this checkout delivers to: its id goes on the order (so the server
@@ -574,7 +633,7 @@ defmodule UdoWeb.CheckoutLive do
                <button
                   :if={is_nil(@payment)}
                   phx-click="start_payment"
-                  disabled={@unavailable_items != []}
+                  disabled={@unavailable_items != [] or @tax_status != :ready}
                   class="mt-0 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Continue to payment
@@ -606,8 +665,8 @@ defmodule UdoWeb.CheckoutLive do
                     <span>${Float.round(@service_fee, 2)}</span>
                   </div>
                   <div class="flex justify-between text-gray-700">
-                    <span>Estimated taxes</span>
-                    <span>${Float.round(@taxes, 2)}</span>
+                    <span>Tax</span>
+                    <span id="checkout-tax">{money_or_status(@taxes, @tax_status)}</span>
                   </div>
                 </div>
 
@@ -694,7 +753,7 @@ defmodule UdoWeb.CheckoutLive do
 
                 <div class="mt-4 flex justify-between border-t border-gray-100 pt-4 text-base font-extrabold text-black">
                   <span>Total</span>
-                  <span>${Float.round(@total, 2)}</span>
+                  <span id="checkout-total">{money_or_status(@total, @tax_status)}</span>
                 </div>
 
 

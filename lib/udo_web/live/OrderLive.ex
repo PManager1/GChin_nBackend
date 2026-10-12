@@ -345,11 +345,20 @@ defmodule UdoWeb.OrderLive do
                               <span class="text-gray-900">$<%= to_money(order.service_fee) %></span>
                             </div>
                           <% end %>
-                          <%= if Decimal.gt?(order.tax || Decimal.new("0"), Decimal.new("0")) do %>
-                            <div class="flex items-center justify-between">
-                              <span>Tax</span>
-                              <span class="text-gray-900">$<%= to_money(order.tax) %></span>
-                            </div>
+                          <%= cond do %>
+                            <% Udo.Picking.tax_pending?(order) -> %>
+                              <%!-- Stripe Tax hasn't answered for the picked basket: nothing charged yet. --%>
+                              <div class="flex items-center justify-between">
+                                <span>Tax</span>
+                                <span class="text-gray-500">Being finalized</span>
+                              </div>
+                              <p class="text-xs text-gray-500">Final total coming soon. Your card hasn't been charged yet.</p>
+                            <% Decimal.gt?(order.tax || Decimal.new("0"), Decimal.new("0")) -> %>
+                              <div class="flex items-center justify-between">
+                                <span>Tax</span>
+                                <span class="text-gray-900">$<%= to_money(order.tax) %></span>
+                              </div>
+                            <% true -> %>
                           <% end %>
                         </div>
 

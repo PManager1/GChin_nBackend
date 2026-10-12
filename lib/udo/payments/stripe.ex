@@ -81,6 +81,157 @@ defmodule Udo.Payments.Stripe do
     %{id: body["id"], brand: c["brand"], last4: c["last4"], exp_month: c["exp_month"], exp_year: c["exp_year"]}
   end
 
+  # MARK: Tax
+  #
+  # Items and the service fee are line items; the delivery fee is Stripe's `shipping_cost`,
+  # so each state's rule for taxing delivery applies. Tax is added on top or included as the
+  # request's `tax_behavior` says (the country setting, `Udo.Payments.tax_behavior/1`).
+  # No retries here: a slow tax call must fail fast, and the caller decides what to show.
+
+  # The address Stripe can't place for tax (bad or incomplete).
+  @bad_address_codes ~w(customer_tax_location_invalid tax_location_invalid postal_code_invalid)
+
+  # One line-items page is at most 100 (Stripe's max); 50 pages is 5,000 lines, far past any cart.
+  @tax_page_size 100
+  @tax_max_pages 50
+
+  @impl true
+  def calculate_tax(%{lines: lines, address: address} = request, opts \\ []) do
+    form =
+      [{"currency", "usd"}, {"customer_details[address_source]", "shipping"}] ++
+        address_form(address) ++
+        (lines |> Enum.with_index() |> Enum.flat_map(&line_form(&1, behavior(request)))) ++
+        shipping_form(request[:shipping], behavior(request))
+
+    case raw_request(:post, "/tax/calculations", tax_opts(opts, form: form)) do
+      {:ok, body} -> {:ok, tax_calculation(body)}
+      {:error, {:stripe, code, _message}} when code in @bad_address_codes -> {:error, :bad_address}
+      error -> error
+    end
+  end
+
+  @impl true
+  def tax_line_items(calculation_id, opts \\ []), do: tax_line_page(calculation_id, opts, nil, [], 0)
+
+  defp tax_line_page(_id, _opts, _after, _acc, @tax_max_pages), do: {:error, {:stripe, "too_many_pages", nil}}
+
+  defp tax_line_page(id, opts, after_id, acc, page) do
+    params = [limit: opts[:page_size] || @tax_page_size] ++ if(after_id, do: [starting_after: after_id], else: [])
+
+    case raw_request(:get, "/tax/calculations/#{encode(id)}/line_items", tax_opts(opts, params: params)) do
+      {:ok, %{"data" => data} = body} ->
+        acc = acc ++ Enum.map(data, &%{ref: &1["reference"], amount_cents: &1["amount"] || 0, tax_cents: &1["amount_tax"] || 0})
+
+        case {body["has_more"], List.last(data)} do
+          {true, %{"id" => last}} -> tax_line_page(id, opts, last, acc, page + 1)
+          _ -> {:ok, acc}
+        end
+
+      {:ok, _other} ->
+        {:error, {:stripe, "bad_response", nil}}
+
+      error ->
+        error
+    end
+  end
+
+  defp tax_opts(opts, extra), do: [receive_timeout: opts[:timeout] || 5_000, retry: false] ++ extra
+
+  defp address_form(address) do
+    for {key, value} <- [line1: address[:line1], city: address[:city], state: address[:state],
+                         postal_code: address[:postal_code], country: address[:country] || "US"],
+        value not in [nil, ""],
+        do: {"customer_details[address][#{key}]", value}
+  end
+
+  defp behavior(request), do: request[:tax_behavior] || "exclusive"
+
+  defp line_form({line, i}, behavior) do
+    [
+      {"line_items[#{i}][amount]", line.amount_cents},
+      {"line_items[#{i}][reference]", line.ref},
+      {"line_items[#{i}][tax_behavior]", behavior}
+    ] ++ if(line[:tax_code], do: [{"line_items[#{i}][tax_code]", line.tax_code}], else: [])
+  end
+
+  defp shipping_form(%{amount_cents: cents} = shipping, behavior) when cents > 0 do
+    [{"shipping_cost[amount]", cents}, {"shipping_cost[tax_behavior]", behavior}] ++
+      if(shipping[:tax_code], do: [{"shipping_cost[tax_code]", shipping.tax_code}], else: [])
+  end
+
+  defp shipping_form(_shipping, _behavior), do: []
+
+  defp tax_calculation(body) do
+    %{
+      id: body["id"],
+      tax_cents: body["tax_amount_exclusive"] || 0,
+      shipping_tax_cents: get_in(body, ["shipping_cost", "amount_tax"]) || 0,
+      expires_at: body["expires_at"],
+      breakdown: Enum.map(body["tax_breakdown"] || [], &breakdown_row/1)
+    }
+  end
+
+  # Recording and reversing (Step 5). A transaction is the tax report's record of a sale; a
+  # reversal takes part of it back after a refund. Both carry an idempotency key.
+
+  @impl true
+  def record_tax(calculation_id, reference, key) do
+    form = [{"calculation", calculation_id}, {"reference", reference}]
+
+    case raw_request(:post, "/tax/transactions/create_from_calculation", form: form, idempotency_key: key) do
+      {:ok, body} -> {:ok, %{id: body["id"]}}
+      error -> error
+    end
+  end
+
+  # Always `mode=partial` with a negative `flat_amount` (the amount back, tax included): Stripe
+  # spreads it over what's left. A `full` reversal after partial ones would reverse twice.
+  @impl true
+  def reverse_tax(transaction_id, reference, flat_cents, key) when flat_cents > 0 do
+    form = [{"mode", "partial"}, {"original_transaction", transaction_id}, {"reference", reference},
+            {"flat_amount", -flat_cents}]
+
+    case raw_request(:post, "/tax/transactions/create_reversal", form: form, idempotency_key: key) do
+      {:ok, body} -> {:ok, %{id: body["id"]}}
+      error -> error
+    end
+  end
+
+  @impl true
+  def list_refunds(intent_id), do: refund_page(intent_id, nil, [], 0)
+
+  defp refund_page(_id, _after, _acc, @tax_max_pages), do: {:error, {:stripe, "too_many_pages", nil}}
+
+  defp refund_page(id, after_id, acc, page) do
+    params = [payment_intent: id, limit: @tax_page_size] ++ if(after_id, do: [starting_after: after_id], else: [])
+
+    case raw_request(:get, "/refunds", params: params) do
+      {:ok, %{"data" => data} = body} ->
+        acc = acc ++ Enum.map(data, &%{id: &1["id"], amount: &1["amount"] || 0, status: &1["status"], created: &1["created"] || 0,
+                                        metadata: &1["metadata"] || %{}})
+
+        case {body["has_more"], List.last(data)} do
+          {true, %{"id" => last}} -> refund_page(id, last, acc, page + 1)
+          _ -> {:ok, acc}
+        end
+
+      {:ok, _other} ->
+        {:error, {:stripe, "bad_response", nil}}
+
+      error ->
+        error
+    end
+  end
+
+  # What the admin page shows for each part of the tax ("Not registered here" comes from taxability_reason).
+  defp breakdown_row(row) do
+    rate = row["tax_rate_details"] || %{}
+
+    %{"amount_cents" => row["amount"] || 0, "taxable_cents" => row["taxable_amount"] || 0,
+      "reason" => row["taxability_reason"], "rate" => rate["percentage_decimal"], "state" => rate["state"],
+      "type" => rate["tax_type"]}
+  end
+
   # MARK: HTTP
 
   defp request(method, path, opts \\ []) do

@@ -13,6 +13,9 @@ defmodule Udo.Application do
     Udo.Payments.Guard.warn_key_mismatch()
     # In-memory route lines for offer popups (saves Google lookups).
     Udo.Orders.init_offer_routes()
+    # In-memory tax answers (Udo.Payments.calculate_tax/3), so a page and its hold share one.
+    Udo.Payments.init_tax_cache()
+    Udo.Payments.check_tax_behavior!()
 
     children = [
       UdoWeb.Telemetry,

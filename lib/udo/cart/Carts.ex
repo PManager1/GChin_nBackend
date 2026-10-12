@@ -370,6 +370,9 @@ end
   Item count, subtotal and the server's fees (`Udo.Payments.Checkout.fees/2`), so the
   drawer, checkout and the apps all show the same total. Delivery is an estimate here:
   the cart doesn't know pickup vs delivery or the miles; checkout passes the real ones.
+
+  No tax: it comes from Stripe at checkout ("Tax calculated at checkout"), so `tax` is nil
+  and `total` is before tax. Never a guessed number.
   """
   def calculate_summary(cart, opts \\ [])
 
@@ -386,8 +389,8 @@ end
       subtotal: subtotal,
       delivery_fee: fees.delivery_fee,
       service_fee: fees.service_fee,
-      tax: fees.tax,
-      total: Udo.Money.sum([subtotal, fees.delivery_fee, fees.service_fee, fees.tax])
+      tax: nil,
+      total: Udo.Money.sum([subtotal, fees.delivery_fee, fees.service_fee])
     }
   end
 

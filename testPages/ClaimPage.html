@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claim your business | BigShift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  tailwind.config = { theme: { extend: {
+    colors: { bg:'var(--bg)', surface:'var(--surface)', ink:'var(--ink)', muted:'var(--muted)', line:'var(--line)',
+      accent:'var(--accent)', accentfg:'var(--accent-fg)', accentink:'var(--accent-ink)', hot:'var(--hot)', tint:'var(--tint)' },
+    fontFamily: {
+      display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      body: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+  } } }
+</script>
+<style>
+  :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+    --bg:#F3F5EF; --surface:#FFFFFF; --ink:#15211B; --muted:#5A6A61; --line:#D6DDD3;
+    --accent:#1E6E47; --accent-fg:#FFFFFF; --accent-ink:#1E6E47; --hot:#D9482B; --tint:#E3EEE6; --shadow:rgba(21,33,27,.12); }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#101713; --surface:#18221C; --ink:#E8EEE9; --muted:#9AABA1; --line:#2C3A32;
+      --accent:#4CC08A; --accent-fg:#0C1510; --accent-ink:#4CC08A; --hot:#FF7A5C; --tint:#1F3328; --shadow:rgba(0,0,0,.45); color-scheme:dark; }
+  }
+  :root[data-theme="dark"] { --bg:#101713; --surface:#18221C; --ink:#E8EEE9; --muted:#9AABA1; --line:#2C3A32;
+    --accent:#4CC08A; --accent-fg:#0C1510; --accent-ink:#4CC08A; --hot:#FF7A5C; --tint:#1F3328; --shadow:rgba(0,0,0,.45); color-scheme:dark; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Figtree,ui-sans-serif,system-ui,sans-serif; font-size:16px; }
+  h1 { text-wrap:balance; }
+  [hidden] { display:none !important; }
+  .field { width:100%; border:0; border-bottom:1.5px solid var(--line); background:transparent; padding:.7rem 0; color:var(--ink); border-radius:0; }
+  .field::placeholder { color:var(--muted); opacity:.7; }
+  .field:focus { outline:none; border-bottom-color:var(--accent); }
+  .pill[aria-checked="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  @keyframes rise { from { transform:translateY(8px); opacity:0 } to { transform:none; opacity:1 } }
+  .rise { animation:rise .4s cubic-bezier(.2,.8,.2,1); }
+  @media (prefers-reduced-motion: reduce) { .rise { animation:none; } }
+</style>
+</head>
+<body>
+<div class="px-4 sm:px-6">
+  <header class="max-w-5xl mx-auto py-6">
+    <a href="#top" class="font-display font-extrabold text-2xl tracking-tight"><span class="text-accentink">Big</span>Shift</a>
+  </header>
+
+  <main id="top" class="max-w-5xl mx-auto grid lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-20 items-start py-10 sm:py-16">
+    <section class="min-w-0 lg:sticky lg:top-10">
+      <h1 class="font-display font-extrabold text-5xl sm:text-6xl leading-[1.02] tracking-tight">Claim your<br>restaurant.</h1>
+      <p class="mt-5 text-lg text-muted max-w-sm">Tell us who you are. We confirm by phone before you get access to menus and orders.</p>
+
+      <ol class="mt-10 grid gap-6 max-w-sm">
+        <li class="flex gap-4"><span class="font-display font-bold text-accentink w-5 shrink-0">1</span><div><div class="font-semibold">Send your claim</div><div class="text-muted text-sm mt-0.5">Your details and the business you own or manage.</div></div></li>
+        <li class="flex gap-4"><span class="font-display font-bold text-accentink w-5 shrink-0">2</span><div><div class="font-semibold">We call to confirm</div><div class="text-muted text-sm mt-0.5">A short call to the restaurant's public number, usually within a business day.</div></div></li>
+        <li class="flex gap-4"><span class="font-display font-bold text-accentink w-5 shrink-0">3</span><div><div class="font-semibold">You get access</div><div class="text-muted text-sm mt-0.5">Manage your menu, orders and payouts.</div></div></li>
+      </ol>
+      <p class="mt-10 text-sm text-muted max-w-sm">$1 flat per order. No monthly fees.</p>
+    </section>
+
+    <section class="min-w-0 rounded-3xl bg-surface border border-line p-6 sm:p-10" style="box-shadow:0 30px 60px -40px var(--shadow)">
+      <form id="claimForm" class="grid gap-7" novalidate>
+        <div>
+          <div id="roleLabel" class="text-sm font-semibold">I am the</div>
+          <div role="radiogroup" aria-labelledby="roleLabel" id="roles" class="flex flex-wrap gap-2 mt-3"></div>
+        </div>
+        <div>
+          <label for="fName" class="text-sm font-semibold">Your name</label>
+          <input id="fName" class="field" autocomplete="name" placeholder="Full name">
+        </div>
+        <div class="grid sm:grid-cols-2 gap-7">
+          <div>
+            <label for="fPhone" class="text-sm font-semibold">Phone</label>
+            <input id="fPhone" type="tel" class="field" autocomplete="tel" placeholder="(202) 555-0100">
+          </div>
+          <div>
+            <label for="fEmail" class="text-sm font-semibold">Email</label>
+            <input id="fEmail" type="email" class="field" autocomplete="email" placeholder="you@restaurant.com">
+          </div>
+        </div>
+        <div>
+          <label for="fBiz" class="text-sm font-semibold">Business name</label>
+          <input id="fBiz" class="field" placeholder="As customers know it">
+        </div>
+        <div>
+          <label for="fAddr" class="text-sm font-semibold">Business address</label>
+          <input id="fAddr" class="field" autocomplete="street-address" placeholder="Street, city, ZIP">
+        </div>
+        <div>
+          <label for="fRef" class="text-sm font-semibold">Referral code <span class="font-normal text-muted">(optional)</span></label>
+          <input id="fRef" class="field uppercase" maxlength="30" autocomplete="off" placeholder="Who sent you?">
+        </div>
+        <label class="flex items-start gap-3 text-sm">
+          <input id="fTerms" type="checkbox" class="mt-1 w-4 h-4" style="accent-color:var(--accent)">
+          <span>I agree to the <a href="#" class="font-semibold text-accentink underline">merchant terms</a> and confirm I'm authorized to act for this business.</span>
+        </label>
+        <p id="formErr" class="text-sm text-hot -mt-3" role="alert" hidden></p>
+        <button class="justify-self-start rounded-full bg-accent text-accentfg font-semibold px-7 py-3.5">Send claim</button>
+      </form>
+
+      <div id="sent" class="rise py-6" hidden>
+        <span class="w-12 h-12 rounded-full bg-accent text-accentfg grid place-items-center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+        <h2 class="font-display font-bold text-3xl mt-5" id="sentTitle">Claim received.</h2>
+        <p class="text-muted mt-2">We'll call <span id="sentBiz" class="text-ink font-semibold"></span> to confirm you're the owner. You'll hear from us at <span id="sentTo" class="text-ink font-semibold"></span>.</p>
+        <div class="mt-6 inline-flex items-center gap-2 rounded-full bg-tint px-4 py-2 text-sm font-semibold text-accentink">Status: pending verification</div>
+        <p class="text-sm text-muted mt-4">Until you're approved, you can't edit menus, prices or payout details.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-5xl mx-auto py-8 text-sm text-muted border-t border-line flex flex-wrap justify-between gap-3">
+    <span>Fair delivery for DC restaurants and drivers</span>
+    <span>Washington, DC</span>
+  </footer>
+</div>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const ROLES = ['Owner', 'Manager'];
+  let role = ROLES[0];
+  function renderRoles() {
+    $('#roles').innerHTML = ROLES.map(r => `<button type="button" role="radio" aria-checked="${r === role}" data-role="${r}"
+      class="pill rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors">${r}</button>`).join('');
+  }
+  $('#roles').addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b) { role = b.dataset.role; renderRoles(); } });
+
+  // Prefill the referral code from a QR or link: ?ref=JOES-PIZZA
+  const ref = new URLSearchParams(location.search).get('ref');
+  if (ref) $('#fRef').value = ref.toUpperCase().slice(0, 30);
+
+  $('#claimForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = id => $(id).value.trim();
+    const name = v('#fName'), phone = v('#fPhone'), email = v('#fEmail'), biz = v('#fBiz'), addr = v('#fAddr');
+    const err = $('#formErr');
+    const problem = !name ? 'Add your name.'
+      : phone.replace(/\D/g, '').length < 10 ? 'Add a phone number with area code.'
+      : !/^\S+@\S+\.\S+$/.test(email) ? 'Add a valid email address.'
+      : !biz ? 'Add the business name.'
+      : !addr ? 'Add the business address.'
+      : !$('#fTerms').checked ? 'Accept the merchant terms to continue.' : '';
+    if (problem) { err.textContent = problem; err.hidden = false; return; }
+    err.hidden = true;
+    $('#sentTitle').textContent = `Claim received, ${name.split(' ')[0]}.`;
+    $('#sentBiz').textContent = biz;
+    $('#sentTo').textContent = email;
+    e.target.hidden = true; $('#sent').hidden = false;
+  });
+
+  renderRoles();
+</script>
+</body>
+</html>

@@ -14,13 +14,23 @@ defmodule Udo.Payments.Checkout do
 
   `attrs` are order attrs with string keys and `items_snapshot` lines
   (`Udo.Picking.Items.new_line/2`), as built for `Udo.Orders.create_order/3`.
+
+  Tax comes from Stripe Tax (`Udo.Payments.calculate_tax/3`). The customer sees it first
+  (`quote/3`: the web page and `POST /api/v1/payments/quote`), and the hold must say which tax
+  it showed (`shown_tax_cents`): a build that sends none (it worked tax out on the phone) is
+  asked to update, a different number gets the new price (`{:price_changed, price}`). The hold
+  carries the tax (`tax_source`, `tax_cents`, `tax_calc`, `tax_ship`) and the order is placed
+  with exactly that tax. No Stripe answer, no hold and no order: there is no fallback rate. A
+  hold without readable tax on it (made before Stripe Tax) is refused and released.
+
+  While checkout is paused (`Udo.Payments.Tax.paused?/0`) quotes, holds and orders are refused
+  with `:paused` (an order's existing hold is released).
   """
 
   require Logger
 
-  alias Udo.{Carts, Geocoding, Metadata, Money, Orders, Payments, Repo}
+  alias Udo.{Addresses, Carts, Geocoding, Metadata, Money, Orders, Payments, Repo}
   alias Udo.Orders.Order
-  alias Udo.Picking.Totals
 
   ## Pricing
   #
@@ -206,6 +216,7 @@ defmodule Udo.Payments.Checkout do
 
   @doc """
   The one place fees come from: cart drawer, checkout page, cart API, order and hold.
+  Fees only: tax needs an address and comes from Stripe (`price/2`).
 
   Options: `item_count` (no items, no fees), `mode` ("delivery" or "pickup"; pickup
   has no delivery fee), `brand_id` (picks grocery or fixed prices, `pricing_kind/1`),
@@ -235,7 +246,7 @@ defmodule Udo.Payments.Checkout do
           {if(pickup, do: 0, else: @fixed_delivery_cents), @fixed_service_cents}
       end
 
-    %{delivery_fee: money(delivery), service_fee: money(service), tax: Totals.tax(subtotal)}
+    %{delivery_fee: money(delivery), service_fee: money(service)}
   end
 
   defp grocery_fees(p, subtotal, units, pickup, miles) do
@@ -283,15 +294,20 @@ defmodule Udo.Payments.Checkout do
   defp money(cents), do: cents |> Decimal.new() |> Decimal.div(100) |> Money.round()
 
   @doc """
-  Server price: subtotal from the lines, tax recomputed, fees always from `fees/2`
-  (fees the app sent are never charged), tip as sent. Grocery miles are the server's
-  `delivery_address["road_miles"]`, set once per checkout by `start/4` and carried to
+  Server price: subtotal from the lines, fees always from `fees/2` (fees the app sent are
+  never charged), tax from `Udo.Payments.calculate_tax/3`, tip as sent. Grocery miles are the
+  server's `delivery_address["road_miles"]`, set once per checkout by `start/4` and carried to
   the order through the hold (any value the client sent is dropped first).
+
+  Options: `user_id` (whose address the order is taxed at, and the tax cache), `tax` (the tax
+  the hold was made with: no new calculation).
+
+  `{:ok, %{subtotal, tax, delivery_fee, service_fee, total, tax_result}}`, or
+  `{:error, :no_address | :bad_address | :nothing_to_tax | :tax_unavailable}`.
   """
-  def price(attrs) do
+  def price(attrs, opts \\ []) do
     lines = attrs["items_snapshot"] || []
     subtotal = lines |> Enum.map(& &1["line_total"]) |> Money.sum()
-    tax = Totals.tax(subtotal)
     kind = pricing_kind(attrs["brand_id"])
     miles = if kind == :grocery, do: road_miles_of(attrs)
 
@@ -303,9 +319,131 @@ defmodule Udo.Payments.Checkout do
         miles: miles
       )
 
-    total = Money.sum([subtotal, tax, f.delivery_fee, f.service_fee, attrs["tip"]])
-    %{subtotal: subtotal, tax: tax, delivery_fee: f.delivery_fee, service_fee: f.service_fee, total: total}
+    with {:ok, tax_result} <- order_tax(attrs, Payments.tax_lines(lines, f, kind), opts) do
+      tax = tax_result.tax_cents |> Payments.cents_to_money() |> Money.new()
+      total = Money.sum([subtotal, tax, f.delivery_fee, f.service_fee, attrs["tip"]])
+
+      {:ok, %{subtotal: subtotal, tax: tax, delivery_fee: f.delivery_fee, service_fee: f.service_fee, total: total,
+              tax_result: tax_result}}
+    end
   end
+
+  # The hold's tax is the order's tax: placing never asks Stripe again. A hold with the quote's
+  # signed answer (`tax_quote`) for exactly this request reuses it: no second billed call, even
+  # when the quote was answered by another server.
+  defp order_tax(attrs, request, opts) do
+    case opts[:tax] do
+      %{} = held ->
+        {:ok, held}
+
+      nil ->
+        address = tax_address(opts[:user_id], attrs)
+
+        case quoted_tax(attrs["tax_quote"], opts[:user_id], request, address) do
+          {:ok, tax} ->
+            {:ok, Map.put(tax, :address, address)}
+
+          :none ->
+            with {:ok, tax} <- Payments.calculate_tax(request, address, user_id: opts[:user_id], limit: opts[:limit]),
+                 do: {:ok, Map.put(tax, :address, address)}
+        end
+    end
+  end
+
+  @quote_salt "tax_quote"
+  @quote_max_age_s 600
+
+  @doc false
+  # The quote's answer, signed by the server: only this server can make one, and it says which
+  # user, which exact Stripe request (lines, fees, address) and which calculation.
+  def sign_quote(user_id, %{tax_result: tax} = price, attrs) do
+    address = tax_address(user_id, attrs)
+    lines = attrs["items_snapshot"] || []
+
+    request =
+      Payments.tax_lines(lines, %{delivery_fee: price.delivery_fee, service_fee: price.service_fee}, pricing_kind(attrs["brand_id"]))
+
+    Phoenix.Token.sign(UdoWeb.Endpoint, @quote_salt, %{
+      "u" => to_string(user_id),
+      "h" => quote_hash(request, address),
+      "t" => Map.take(tax, [:tax_cents, :shipping_tax_cents, :calculation_id, :expires_at])
+    })
+  end
+
+  defp quoted_tax(token, user_id, request, address) when is_binary(token) and token != "" do
+    with {:ok, %{"u" => u, "h" => h, "t" => %{calculation_id: "taxcalc_" <> _} = tax}} <-
+           Phoenix.Token.verify(UdoWeb.Endpoint, @quote_salt, token, max_age: @quote_max_age_s),
+         true <- u == to_string(user_id) and h == quote_hash(request, address) do
+      {:ok, Map.put(tax, :breakdown, [])}
+    else
+      _ -> :none
+    end
+  end
+
+  defp quoted_tax(_token, _user_id, _request, _address), do: :none
+
+  defp quote_hash(_request, nil), do: nil
+
+  defp quote_hash(request, address) do
+    case Payments.tax_behavior(address) do
+      {:ok, behavior} ->
+        Payments.tax_request_hash(%{lines: request.lines, shipping: request[:shipping], address: address, tax_behavior: behavior})
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc """
+  Where an order is taxed, as Stripe Tax wants it (`Udo.Addresses.tax_address/1`): the store
+  branch for pickup; else the saved address the order goes to (the one picked, or the default,
+  as `Udo.Orders.create_order/3` resolves it), else the text an old app build sent. nil when unknown.
+  """
+  def tax_address(user_id, attrs) do
+    if to_string(attrs["delivery_mode"]) == "pickup" do
+      branch = Orders.pickup_location(%Order{brand_id: attrs["brand_id"], delivery_address: attrs["delivery_address"]})
+      branch && Addresses.tax_address(branch)
+    else
+      case saved_address(user_id, attrs) do
+        %Udo.Address{display: display} -> Addresses.tax_address(display)
+        nil -> attrs["delivery_address"] |> Orders.full_address() |> Addresses.tax_address()
+      end
+    end
+  end
+
+  @doc """
+  Stripe's tax for an order as it is picked now (`items` with their final money,
+  `Udo.Picking.Totals.final_lines/1`): always a fresh calculation, never the cache, at the
+  address the order was taxed at when it was placed. Orders placed before Stripe Tax are taxed
+  at their delivery address. A mock order is its stubbed $0 (no Stripe call).
+
+  `{:ok, %{tax_cents, calculation_id, expires_at, ...}}` or an error from `calculate_tax/3`.
+  """
+  def final_tax(order, items, opts \\ [])
+
+  def final_tax(%Order{tax_details: %{"source" => "mock"}}, _items, _opts),
+    do: {:ok, %{tax_cents: 0, shipping_tax_cents: 0, calculation_id: nil, expires_at: nil, breakdown: []}}
+
+  # `opts[:address]`: the admin's checked tax address instead of the order's; `opts[:limit]`: its call limit.
+  def final_tax(%Order{} = order, items, opts) do
+    fees = %{delivery_fee: order.delivery_fee, service_fee: order.service_fee}
+    request = Payments.tax_lines(items, fees, pricing_kind(order.brand_id))
+    Payments.calculate_tax(request, opts[:address] || order_tax_address(order), cache: false, limit: opts[:limit])
+  end
+
+  defp order_tax_address(%Order{tax_details: %{"address" => %{} = saved}}) do
+    for {key, value} <- saved, key in ~w(line1 city state postal_code country), into: %{}, do: {String.to_existing_atom(key), value}
+  end
+
+  defp order_tax_address(%Order{} = order),
+    do: tax_address(order.user_id && to_string(order.user_id), %{"delivery_address" => order.delivery_address, "brand_id" => order.brand_id})
+
+  defp saved_address(user_id, attrs) when is_binary(user_id) do
+    id = get_in(attrs, ["delivery_address", "address_id"]) || attrs["address_id"]
+    (is_binary(id) && id != "" && Addresses.get_user_address(user_id, id)) || Addresses.get_default_address(user_id)
+  end
+
+  defp saved_address(_user_id, _attrs), do: nil
 
   # Grocery orders are priced by distance, so the hold and the order must both know
   # where it goes: the same address resolution `Udo.Orders.create_order/3` does.
@@ -355,20 +493,14 @@ defmodule Udo.Payments.Checkout do
 
   defp spot({lat, lng}), do: "#{Float.round(lat, 4)},#{Float.round(lng, 4)}"
 
-  # Grocery orders read the hold before pricing (its miles); `verify/5` reuses it, so
-  # it's still one Stripe call. Other orders keep reading it in `verify/5` only.
-  defp held_intent(attrs, intent_id) do
-    if pricing_kind(attrs["brand_id"]) == :grocery do
-      case Payments.adapter().retrieve_intent(intent_id) do
-        {:ok, intent} -> {:ok, intent}
-        {:error, reason} -> {:error, {:payment_unavailable, reason}}
-      end
-    else
-      {:ok, nil}
+  # The hold is read before pricing (its tax, and grocery miles); `verify/5` reuses it, so
+  # it's still one Stripe call.
+  defp held_intent(intent_id) do
+    case Payments.adapter().retrieve_intent(intent_id) do
+      {:ok, intent} -> {:ok, intent}
+      {:error, reason} -> {:error, {:payment_unavailable, reason}}
     end
   end
-
-  defp with_held_miles(attrs, nil), do: {:ok, attrs}
 
   defp with_held_miles(attrs, intent) do
     meta = intent.metadata || %{}
@@ -397,19 +529,56 @@ defmodule Udo.Payments.Checkout do
       else: {:error, :update_app}
   end
 
-  @doc "Order attrs with the server's money in place of what the client sent."
-  def priced(attrs) do
-    q = price(attrs)
-
+  defp put_price(attrs, q, user_id) do
     Map.merge(attrs, %{
+      # Each line keeps its place in the tax calculation, so picking can find its rate after
+      # other lines are removed.
+      "items_snapshot" => (attrs["items_snapshot"] || []) |> Enum.with_index() |> Enum.map(fn {line, i} -> Map.put(line, "tax_ref", "item-#{i}") end),
       "subtotal" => q.subtotal,
       "tax" => q.tax,
       "total_amount" => q.total,
       "delivery_fee" => q.delivery_fee,
       "service_fee" => q.service_fee,
-      "tip" => Money.new(attrs["tip"])
+      "tip" => Money.new(attrs["tip"]),
+      "tax_details" => tax_details(q, attrs, user_id)
     })
   end
+
+  # Saved on the order: the Stripe calculation, each line's tax (every page) for the estimate
+  # while picking, the subtotal it was worked out on (the overall rate when the line taxes
+  # couldn't be read) and the address, so "picked" is taxed at the same place.
+  defp tax_details(q, attrs, user_id) do
+    tax = q.tax_result
+
+    %{"source" => "stripe", "calculation_id" => tax.calculation_id, "tax_cents" => tax.tax_cents,
+      "subtotal_cents" => Payments.cents(q.subtotal), "address" => address_map(tax[:address] || tax_address(user_id, attrs)),
+      "line_taxes" => Payments.line_taxes(tax.calculation_id, tax.shipping_tax_cents)}
+  end
+
+  defp address_map(nil), do: nil
+  defp address_map(address), do: Map.new(address, fn {k, v} -> {to_string(k), v} end)
+
+  # The hold carries the tax it was made with (a few short values: Stripe allows 500
+  # characters per value). The line taxes are read from Stripe when the order is placed.
+  defp put_tax_metadata(metadata, tax) do
+    Map.merge(metadata, %{"tax_source" => "stripe", "tax_cents" => to_string(tax.tax_cents),
+                          "tax_calc" => tax.calculation_id, "tax_ship" => to_string(tax.shipping_tax_cents)})
+  end
+
+  @doc false
+  # The tax a hold was made with, or `{:error, :hold_without_tax}`: a hold with no Stripe tax
+  # on it (missing, malformed, or from before Stripe Tax) never becomes an order. No default.
+  # A 409, not a 5xx: the apps retry 5xx on POST /orders, and retrying can't fix this hold.
+  def held_tax(%{metadata: %{"tax_source" => "stripe", "tax_calc" => "taxcalc_" <> _ = calc} = meta}) do
+    with {tax, ""} when tax >= 0 <- Integer.parse(to_string(meta["tax_cents"])),
+         {ship, ""} when ship >= 0 <- Integer.parse(to_string(meta["tax_ship"])) do
+      {:ok, %{tax_cents: tax, shipping_tax_cents: ship, calculation_id: calc, expires_at: nil, breakdown: []}}
+    else
+      _ -> {:error, :hold_without_tax}
+    end
+  end
+
+  def held_tax(_intent), do: {:error, :hold_without_tax}
 
   @doc """
   Holds the card for this checkout. Returns what the client needs to confirm it.
@@ -421,17 +590,20 @@ defmodule Udo.Payments.Checkout do
   from the order contents, so a changed cart, tip or address gets a new key.
   """
   def start(user, attrs, extra_metadata \\ %{}, opts \\ []) do
-    with {:ok, attrs} <- from_server_cart(user, attrs),
+    with :ok <- open_for_orders(),
+         {:ok, attrs} <- from_server_cart(user, Map.delete(attrs, "tax_details")),
          attrs = put_location(user, attrs),
          attrs = put_road_miles(attrs, hold_miles(attrs, opts[:miles])),
-         %{total: total} = q = price(attrs),
+         {:ok, %{total: total} = q} <- price(attrs, user_id: user.id, limit: {:hold, user.id}),
+         :ok <- shown_tax_ok(attrs, q, user.id),
          :ok <- shown_fees_ok(attrs, q),
          hold = Payments.hold_cents(total),
          metadata =
            extra_metadata
            |> Map.merge(Payments.metadata(user.id, attrs["brand_id"], attrs["cart_id"]))
            |> put_sig(attrs["cart_sig"])
-           |> put_miles_metadata(attrs),
+           |> put_miles_metadata(attrs)
+           |> put_tax_metadata(q.tax_result),
          # Before the intent: no key the client can use means no hold at all.
          {:ok, publishable_key} <- publishable_key(),
          {:ok, intent} <- create_intent(user, hold, metadata, opts[:idempotency_key]) do
@@ -446,6 +618,47 @@ defmodule Udo.Payments.Checkout do
        }}
     end
   end
+
+  @doc """
+  The price `start/4` would hold, with its tax, without holding anything (the web checkout page
+  shows it). Same steps as the hold, so the hold reuses this tax calculation (the cache in
+  `Udo.Payments.calculate_tax/3`) and the customer is held for exactly the tax they saw.
+  `opts[:miles]`: the page's road miles, as for `start/4`.
+  """
+  def quote(user, attrs, opts \\ []) do
+    with :ok <- open_for_orders(),
+         {:ok, attrs} <- from_server_cart(user, Map.delete(attrs, "tax_details")) do
+      attrs = put_location(user, attrs)
+      attrs = put_road_miles(attrs, hold_miles(attrs, opts[:miles]))
+
+      with {:ok, q} <- price(attrs, user_id: user.id, limit: {:quote, user.id}),
+           do: {:ok, Map.put(q, :tax_quote, sign_quote(user.id, q, attrs))}
+    end
+  end
+
+  defp open_for_orders, do: if(Udo.Payments.Tax.paused?(), do: {:error, :paused}, else: :ok)
+
+  # The tax gate: the hold must say which tax the customer saw (`shown_tax_cents`, from the
+  # quote). None: an app build that worked tax out on the phone, asked to update (426). A
+  # different number: the customer saw another tax, so they get the new price first (409).
+  defp shown_tax_ok(attrs, q, user_id) do
+    case parse_cents(attrs["shown_tax_cents"]) do
+      nil -> {:error, :update_app}
+      shown when shown == q.tax_result.tax_cents -> :ok
+      _other -> {:error, {:price_changed, Map.put(q, :tax_quote, sign_quote(user_id, q, attrs))}}
+    end
+  end
+
+  defp parse_cents(n) when is_integer(n) and n >= 0, do: n
+
+  defp parse_cents(n) when is_binary(n) do
+    case Integer.parse(n) do
+      {cents, ""} when cents >= 0 -> cents
+      _ -> nil
+    end
+  end
+
+  defp parse_cents(_n), do: nil
 
   # Stripe keys are account-wide: scoping them to the user means one customer's key
   # can never return another customer's intent. Anything that doesn't look like a
@@ -492,12 +705,15 @@ defmodule Udo.Payments.Checkout do
         {:error, :payment_user_mismatch}
 
       nil ->
-        with {:ok, attrs} <- from_server_cart(user, attrs),
+        with :ok <- open_for_orders(),
+             {:ok, attrs} <- from_server_cart(user, Map.delete(attrs, "tax_details")),
              attrs = put_location(user, attrs),
-             {:ok, intent} <- held_intent(attrs, intent_id),
+             {:ok, intent} <- held_intent(intent_id),
              {:ok, attrs} <- with_held_miles(attrs, intent),
-             :ok <- shown_fees_ok(attrs, price(attrs)) do
-          create(user, priced(attrs), intent_id, intent)
+             {:ok, tax} <- held_tax(intent),
+             {:ok, q} <- price(attrs, user_id: user.id, tax: tax),
+             :ok <- shown_fees_ok(attrs, q) do
+          create(user, put_price(attrs, q, user.id), intent_id, intent)
         else
           error -> refuse(error, user, intent_id)
         end

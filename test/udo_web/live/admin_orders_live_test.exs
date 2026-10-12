@@ -1,6 +1,7 @@
 defmodule UdoWeb.AdminOrdersLiveTest do
   use UdoWeb.ConnCase, async: true
 
+  import Ecto.Query, only: [from: 2]
   import Phoenix.LiveViewTest
   import Udo.ChatFixtures, only: [user!: 0]
 
@@ -72,6 +73,43 @@ defmodule UdoWeb.AdminOrdersLiveTest do
     assert html =~ "Proof of delivery"
     assert html =~ "By the side door"
     assert html =~ "camera_broken"
+  end
+
+  test "an order waiting for a tax address: the reason, days left, the prefilled form, and its checks", %{conn: conn, order: order} do
+    details =
+      Udo.DataCase.stripe_tax_details(%{"todo" => "fix_address", "pending_reason" => "bad_address", "pending_since" => "2026-10-11T12:00:00Z"})
+
+    Repo.update_all(from(o in Order, where: o.id == ^order.id), set: [status: "picked", tax_details: details])
+
+    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+    html = render_click(view, "toggle", %{"id" => order.id})
+
+    assert html =~ "Stripe can&#39;t tax this address (bad_address)"
+    assert html =~ "Card hold: 7 day(s) left."
+    assert has_element?(view, ~s(#tax-address-#{order.id} input[name="a[postal_code]"][value="20500"]))
+
+    # A typo never reaches Stripe: the form says what's wrong.
+    html =
+      view
+      |> form("#tax-address-#{order.id}", a: %{line1: "1 Main St", city: "Washington", state: "ZZ", postal_code: "123"})
+      |> render_submit()
+
+    assert html =~ "a 2-letter US state or DC"
+    assert html =~ "12345 or 12345-6789"
+
+    # "Use this" before a check: nothing happens.
+    assert render_click(view, "use_tax_address", %{"id" => order.id}) =~ "Check tax first."
+  end
+
+  test "Mark reviewed: a day-5 order leaves the review list", %{conn: conn, order: order} do
+    Repo.update_all(from(o in Order, where: o.id == ^order.id),
+      set: [status: "picked", tax_details: Udo.DataCase.stripe_tax_details(%{"charged_with" => "checkout_tax", "review_due" => true})])
+
+    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+    assert render_click(view, "toggle", %{"id" => order.id}) =~ "Charged with the checkout tax on day 5"
+
+    render_click(view, "mark_tax_reviewed", %{"id" => order.id})
+    refute Repo.get!(Order, order.id).tax_details["review_due"]
   end
 
   test "non-admins are sent home", %{customer: customer} do

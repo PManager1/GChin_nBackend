@@ -3,6 +3,7 @@ defmodule UdoWeb.ContactLiveTest do
   use UdoWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
+  import Swoosh.TestAssertions
 
   alias Udo.SiteVariables
 
@@ -37,5 +38,73 @@ defmodule UdoWeb.ContactLiveTest do
 
     refute html =~ "tel:"
     refute html =~ "mailto:"
+  end
+
+  test "shows the new design and skips the layout padding", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/contact")
+
+    assert html =~ "Talk to a"
+    assert has_element?(view, "#contact-page")
+    refute html =~ "sm:py-8 lg:px-8"
+  end
+
+  test "missing name shows an error and sends nothing", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    {:ok, view, _html} = live(conn, ~p"/contact")
+
+    html = submit(view, %{"name" => " ", "reach" => "a@b.com", "message" => "Hi"})
+
+    assert html =~ "Add your name."
+    assert_no_email_sent()
+  end
+
+  test "sends the message to the site-variables contact email", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    {:ok, view, _html} = live(conn, ~p"/contact")
+
+    view |> element("button[phx-value-role='Driver']") |> render_click()
+
+    html =
+      submit(view, %{"name" => "Sam Lee", "reach" => "sam@x.com", "message" => "Can I drive?"})
+
+    assert html =~ "Thanks, Sam."
+    assert html =~ "sam@x.com"
+
+    assert_email_sent(fn email ->
+      assert email.to == [{"", "help@acme.com"}]
+      assert email.reply_to == {"", "sam@x.com"}
+      assert email.subject =~ "Driver"
+      assert email.text_body =~ "Sam Lee"
+      assert email.text_body =~ "Can I drive?"
+    end)
+  end
+
+  test "no contact email set: shows an error and sends nothing", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/contact")
+
+    html = submit(view, %{"name" => "Sam", "reach" => "sam@x.com", "message" => "Hi"})
+
+    assert html =~ "Couldn&#39;t send right now."
+    assert_no_email_sent()
+  end
+
+  test "filled honeypot looks sent but sends nothing", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    {:ok, view, _html} = live(conn, ~p"/contact")
+
+    html =
+      submit(view, %{
+        "name" => "Bot",
+        "reach" => "bot@x.com",
+        "message" => "Buy",
+        "website" => "spam.com"
+      })
+
+    assert html =~ "Thanks, Bot."
+    assert_no_email_sent()
+  end
+
+  defp submit(view, fields) do
+    view |> form("#contact-form", contact: fields) |> render_submit()
   end
 end

@@ -169,7 +169,9 @@ defmodule Udo.Orders do
 
   # Every part the client sent, never the street alone: a bare "123 Main St" could
   # geocode to any city. A street line with commas is already a full address.
-  defp full_address(%{} = delivery) do
+  @doc false
+  # The one-line address an old app build sent (Udo.Payments.Checkout taxes by it too).
+  def full_address(%{} = delivery) do
     street = delivery["street"] |> to_string() |> String.trim()
 
     rest =
@@ -184,7 +186,7 @@ defmodule Udo.Orders do
     end
   end
 
-  defp full_address(_delivery), do: nil
+  def full_address(_delivery), do: nil
 
   @doc """
   Puts server-resolved coordinates (`check_delivery_address/2`) on the order's
@@ -744,7 +746,9 @@ defmodule Udo.Orders do
          {brand, location} <- mock_store(type) || {:error, :no_store},
          [_ | _] = lines <- mock_lines(type, brand) do
       subtotal = lines |> Enum.map(& &1["line_total"]) |> Udo.Money.sum()
-      tax = Udo.Money.mult(subtotal, "0.06")
+      # A stubbed tax calculation: $0, marked "mock". No Stripe call and never a rate; mock
+      # orders have no card hold and never record a Stripe tax transaction.
+      tax = Udo.Money.zero()
       fees = %{delivery_fee: "5.00", service_fee: "1.50", tip: "2.00"}
       total = Udo.Money.sum([subtotal, tax, fees.delivery_fee, fees.service_fee, fees.tip])
 
@@ -760,6 +764,7 @@ defmodule Udo.Orders do
           total_amount: total,
           item_count: lines |> Enum.map(& &1["qty"]) |> Enum.sum(),
           items_snapshot: lines,
+          tax_details: %{"source" => "mock", "tax_cents" => 0},
           delivery_notes: @mock_note,
           delivery_address: %{
             "street" => "[MOCK] 100 Test St",

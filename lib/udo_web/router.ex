@@ -65,6 +65,7 @@ defmodule UdoWeb.Router do
         live "/about", AboutLive, :index
         live "/owner", OwnerLive, :index
         live "/contact", ContactLive, :index
+        live "/journey", JourneyLive, :index
         live "/admin", AdminLive, :index
         live "/admin/orders", AdminOrdersLive, :index
         live "/admin/users", AdminUsersLive, :index
@@ -279,6 +280,7 @@ end
 
     # Card hold for a checkout; then POST /orders with paymentIntentId.
     post "/payments/intents", PaymentController, :create_intent
+    post "/payments/quote", PaymentController, :quote
     # The publishable key for card flows outside checkout (Add Payment Method, Wallet).
     get "/payments/config", PaymentController, :config
 

@@ -64,6 +64,11 @@ config :udo, Udo.Mailer, adapter: Swoosh.Adapters.Local
 config :udo, :payments_adapter, Udo.Payments.Stripe
 config :udo, :auth_buffer, "0.15"
 
+# Stripe Tax, per country: "exclusive" adds tax on top of the price (Udo.Payments.tax_behavior/1).
+# A country not listed can't be taxed (checkout is refused). Only "exclusive" is supported by the
+# order totals; "inclusive" stops the server at boot (Udo.Payments.check_tax_behavior!/1).
+config :udo, :tax_behavior, %{"US" => "exclusive"}
+
 # Background jobs for picking and payments: set per environment in runtime.exs
 # (SWEEPER_ENABLED). Dev shares the Supabase DB with production, so it's off there.
 config :udo, :sweeper, false

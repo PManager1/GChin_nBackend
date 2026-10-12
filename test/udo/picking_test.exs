@@ -29,6 +29,7 @@ defmodule Udo.PickingTest do
           total_amount: "11.89",
           delivery_address: %{"street" => "1 Main St"},
           items_snapshot: items,
+          tax_details: Udo.DataCase.stripe_tax_details(),
           status: "confirmed"
         },
         extra

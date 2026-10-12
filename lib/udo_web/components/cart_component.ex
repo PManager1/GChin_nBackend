@@ -163,8 +163,8 @@ defmodule UdoWeb.CartComponent do
               <span class="font-semibold text-gray-900">${@summary.service_fee}</span>
             </div>
             <div class="flex justify-between text-xs text-gray-700 font-medium">
-              <span>Estimated tax</span>
-              <span class="font-semibold text-gray-900">${@summary.tax}</span>
+              <span>Tax</span>
+              <span id="cart-tax" class="font-semibold text-gray-500">Tax calculated at checkout</span>
             </div>
             <div class="rounded-xl bg-orange-50 p-3 mt-1">
               <div class="flex justify-between text-sm font-semibold text-gray-900">
@@ -196,7 +196,7 @@ defmodule UdoWeb.CartComponent do
             </div>
             <div class="flex justify-between items-center text-sm pt-2 font-bold text-gray-900">
               <div class="flex items-center gap-2">
-                <span>Total</span>
+                <span>Total before tax</span>
                 <button type="button" phx-click="clear_cart" phx-target={@myself} class="text-xs font-semibold text-gray-400 hover:text-red-500 cursor-pointer underline">clear cart</button>
               </div>
               <span class="text-base font-extrabold">${Udo.Money.sum([@summary.total, tip_amount(@summary.subtotal, @tip_pct, @custom_tip)])}</span>
