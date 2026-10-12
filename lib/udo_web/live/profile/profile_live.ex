@@ -353,11 +353,11 @@ defmodule UdoWeb.ProfileLive do
 @impl true
   def render(assigns) do
     ~H"""
-    <div class="min-h-screen bg-gray-50 py-4 sm:py-8">
+    <div class="min-h-screen bg-[#F3F5EF] py-4 sm:py-8">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="mb-8">
-          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Profile</h1>
-          <p class="text-gray-600">Manage your account Profile and preferences</p>
+          <h1 class="text-2xl sm:text-3xl font-bold text-[#15211B] mb-2">Profile</h1>
+          <p class="text-[#5A6A61]">Manage your account Profile and preferences</p>
         </div>
 
         <!-- Optional Debug View: Remove once verified
@@ -370,9 +370,9 @@ defmodule UdoWeb.ProfileLive do
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <!-- Left Sidebar Profile Card with Profile Image -->
           <div class="lg:col-span-4">
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-[#D6DDD3] overflow-hidden">
               <!-- Top Banner Header -->
-              <div class="h-20 bg-gradient-to-r from-orange-500 to-amber-500 relative"></div>
+              <div class="h-20 bg-gradient-to-r from-[#1E6E47] to-[#2F8A5C] relative"></div>
 
               <div class="px-6 pb-6 pt-0 relative">
                 <!-- Profile Image Avatar Container -->
@@ -385,7 +385,7 @@ defmodule UdoWeb.ProfileLive do
                         class="w-24 h-24 rounded-full border-4 border-white object-cover shadow-md bg-white"
                       />
                     <% else %>
-                      <div class="w-24 h-24 rounded-full border-4 border-white bg-orange-100 flex items-center justify-center text-orange-600 shadow-md">
+                      <div class="w-24 h-24 rounded-full border-4 border-white bg-[#E3EEE6] flex items-center justify-center text-[#1E6E47] shadow-md">
                         <svg class="w-14 h-14" fill="currentColor" viewBox="0 0 24 24">
                           <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
                         </svg>
@@ -401,23 +401,23 @@ defmodule UdoWeb.ProfileLive do
 
                 <!-- User Metadata -->
                 <div class="text-center mb-6">
-                  <h3 class="text-xl font-bold text-gray-900">
+                  <h3 class="text-xl font-bold text-[#15211B]">
                     <%= " #{@profile[:first_name] || @profile["first_name"] || ""} #{@profile[:last_name] || @profile["last_name"] || ""} " |> String.trim() |> case do "" -> "User"; name -> name end %>
                   </h3>
-                  <p class="text-sm text-gray-500 mt-1">
+                  <p class="text-sm text-[#5A6A61] mt-1">
                     <%= format_phone_display(@profile[:phone_number] || @profile["phone_number"] || "") %>
                   </p>
                 </div>
 
                 <!-- Metrics / Stats Row -->
-                <div class="grid grid-cols-2 gap-4 py-4 border-t border-b border-gray-100 mb-6 text-center">
+                <div class="grid grid-cols-2 gap-4 py-4 border-t border-b border-[#D6DDD3] mb-6 text-center">
                   <div>
-                    <span class="block text-lg font-bold text-gray-900"><%= @profile[:reviews_count] || @profile["reviews_count"] || 0 %></span>
-                    <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Reviews</span>
+                    <span class="block text-lg font-bold text-[#15211B]"><%= @profile[:reviews_count] || @profile["reviews_count"] || 0 %></span>
+                    <span class="block text-xs font-medium text-[#5A6A61] uppercase tracking-wider">Reviews</span>
                   </div>
                   <div>
-                    <span class="block text-lg font-bold text-gray-900"><%= @profile[:verification_status] || @profile["verification_status"] || "Verified" %></span>
-                    <span class="block text-xs font-medium text-gray-500 uppercase tracking-wider">Status</span>
+                    <span class="block text-lg font-bold text-[#15211B]"><%= @profile[:verification_status] || @profile["verification_status"] || "Verified" %></span>
+                    <span class="block text-xs font-medium text-[#5A6A61] uppercase tracking-wider">Status</span>
                   </div>
                 </div>
 
@@ -439,53 +439,53 @@ defmodule UdoWeb.ProfileLive do
 
           <!-- Right Column Content (Your original Account Information Form) -->
           <div class="lg:col-span-8 space-y-6">
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-              <h2 class="text-xl font-bold text-gray-900 mb-4">Account Information</h2>
+            <div class="bg-white rounded-2xl shadow-sm border border-[#D6DDD3] p-6">
+              <h2 class="text-xl font-bold text-[#15211B] mb-4">Account Information</h2>
                  <form phx-submit="save_account" class="space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                  <label class="block text-sm font-medium text-[#15211B] mb-2">First Name</label>
                   <input
                     type="text"
                     name="first_name"
                     value={@profile[:first_name] || @profile["first_name"] || ""}
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    class="w-full px-4 py-3 border border-[#D6DDD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6E47]"
                   />
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                  <label class="block text-sm font-medium text-[#15211B] mb-2">Last Name</label>
                   <input
                     type="text"
                     name="last_name"
                     value={@profile[:last_name] || @profile["last_name"] || ""}
-                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    class="w-full px-4 py-3 border border-[#D6DDD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6E47]"
                   />
                 </div>
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                <label class="block text-sm font-medium text-[#15211B] mb-2">Email Address</label>
                 <input
                   type="email"
                   name="email"
                   value={@profile[:email] || @profile["email"] || ""}
-                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  class="w-full px-4 py-3 border border-[#D6DDD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6E47]"
                 />
               </div>
 
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                <label class="block text-sm font-medium text-[#15211B] mb-2">Phone Number</label>
                 <input
                   type="tel"
                   name="phone_number"
                   value={@current_user && @current_user.phone || ""}
-                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  class="w-full px-4 py-3 border border-[#D6DDD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6E47]"
                 />
               </div>
 
               <button
                 type="submit"
-                class="bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+                class="bg-[#1E6E47] hover:bg-[#185A39] text-white font-semibold py-3 px-6 rounded-lg transition-colors"
               >
                 Save Changes
               </button>
@@ -515,9 +515,22 @@ defmodule UdoWeb.ProfileLive do
     # Inject the phone directly from current_user
     profile = Map.put(profile, :phone_number, (socket.assigns.current_user && socket.assigns.current_user.phone) || "")
 
+    profile = Map.put(profile, :email, shown_email(profile, socket.assigns.current_user))
+
     socket
     |> assign(:profile, profile)
     |> assign(:profile_loading, false)
+  end
+
+  @doc """
+  The email shown on the page. The sign-in email lives on `users.email`; `profiles.email`
+  is only set once the user saves this form. Show the saved one, else the sign-in one.
+  """
+  def shown_email(profile, user) do
+    case profile[:email] || profile["email"] do
+      saved when is_binary(saved) and saved != "" -> saved
+      _ -> (user && user.email) || ""
+    end
   end
 
   defp toast_notification(socket, message, kind \\ "success") do
