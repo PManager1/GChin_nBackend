@@ -77,24 +77,28 @@ defmodule UdoWeb.ContactLive do
     assign(socket, sent: %{first_name: first, reach: reach}, error: nil)
   end
 
-  # Sends the message to the Contact Us email from /admin/site-variables.
-  # Logs only that it failed: never the message or the phone number.
   defp send_contact_email(%{"role" => role, "name" => name, "reach" => reach, "message" => msg}) do
+    email_contact(
+      "Contact form: #{role} – #{name}",
+      "I'm a: #{role}\nName: #{name}\nEmail or phone: #{reach}\n\n#{msg}\n",
+      reach
+    )
+  end
+
+  @doc """
+  Emails `text` to the Contact Us email from /admin/site-variables. Also used by StoreClaimLive.
+  `reply_to` is used when it looks like an email. Returns :ok or :error.
+  Logs only that it failed: never the message or the phone number.
+  """
+  def email_contact(subject, text, reply_to) do
     case Udo.SiteVariables.contact()["contact_email"] do
       to when to in [nil, ""] ->
-        Logger.warning("Contact form email not sent: no contact email in site variables")
+        Logger.warning("Contact email not sent: no contact email in site variables")
         :error
 
       to ->
-        email =
-          Swoosh.Email.new(
-            to: to,
-            from: to,
-            subject: "Contact form: #{role} – #{name}",
-            text_body: "I'm a: #{role}\nName: #{name}\nEmail or phone: #{reach}\n\n#{msg}\n"
-          )
-
-        email = if reach =~ "@", do: Swoosh.Email.reply_to(email, reach), else: email
+        email = Swoosh.Email.new(to: to, from: to, subject: subject, text_body: text)
+        email = if reply_to =~ "@", do: Swoosh.Email.reply_to(email, reply_to), else: email
 
         try do
           case Udo.Mailer.deliver(email) do
@@ -102,16 +106,16 @@ defmodule UdoWeb.ContactLive do
               :ok
 
             {:error, _} ->
-              Logger.warning("Contact form email not sent: mailer error")
+              Logger.warning("Contact email not sent: mailer error")
               :error
           end
         rescue
           _ ->
-            Logger.warning("Contact form email not sent: mailer raised")
+            Logger.warning("Contact email not sent: mailer raised")
             :error
         catch
           :exit, _ ->
-            Logger.warning("Contact form email not sent: mailer not running")
+            Logger.warning("Contact email not sent: mailer not running")
             :error
         end
     end
@@ -166,6 +170,9 @@ defmodule UdoWeb.ContactLive do
             </h1>
             <p class="mt-5 text-lg text-o-muted max-w-sm">
               Most messages are answered by Jay, the founder. Usually the same day.
+
+              Jay fix - give them the option to hand over their phone number and I'll call them or they can call me direcly , ask them if they want me to call them now ?? On  my
+              number.
             </p>
 
             <div id="contact-info">

@@ -1,0 +1,374 @@
+defmodule UdoWeb.StoreClaimLive do
+  use UdoWeb, :live_view
+
+  # /storeclaim — restaurant owners claim their business. Design copied from testPages/ClaimPage.html
+  # (same way as ContactLive). The claim is emailed to the Contact Us email from /admin/site-variables
+  # (ContactLive.email_contact/3); Jay then calls the restaurant to confirm.
+  # ?ref=CODE prefills the referral code (from a QR or link).
+  # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #claim-page.
+
+  @roles ["Owner", "Manager"]
+  @empty %{
+    "name" => "",
+    "phone" => "",
+    "email" => "",
+    "business" => "",
+    "address" => "",
+    "ref" => "",
+    "terms" => "false",
+    "website" => ""
+  }
+
+  on_mount {UdoWeb.UserAuth, :mount_current_user}
+
+  @impl true
+  def mount(params, _session, socket) do
+    ref = params["ref"] |> to_string() |> String.trim() |> String.upcase() |> String.slice(0, 30)
+
+    {:ok,
+     assign(socket,
+       page_title: "Claim your business",
+       cart_count: 0,
+       current_address: nil,
+       full_bleed: true,
+       roles: @roles,
+       role: hd(@roles),
+       sent: nil,
+       error: nil,
+       form: to_form(%{@empty | "ref" => ref}, as: :claim)
+     ), layout: {UdoWeb.Layouts, :app}}
+  end
+
+  @impl true
+  def handle_event("pick_role", %{"role" => role}, socket) when role in @roles do
+    {:noreply, assign(socket, role: role)}
+  end
+
+  def handle_event("send", %{"claim" => params}, socket) do
+    params = Map.new(@empty, fn {k, _} -> {k, String.trim(params[k] || "")} end)
+    params = %{params | "ref" => params["ref"] |> String.upcase() |> String.slice(0, 30)}
+    socket = assign(socket, form: to_form(params, as: :claim))
+
+    case problem(params) do
+      nil ->
+        # Honeypot: people can't see this field, bots fill it. Act sent, send nothing.
+        if params["website"] != "" do
+          {:noreply, sent(socket, params)}
+        else
+          case send_claim_email(Map.put(params, "role", socket.assigns.role)) do
+            :ok ->
+              {:noreply, sent(socket, params)}
+
+            :error ->
+              {:noreply, assign(socket, error: "Couldn't send right now. Please try again soon.")}
+          end
+        end
+
+      msg ->
+        {:noreply, assign(socket, error: msg)}
+    end
+  end
+
+  defp problem(p) do
+    cond do
+      p["name"] == "" ->
+        "Add your name."
+
+      String.length(String.replace(p["phone"], ~r/\D/, "")) < 10 ->
+        "Add a phone number with area code."
+
+      !(p["email"] =~ ~r/^\S+@\S+\.\S+$/) ->
+        "Add a valid email address."
+
+      p["business"] == "" ->
+        "Add the business name."
+
+      p["address"] == "" ->
+        "Add the business address."
+
+      p["terms"] != "true" ->
+        "Accept the merchant terms to continue."
+
+      true ->
+        nil
+    end
+  end
+
+  defp sent(socket, %{"name" => name, "business" => biz, "email" => email}) do
+    first = name |> String.split() |> hd()
+    assign(socket, sent: %{first_name: first, business: biz, email: email}, error: nil)
+  end
+
+  defp send_claim_email(p) do
+    UdoWeb.ContactLive.email_contact(
+      "Store claim: #{p["business"]} (#{p["role"]})",
+      """
+      I am the: #{p["role"]}
+      Name: #{p["name"]}
+      Phone: #{p["phone"]}
+      Email: #{p["email"]}
+      Business: #{p["business"]}
+      Address: #{p["address"]}
+      Referral code: #{if p["ref"] == "", do: "-", else: p["ref"]}
+      Agreed to merchant terms: yes
+      """,
+      p["email"]
+    )
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      #claim-page {
+        --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+        --accent: #1E6E47; --accent-fg: #FFFFFF; --hot: #D9482B; --tint: #E3EEE6;
+        --shadow: rgba(21,33,27,.12);
+      }
+      [data-theme="dark"] #claim-page {
+        --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+        --accent: #4CC08A; --accent-fg: #0C1510; --hot: #FF7A5C; --tint: #1F3328;
+        --shadow: rgba(0,0,0,.45); color-scheme: dark;
+      }
+      #claim-page { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
+      #claim-page h1 { text-wrap: balance; }
+      #claim-page .field { width: 100%; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; padding: .7rem 0; color: var(--ink); border-radius: 0; box-shadow: none; }
+      #claim-page .field::placeholder { color: var(--muted); opacity: .7; }
+      #claim-page .field:focus { outline: none; border-bottom-color: var(--accent); }
+      #claim-page .pill[aria-checked="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      #claim-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      @keyframes claim-rise { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
+      #claim-page .rise { animation: claim-rise .4s cubic-bezier(.2,.8,.2,1); }
+      @media (prefers-reduced-motion: reduce) { #claim-page .rise { animation: none; } }
+    </style>
+
+    <div id="claim-page">
+      <div class="px-4 sm:px-6">
+        <header class="max-w-5xl mx-auto py-6">
+          <a href="#top" class="font-o-display font-extrabold text-2xl tracking-tight">{Udo.SiteVariables.company_name()}</a>
+        </header>
+
+        <main
+          id="top"
+          class="max-w-5xl mx-auto grid lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-20 items-start py-10 sm:py-16"
+        >
+          <!-- Left -->
+          <section class="min-w-0 lg:sticky lg:top-10">
+            <h1 class="font-o-display font-extrabold text-5xl sm:text-6xl leading-[1.02] tracking-tight">
+              Claim your<br />restaurant.
+            </h1>
+            <p class="mt-5 text-lg text-o-muted max-w-sm">
+              Tell us who you are. We confirm by phone before you get access to menus and orders.
+            </p>
+
+            <ol class="mt-10 grid gap-6 max-w-sm">
+              <li
+                :for={
+                  {title, text, n} <- [
+                    {"Send your claim", "Your details and the business you own or manage.", 1},
+                    {"We call to confirm",
+                     "A short call to the restaurant's public number, usually within a business day.",
+                     2},
+                    {"You get access", "Manage your menu, orders and payouts.", 3}
+                  ]
+                }
+                class="flex gap-4"
+              >
+                <span class="font-o-display font-bold text-o-accent w-5 shrink-0">{n}</span>
+                <div>
+                  <div class="font-semibold">{title}</div>
+                  <div class="text-o-muted text-sm mt-0.5">{text}</div>
+                </div>
+              </li>
+            </ol>
+            <p class="mt-10 text-sm text-o-muted max-w-sm">$1 flat per order. No monthly fees.</p>
+          </section>
+
+          <!-- Right: form -->
+          <section
+            class="min-w-0 rounded-3xl bg-o-surface border border-o-line p-6 sm:p-10"
+            style="box-shadow: 0 30px 60px -40px var(--shadow)"
+          >
+            <.form
+              :if={!@sent}
+              for={@form}
+              id="claim-form"
+              phx-submit="send"
+              class="grid gap-7"
+              novalidate
+            >
+              <div>
+                <div id="roleLabel" class="text-sm font-semibold">I am the</div>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="roleLabel"
+                  id="roles"
+                  class="flex flex-wrap gap-2 mt-3"
+                >
+                  <button
+                    :for={r <- @roles}
+                    type="button"
+                    role="radio"
+                    aria-checked={to_string(r == @role)}
+                    phx-click="pick_role"
+                    phx-value-role={r}
+                    class="pill rounded-full border border-o-line px-4 py-2 text-sm font-medium transition-colors"
+                  >{r}</button>
+                </div>
+              </div>
+              <div>
+                <label for="fName" class="text-sm font-semibold">Your name</label>
+                <input
+                  id="fName"
+                  name={@form[:name].name}
+                  value={@form[:name].value}
+                  class="field"
+                  autocomplete="name"
+                  maxlength="100"
+                  placeholder="Full name"
+                />
+              </div>
+              <div class="grid sm:grid-cols-2 gap-7">
+                <div>
+                  <label for="fPhone" class="text-sm font-semibold">Phone</label>
+                  <input
+                    id="fPhone"
+                    type="tel"
+                    name={@form[:phone].name}
+                    value={@form[:phone].value}
+                    class="field"
+                    autocomplete="tel"
+                    maxlength="30"
+                    placeholder="(202) 555-0100"
+                  />
+                </div>
+                <div>
+                  <label for="fEmail" class="text-sm font-semibold">Email</label>
+                  <input
+                    id="fEmail"
+                    type="email"
+                    name={@form[:email].name}
+                    value={@form[:email].value}
+                    class="field"
+                    autocomplete="email"
+                    maxlength="200"
+                    placeholder="you@restaurant.com"
+                  />
+                </div>
+              </div>
+              <div>
+                <label for="fBiz" class="text-sm font-semibold">Business name</label>
+                <input
+                  id="fBiz"
+                  name={@form[:business].name}
+                  value={@form[:business].value}
+                  class="field"
+                  maxlength="150"
+                  placeholder="As customers know it"
+                />
+              </div>
+              <div>
+                <label for="fAddr" class="text-sm font-semibold">Business address</label>
+                <input
+                  id="fAddr"
+                  name={@form[:address].name}
+                  value={@form[:address].value}
+                  class="field"
+                  autocomplete="street-address"
+                  maxlength="250"
+                  placeholder="Street, city, ZIP"
+                />
+              </div>
+              <div>
+                <label for="fRef" class="text-sm font-semibold">
+                  Referral code <span class="font-normal text-o-muted">(optional)</span>
+                </label>
+                <input
+                  id="fRef"
+                  name={@form[:ref].name}
+                  value={@form[:ref].value}
+                  class="field uppercase"
+                  maxlength="30"
+                  autocomplete="off"
+                  placeholder="Who sent you?"
+                />
+              </div>
+              <label class="flex items-start gap-3 text-sm">
+                <input type="hidden" name={@form[:terms].name} value="false" />
+                <input
+                  id="fTerms"
+                  type="checkbox"
+                  name={@form[:terms].name}
+                  value="true"
+                  checked={@form[:terms].value == "true"}
+                  class="mt-1 w-4 h-4"
+                  style="accent-color: var(--accent)"
+                />
+                <span>
+                  I agree to the
+                  <a href="#" class="font-semibold text-o-accent underline">merchant terms</a>
+                  and confirm I'm authorized to act for this business.
+                </span>
+              </label>
+              <%!-- Honeypot: hidden from people, bots fill it in. --%>
+              <div class="hidden" aria-hidden="true">
+                <label for="fWebsite">Website</label>
+                <input
+                  id="fWebsite"
+                  name={@form[:website].name}
+                  value={@form[:website].value}
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
+              <p :if={@error} id="formErr" class="text-sm text-o-hot -mt-3" role="alert">{@error}</p>
+              <button
+                type="submit"
+                phx-disable-with="Sending…"
+                class="justify-self-start rounded-full bg-o-accent text-o-accentfg font-semibold px-7 py-3.5"
+              >
+                Send claim
+              </button>
+            </.form>
+
+            <div :if={@sent} id="sent" class="rise py-6">
+              <span class="w-12 h-12 rounded-full bg-o-accent text-o-accentfg grid place-items-center"><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+              ><path d="m5 12 4.5 4.5L19 7" /></svg></span>
+              <h2 class="font-o-display font-bold text-3xl mt-5">
+                Claim received, {@sent.first_name}.
+              </h2>
+              <p class="text-o-muted mt-2">
+                We'll call <span class="text-o-ink font-semibold">{@sent.business}</span>
+                to confirm you're the owner. You'll hear from us at <span class="text-o-ink font-semibold">{@sent.email}</span>.
+              </p>
+              <div class="mt-6 inline-flex items-center gap-2 rounded-full bg-o-tint px-4 py-2 text-sm font-semibold text-o-accent">
+                Status: pending verification
+              </div>
+              <p class="text-sm text-o-muted mt-4">
+                Until you're approved, you can't edit menus, prices or payout details.
+              </p>
+            </div>
+          </section>
+        </main>
+
+        <footer class="max-w-5xl mx-auto py-8 text-sm text-o-muted border-t border-o-line flex flex-wrap justify-between gap-3">
+          <span>Fair delivery for DC restaurants and drivers</span>
+          <span>Washington, DC</span>
+        </footer>
+      </div>
+    </div>
+    """
+  end
+end
