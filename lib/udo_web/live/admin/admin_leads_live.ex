@@ -1,0 +1,218 @@
+defmodule UdoWeb.AdminLeadsLive do
+  use UdoWeb, :live_view
+
+  # /admin/leads — people who asked us to get in touch (Udo.Leads): Talk to Jay call-back
+  # requests now, other sources later. Call them (tap the phone), then check them off.
+  # Open leads first, newest first; done ones dimmed below. Filters live in the URL,
+  # so /admin/leads?kind=restaurant can be bookmarked.
+
+  alias Udo.Leads
+
+  on_mount {UdoWeb.AdminLive, :require_admin}
+
+  @page_size 50
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     assign(socket,
+       page_title: "Leads · Admin",
+       limit: @page_size,
+       kinds: Udo.Lead.kinds(),
+       sources: Leads.sources()
+     ), layout: {UdoWeb.Layouts, :admin}}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    filters = Map.take(params, ["source", "kind"])
+    {:noreply, socket |> assign(filters: filters, limit: @page_size) |> load()}
+  end
+
+  defp load(socket) do
+    leads = Leads.list(socket.assigns.filters, socket.assigns.limit)
+
+    assign(socket,
+      open: Enum.filter(leads, &(&1.status == "open")),
+      done: Enum.filter(leads, &(&1.status == "done")),
+      repeats: Leads.repeat_counts(leads),
+      more?: length(leads) == socket.assigns.limit
+    )
+  end
+
+  @impl true
+  def handle_event("filter", params, socket) do
+    query = params |> Map.take(["source", "kind"]) |> Enum.reject(fn {_k, v} -> v == "" end)
+    {:noreply, push_patch(socket, to: ~p"/admin/leads?#{query}")}
+  end
+
+  def handle_event("more", _params, socket) do
+    {:noreply, socket |> assign(limit: socket.assigns.limit + @page_size) |> load()}
+  end
+
+  def handle_event("toggle", %{"id" => id}, socket) do
+    admin_only(socket, fn admin ->
+      Leads.toggle_check(id, admin.id)
+      load(socket)
+    end)
+  end
+
+  def handle_event("delete", %{"id" => id}, socket) do
+    admin_only(socket, fn _admin ->
+      Leads.delete(id)
+      socket |> load() |> put_flash(:info, "Lead deleted.")
+    end)
+  end
+
+  defp admin_only(socket, fun) do
+    admin = socket.assigns[:current_user]
+
+    if Udo.Admin.AdminUsers.admin?(admin),
+      do: {:noreply, fun.(admin)},
+      else: {:noreply, put_flash(socket, :error, "Admins only.")}
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-center gap-3 mb-1">
+        <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+        </.link>
+        <h1 class="text-2xl font-bold text-gray-900">📇 Leads</h1>
+      </div>
+      <p class="text-sm text-gray-500 mb-4">
+        {length(@open)} open. Tap a phone to call, then check it off.
+      </p>
+
+      <form id="leads-filter" phx-change="filter" class="flex flex-wrap gap-3 mb-6">
+        <select name="source" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">
+          <option value="">All sources</option>
+          <option :for={s <- @sources} value={s} selected={@filters["source"] == s}>{s}</option>
+        </select>
+        <select name="kind" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">
+          <option value="">All kinds</option>
+          <option :for={k <- @kinds} value={k} selected={@filters["kind"] == k}>{k}</option>
+        </select>
+      </form>
+
+      <.leads_table id="leads-open" leads={@open} repeats={@repeats} empty="No open leads." />
+
+      <div :if={@done != []} class="mt-8 opacity-60">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-2">Done</h2>
+        <.leads_table id="leads-done" leads={@done} repeats={@repeats} empty="" />
+      </div>
+
+      <button
+        :if={@more?}
+        id="leads-more"
+        type="button"
+        phx-click="more"
+        class="mt-6 px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-semibold hover:bg-gray-50"
+      >
+        Load more
+      </button>
+    </div>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :leads, :list, required: true
+  attr :repeats, :map, required: true
+  attr :empty, :string, required: true
+
+  defp leads_table(assigns) do
+    ~H"""
+    <div id={@id} class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-gray-50 border-b border-gray-200">
+              <th class="text-left px-4 py-3 font-semibold text-gray-700">Name</th>
+              <th class="text-left px-4 py-3 font-semibold text-gray-700">Phone</th>
+              <th class="text-left px-4 py-3 font-semibold text-gray-700">Date / Time</th>
+              <th class="text-left px-4 py-3 font-semibold text-gray-700">Source page</th>
+              <th class="text-left px-4 py-3 font-semibold text-gray-700">Kind</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :if={@leads == [] and @empty != ""}>
+              <td colspan="6" class="text-center px-4 py-8 text-gray-400">{@empty}</td>
+            </tr>
+            <tr :for={l <- @leads} id={"lead-#{l.id}"} class="border-b border-gray-100">
+              <td class="px-4 py-3 text-gray-900">
+                {l.name}
+                <span
+                  :if={(@repeats[l.id] || 1) > 1}
+                  class="ml-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full"
+                >
+                  {ordinal(@repeats[l.id])} request
+                </span>
+                <span
+                  :if={l.data["text"] == "failed"}
+                  class="ml-1 text-xs font-semibold text-white bg-red-600 px-2 py-0.5 rounded-full"
+                >
+                  Text failed
+                </span>
+              </td>
+              <td class="px-4 py-3">
+                <a
+                  :if={l.phone}
+                  href={"tel:+1" <> l.phone}
+                  class="text-orange-600 font-semibold hover:underline"
+                >
+                  {Leads.format_phone(l.phone)}
+                </a>
+                <span :if={!l.phone && l.email}>{l.email}</span>
+              </td>
+              <td class="px-4 py-3 text-gray-700">{format_time(l.inserted_at)}</td>
+              <td class="px-4 py-3 text-gray-700 font-mono text-xs">{l.data["page"] || "—"}</td>
+              <td class="px-4 py-3 text-gray-700">{l.kind} · {l.source}</td>
+              <td class="px-4 py-3">
+                <div class="flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    phx-click="delete"
+                    phx-value-id={l.id}
+                    data-confirm="Delete this lead? This can't be undone."
+                    class="text-xs text-gray-400 hover:text-red-600"
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    phx-click="toggle"
+                    phx-value-id={l.id}
+                    title={if l.status == "done", do: "Undo", else: "Mark done"}
+                    aria-label={if l.status == "done", do: "Undo", else: "Mark done"}
+                    class={[
+                      "w-8 h-8 rounded-full border-2 grid place-items-center",
+                      l.status == "done" && "bg-green-600 border-green-600 text-white",
+                      l.status != "done" &&
+                        "border-gray-300 text-transparent hover:border-green-600 hover:text-green-600"
+                    ]}
+                  >
+                    ✓
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    """
+  end
+
+  defp ordinal(n) when rem(n, 100) in 11..13, do: "#{n}th"
+  defp ordinal(n) when rem(n, 10) == 1, do: "#{n}st"
+  defp ordinal(n) when rem(n, 10) == 2, do: "#{n}nd"
+  defp ordinal(n) when rem(n, 10) == 3, do: "#{n}rd"
+  defp ordinal(n), do: "#{n}th"
+
+  defp format_time(dt), do: Calendar.strftime(dt, "%b %-d, %Y, %I:%M %p") <> " UTC"
+end

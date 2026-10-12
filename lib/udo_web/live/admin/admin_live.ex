@@ -26,10 +26,11 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🎁", title: "AppData", description: "User analytics, referral tracking, and campus logistics.", badge: "PAGE", links: [{"Open Rewards →", "/admin/rewards"}, {"Open AppData →", "/admin/appdata"}]},
     %{icon: "📍", title: "Downloads", description: "View where users opened the app after download.", badge: "PAGE", links: [{"Open Downloads →", "/admin/downloads"}]},
     %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/admin/zone-interests", :here}]},
+    %{icon: "📇", title: "Leads", description: "Talk to Jay call requests and other leads. Call, then check off.", badge: "PAGE", links: [{"Open Leads →", "/admin/leads", :here}]},
     %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
     %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Internal Model →", "/Model-Internal"}]},
     %{icon: "💵", title: "Pricing", description: "Grocery prices: delivery per mile, service fee, min fees per order and driver pay per item.", badge: "PAGE", links: [{"Open Pricing →", "/admin/pricing", :here}]},
-    %{icon: "🌐", title: "Site Variables", description: "Site-wide info: company name on every page, Contact Us phone and email.", badge: "PAGE", links: [{"Open Site Variables →", "/admin/site-variables", :here}]},
+    %{icon: "🌐", title: "Site Variables", description: "Site-wide info: company name on every page, Contact Us phone and email, Talk to Jay phone and hours.", badge: "PAGE", links: [{"Open Site Variables →", "/admin/site-variables", :here}]},
     %{icon: "🔔", title: "Push Notifications", description: "Send push notifications to iOS users."},
     %{icon: "🔍", title: "Search Overlay API", description: "CRUD + toggle for search overlay items."},
     %{icon: "🖼️", title: "Profile Images", description: "Update provider profile images."},
@@ -102,7 +103,9 @@ defmodule UdoWeb.AdminLive do
        sent_notifications: [],
        card_order: with_new_cards(saved["cardOrder"], @card_ids),
        # Picked orders waiting for Stripe's tax: nothing is charged until Stripe answers.
-       tax: Udo.Payments.Tax.admin_summary()
+       tax: Udo.Payments.Tax.admin_summary(),
+       # Leads card: red "N open" so unchecked call requests stand out.
+       open_leads: Udo.Leads.count_open()
      )
      |> load_min_version(), layout: {UdoWeb.Layouts, :admin}}
   end
@@ -476,7 +479,8 @@ defmodule UdoWeb.AdminLive do
       "abandoned-carts" -> ~H"<.abandoned_carts_card expanded_id={@expanded_id} />"
       "zones" -> ~H"<.zones_card expanded_id={@expanded_id} />"
       sus_id ->
-        assigns = assign(assigns, :sus, @sus_by_id[sus_id])
+        alert = if sus_id == "sus-leads" and assigns.open_leads > 0, do: "#{assigns.open_leads} open"
+        assigns = assign(assigns, :sus, Map.put(@sus_by_id[sus_id], :alert, alert))
         ~H"<.link_card {@sus} />"
     end
   end
@@ -891,6 +895,7 @@ defmodule UdoWeb.AdminLive do
   attr :title, :string, required: true
   attr :description, :string, required: true
   attr :badge, :string, default: nil
+  attr :alert, :string, default: nil
   attr :links, :list, default: []
 
   # Static card (no toggle, no body) for the SUS-this copies.
@@ -908,6 +913,9 @@ defmodule UdoWeb.AdminLive do
           <p class="text-sm text-gray-500 mt-1">{@description}</p>
           <span :if={@badge} class="inline-block mt-2 text-xs font-medium text-orange-600 bg-orange-50 px-2 py-1 rounded-full">
             {@badge}
+          </span>
+          <span :if={@alert} class="inline-block mt-2 ml-1 text-xs font-semibold text-white bg-red-600 px-2 py-1 rounded-full">
+            {@alert}
           </span>
           <div :if={@links != []} class="flex flex-wrap items-center gap-3 mt-2">
             <a

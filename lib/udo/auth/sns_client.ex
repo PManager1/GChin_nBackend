@@ -55,7 +55,8 @@ defmodule Udo.Auth.SnsClient do
 
     case Req.request(opts) do
       {:ok, %Req.Response{status: 200}} ->
-        Logger.info("[sms] sent to #{phone}")
+        # Never log the number (CLAUDE.md).
+        Logger.info("[sms] sent")
         :ok
 
       {:ok, %Req.Response{status: status, body: body}} ->

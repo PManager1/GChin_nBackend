@@ -92,7 +92,9 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
          %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
 
-      assert render_click(view, "pause_ask") =~ "order(s) with a held card will wait to be charged"
+      assert render_click(view, "pause_ask") =~
+               "order(s) with a held card will wait to be charged"
+
       refute Udo.Payments.Tax.paused?()
 
       render_click(view, "switch", %{"key" => "checkout_paused", "on" => "true"})
@@ -114,12 +116,33 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
       refute Udo.Payments.Tax.paused?()
     end
 
-    test "a switch from someone who lost the admin role is refused in the handler", %{conn: conn, admin: admin} do
+    test "a switch from someone who lost the admin role is refused in the handler", %{
+      conn: conn,
+      admin: admin
+    } do
       {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
       Repo.get!(AdminProfile, admin.id) |> Ecto.Changeset.change(roles: []) |> Repo.update!()
 
-      assert render_click(view, "switch", %{"key" => "checkout_paused", "on" => "true"}) =~ "Admins only."
+      assert render_click(view, "switch", %{"key" => "checkout_paused", "on" => "true"}) =~
+               "Admins only."
+
       refute Udo.Payments.Tax.paused?()
     end
+  end
+
+  test "Chat Functionality card saves the admin phone and hours", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+
+    assert has_element?(view, "#row-chat-functionality input[name='v[admin_phone]']")
+    assert has_element?(view, "#row-chat-functionality input[name='v[callback_hours]']")
+
+    html =
+      view
+      |> form("#site-variables-form", v: %{admin_phone: "555-000-1111", callback_hours: "9-21"})
+      |> render_submit()
+
+    assert html =~ "Site variables saved."
+    assert SiteVariables.admin_phone() == "555-000-1111"
+    assert SiteVariables.callback_hours() == "9-21"
   end
 end

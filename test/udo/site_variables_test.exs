@@ -63,4 +63,29 @@ defmodule Udo.SiteVariablesTest do
     assert {:error, %{"company_name" => "max 60 characters"}} =
              SiteVariables.update(%{"company_name" => String.duplicate("a", 61)})
   end
+
+  test "admin phone: a phone, never an email, never in contact()" do
+    assert {:ok, _} = SiteVariables.update(%{"admin_phone" => "(555) 000-1111"})
+    assert SiteVariables.admin_phone() == "(555) 000-1111"
+    refute Map.has_key?(SiteVariables.contact(), "admin_phone")
+
+    assert {:error, %{"admin_phone" => "enter a valid phone number"}} =
+             SiteVariables.update(%{"admin_phone" => "jay@example.com"})
+  end
+
+  test "call-back hours: start-end, or blank for always" do
+    assert {:ok, _} = SiteVariables.update(%{"callback_hours" => " 9 - 21 "})
+    assert SiteVariables.callback_hours() == "9-21"
+
+    assert {:error, %{"callback_hours" => _}} =
+             SiteVariables.update(%{"callback_hours" => "21-9"})
+
+    assert {:error, %{"callback_hours" => _}} = SiteVariables.update(%{"callback_hours" => "abc"})
+
+    assert {:error, %{"callback_hours" => _}} =
+             SiteVariables.update(%{"callback_hours" => "9-25"})
+
+    assert {:ok, _} = SiteVariables.update(%{"callback_hours" => ""})
+    assert SiteVariables.callback_hours() == nil
+  end
 end

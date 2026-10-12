@@ -1,7 +1,8 @@
 defmodule Udo.SiteVariables do
   @moduledoc """
   Site-wide values edited on /admin/site-variables: the company name (every page),
-  and the Contact Us phone + email.
+  the Contact Us phone + email, and for the Talk to Jay widget the admin phone (gets
+  the texts, never shown on the site) and the call-back hours.
 
   Stored in the `metadata` table as one row (id and type "site_variables"), values in
   the `data` jsonb column. Pages never read the database: they read an in-memory copy
@@ -20,7 +21,13 @@ defmodule Udo.SiteVariables do
   @refresh_ms 60_000
   @name_max 60
 
-  @defaults %{"company_name" => "U-DO", "contact_phone" => nil, "contact_email" => nil}
+  @defaults %{
+    "company_name" => "U-DO",
+    "contact_phone" => nil,
+    "contact_email" => nil,
+    "admin_phone" => nil,
+    "callback_hours" => nil
+  }
 
   def keys, do: Map.keys(@defaults)
 
@@ -32,6 +39,12 @@ defmodule Udo.SiteVariables do
 
   @doc "The Contact Us phone and email (nil when not set)."
   def contact, do: Map.take(get(), ["contact_phone", "contact_email"])
+
+  @doc "Phone that gets the Talk to Jay texts (nil when not set: the widget is hidden)."
+  def admin_phone, do: get()["admin_phone"]
+
+  @doc "Talk to Jay call-back hours in DC time, like \"9-21\" (nil = always)."
+  def callback_hours, do: get()["callback_hours"]
 
   @doc """
   Saves the /admin/site-variables form. Returns `{:ok, values}` or
@@ -70,7 +83,7 @@ defmodule Udo.SiteVariables do
 
   defp parse_value(_key, ""), do: {:ok, nil}
 
-  defp parse_value("contact_phone", phone) do
+  defp parse_value(key, phone) when key in ["contact_phone", "admin_phone"] do
     case Udo.ZoneInterest.parse_contact(phone) do
       {:phone, _digits} -> {:ok, phone}
       _ -> {:error, "enter a valid phone number"}
@@ -81,6 +94,17 @@ defmodule Udo.SiteVariables do
     case Udo.ZoneInterest.parse_contact(email) do
       {:email, email} -> {:ok, email}
       _ -> {:error, "enter a valid email"}
+    end
+  end
+
+  # "9-21": whole hours, start before end.
+  defp parse_value("callback_hours", hours) do
+    with [_, from, to] <- Regex.run(~r/^(\d{1,2})\s*-\s*(\d{1,2})$/, hours),
+         {from, to} = {String.to_integer(from), String.to_integer(to)},
+         true <- from < to and to <= 24 do
+      {:ok, "#{from}-#{to}"}
+    else
+      _ -> {:error, "use start-end hours, like 9-21"}
     end
   end
 
@@ -117,7 +141,9 @@ defmodule Udo.SiteVariables do
 
   @doc "Turns a switch on (with who and when) or off. One atomic write: never overwrites the other values."
   def put_switch(key, on?, admin_id) when key in @switches do
-    value = if on?, do: %{"at" => DateTime.utc_now() |> DateTime.to_iso8601(), "by" => to_string(admin_id)}
+    value =
+      if on?,
+        do: %{"at" => DateTime.utc_now() |> DateTime.to_iso8601(), "by" => to_string(admin_id)}
 
     Repo.query!(
       """

@@ -1,0 +1,83 @@
+defmodule UdoWeb.AdminLeadsLiveTest do
+  use UdoWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest
+  import Udo.ChatFixtures, only: [user!: 0]
+
+  alias Udo.Admin.AdminProfile
+  alias Udo.{Lead, Repo}
+
+  defp login(conn, user),
+    do: init_test_session(conn, %{"user_token" => Udo.Accounts.generate_user_session_token(user)})
+
+  defp lead!(attrs) do
+    Repo.insert!(
+      struct(
+        %Lead{
+          source: "talk_to_jay",
+          kind: "other",
+          name: "Sam",
+          phone: "2025550147",
+          data: %{"page" => "/contact", "text" => "sent"}
+        },
+        attrs
+      )
+    )
+  end
+
+  setup %{conn: conn} do
+    admin = user!()
+    Repo.insert!(%AdminProfile{id: admin.id, roles: ["admin"]})
+    {:ok, conn: login(conn, admin), admin: admin}
+  end
+
+  test "open leads first; text failed and repeat badges; tap-to-call", %{conn: conn} do
+    old = lead!(%{name: "Old Done", status: "done", checked_at: DateTime.utc_now()})
+    new = lead!(%{name: "New Open", data: %{"page" => "/owner", "text" => "failed"}})
+
+    {:ok, view, html} = live(conn, ~p"/admin/leads")
+
+    assert has_element?(view, "#leads-open #lead-#{new.id}")
+    assert has_element?(view, "#leads-done #lead-#{old.id}")
+    assert html =~ "Text failed"
+    assert html =~ "2nd request"
+    assert has_element?(view, ~s|a[href="tel:+12025550147"]|)
+  end
+
+  test "check off, undo, delete", %{conn: conn, admin: admin} do
+    lead = lead!(%{})
+    {:ok, view, _html} = live(conn, ~p"/admin/leads")
+
+    view |> element("#lead-#{lead.id} button[phx-click=toggle]") |> render_click()
+    assert %{status: "done", checked_by: by} = Repo.get!(Lead, lead.id)
+    assert by == admin.id
+    assert has_element?(view, "#leads-done #lead-#{lead.id}")
+
+    view |> element("#lead-#{lead.id} button[phx-click=toggle]") |> render_click()
+    assert %{status: "open", checked_at: nil} = Repo.get!(Lead, lead.id)
+
+    view |> element("#lead-#{lead.id} button[phx-click=delete]") |> render_click()
+    refute Repo.get(Lead, lead.id)
+  end
+
+  test "kind filter", %{conn: conn} do
+    r = lead!(%{name: "Resto", kind: "restaurant", phone: "2025550001"})
+    d = lead!(%{name: "Driver", kind: "driver", phone: "2025550002"})
+
+    {:ok, view, _html} = live(conn, ~p"/admin/leads?kind=restaurant")
+    assert has_element?(view, "#lead-#{r.id}")
+    refute has_element?(view, "#lead-#{d.id}")
+  end
+
+  test "the Leads card on /admin shows the open count", %{conn: conn} do
+    lead!(%{})
+    {:ok, view, html} = live(conn, ~p"/admin")
+    assert has_element?(view, ~s|a[href="/admin/leads"]|)
+    assert html =~ "1 open"
+  end
+
+  test "non-admins are sent away" do
+    conn = login(build_conn(), user!())
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/leads")
+  end
+end

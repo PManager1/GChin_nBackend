@@ -16,6 +16,8 @@ defmodule Udo.Application do
     # In-memory tax answers (Udo.Payments.calculate_tax/3), so a page and its hold share one.
     Udo.Payments.init_tax_cache()
     Udo.Payments.check_tax_behavior!()
+    # In-memory spam/cost limits for the Talk to Jay widget (Udo.Leads).
+    Udo.Leads.init_limits()
 
     children = [
       UdoWeb.Telemetry,

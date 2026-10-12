@@ -15,4 +15,7 @@
     <.flash_group flash={@flash} id="app-flash-group" />
     {@inner_content}
   </div>
+
+  <%!-- Talk to Jay button: a page turns it on with talk_to_jay: "<kind>" in its assigns. --%>
+  <UdoWeb.TalkToJay.talk_to_jay :if={assigns[:talk_to_jay]} kind={assigns[:talk_to_jay]} />
 </main>

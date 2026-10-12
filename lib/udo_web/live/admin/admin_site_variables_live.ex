@@ -18,6 +18,13 @@ defmodule UdoWeb.AdminSiteVariablesLive do
      [
        {"contact_phone", "Phone Number", "tel", "(555) 123-4567"},
        {"contact_email", "Email Address", "email", "help@example.com"}
+     ]},
+    {"Chat Functionality",
+     "Talk to Jay requests are texted to the admin phone right away (never shown on the site; empty = the button is hidden). " <>
+       "Call-back hours in DC time, like 9-21: outside them the widget says when Jay will call instead of the 3-minute timer. Empty = always.",
+     [
+       {"admin_phone", "Admin Phone Number", "tel", "(555) 123-4567"},
+       {"callback_hours", "Call-back Hours (DC time)", "text", "9-21"}
      ]}
   ]
 
@@ -43,9 +50,11 @@ defmodule UdoWeb.AdminSiteVariablesLive do
     admin_only(socket, fn _admin -> assign(socket, pause_confirm: Tax.pause_preview()) end)
   end
 
-  def handle_event("pause_cancel", _params, socket), do: {:noreply, assign(socket, pause_confirm: nil)}
+  def handle_event("pause_cancel", _params, socket),
+    do: {:noreply, assign(socket, pause_confirm: nil)}
 
-  def handle_event("switch", %{"key" => key, "on" => on}, socket) when key in ["checkout_paused", "day5_stopped"] do
+  def handle_event("switch", %{"key" => key, "on" => on}, socket)
+      when key in ["checkout_paused", "day5_stopped"] do
     admin_only(socket, fn admin ->
       :ok = Tax.set_switch(key, on == "true", admin)
 
@@ -83,7 +92,9 @@ defmodule UdoWeb.AdminSiteVariablesLive do
       else: {:noreply, put_flash(socket, :error, "Admins only.")}
   end
 
-  defp switch_message("checkout_paused", true), do: "Checkout is paused. No new orders; picked orders wait to be charged."
+  defp switch_message("checkout_paused", true),
+    do: "Checkout is paused. No new orders; picked orders wait to be charged."
+
   defp switch_message("checkout_paused", false), do: "Checkout is back on."
   defp switch_message("day5_stopped", true), do: "Day-5 charges are stopped."
   defp switch_message("day5_stopped", false), do: "Day-5 charges are back on."
@@ -115,37 +126,76 @@ defmodule UdoWeb.AdminSiteVariablesLive do
 
         <div class="flex flex-wrap items-center gap-3">
           <span class="text-sm font-semibold">
-            Pause checkout: {if @switches["checkout_paused"], do: "ON since #{@switches["checkout_paused"]["at"]}", else: "off"}
+            Pause checkout: {if @switches["checkout_paused"],
+              do: "ON since #{@switches["checkout_paused"]["at"]}",
+              else: "off"}
           </span>
-          <button :if={!@switches["checkout_paused"] && !@pause_confirm} id="pause-ask" type="button" phx-click="pause_ask"
-            class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700">
+          <button
+            :if={!@switches["checkout_paused"] && !@pause_confirm}
+            id="pause-ask"
+            type="button"
+            phx-click="pause_ask"
+            class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700"
+          >
             Pause checkout
           </button>
-          <button :if={@switches["checkout_paused"]} id="pause-off" type="button" phx-click="switch" phx-value-key="checkout_paused" phx-value-on="false"
-            class="px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700">
+          <button
+            :if={@switches["checkout_paused"]}
+            id="pause-off"
+            type="button"
+            phx-click="switch"
+            phx-value-key="checkout_paused"
+            phx-value-on="false"
+            class="px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700"
+          >
             Turn checkout back on
           </button>
         </div>
 
-        <div :if={@pause_confirm} id="pause-confirm" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {@pause_confirm.orders} order(s) with a held card will wait to be charged. The oldest card hold expires in
-          {@pause_confirm.days_left} day(s).
+        <div
+          :if={@pause_confirm}
+          id="pause-confirm"
+          class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+        >
+          {@pause_confirm.orders} order(s) with a held card will wait to be charged. The oldest card hold expires in {@pause_confirm.days_left} day(s).
           <div class="mt-2 flex gap-2">
-            <button id="pause-yes" type="button" phx-click="switch" phx-value-key="checkout_paused" phx-value-on="true"
-              class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold">Yes, pause</button>
-            <button type="button" phx-click="pause_cancel" class="px-3 py-1.5 rounded-lg bg-white border font-semibold">Cancel</button>
+            <button
+              id="pause-yes"
+              type="button"
+              phx-click="switch"
+              phx-value-key="checkout_paused"
+              phx-value-on="true"
+              class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold"
+            >Yes, pause</button>
+            <button
+              type="button"
+              phx-click="pause_cancel"
+              class="px-3 py-1.5 rounded-lg bg-white border font-semibold"
+            >Cancel</button>
           </div>
         </div>
 
         <div class="mt-4 flex flex-wrap items-center gap-3">
           <span class="text-sm font-semibold">
-            Also stop day-5 charges: {if @switches["day5_stopped"], do: "ON since #{@switches["day5_stopped"]["at"]}", else: "off"}
+            Also stop day-5 charges: {if @switches["day5_stopped"],
+              do: "ON since #{@switches["day5_stopped"]["at"]}",
+              else: "off"}
           </span>
-          <button id="day5-switch" type="button" phx-click="switch" phx-value-key="day5_stopped"
+          <button
+            id="day5-switch"
+            type="button"
+            phx-click="switch"
+            phx-value-key="day5_stopped"
             phx-value-on={to_string(!@switches["day5_stopped"])}
-            data-confirm={if !@switches["day5_stopped"], do: "Stop day-5 charges? Orders near the end of their card hold won't be charged."}
-            class="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 text-sm font-semibold hover:bg-red-50">
-            {if @switches["day5_stopped"], do: "Turn day-5 charges back on", else: "Stop day-5 charges"}
+            data-confirm={
+              if !@switches["day5_stopped"],
+                do: "Stop day-5 charges? Orders near the end of their card hold won't be charged."
+            }
+            class="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 text-sm font-semibold hover:bg-red-50"
+          >
+            {if @switches["day5_stopped"],
+              do: "Turn day-5 charges back on",
+              else: "Stop day-5 charges"}
           </button>
         </div>
         <p class="mt-1 text-xs text-gray-500">

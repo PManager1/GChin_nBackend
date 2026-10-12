@@ -72,6 +72,7 @@ defmodule UdoWeb.Router do
         live "/admin/orders", AdminOrdersLive, :index
         live "/admin/users", AdminUsersLive, :index
         live "/admin/zone-interests", AdminZoneInterestsLive, :index
+        live "/admin/leads", AdminLeadsLive, :index
         live "/admin/pricing", AdminPricingLive, :index
         live "/admin/site-variables", AdminSiteVariablesLive, :index
         live "/admin/refer", AdminReferralsLive, :index
@@ -88,6 +89,9 @@ end
 
     # Supabase Auth → us: deliver the OTP it generated, via AWS SNS. Signed, no session.
     post "/auth/sms-hook", SmsHookController, :create
+
+    # Talk to Jay widget (UdoWeb.TalkToJay): saves a lead and texts the admin. No login; rate limited.
+    post "/talk-to-jay", TalkToJayController, :create
 
     post "/auth/send-otp", AuthControllerM, :send_otp
     post "/auth/verify-otp", AuthControllerM, :verify_otp

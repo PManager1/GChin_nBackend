@@ -22,11 +22,17 @@ defmodule UdoWeb.AdminLiveTest do
     assert html =~ "Zone Interests"
     assert html =~ "App updates - Min Version"
     assert has_element?(view, ~s|a[href="http://localhost:5000/admin/users"]|, "Open Users Page")
-    assert has_element?(view, ~s|a[href="http://localhost:5000/admin/brandinfo"]|, "open BrandInfo")
+
+    assert has_element?(
+             view,
+             ~s|a[href="http://localhost:5000/admin/brandinfo"]|,
+             "open BrandInfo"
+           )
   end
 
   test "admin pages have no site header", %{conn: conn} do
-    for path <- ~w(/admin /admin/orders /admin/users /admin/zone-interests /admin/pricing /admin/site-variables /admin/refer) do
+    for path <-
+          ~w(/admin /admin/orders /admin/users /admin/zone-interests /admin/pricing /admin/site-variables /admin/refer) do
       {:ok, view, _html} = live(conn, path)
       refute has_element?(view, "header"), "#{path} still shows the header"
     end
@@ -46,7 +52,8 @@ defmodule UdoWeb.AdminLiveTest do
       for _ <- 1..2, do: Udo.AppVersion.record_seen("ac", "1.0")
       {:ok, view, _html} = live(conn, ~p"/admin")
 
-      html = view |> form("#min-version-form", mv: %{"ac_min_version" => "1.2"}) |> render_submit()
+      html =
+        view |> form("#min-version-form", mv: %{"ac_min_version" => "1.2"}) |> render_submit()
 
       assert html =~ "AC min 0.0.0 → 1.2."
       assert html =~ "2 launches in the last 30 days are below this"
@@ -68,13 +75,17 @@ defmodule UdoWeb.AdminLiveTest do
 
     test "a bad version shows an error and saves nothing", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/admin")
-      html = view |> form("#min-version-form", mv: %{"ic_min_version" => "abc"}) |> render_submit()
+
+      html =
+        view |> form("#min-version-form", mv: %{"ic_min_version" => "abc"}) |> render_submit()
 
       assert html =~ "use numbers like 1.2.0"
       assert Udo.AppVersion.get()["ic_min_version"] == "0.0.0"
     end
 
-    test "the preview follows the typing, and saving the message never changes a min", %{conn: conn} do
+    test "the preview follows the typing, and saving the message never changes a min", %{
+      conn: conn
+    } do
       {:ok, _} = Udo.AppVersion.update(%{"ap_min_version" => "1.1"})
       {:ok, view, _html} = live(conn, ~p"/admin")
 
@@ -120,7 +131,7 @@ defmodule UdoWeb.AdminLiveTest do
       saved = Udo.Personalize.get()["adminDashboard"]["cardOrder"]
       assert Enum.take(saved, 3) == ["zones", "orders", "min-version"]
       # Cards missing from the list are added back at the end.
-      assert length(saved) == 13 + 21
+      assert length(saved) == 13 + 23
 
       {:ok, _view, html} = live(conn, ~p"/admin")
       assert html |> card_order("dash-") |> Enum.take(3) == ["zones", "orders", "min-version"]
@@ -153,10 +164,17 @@ defmodule UdoWeb.AdminLiveTest do
     test "SUS-this cards and our cards can be mixed in one order", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/admin")
 
-      render_hook(view, "reorder_cards", %{"ids" => ["sus-pricing", "orders", "sus-users-management"]})
+      render_hook(view, "reorder_cards", %{
+        "ids" => ["sus-pricing", "orders", "sus-users-management"]
+      })
 
       {:ok, _view, html} = live(conn, ~p"/admin")
-      assert html |> card_order("dash-") |> Enum.take(3) == ["sus-pricing", "orders", "sus-users-management"]
+
+      assert html |> card_order("dash-") |> Enum.take(3) == [
+               "sus-pricing",
+               "orders",
+               "sus-users-management"
+             ]
     end
   end
 
@@ -168,6 +186,7 @@ defmodule UdoWeb.AdminLiveTest do
 
       assert has_element?(view, "#dash-refunds:not(.hidden)")
       assert has_element?(view, "#dash-orders.hidden")
+
       # SUS-this cards match on their description too ("neighborhoods" is only in Zone Interests').
       view |> form("#card-search", q: "NEIGHBORHOODS") |> render_change()
       assert has_element?(view, "#dash-sus-zone-interests:not(.hidden)")

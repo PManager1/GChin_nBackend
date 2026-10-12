@@ -24,6 +24,7 @@ defmodule UdoWeb.ContactLive do
        cart_count: 0,
        current_address: nil,
        full_bleed: true,
+       talk_to_jay: "other",
        roles: @roles,
        role: hd(@roles),
        sent: nil,

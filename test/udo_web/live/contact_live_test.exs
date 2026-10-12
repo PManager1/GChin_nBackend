@@ -149,4 +149,45 @@ defmodule UdoWeb.ContactLiveTest do
   defp submit(view, fields) do
     view |> form("#contact-form", contact: fields) |> render_submit()
   end
+
+  describe "Talk to Jay widget" do
+    setup do
+      Udo.Leads.reset_limits()
+      on_exit(&Udo.Leads.reset_limits/0)
+    end
+
+    test "shows when an admin phone is set, hidden without one", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/contact")
+      refute has_element?(view, "#talk-to-jay")
+
+      {:ok, _} =
+        SiteVariables.update(%{"admin_phone" => "(555) 000-1111", "callback_hours" => "9-21"})
+
+      {:ok, view, _html} = live(conn, ~p"/contact")
+
+      assert has_element?(view, ~s|#talk-to-jay[data-kind="other"][data-hours="9-21"]|)
+      assert has_element?(view, "#ttj-form")
+      assert has_element?(view, ~s|#ttj-website[tabindex="-1"][autocomplete="off"]|)
+      # The admin phone itself is never on the page.
+      refute render(view) =~ "000-1111"
+    end
+
+    test "capped: call/email fallback instead of the form", %{conn: conn} do
+      {:ok, _} =
+        SiteVariables.update(%{
+          "admin_phone" => "(555) 000-1111",
+          "contact_phone" => "(555) 123-4567",
+          "contact_email" => "help@acme.com"
+        })
+
+      hour = div(System.system_time(:millisecond), 60 * 60_000)
+      :ets.insert(:talk_to_jay_limits, {{:hour, hour}, 30})
+
+      {:ok, view, _html} = live(conn, ~p"/contact")
+
+      assert has_element?(view, "#ttj-fallback a[href='tel:5551234567']")
+      assert has_element?(view, "#ttj-fallback a[href='mailto:help@acme.com']")
+      refute has_element?(view, "#ttj-form")
+    end
+  end
 end
