@@ -52,8 +52,16 @@ defmodule UdoWeb.AdminLeadsLive do
 
   def handle_event("toggle", %{"id" => id}, socket) do
     admin_only(socket, fn admin ->
-      Leads.toggle_check(id, admin.id)
-      load(socket)
+      case Leads.toggle_check(id, admin.id) do
+        {:ok, %{status: "done"}} ->
+          socket |> load() |> put_flash(:info, "Marked as called. Moved to Done.")
+
+        {:ok, _} ->
+          socket |> load() |> put_flash(:info, "Moved back to open.")
+
+        _ ->
+          load(socket)
+      end
     end)
   end
 
@@ -174,11 +182,25 @@ defmodule UdoWeb.AdminLeadsLive do
               <td class="px-4 py-3 text-gray-700">{l.kind} · {l.source}</td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-3">
+                  <%!-- Same as the checkmark: done leads move to the Done section below. --%>
+                  <button
+                    type="button"
+                    phx-click="toggle"
+                    phx-value-id={l.id}
+                    data-role="called"
+                    class={[
+                      "px-3 py-1 rounded-lg text-xs font-semibold",
+                      l.status == "done" && "border border-gray-300 text-gray-600 hover:bg-gray-50",
+                      l.status != "done" && "bg-green-600 text-white hover:bg-green-700"
+                    ]}
+                  >
+                    {if l.status == "done", do: "Undo", else: "Called"}
+                  </button>
                   <button
                     type="button"
                     phx-click="delete"
                     phx-value-id={l.id}
-                    data-confirm="Delete this lead? This can't be undone."
+                    data-confirm={"Delete the lead for #{l.name}? It's removed for good and can't be undone."}
                     class="text-xs text-gray-400 hover:text-red-600"
                   >
                     Delete

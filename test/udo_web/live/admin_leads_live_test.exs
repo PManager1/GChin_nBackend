@@ -48,16 +48,38 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     lead = lead!(%{})
     {:ok, view, _html} = live(conn, ~p"/admin/leads")
 
-    view |> element("#lead-#{lead.id} button[phx-click=toggle]") |> render_click()
+    view |> element("#lead-#{lead.id} button[aria-label]") |> render_click()
     assert %{status: "done", checked_by: by} = Repo.get!(Lead, lead.id)
     assert by == admin.id
     assert has_element?(view, "#leads-done #lead-#{lead.id}")
 
-    view |> element("#lead-#{lead.id} button[phx-click=toggle]") |> render_click()
+    view |> element("#lead-#{lead.id} button[aria-label]") |> render_click()
     assert %{status: "open", checked_at: nil} = Repo.get!(Lead, lead.id)
 
     view |> element("#lead-#{lead.id} button[phx-click=delete]") |> render_click()
     refute Repo.get(Lead, lead.id)
+  end
+
+  test "Called moves the lead to Done; Undo brings it back; delete asks first", %{conn: conn} do
+    lead = lead!(%{name: "Sam Lee"})
+    {:ok, view, _html} = live(conn, ~p"/admin/leads")
+
+    assert has_element?(view, ~s|#lead-#{lead.id} button[data-confirm*="Sam Lee"]|, "Delete")
+
+    html =
+      view
+      |> element("#leads-open #lead-#{lead.id} button[data-role=called]", "Called")
+      |> render_click()
+
+    assert html =~ "Marked as called."
+    assert has_element?(view, "#leads-done #lead-#{lead.id}")
+    assert Repo.get!(Lead, lead.id).status == "done"
+
+    view
+    |> element("#leads-done #lead-#{lead.id} button[data-role=called]", "Undo")
+    |> render_click()
+
+    assert has_element?(view, "#leads-open #lead-#{lead.id}")
   end
 
   test "kind filter", %{conn: conn} do
