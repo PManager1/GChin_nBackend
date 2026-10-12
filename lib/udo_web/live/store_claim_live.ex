@@ -31,6 +31,7 @@ defmodule UdoWeb.StoreClaimLive do
        cart_count: 0,
        current_address: nil,
        full_bleed: true,
+       show_footer: true,
        roles: @roles,
        role: hd(@roles),
        sent: nil,
@@ -363,10 +364,6 @@ defmodule UdoWeb.StoreClaimLive do
           </section>
         </main>
 
-        <footer class="max-w-5xl mx-auto py-8 text-sm text-o-muted border-t border-o-line flex flex-wrap justify-between gap-3">
-          <span>Fair delivery for DC restaurants and drivers</span>
-          <span>Washington, DC</span>
-        </footer>
       </div>
     </div>
     """

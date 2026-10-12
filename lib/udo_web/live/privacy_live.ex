@@ -3,7 +3,7 @@ defmodule UdoWeb.PrivacyLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, cart_count: 0, current_address: nil, current_user: nil), layout: {UdoWeb.Layouts, :app}}
+    {:ok, assign(socket, cart_count: 0, current_address: nil, current_user: nil, show_footer: true), layout: {UdoWeb.Layouts, :app}}
   end
 
 

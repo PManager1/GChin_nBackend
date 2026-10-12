@@ -16,6 +16,10 @@
     {@inner_content}
   </div>
 
+  <%!-- Site footer: outside the padding so it runs edge to edge. Public pages turn it on
+       with show_footer: true (never /admin, checkout, chat, account or store pages). --%>
+  <.footer :if={assigns[:show_footer]} />
+
   <%!-- Talk to Jay button: on the pages picked on /admin/sitesettings (Chat Functionality).
        A page can set talk_to_jay_kind: "restaurant" | "driver" | "customer" for its leads. --%>
   <UdoWeb.TalkToJay.talk_to_jay

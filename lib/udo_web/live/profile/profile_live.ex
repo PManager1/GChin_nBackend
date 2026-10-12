@@ -501,38 +501,6 @@ defmodule UdoWeb.ProfileLive do
     """
   end
 
-  # -- Internal helpers --
-
-  # defp load_data(socket) do
-  #   user_token = socket.assigns.user_token
-
-  #   profile =
-  #     case ProfileAPI.fetch_profile(user_token) do
-  #       {:ok, p} -> p
-  #     end
-
-  #   socket
-  #   |> assign(:profile, profile)
-  #   |> assign(:profile_loading, false)
-  # end
-
-
-
-
-  # defp load_data(socket) do
-  #   user_id = socket.assigns.current_user && socket.assigns.current_user.id
-
-  #   profile =
-  #     if user_id do
-  #       ProfileAPI.fetch_profile(user_id) || @default_profile
-  #     else
-  #       @default_profile
-  #     end
-
-  #   socket
-  #   |> assign(:profile, profile)
-  #   |> assign(:profile_loading, false)
-  # end
 
   # 1. Step 1 (Keep this in load_data/1)
   defp load_data(socket) do

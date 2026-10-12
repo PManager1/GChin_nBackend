@@ -65,6 +65,120 @@ defmodule UdoWeb.Layouts do
     """
   end
 
+  @doc """
+  The site footer (from testPages/footer.html), on the public pages only: not on /admin
+  or on pages where people are busy with one thing (checkout, chat, account, store pages).
+  Styles are the `bs-` classes in app.css. Links to pages that don't exist yet are
+  commented out until those pages are built.
+
+  A page opts in with `show_footer: true` in its mount. Turned on for:
+  /, /grocery, /about, /privacy, /owner, /contact, /journey, /storeclaim, /howitworks.
+  New page? Add it to one of the two lists in test/udo_web/live/owner_live_test.exs
+  (the test fails until you do), and here if it gets the footer.
+  """
+  def footer(assigns) do
+    ~H"""
+    <footer class="bs-footer" aria-labelledby="bs-footer-heading">
+      <h2 id="bs-footer-heading" class="bs-sr">Site footer</h2>
+      <div class="bs-wrap">
+        <div class="bs-cta">
+          <div>
+            <p class="bs-cta-title">Own a restaurant? Keep more of every order.</p>
+            <p class="bs-cta-sub">A flat $1 per order instead of 15 to 30 percent. No monthly fees.</p>
+          </div>
+          <div class="bs-cta-btns">
+            <a href="/storeclaim" class="bs-btn bs-btn-primary">Claim your restaurant</a>
+            <%!-- <a href="/drive" class="bs-btn">Drive with BigShift</a> --%>
+          </div>
+        </div>
+
+        <div class="bs-cols">
+          <div class="bs-brand-col">
+            <a href="/" class="bs-logo"><span>Big</span>Shift</a>
+            <p class="bs-about">
+              Fair local delivery for restaurants, groceries, drivers and customers. Starting in Washington, DC.
+            </p>
+            <p class="bs-contact">hello@bigshiftco.com<br />Washington, DC</p>
+          </div>
+
+          <nav aria-label="Order">
+            <h3 class="bs-col-title">Order</h3>
+            <ul class="bs-links">
+              <%!-- <li><a href="/restaurants">Restaurants</a></li> --%>
+              <li><a href="/grocery">Groceries</a></li>
+              <%!-- <li><a href="/pickup">Pickup</a></li> --%>
+              <%!-- <li><a href="/schedule">Schedule a delivery</a></li> --%>
+              <%!-- <li><a href="/where-we-deliver">Where we deliver</a></li> --%>
+            </ul>
+          </nav>
+
+          <nav aria-label="For restaurants">
+            <h3 class="bs-col-title">For restaurants</h3>
+            <ul class="bs-links">
+              <li><a href="/storeclaim">Claim your restaurant</a></li>
+              <li><a href="/owner">Pricing</a></li>
+              <%!-- <li><a href="/founding-restaurants">Founding restaurants</a></li> --%>
+              <%!-- <li><a href="/refer/restaurant">Refer a restaurant</a></li> --%>
+              <%!-- <li><a href="/merchant/sign-in">Merchant sign in</a></li> --%>
+            </ul>
+          </nav>
+
+          <%!-- No driver pages yet: the whole column comes back when they exist.
+          <nav aria-label="For drivers and shoppers">
+            <h3 class="bs-col-title">Drivers and shoppers</h3>
+            <ul class="bs-links">
+              <li><a href="/drive">Drive with BigShift</a></li>
+              <li><a href="/drive/pay">How pay works</a></li>
+              <li><a href="/drive/tips">Keep 100% of tips</a></li>
+              <li><a href="/refer/driver">Refer a driver</a></li>
+              <li><a href="/driver/sign-in">Driver sign in</a></li>
+            </ul>
+          </nav>
+          --%>
+
+          <nav aria-label="Company">
+            <h3 class="bs-col-title">Company</h3>
+            <ul class="bs-links">
+              <li><a href="/about">Why BigShift exists</a></li>
+              <li><a href="/contact">Contact</a></li>
+              <%!-- <li><a href="/help">Help center</a></li> --%>
+              <%!-- <li><a href="/terms">Terms</a></li> --%>
+              <li><a href="/privacy">Privacy</a></li>
+            </ul>
+          </nav>
+        </div>
+
+        <div class="bs-trust">
+          <strong>Every receipt shows where the money goes.</strong>
+          <span>Real store prices. Drivers keep 100% of tips.</span>
+        </div>
+
+        <div class="bs-bottom">
+          <span>&copy; {Date.utc_today().year} BigShift. Washington, DC.</span>
+          <div class="bs-bottom-links">
+            <%!-- <a href="/terms">Terms</a> --%>
+            <a href="/privacy">Privacy</a>
+            <a href="#top" class="bs-top">
+              Back to top
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              ><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+    """
+  end
+
   def theme_toggle(assigns) do
     ~H"""
     <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">

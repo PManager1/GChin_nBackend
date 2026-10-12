@@ -33,7 +33,8 @@ defmodule UdoWeb.HomeLive do
        cart_count: 0,
        current_address: current_address,
        cart_open: false,
-       full_bleed: true
+       full_bleed: true,
+       show_footer: true
      ), layout: {UdoWeb.Layouts, :app}}
   end
 

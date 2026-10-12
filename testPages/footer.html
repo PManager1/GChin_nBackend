@@ -1,0 +1,149 @@
+<!--
+  BigShift footer. Plain HTML and CSS, no libraries.
+  Paste this block into the shared layout, just below the page content.
+  All class names start with "bs-" so they can't clash with other styles.
+  To change the accent color, edit --bs-brand below (orange now; green is #4CC08A).
+-->
+<style>
+  .bs-footer {
+    --bs-bg: #0F1A14; --bs-card: #16261D; --bs-line: #24342B;
+    --bs-text: #EAF0EB; --bs-muted: #9DB0A5;
+    --bs-brand: #F47A2A; --bs-brand-fg: #1A120B;
+    background: var(--bs-bg); color: var(--bs-text);
+    font-family: inherit; font-size: 16px; line-height: 1.5;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    .bs-footer { --bs-bg: #0A120E; --bs-card: #121F17; }
+  }
+  .bs-footer *, .bs-footer *::before, .bs-footer *::after { box-sizing: border-box; }
+  .bs-footer a { color: inherit; text-decoration: none; }
+  .bs-footer a:hover { color: var(--bs-brand); }
+  .bs-footer a:focus-visible { outline: 3px solid var(--bs-brand); outline-offset: 2px; border-radius: 4px; }
+  .bs-footer ul { list-style: none; margin: 0; padding: 0; }
+  .bs-footer h2, .bs-footer h3, .bs-footer p { margin: 0; }
+  .bs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .bs-wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; }
+  @media (min-width: 640px) { .bs-wrap { padding: 0 2rem; } }
+
+  /* Call to action */
+  .bs-cta { display: grid; gap: 2rem; align-items: center; padding: 3rem 0; border-bottom: 1px solid var(--bs-line); }
+  @media (min-width: 768px) { .bs-cta { grid-template-columns: 1.4fr 1fr; padding: 3.5rem 0; } }
+  .bs-cta-title { font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+  .bs-cta-sub { margin-top: .75rem; max-width: 32rem; color: var(--bs-muted); }
+  .bs-cta-btns { display: flex; flex-wrap: wrap; gap: .75rem; }
+  @media (min-width: 768px) { .bs-cta-btns { justify-content: flex-end; } }
+  .bs-btn { display: inline-block; border-radius: 999px; padding: .8rem 1.5rem; font-weight: 600; border: 1px solid var(--bs-line); }
+  .bs-btn:hover { border-color: var(--bs-text); color: var(--bs-text); }
+  .bs-footer a.bs-btn-primary { background: var(--bs-brand); color: var(--bs-brand-fg); border-color: var(--bs-brand); }
+  .bs-footer a.bs-btn-primary:hover { color: var(--bs-brand-fg); filter: brightness(1.08); }
+
+  /* Link columns */
+  .bs-cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 1.5rem; padding: 3rem 0; }
+  @media (min-width: 900px) { .bs-cols { grid-template-columns: repeat(6, 1fr); } }
+  .bs-brand-col { grid-column: span 2; }
+  .bs-logo { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
+  .bs-logo span { color: var(--bs-brand); }
+  .bs-about { margin-top: 1rem; max-width: 20rem; color: var(--bs-muted); }
+  .bs-contact { margin-top: 1.25rem; font-size: .875rem; color: var(--bs-muted); }
+  .bs-col-title { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .16em; color: var(--bs-muted); }
+  .bs-links { margin-top: 1rem; display: grid; gap: .75rem; font-size: .875rem; }
+
+  /* Trust line */
+  .bs-trust { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; border: 1px solid var(--bs-line); background: var(--bs-card);
+    border-radius: 1rem; padding: 1rem 1.25rem; font-size: .875rem; }
+  .bs-trust strong { font-weight: 600; }
+  .bs-trust span { color: var(--bs-muted); }
+
+  /* Bottom bar */
+  .bs-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 2rem 0; font-size: .875rem; color: var(--bs-muted); }
+  .bs-bottom-links { display: flex; align-items: center; gap: 1.25rem; }
+  .bs-top { display: inline-flex; align-items: center; gap: .375rem; font-weight: 600; color: var(--bs-text); }
+</style>
+
+<footer class="bs-footer" aria-labelledby="bs-footer-heading">
+  <h2 id="bs-footer-heading" class="bs-sr">Site footer</h2>
+  <div class="bs-wrap">
+
+    <div class="bs-cta">
+      <div>
+        <p class="bs-cta-title">Own a restaurant? Keep more of every order.</p>
+        <p class="bs-cta-sub">A flat $1 per order instead of 15 to 30 percent. No monthly fees.</p>
+      </div>
+      <div class="bs-cta-btns">
+        <a href="/claim" class="bs-btn bs-btn-primary">Claim your restaurant</a>
+        <a href="/drive" class="bs-btn">Drive with BigShift</a>
+      </div>
+    </div>
+
+    <div class="bs-cols">
+      <div class="bs-brand-col">
+        <a href="/" class="bs-logo"><span>Big</span>Shift</a>
+        <p class="bs-about">Fair local delivery for restaurants, groceries, drivers and customers. Starting in Washington, DC.</p>
+        <p class="bs-contact">hello@bigshiftco.com<br>Washington, DC</p>
+      </div>
+
+      <nav aria-label="Order">
+        <h3 class="bs-col-title">Order</h3>
+        <ul class="bs-links">
+          <li><a href="/restaurants">Restaurants</a></li>
+          <li><a href="/groceries">Groceries</a></li>
+          <li><a href="/pickup">Pickup</a></li>
+          <li><a href="/schedule">Schedule a delivery</a></li>
+          <li><a href="/where-we-deliver">Where we deliver</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="For restaurants">
+        <h3 class="bs-col-title">For restaurants</h3>
+        <ul class="bs-links">
+          <li><a href="/claim">Claim your restaurant</a></li>
+          <li><a href="/pricing">Pricing</a></li>
+          <li><a href="/founding-restaurants">Founding restaurants</a></li>
+          <li><a href="/refer/restaurant">Refer a restaurant</a></li>
+          <li><a href="/merchant/sign-in">Merchant sign in</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="For drivers and shoppers">
+        <h3 class="bs-col-title">Drivers and shoppers</h3>
+        <ul class="bs-links">
+          <li><a href="/drive">Drive with BigShift</a></li>
+          <li><a href="/drive/pay">How pay works</a></li>
+          <li><a href="/drive/tips">Keep 100% of tips</a></li>
+          <li><a href="/refer/driver">Refer a driver</a></li>
+          <li><a href="/driver/sign-in">Driver sign in</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Company">
+        <h3 class="bs-col-title">Company</h3>
+        <ul class="bs-links">
+          <li><a href="/about">Why BigShift exists</a></li>
+          <li><a href="/contact">Contact</a></li>
+          <li><a href="/help">Help center</a></li>
+          <li><a href="/terms">Terms</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="bs-trust">
+      <strong>Every receipt shows where the money goes.</strong>
+      <span>Real store prices. Drivers keep 100% of tips.</span>
+    </div>
+
+    <div class="bs-bottom">
+      <span>&copy; 2026 BigShift. Washington, DC.</span>
+      <div class="bs-bottom-links">
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+        <a href="#top" class="bs-top">Back to top
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </a>
+      </div>
+    </div>
+
+  </div>
+</footer>

@@ -102,6 +102,7 @@ defmodule UdoWeb.JourneyLive do
        cart_count: 0,
        current_address: nil,
        full_bleed: true,
+       show_footer: true,
        company: company,
        story: story,
        video_src: @video_src,
@@ -305,10 +306,6 @@ defmodule UdoWeb.JourneyLive do
           </section>
         </main>
 
-        <footer class="max-w-5xl mx-auto py-10 text-sm text-o-muted border-t border-o-line flex flex-wrap justify-between gap-3">
-          <span class="font-o-display font-bold text-o-ink">{@company}</span>
-          <span>Fair delivery for DC restaurants and drivers</span>
-        </footer>
       </div>
 
       <dialog id="vid">

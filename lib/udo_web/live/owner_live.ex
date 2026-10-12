@@ -8,7 +8,7 @@ defmodule UdoWeb.OwnerLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, cart_count: 0, current_address: nil, full_bleed: true, talk_to_jay_kind: "restaurant"), layout: {UdoWeb.Layouts, :app}}
+    {:ok, assign(socket, cart_count: 0, current_address: nil, full_bleed: true, show_footer: true, talk_to_jay_kind: "restaurant"), layout: {UdoWeb.Layouts, :app}}
   end
 
   @impl true
@@ -195,11 +195,6 @@ defmodule UdoWeb.OwnerLive do
           </div>
         </section>
       </main>
-
-      <footer class="max-w-6xl mx-auto py-10 text-sm text-o-muted border-t border-o-line flex flex-wrap justify-between gap-3">
-        <span class="font-o-display font-bold text-o-ink">U-DO</span>
-        <span>Fair delivery for DC restaurants and drivers</span>
-      </footer>
     </div>
     </div>
 

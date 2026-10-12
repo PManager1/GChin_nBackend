@@ -6,7 +6,7 @@ defmodule UdoWeb.AboutLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, cart_count: 0, current_address: nil), layout: {UdoWeb.Layouts, :app}}
+    {:ok, assign(socket, cart_count: 0, current_address: nil, show_footer: true), layout: {UdoWeb.Layouts, :app}}
   end
 
 
