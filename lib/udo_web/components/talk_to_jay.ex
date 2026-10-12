@@ -9,7 +9,7 @@ defmodule UdoWeb.TalkToJay do
 
   Sends to POST /api/v1/talk-to-jay (UdoWeb.Api.TalkToJayController → Udo.Leads),
   which saves a lead and texts the admin phone. Hidden when no admin phone is set
-  (/admin/site-variables → Chat Functionality). When this hour's requests are used up,
+  (/admin/sitesettings → Chat Functionality). When this hour's requests are used up,
   it shows the Contact Us phone/email instead of the form.
   """
   use Phoenix.Component

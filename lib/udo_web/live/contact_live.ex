@@ -4,7 +4,7 @@ defmodule UdoWeb.ContactLive do
   require Logger
 
   # /contact — design copied from testPages/contact.html (same way as OwnerLive).
-  # Phone and email come from Udo.SiteVariables (set on /admin/site-variables).
+  # Phone and email come from Udo.SiteVariables (set on /admin/sitesettings).
   # They load after the page shows (assign_async): grey placeholders until then.
   # An empty value, or a failed load, hides that line.
   # The form emails the message to the site-variables contact email.
@@ -115,7 +115,7 @@ defmodule UdoWeb.ContactLive do
   end
 
   @doc """
-  Emails `text` to the Contact Us email from /admin/site-variables. Also used by StoreClaimLive.
+  Emails `text` to the Contact Us email from /admin/sitesettings. Also used by StoreClaimLive.
   `reply_to` is used when it looks like an email. Returns :ok or :error.
   Logs only that it failed: never the message or the phone number.
   """

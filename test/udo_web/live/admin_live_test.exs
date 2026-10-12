@@ -32,7 +32,7 @@ defmodule UdoWeb.AdminLiveTest do
 
   test "admin pages have no site header", %{conn: conn} do
     for path <-
-          ~w(/admin /admin/orders /admin/users /admin/zone-interests /admin/pricing /admin/site-variables /admin/refer) do
+          ~w(/admin /admin/orders /admin/users /admin/zone-interests /admin/pricing /admin/sitesettings /admin/refer) do
       {:ok, view, _html} = live(conn, path)
       refute has_element?(view, "header"), "#{path} still shows the header"
     end
@@ -138,7 +138,7 @@ defmodule UdoWeb.AdminLiveTest do
     end
 
     test "a card added after the order was saved shows in its default spot", %{conn: conn} do
-      # A saved order from before the Site Variables card existed.
+      # A saved order from before the Site Settings card existed.
       before = ~w(orders sus-fin-models sus-pricing sus-push-notifications)
       Udo.Personalize.update(%{"adminDashboard" => %{"cardOrder" => before}})
 
@@ -147,7 +147,7 @@ defmodule UdoWeb.AdminLiveTest do
 
       assert Enum.take(order, 5) == ~w(orders notify-providers min-version active-users drivers)
       i = Enum.find_index(order, &(&1 == "sus-pricing"))
-      assert Enum.at(order, i + 1) == "sus-site-variables"
+      assert Enum.at(order, i + 1) == "sus-site-settings"
     end
 
     test "unknown ids are dropped", %{conn: conn} do

@@ -30,7 +30,7 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
     %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Internal Model →", "/Model-Internal"}]},
     %{icon: "💵", title: "Pricing", description: "Grocery prices: delivery per mile, service fee, min fees per order and driver pay per item.", badge: "PAGE", links: [{"Open Pricing →", "/admin/pricing", :here}]},
-    %{icon: "🌐", title: "Site Variables", description: "Site-wide info: company name on every page, Contact Us phone and email, Talk to Jay phone and hours.", badge: "PAGE", links: [{"Open Site Variables →", "/admin/site-variables", :here}]},
+    %{icon: "🌐", title: "Site Settings", description: "Site-wide info: company name on every page, Contact Us phone and email, Talk to Jay phone and hours.", badge: "PAGE", links: [{"Open Site Settings →", "/admin/sitesettings", :here}]},
     %{icon: "🔔", title: "Push Notifications", description: "Send push notifications to iOS users."},
     %{icon: "🔍", title: "Search Overlay API", description: "CRUD + toggle for search overlay items."},
     %{icon: "🖼️", title: "Profile Images", description: "Update provider profile images."},
@@ -322,7 +322,7 @@ defmodule UdoWeb.AdminLive do
       <.link
         :if={@tax.paused}
         id="checkout-paused-banner"
-        navigate={~p"/admin/site-variables"}
+        navigate={~p"/admin/sitesettings"}
         class="block mb-3 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800"
       >
         Checkout is paused since {@tax.paused["at"]}. No new orders; picked orders wait to be charged. Turn it back on →
@@ -330,7 +330,7 @@ defmodule UdoWeb.AdminLive do
       <.link
         :if={@tax.day5_stopped}
         id="day5-stopped-banner"
-        navigate={~p"/admin/site-variables"}
+        navigate={~p"/admin/sitesettings"}
         class="block mb-3 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800"
       >
         Day-5 charges stopped since {@tax.day5_stopped["at"]}. Orders near the end of their card hold won't be charged →

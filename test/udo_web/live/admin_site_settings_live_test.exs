@@ -1,4 +1,4 @@
-defmodule UdoWeb.AdminSiteVariablesLiveTest do
+defmodule UdoWeb.AdminSiteSettingsLiveTest do
   # Not async: Udo.SiteVariables keeps one in-memory copy for everyone.
   use UdoWeb.ConnCase, async: false
 
@@ -20,18 +20,18 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
     {:ok, conn: login(conn, admin), admin: admin}
   end
 
-  test "the Site Variables card on /admin links to the page", %{conn: conn} do
+  test "the Site Settings card on /admin links to the page", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/admin")
 
-    assert html =~ "Site Variables"
-    assert has_element?(view, ~s|a[href="/admin/site-variables"]|)
+    assert html =~ "Site Settings"
+    assert has_element?(view, ~s|a[href="/admin/sitesettings"]|)
   end
 
   test "shows the three rows with the saved values", %{conn: conn} do
     {:ok, _} =
       SiteVariables.update(%{"company_name" => "Acme", "contact_email" => "help@acme.com"})
 
-    {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
 
     assert has_element?(view, "#row-all-pages")
     assert has_element?(view, "#row-home-page")
@@ -41,16 +41,16 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
   end
 
   test "admin saves all fields", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
 
     html =
       view
-      |> form("#site-variables-form",
+      |> form("#site-settings-form",
         v: %{company_name: "Acme", contact_phone: "555-123-4567", contact_email: "help@acme.com"}
       )
       |> render_submit()
 
-    assert html =~ "Site variables saved."
+    assert html =~ "Site settings saved."
     assert SiteVariables.company_name() == "Acme"
 
     assert SiteVariables.contact() == %{
@@ -60,11 +60,11 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
   end
 
   test "bad values show errors and nothing is saved", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
 
     html =
       view
-      |> form("#site-variables-form",
+      |> form("#site-settings-form",
         v: %{company_name: "Acme", contact_phone: "12", contact_email: "nope"}
       )
       |> render_submit()
@@ -84,13 +84,13 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
 
   test "non-admins are sent home" do
     conn = login(build_conn(), user!())
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/site-variables")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/sitesettings")
   end
 
   describe "checkout switches" do
     test "Pause checkout asks first (held cards, days left), then shows a banner on /admin; turning it back on clears it",
          %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
 
       assert render_click(view, "pause_ask") =~
                "order(s) with a held card will wait to be charged"
@@ -109,7 +109,7 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
 
     test "Also stop day-5 charges: off by default, its own switch", %{conn: conn} do
       refute Udo.Payments.Tax.day5_stopped?()
-      {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
 
       render_click(view, "switch", %{"key" => "day5_stopped", "on" => "true"})
       assert Udo.Payments.Tax.day5_stopped?()
@@ -120,7 +120,7 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
       conn: conn,
       admin: admin
     } do
-      {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
       Repo.get!(AdminProfile, admin.id) |> Ecto.Changeset.change(roles: []) |> Repo.update!()
 
       assert render_click(view, "switch", %{"key" => "checkout_paused", "on" => "true"}) =~
@@ -131,18 +131,64 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
   end
 
   test "Chat Functionality card saves the admin phone and hours", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
+    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
 
     assert has_element?(view, "#row-chat-functionality input[name='v[admin_phone]'][phx-hook]")
     assert has_element?(view, "#row-chat-functionality input[name='v[callback_hours]']")
 
     html =
       view
-      |> form("#site-variables-form", v: %{admin_phone: "5550001111", callback_hours: "9-21"})
+      |> form("#site-settings-form", v: %{admin_phone: "5550001111", callback_hours: "9-21"})
       |> render_submit()
 
-    assert html =~ "Site variables saved."
+    assert html =~ "Site settings saved."
     assert SiteVariables.admin_phone() == "555-000-1111"
     assert SiteVariables.callback_hours() == "9-21"
+  end
+
+  describe "card order (↑/↓)" do
+    defp order(view) do
+      ~r/id="row-([a-z-]+)"/
+      |> Regex.scan(render(view), capture: :all_but_first)
+      |> List.flatten()
+    end
+
+    test "default order; first ↑ and last ↓ are off", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+
+      assert order(view) == ~w(checkout all-pages home-page contact-us chat-functionality)
+      assert has_element?(view, ~s|#row-checkout button[phx-value-dir="up"][disabled]|)
+
+      assert has_element?(
+               view,
+               ~s|#row-chat-functionality button[phx-value-dir="down"][disabled]|
+             )
+    end
+
+    test "moving a card saves the order for everyone", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+
+      view |> element(~s|#row-chat-functionality button[phx-value-dir="up"]|) |> render_click()
+      view |> element(~s|#row-checkout button[phx-value-dir="down"]|) |> render_click()
+
+      expected = ~w(all-pages checkout home-page chat-functionality contact-us)
+      assert order(view) == expected
+      assert Udo.Personalize.get()["adminSiteSettings"]["rowOrder"] == expected
+
+      # Another admin opening the page sees the same order.
+      other = user!()
+      Repo.insert!(%AdminProfile{id: other.id, roles: ["admin"]})
+      {:ok, view2, _html} = live(login(build_conn(), other), ~p"/admin/sitesettings")
+      assert order(view2) == expected
+    end
+
+    test "typed but unsaved text survives a move", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+
+      view |> form("#site-settings-form", v: %{company_name: "Typed Co"}) |> render_change()
+      view |> element(~s|#row-all-pages button[phx-value-dir="down"]|) |> render_click()
+
+      assert has_element?(view, ~s|input[name="v[company_name]"][value="Typed Co"]|)
+    end
   end
 end

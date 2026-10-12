@@ -2,7 +2,7 @@ defmodule UdoWeb.StoreClaimLive do
   use UdoWeb, :live_view
 
   # /storeclaim — restaurant owners claim their business. Design copied from testPages/ClaimPage.html
-  # (same way as ContactLive). The claim is emailed to the Contact Us email from /admin/site-variables
+  # (same way as ContactLive). The claim is emailed to the Contact Us email from /admin/sitesettings
   # (ContactLive.email_contact/3); Jay then calls the restaurant to confirm.
   # ?ref=CODE prefills the referral code (from a QR or link).
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #claim-page.
