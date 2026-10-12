@@ -22,7 +22,7 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🍽️", title: "Restaurants", description: "Browse and filter restaurants by category.", badge: "API"},
     %{icon: "📋", title: "All Services", description: "View, enable & disable all service categories available on the platform.", badge: "PAGE", links: [{"Open Services Page →", "/admin/services"}]},
     %{icon: "🏢", title: "Brands", description: "Manage enterprise brands — Pizza Hut, Safeway, Taco Bell. Brands, locations, menus & catalogs.", badge: "PAGE", links: [{"Open Brands →", "/admin/brands"}, {"open BrandInfo", "/admin/brandinfo"}]},
-    %{icon: "🧾", title: "Orders", description: "View all brand orders — grocery, restaurant, pharmacy, and convenience store orders with status tracking.", badge: "PAGE", links: [{"Open Orders →", "/admin/orders", :here}]},
+    %{icon: "🧾", title: "Orders offers ", description: "View all brand orders — grocery, restaurant, pharmacy, and convenience store orders with status tracking.", badge: "PAGE", links: [{"Open Orders →", "/admin/orders", :here}]},
     %{icon: "🎁", title: "AppData", description: "User analytics, referral tracking, and campus logistics.", badge: "PAGE", links: [{"Open Rewards →", "/admin/rewards"}, {"Open AppData →", "/admin/appdata"}]},
     %{icon: "📍", title: "Downloads", description: "View where users opened the app after download.", badge: "PAGE", links: [{"Open Downloads →", "/admin/downloads"}]},
     %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/admin/zone-interests", :here}]},

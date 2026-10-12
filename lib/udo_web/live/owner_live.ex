@@ -54,7 +54,7 @@ defmodule UdoWeb.OwnerLive do
       </header>
 
       <main id="top" class="max-w-6xl mx-auto">
-        <div class="text-xs font-o-mono uppercase tracking-widest text-o-muted border border-dashed border-o-line rounded px-3 py-2 mb-6">Mockup · seat counts and restaurant names below are sample data</div>
+
 
         <!-- Hero -->
         <section class="grid lg:grid-cols-[1.1fr_1fr] gap-10 items-start pb-16">

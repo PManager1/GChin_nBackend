@@ -105,6 +105,47 @@ defmodule UdoWeb.AdminTodoLiveTest do
     refute has_element?(view, "#todo-item-#{id}")
   end
 
+  describe "done tasks go to the bottom" do
+    test "ticking moves a task to the bottom, unticking puts it back above the done ones",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/todo")
+      for text <- ~w(A B C), do: add(view, "high", text)
+
+      tick = fn text ->
+        view
+        |> element(~s|#todo-item-#{id_of("high", text)} input[type="checkbox"]|)
+        |> render_click()
+      end
+
+      tick.("A")
+      assert texts("high") == ["B", "C", "A"]
+
+      tick.("B")
+      assert texts("high") == ["C", "A", "B"]
+
+      # Unticked: end of the open tasks, still above the done ones.
+      tick.("A")
+      assert texts("high") == ["C", "A", "B"]
+      assert Enum.map(saved()["high"], & &1["done"]) == [false, false, true]
+
+      # A new task goes above the done ones too.
+      add(view, "high", "D")
+      assert texts("high") == ["C", "A", "D", "B"]
+    end
+
+    test "a drag can't put a done task above an open one", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/todo")
+      add(view, "low", "A")
+      add(view, "low", "B")
+      [a, b] = [id_of("low", "A"), id_of("low", "B")]
+      view |> element(~s|#todo-item-#{a} input[type="checkbox"]|) |> render_click()
+
+      render_hook(view, "reorder", %{"high" => [], "mid" => [], "low" => [a, b]})
+
+      assert texts("low") == ["B", "A"]
+    end
+  end
+
   describe "reorder (drag and drop)" do
     test "moves tasks up and down and into another heading", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/admin/todo")

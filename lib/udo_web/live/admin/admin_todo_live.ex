@@ -9,7 +9,8 @@ defmodule UdoWeb.AdminTodoLive do
   # Saved in the `metadata` table as one row (id and type "admin_todo"):
   #   data = %{"high" => [item, ...], "mid" => [...], "low" => [...]}
   #   item = %{"id" => ..., "text" => ..., "done" => false, "at" => ISO 8601 time}
-  # The order of each list is the order on screen. Tasks are dragged with the
+  # The order of each list is the order on screen, open tasks first and done tasks
+  # at the bottom (kept that way on every save). Tasks are dragged with the
   # .SortableTodos hook below.
 
   on_mount {UdoWeb.AdminLive, :require_admin}
@@ -64,8 +65,7 @@ defmodule UdoWeb.AdminTodoLive do
   end
 
   def handle_event("toggle", %{"id" => id}, socket) do
-    {:noreply,
-     apply_change(socket, &map_item(&1, id, fn item -> Map.put(item, "done", !item["done"]) end))}
+    {:noreply, apply_change(socket, &toggle(&1, id))}
   end
 
   def handle_event("start_edit", %{"id" => id}, socket) do
@@ -123,6 +123,26 @@ defmodule UdoWeb.AdminTodoLive do
     end)
   end
 
+  # Ticked: the task goes to the very bottom of its list. Unticked: it goes to the
+  # end of the open tasks (done_last/1 moves it up there).
+  defp toggle(lists, id) do
+    Map.new(lists, fn {level, items} ->
+      case Enum.find(items, &(&1["id"] == id)) do
+        nil ->
+          {level, items}
+
+        item ->
+          {level, Enum.reject(items, &(&1["id"] == id)) ++ [Map.put(item, "done", !item["done"])]}
+      end
+    end)
+  end
+
+  # Open tasks first, done tasks after, each group keeping its order.
+  defp done_last(items) do
+    {done, open} = Enum.split_with(items, & &1["done"])
+    open ++ done
+  end
+
   defp map_item(lists, id, fun) do
     Map.new(lists, fn {level, items} ->
       {level, Enum.map(items, &if(&1["id"] == id, do: fun.(&1), else: &1))}
@@ -156,7 +176,11 @@ defmodule UdoWeb.AdminTodoLive do
   defp change(fun) do
     Repo.transaction(fn ->
       row = Repo.one(from(m in Metadata, where: m.id == ^@row_id, lock: "FOR UPDATE"))
-      lists = fun.(normalize(row && row.data))
+
+      lists =
+        normalize(row && row.data)
+        |> fun.()
+        |> Map.new(fn {level, items} -> {level, done_last(items)} end)
 
       changeset =
         if row,
