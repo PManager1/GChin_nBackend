@@ -410,14 +410,10 @@ defmodule UdoWeb.ProfileLive do
                 </div>
 
                 <!-- Metrics / Stats Row -->
-                <div class="grid grid-cols-2 gap-4 py-4 border-t border-b border-[#D6DDD3] mb-6 text-center">
+                <div class="grid grid-cols-1 gap-4 py-4 border-t border-b border-[#D6DDD3] mb-6 text-center">
                   <div>
                     <span class="block text-lg font-bold text-[#15211B]"><%= @profile[:reviews_count] || @profile["reviews_count"] || 0 %></span>
                     <span class="block text-xs font-medium text-[#5A6A61] uppercase tracking-wider">Reviews</span>
-                  </div>
-                  <div>
-                    <span class="block text-lg font-bold text-[#15211B]"><%= @profile[:verification_status] || @profile["verification_status"] || "Verified" %></span>
-                    <span class="block text-xs font-medium text-[#5A6A61] uppercase tracking-wider">Status</span>
                   </div>
                 </div>
 

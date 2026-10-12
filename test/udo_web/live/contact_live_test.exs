@@ -9,7 +9,9 @@ defmodule UdoWeb.ContactLiveTest do
 
   setup do
     SiteVariables.clear_cache()
+    Udo.Mailer.reset_limits()
     on_exit(&SiteVariables.clear_cache/0)
+    on_exit(&Udo.Mailer.reset_limits/0)
   end
 
   test "shows placeholders first, then the phone and email", %{conn: conn} do
@@ -49,7 +51,7 @@ defmodule UdoWeb.ContactLiveTest do
   end
 
   test "missing name shows an error and sends nothing", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
     {:ok, view, _html} = live(conn, ~p"/contact")
 
     html = submit(view, %{"name" => " ", "reach" => "a@b.com", "message" => "Hi"})
@@ -58,8 +60,8 @@ defmodule UdoWeb.ContactLiveTest do
     assert_no_email_sent()
   end
 
-  test "sends the message to the site-variables contact email", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+  test "sends the message to the site-variables notify email", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
     {:ok, view, _html} = live(conn, ~p"/contact")
 
     view |> element("button[phx-value-role='Driver']") |> render_click()
@@ -79,7 +81,7 @@ defmodule UdoWeb.ContactLiveTest do
     end)
   end
 
-  test "no contact email set: shows an error and sends nothing", %{conn: conn} do
+  test "no notify email set: shows an error and sends nothing", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/contact")
 
     html = submit(view, %{"name" => "Sam", "reach" => "sam@x.com", "message" => "Hi"})
@@ -89,7 +91,7 @@ defmodule UdoWeb.ContactLiveTest do
   end
 
   test "filled honeypot looks sent but sends nothing", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
     {:ok, view, _html} = live(conn, ~p"/contact")
 
     html =
@@ -104,6 +106,44 @@ defmodule UdoWeb.ContactLiveTest do
     assert_no_email_sent()
   end
 
+  test "no notify email: sends to the sender Gmail, from the sender Gmail", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"sender_email" => "sender@gmail.com"})
+    {:ok, view, _html} = live(conn, ~p"/contact")
+
+    submit(view, %{"name" => "Sam", "reach" => "sam@x.com", "message" => "Hi"})
+
+    assert_email_sent(fn email ->
+      assert email.to == [{"", "sender@gmail.com"}]
+      assert email.from == {"", "sender@gmail.com"}
+    end)
+  end
+
+  test "a phone number (not an email) gives no Reply-To", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
+    {:ok, view, _html} = live(conn, ~p"/contact")
+
+    submit(view, %{"name" => "Sam", "reach" => "(202) 555-0147", "message" => "Hi"})
+
+    assert_email_sent(fn email -> assert email.reply_to == nil end)
+  end
+
+  test "4th message from one IP in 10 minutes is refused", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
+    conn = put_req_header(conn, "x-forwarded-for", "9.9.9.9")
+
+    for _ <- 1..3 do
+      {:ok, view, _html} = live(conn, ~p"/contact")
+      submit(view, %{"name" => "Sam", "reach" => "sam@x.com", "message" => "Hi"})
+      assert_email_sent()
+    end
+
+    {:ok, view, _html} = live(conn, ~p"/contact")
+    html = submit(view, %{"name" => "Sam", "reach" => "sam@x.com", "message" => "Hi"})
+
+    assert html =~ "Too many messages."
+    assert_no_email_sent()
+  end
+
   describe "Talk to Jay button" do
     test "is on the page", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/contact")
@@ -113,7 +153,7 @@ defmodule UdoWeb.ContactLiveTest do
     end
 
     test "emails Jay a call-back request", %{conn: conn} do
-      {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+      {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
       {:ok, view, _html} = live(conn, ~p"/contact")
 
       render_hook(view, "callback", %{"name" => "Sam Lee", "phone" => "(202) 555-0147"})
@@ -128,7 +168,7 @@ defmodule UdoWeb.ContactLiveTest do
     end
 
     test "a short phone number is refused and sends nothing", %{conn: conn} do
-      {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+      {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
       {:ok, view, _html} = live(conn, ~p"/contact")
 
       render_hook(view, "callback", %{"name" => "Sam", "phone" => "555-0147"})
@@ -137,7 +177,7 @@ defmodule UdoWeb.ContactLiveTest do
       assert_no_email_sent()
     end
 
-    test "no contact email set: replies with an error", %{conn: conn} do
+    test "no notify email set: replies with an error", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/contact")
 
       render_hook(view, "callback", %{"name" => "Sam", "phone" => "2025550147"})
@@ -217,5 +257,28 @@ defmodule UdoWeb.ContactLiveTest do
       {:ok, view, _html} = live(conn, ~p"/contact")
       refute has_element?(view, "#talk-to-jay")
     end
+  end
+
+  # The tag lives in root.html.heex, so every page gets it; /contact is just a public page.
+  describe "Google Analytics tag" do
+    test "is left out when no ID is set (dev and test)", %{conn: conn} do
+      html = conn |> get(~p"/contact") |> html_response(200)
+      refute html =~ "googletagmanager"
+    end
+
+    test "is added when the ID is set (prod)", %{conn: conn} do
+      Application.put_env(:udo, :google_analytics_id, "G-TEST")
+      on_exit(fn -> Application.delete_env(:udo, :google_analytics_id) end)
+
+      html = conn |> get(~p"/contact") |> html_response(200)
+      assert html =~ "googletagmanager.com/gtag/js?id=G-TEST"
+      assert html =~ "gtag('config', 'G-TEST')"
+    end
+  end
+
+  test "robots.txt keeps private pages out of Google", %{conn: conn} do
+    body = conn |> get("/robots.txt") |> response(200)
+    assert body =~ "Disallow: /admin"
+    assert body =~ "Disallow: /checkout"
   end
 end

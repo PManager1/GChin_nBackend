@@ -16,9 +16,10 @@ defmodule UdoWeb.Endpoint do
     websocket: [connect_info: [:x_headers]],
     longpoll: false
 
+  # peer_data + x_headers: the visitor's IP, for the contact forms' spam limit.
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]],
-    longpoll: [connect_info: [session: @session_options]]
+    websocket: [connect_info: [:peer_data, :x_headers, session: @session_options]],
+    longpoll: [connect_info: [:peer_data, :x_headers, session: @session_options]]
 
   # Serve at "/" the static files from "priv/static" directory.
   #
@@ -53,7 +54,6 @@ defmodule UdoWeb.Endpoint do
     origin: ["http://localhost:5000", "http://localhost:5173"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     headers: ["*"]
-
 
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],

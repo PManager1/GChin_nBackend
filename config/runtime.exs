@@ -94,7 +94,8 @@ config :udo, :mapbox_public_token, System.get_env("MAPBOX_PUBLIC_TOKEN")
 
 # Google Places / Geocoding key. Dev: udo3/.env. Prod: gigalixir config:set GOOGLE_MAPS_API_KEY=...
 # Without it, address search returns nothing and address saves/orders fail closed.
-google_maps_api_key = System.get_env("GOOGLE_MAPS_API_KEY") || System.get_env("GOOGLE_PLACES_API_KEY")
+google_maps_api_key =
+  System.get_env("GOOGLE_MAPS_API_KEY") || System.get_env("GOOGLE_PLACES_API_KEY")
 
 # Tests set a dummy key in config/test.exs and stub Google.
 if config_env() != :test do
@@ -112,8 +113,15 @@ end
 # Dev only: falls back to the server key so the maps work on localhost before the
 # browser key exists. Prod never does (the server key must not reach browsers).
 browser_key = System.get_env("GOOGLE_MAPS_BROWSER_KEY")
-if config_env() == :dev, do: config(:udo, :google_maps_browser_key, browser_key || google_maps_api_key)
+
+if config_env() == :dev,
+  do: config(:udo, :google_maps_browser_key, browser_key || google_maps_api_key)
+
 if config_env() == :prod, do: config(:udo, :google_maps_browser_key, browser_key)
+
+# Google Analytics tag in root.html.heex. Prod only, so local runs and tests don't
+# add fake visits. Not a secret: the ID is visible in every page's HTML.
+if config_env() == :prod, do: config(:udo, :google_analytics_id, "G-4M4D5KWNMH")
 
 # Client keys served to the apps by GET /api/v1/appconfig. Client-safe values only.
 # Google: one key per platform, restricted in Google Cloud to the app bundle/package ids
@@ -212,7 +220,8 @@ if config_env() == :prod do
     # ssl: true,
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "3"),
-    prepare: :unnamed,  # <-- THIS PREVENTS PREPARED STATEMENT ERRORS PERMANENTLY
+    # <-- THIS PREVENTS PREPARED STATEMENT ERRORS PERMANENTLY
+    prepare: :unnamed,
 
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
@@ -277,21 +286,24 @@ if config_env() == :prod do
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
 
-  # ## Configuring the mailer
-  #
-  # In production you need to configure the mailer to use a different adapter.
-  # Here is an example configuration for Mailgun:
-  #
-  #     config :udo, Udo.Mailer,
-  #       adapter: Swoosh.Adapters.Mailgun,
-  #       api_key: System.get_env("MAILGUN_API_KEY"),
-  #       domain: System.get_env("MAILGUN_DOMAIN")
-  #
-  # Most non-SMTP adapters require an API client. Swoosh supports Req, Hackney,
-  # and Finch out-of-the-box. This configuration is typically done at
-  # compile-time in your config/prod.exs:
-  #
-  #     config :swoosh, :api_client, Swoosh.ApiClient.Req
-  #
-  # See https://swoosh.hexdocs.pm/Swoosh.html#module-installation for details.
+  # Mailer: contact messages go out through Gmail (Udo.Mailer.notify_admin/4).
+  # The Gmail address (username) is set on /admin/sitesettings and passed at send time.
+  # GMAIL_APP_PASSWORD is a Google "App Password" for that Gmail. Only in env, never in the DB.
+  # Missing: the app still boots and notify_admin returns :error.
+  config :udo, Udo.Mailer,
+    adapter: Swoosh.Adapters.SMTP,
+    relay: "smtp.gmail.com",
+    port: 587,
+    ssl: false,
+    tls: :always,
+    auth: :always,
+    password: System.get_env("GMAIL_APP_PASSWORD"),
+    retries: 1,
+    tls_options: [
+      verify: :verify_peer,
+      cacerts: :public_key.cacerts_get(),
+      server_name_indication: ~c"smtp.gmail.com",
+      depth: 99,
+      customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)]
+    ]
 end

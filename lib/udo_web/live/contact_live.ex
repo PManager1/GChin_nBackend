@@ -1,17 +1,17 @@
 defmodule UdoWeb.ContactLive do
   use UdoWeb, :live_view
 
-  require Logger
-
   # /contact — design copied from testPages/contact.html (same way as OwnerLive).
   # Phone and email come from Udo.SiteVariables (set on /admin/sitesettings).
   # They load after the page shows (assign_async): grey placeholders until then.
   # An empty value, or a failed load, hides that line.
-  # The form emails the message to the site-variables contact email.
+  # The form emails the message to the Notify email (Udo.Mailer.notify_admin/4: Gmail,
+  # spam limits, header cleaning).
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #contact-page.
 
   @roles ["Restaurant owner", "Driver", "Customer", "Other"]
   @empty %{"name" => "", "reach" => "", "message" => "", "website" => ""}
+  @limited "Too many messages. Please try again in a few minutes, or email us directly."
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
@@ -29,6 +29,7 @@ defmodule UdoWeb.ContactLive do
        role: hd(@roles),
        sent: nil,
        error: nil,
+       ip: visitor_ip(socket),
        form: to_form(@empty, as: :contact)
      )
      |> assign_async(:contact, fn -> {:ok, %{contact: Udo.SiteVariables.contact()}} end),
@@ -59,9 +60,12 @@ defmodule UdoWeb.ContactLive do
         {:noreply, sent(socket, params)}
 
       true ->
-        case send_contact_email(Map.put(params, "role", socket.assigns.role)) do
+        case send_contact_email(Map.put(params, "role", socket.assigns.role), socket.assigns.ip) do
           :ok ->
             {:noreply, sent(socket, params)}
+
+          {:error, :limited} ->
+            {:noreply, assign(socket, error: @limited)}
 
           :error ->
             {:noreply, assign(socket, error: "Couldn't send right now. Please email us instead.")}
@@ -88,12 +92,14 @@ defmodule UdoWeb.ContactLive do
           %{error: "Please enter a 10-digit phone number."}
 
         true ->
-          case email_contact(
+          case Udo.Mailer.notify_admin(
                  "Call request: #{String.slice(name, 0, 100)}",
                  "Please call back within 3 minutes.\n\nName: #{String.slice(name, 0, 100)}\nPhone: #{String.slice(phone, 0, 30)}\nFrom: /contact\n",
-                 ""
+                 "",
+                 socket.assigns.ip
                ) do
             :ok -> %{ok: true}
+            {:error, :limited} -> %{error: @limited}
             :error -> %{error: "Couldn't send right now. Please text or email us instead."}
           end
       end
@@ -106,47 +112,32 @@ defmodule UdoWeb.ContactLive do
     assign(socket, sent: %{first_name: first, reach: reach}, error: nil)
   end
 
-  defp send_contact_email(%{"role" => role, "name" => name, "reach" => reach, "message" => msg}) do
-    email_contact(
+  defp send_contact_email(
+         %{"role" => role, "name" => name, "reach" => reach, "message" => msg},
+         ip
+       ) do
+    Udo.Mailer.notify_admin(
       "Contact form: #{role} – #{name}",
       "I'm a: #{role}\nName: #{name}\nEmail or phone: #{reach}\n\n#{msg}\n",
-      reach
+      reach,
+      ip
     )
   end
 
   @doc """
-  Emails `text` to the Contact Us email from /admin/sitesettings. Also used by StoreClaimLive.
-  `reply_to` is used when it looks like an email. Returns :ok or :error.
-  Logs only that it failed: never the message or the phone number.
+  The visitor's IP for the spam limit, or nil (first, not-yet-connected render).
+  gigalixir's router adds it as the last x-forwarded-for value (same as TalkToJayController).
+  Also used by StoreClaimLive.
   """
-  def email_contact(subject, text, reply_to) do
-    case Udo.SiteVariables.contact()["contact_email"] do
-      to when to in [nil, ""] ->
-        Logger.warning("Contact email not sent: no contact email in site variables")
-        :error
+  def visitor_ip(socket) do
+    if connected?(socket) do
+      forwarded = for {"x-forwarded-for", v} <- get_connect_info(socket, :x_headers) || [], do: v
 
-      to ->
-        email = Swoosh.Email.new(to: to, from: to, subject: subject, text_body: text)
-        email = if reply_to =~ "@", do: Swoosh.Email.reply_to(email, reply_to), else: email
-
-        try do
-          case Udo.Mailer.deliver(email) do
-            {:ok, _} ->
-              :ok
-
-            {:error, _} ->
-              Logger.warning("Contact email not sent: mailer error")
-              :error
-          end
-        rescue
-          _ ->
-            Logger.warning("Contact email not sent: mailer raised")
-            :error
-        catch
-          :exit, _ ->
-            Logger.warning("Contact email not sent: mailer not running")
-            :error
-        end
+      case {forwarded, get_connect_info(socket, :peer_data)} do
+        {[value | _], _} -> value |> String.split(",") |> List.last() |> String.trim()
+        {[], %{address: address}} -> address |> :inet.ntoa() |> to_string()
+        _ -> nil
+      end
     end
   end
 
@@ -374,7 +365,6 @@ defmodule UdoWeb.ContactLive do
             </div>
           </section>
         </main>
-
       </div>
 
       <%!-- "Talk to Jay" call-back button, from testPages/contact-2.html. Runs in the .Callback hook;

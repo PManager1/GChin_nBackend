@@ -25,6 +25,11 @@ defmodule Udo.SiteVariables do
     "company_name" => "U-DO",
     "contact_phone" => nil,
     "contact_email" => nil,
+    # Contact messages (Udo.Mailer.notify_admin/4): sent from sender_email (a Gmail; its
+    # App Password is the GMAIL_APP_PASSWORD env var, never stored here) to notify_email.
+    # Never shown on the site.
+    "notify_email" => nil,
+    "sender_email" => nil,
     "admin_phone" => nil,
     "callback_hours" => nil,
     # Route patterns ("/contact", "/store/:id") where the Talk to Jay button shows.
@@ -41,6 +46,12 @@ defmodule Udo.SiteVariables do
 
   @doc "The Contact Us phone and email (nil when not set)."
   def contact, do: Map.take(get(), ["contact_phone", "contact_email"])
+
+  @doc "Inbox that gets contact messages (nil = the sender Gmail)."
+  def notify_email, do: get()["notify_email"]
+
+  @doc "Gmail that sends contact messages (nil = not set up)."
+  def sender_email, do: get()["sender_email"]
 
   @doc "Phone that gets the Talk to Jay texts (nil when not set: the widget is hidden)."
   def admin_phone, do: get()["admin_phone"]
@@ -109,7 +120,7 @@ defmodule Udo.SiteVariables do
     end
   end
 
-  defp parse_value("contact_email", email) do
+  defp parse_value(key, email) when key in ["contact_email", "notify_email", "sender_email"] do
     case Udo.ZoneInterest.parse_contact(email) do
       {:email, email} -> {:ok, email}
       _ -> {:error, "enter a valid email"}

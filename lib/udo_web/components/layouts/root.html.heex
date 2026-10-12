@@ -17,6 +17,17 @@
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
+    <%!-- Google Analytics. Only on prod: the ID is set in config/runtime.exs. --%>
+    <%= if ga_id = Application.get_env(:udo, :google_analytics_id) do %>
+      <script async src={"https://www.googletagmanager.com/gtag/js?id=#{ga_id}"}>
+      </script>
+      <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '<%= ga_id %>');
+      </script>
+    <% end %>
     <%!-- No Google Maps JS here: address search runs server-side (Udo.Geocoding),
          so the API key never reaches the browser. --%>
     <script>

@@ -19,7 +19,9 @@ defmodule UdoWeb.StoreClaimLiveTest do
 
   setup do
     SiteVariables.clear_cache()
+    Udo.Mailer.reset_limits()
     on_exit(&SiteVariables.clear_cache/0)
+    on_exit(&Udo.Mailer.reset_limits/0)
   end
 
   test "shows the design and skips the layout padding", %{conn: conn} do
@@ -37,7 +39,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
   end
 
   test "a bad phone shows an error and sends nothing", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
     {:ok, view, _html} = live(conn, ~p"/storeclaim")
 
     html = submit(view, %{@good | "phone" => "555-01"})
@@ -47,7 +49,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
   end
 
   test "terms not accepted shows an error and sends nothing", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
     {:ok, view, _html} = live(conn, ~p"/storeclaim")
 
     html = submit(view, %{@good | "terms" => "false"})
@@ -56,8 +58,8 @@ defmodule UdoWeb.StoreClaimLiveTest do
     assert_no_email_sent()
   end
 
-  test "emails the claim to the site-variables contact email", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+  test "emails the claim to the site-variables notify email", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
     {:ok, view, _html} = live(conn, ~p"/storeclaim")
 
     view |> element("button[phx-value-role='Manager']") |> render_click()
@@ -76,7 +78,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
     end)
   end
 
-  test "no contact email set: shows an error and sends nothing", %{conn: conn} do
+  test "no notify email set: shows an error and sends nothing", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/storeclaim")
 
     html = submit(view, @good)
@@ -86,7 +88,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
   end
 
   test "filled honeypot looks sent but sends nothing", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
     {:ok, view, _html} = live(conn, ~p"/storeclaim")
 
     html = submit(view, Map.put(@good, "website", "spam.com"))

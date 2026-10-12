@@ -1,5 +1,17 @@
-# See https://www.robotstxt.org/robotstxt.html for documentation on how to use the robots.txt file
-#
-# To ban all spiders from the entire site uncomment the next two lines:
-# User-agent: *
-# Disallow: /
+# Tells Google (and other search engines) which pages to skip.
+# See https://www.robotstxt.org/robotstxt.html
+# To change: edit this file and deploy.
+
+User-agent: *
+# Private / logged-in pages: keep out of Google
+Disallow: /admin
+Disallow: /api/
+Disallow: /settings
+Disallow: /profile
+Disallow: /orders
+Disallow: /chat
+Disallow: /checkout
+Disallow: /availability
+Disallow: /open-app
+# Everything else (/, /about, /contact, /howitworks, /privacy, /owner,
+# /journey, /storeclaim, /grocery, /gstore/..., /store/...) is allowed.

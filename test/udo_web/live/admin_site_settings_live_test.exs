@@ -40,6 +40,16 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
     assert has_element?(view, ~s|input[name="v[contact_email]"][value="help@acme.com"]|)
   end
 
+  test "Contact Us has the private notify + sender boxes and the password status", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"sender_email" => "sender@gmail.com"})
+    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+
+    assert has_element?(view, ~s|#row-contact-us input[name="v[notify_email]"]|)
+    assert has_element?(view, ~s|input[name="v[sender_email]"][value="sender@gmail.com"]|)
+    # No password env var in tests: shows it's missing (never shows a password).
+    assert has_element?(view, "#gmail-password-status", "App Password missing")
+  end
+
   test "admin saves all fields", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
 

@@ -68,6 +68,8 @@ defmodule Udo.MixProject do
        compile: false,
        depth: 1},
       {:swoosh, "~> 1.16"},
+      # SMTP for Swoosh: contact messages go out through Gmail (Udo.Mailer.notify_admin/4).
+      {:gen_smtp, "~> 1.2"},
       {:req, "~> 0.5"},
       {:pigeon, "~> 2.1"},
       {:goth, "~> 1.4"},

@@ -76,6 +76,26 @@ defmodule Udo.SiteVariablesTest do
              SiteVariables.update(%{"admin_phone" => "jay@example.com"})
   end
 
+  test "notify and sender emails: valid emails, private (never in contact())" do
+    assert {:ok, _} =
+             SiteVariables.update(%{
+               "notify_email" => " Jay@Example.com ",
+               "sender_email" => "sender@gmail.com"
+             })
+
+    assert SiteVariables.notify_email() == "jay@example.com"
+    assert SiteVariables.sender_email() == "sender@gmail.com"
+    refute Map.has_key?(SiteVariables.contact(), "notify_email")
+    refute Map.has_key?(SiteVariables.contact(), "sender_email")
+
+    assert {:error,
+            %{"notify_email" => "enter a valid email", "sender_email" => "enter a valid email"}} =
+             SiteVariables.update(%{"notify_email" => "nope", "sender_email" => "(555) 000-1111"})
+
+    assert {:ok, _} = SiteVariables.update(%{"notify_email" => ""})
+    assert SiteVariables.notify_email() == nil
+  end
+
   test "call-back hours: start-end, or blank for always" do
     assert {:ok, _} = SiteVariables.update(%{"callback_hours" => " 9 - 21 "})
     assert SiteVariables.callback_hours() == "9-21"

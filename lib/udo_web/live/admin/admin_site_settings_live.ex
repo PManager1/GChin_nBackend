@@ -16,10 +16,16 @@ defmodule UdoWeb.AdminSiteSettingsLive do
     {"All Pages", "Shown on every page: header, browser tab title, Google results.",
      [{"company_name", "Company Name", "text", "U-DO"}]},
     {"Home Page", "Fields for the home page are coming soon (tagline, headline, ...).", []},
-    {"Contact Us", "Shown on the /contact page. Leave a box empty to hide it.",
+    {"Contact Us",
+     "Phone and email are shown on the /contact page (empty = hidden). " <>
+       "Messages from /contact and /storeclaim are sent from the Sender Gmail to the Notify email " <>
+       "(both private; empty Notify email = the Sender Gmail). The Sender Gmail's App Password is " <>
+       "the GMAIL_APP_PASSWORD setting on gigalixir, not here: change the Gmail, make a new App Password.",
      [
        {"contact_phone", "Phone Number", "tel", "(555) 123-4567"},
-       {"contact_email", "Email Address", "email", "help@example.com"}
+       {"contact_email", "Email Address", "email", "help@example.com"},
+       {"notify_email", "Notify Email (gets the messages)", "email", "you@gmail.com"},
+       {"sender_email", "Sender Gmail (sends the messages)", "email", "sender@gmail.com"}
      ]},
     {"Chat Functionality",
      "Talk to Jay requests are texted to the admin phone right away (never shown on the site; empty = the button is hidden). " <>
@@ -381,6 +387,18 @@ defmodule UdoWeb.AdminSiteSettingsLive do
             />
           </label>
           <span :if={@errors[key]} class="block mt-1 text-xs text-red-600">{@errors[key]}</span>
+          <span
+            :if={key == "sender_email"}
+            id="gmail-password-status"
+            class={[
+              "block mt-1 text-xs",
+              if(Udo.Mailer.password_set?(), do: "text-green-700", else: "text-red-600")
+            ]}
+          >
+            {if Udo.Mailer.password_set?(),
+              do: "App Password is set on the server.",
+              else: "App Password missing: set GMAIL_APP_PASSWORD on gigalixir."}
+          </span>
         </div>
       </div>
     </div>

@@ -2,8 +2,8 @@ defmodule UdoWeb.StoreClaimLive do
   use UdoWeb, :live_view
 
   # /storeclaim — restaurant owners claim their business. Design copied from testPages/ClaimPage.html
-  # (same way as ContactLive). The claim is emailed to the Contact Us email from /admin/sitesettings
-  # (ContactLive.email_contact/3); Jay then calls the restaurant to confirm.
+  # (same way as ContactLive). The claim is emailed to the Notify email from /admin/sitesettings
+  # (Udo.Mailer.notify_admin/4); Jay then calls the restaurant to confirm.
   # ?ref=CODE prefills the referral code (from a QR or link).
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #claim-page.
 
@@ -36,6 +36,7 @@ defmodule UdoWeb.StoreClaimLive do
        role: hd(@roles),
        sent: nil,
        error: nil,
+       ip: UdoWeb.ContactLive.visitor_ip(socket),
        form: to_form(%{@empty | "ref" => ref}, as: :claim)
      ), layout: {UdoWeb.Layouts, :app}}
   end
@@ -56,9 +57,13 @@ defmodule UdoWeb.StoreClaimLive do
         if params["website"] != "" do
           {:noreply, sent(socket, params)}
         else
-          case send_claim_email(Map.put(params, "role", socket.assigns.role)) do
+          case send_claim_email(Map.put(params, "role", socket.assigns.role), socket.assigns.ip) do
             :ok ->
               {:noreply, sent(socket, params)}
+
+            {:error, :limited} ->
+              {:noreply,
+               assign(socket, error: "Too many messages. Please try again in a few minutes.")}
 
             :error ->
               {:noreply, assign(socket, error: "Couldn't send right now. Please try again soon.")}
@@ -100,8 +105,8 @@ defmodule UdoWeb.StoreClaimLive do
     assign(socket, sent: %{first_name: first, business: biz, email: email}, error: nil)
   end
 
-  defp send_claim_email(p) do
-    UdoWeb.ContactLive.email_contact(
+  defp send_claim_email(p, ip) do
+    Udo.Mailer.notify_admin(
       "Store claim: #{p["business"]} (#{p["role"]})",
       """
       I am the: #{p["role"]}
@@ -113,7 +118,8 @@ defmodule UdoWeb.StoreClaimLive do
       Referral code: #{if p["ref"] == "", do: "-", else: p["ref"]}
       Agreed to merchant terms: yes
       """,
-      p["email"]
+      p["email"],
+      ip
     )
   end
 
@@ -363,7 +369,6 @@ defmodule UdoWeb.StoreClaimLive do
             </div>
           </section>
         </main>
-
       </div>
     </div>
     """

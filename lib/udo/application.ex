@@ -18,20 +18,23 @@ defmodule Udo.Application do
     Udo.Payments.check_tax_behavior!()
     # In-memory spam/cost limits for the Talk to Jay widget (Udo.Leads).
     Udo.Leads.init_limits()
+    # In-memory spam limits for contact emails (Udo.Mailer.notify_admin/4).
+    Udo.Mailer.init_limits()
 
-    children = [
-      UdoWeb.Telemetry,
-      Udo.Repo,
-      {DNSCluster, query: Application.get_env(:udo, :dns_cluster_query) || :ignore},
-      {Phoenix.PubSub, name: Udo.PubSub},
-      {Task.Supervisor, name: Udo.TaskSupervisor},
-      # Site-wide values (company name, ...) kept in memory, reloaded every minute.
-      Udo.SiteVariables,
-      # Start a worker by calling: Udo.Worker.start_link(arg)
-      # {Udo.Worker, arg},
-      # Start to serve requests, typically the last entry
-      UdoWeb.Endpoint
-    ] ++ Udo.Push.children() ++ sweeper()
+    children =
+      [
+        UdoWeb.Telemetry,
+        Udo.Repo,
+        {DNSCluster, query: Application.get_env(:udo, :dns_cluster_query) || :ignore},
+        {Phoenix.PubSub, name: Udo.PubSub},
+        {Task.Supervisor, name: Udo.TaskSupervisor},
+        # Site-wide values (company name, ...) kept in memory, reloaded every minute.
+        Udo.SiteVariables,
+        # Start a worker by calling: Udo.Worker.start_link(arg)
+        # {Udo.Worker, arg},
+        # Start to serve requests, typically the last entry
+        UdoWeb.Endpoint
+      ] ++ Udo.Push.children() ++ sweeper()
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
@@ -39,7 +42,8 @@ defmodule Udo.Application do
     Supervisor.start_link(children, opts)
   end
 
-  defp sweeper, do: if(Application.get_env(:udo, :sweeper, false), do: [Udo.Picking.Sweeper], else: [])
+  defp sweeper,
+    do: if(Application.get_env(:udo, :sweeper, false), do: [Udo.Picking.Sweeper], else: [])
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.
