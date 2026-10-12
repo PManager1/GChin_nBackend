@@ -76,6 +76,7 @@ defmodule UdoWeb.Router do
         live "/admin/leads", AdminLeadsLive, :index
         live "/admin/pricing", AdminPricingLive, :index
         live "/admin/sitesettings", AdminSiteSettingsLive, :index
+        live "/admin/todo", AdminTodoLive, :index
         live "/admin/refer", AdminReferralsLive, :index
         live "/admin/refer/:user_id", AdminReferralsLive, :show
     end
