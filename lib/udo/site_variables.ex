@@ -2,7 +2,7 @@ defmodule Udo.SiteVariables do
   @moduledoc """
   Site-wide values edited on /admin/sitesettings: the company name (every page),
   the Contact Us phone + email, and for the Talk to Jay widget the admin phone (gets
-  the texts, never shown on the site) and the call-back hours.
+  the texts, never shown on the site), the call-back hours and the pages it shows on.
 
   Stored in the `metadata` table as one row (id and type "site_variables"), values in
   the `data` jsonb column. Pages never read the database: they read an in-memory copy
@@ -26,7 +26,9 @@ defmodule Udo.SiteVariables do
     "contact_phone" => nil,
     "contact_email" => nil,
     "admin_phone" => nil,
-    "callback_hours" => nil
+    "callback_hours" => nil,
+    # Route patterns ("/contact", "/store/:id") where the Talk to Jay button shows.
+    "talk_to_jay_pages" => ["/contact"]
   }
 
   def keys, do: Map.keys(@defaults)
@@ -46,6 +48,9 @@ defmodule Udo.SiteVariables do
   @doc "Talk to Jay call-back hours in DC time, like \"9-21\" (nil = always)."
   def callback_hours, do: get()["callback_hours"]
 
+  @doc "Route patterns where the Talk to Jay button shows, like [\"/contact\", \"/store/:id\"]."
+  def talk_to_jay_pages, do: get()["talk_to_jay_pages"] || []
+
   @doc """
   Saves the /admin/sitesettings form. Returns `{:ok, values}` or
   `{:error, %{key => reason}}`; nothing is saved when any value is wrong.
@@ -64,7 +69,9 @@ defmodule Udo.SiteVariables do
   def parse(params) do
     {values, errors} =
       Enum.reduce(Map.take(params, keys()), {%{}, %{}}, fn {key, raw}, {values, errors} ->
-        case parse_value(key, raw |> to_string() |> String.trim()) do
+        raw = if is_list(raw), do: raw, else: raw |> to_string() |> String.trim()
+
+        case parse_value(key, raw) do
           {:ok, value} -> {Map.put(values, key, value), errors}
           {:error, reason} -> {values, Map.put(errors, key, reason)}
         end
@@ -80,6 +87,18 @@ defmodule Udo.SiteVariables do
       do: {:error, "max #{@name_max} characters"},
       else: {:ok, name}
   end
+
+  # Checkbox list (a hidden "" comes along so an empty pick still arrives).
+  defp parse_value("talk_to_jay_pages", pages) when is_list(pages) do
+    pages = pages |> Enum.map(&to_string/1) |> Enum.reject(&(&1 == "")) |> Enum.uniq()
+
+    if length(pages) <= 100 and
+         Enum.all?(pages, &(String.starts_with?(&1, "/") and String.length(&1) <= 100)),
+       do: {:ok, pages},
+       else: {:error, "pick pages from the list"}
+  end
+
+  defp parse_value("talk_to_jay_pages", _not_a_list), do: {:error, "pick pages from the list"}
 
   defp parse_value(_key, ""), do: {:ok, nil}
 

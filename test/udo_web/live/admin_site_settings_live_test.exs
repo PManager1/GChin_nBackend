@@ -191,4 +191,38 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
       assert has_element?(view, ~s|input[name="v[company_name]"][value="Typed Co"]|)
     end
   end
+
+  describe "Talk to Jay pages dropdown" do
+    test "lists the site pages (not admin) and saves the pick", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+
+      box = ~s|#row-chat-functionality input[type="checkbox"][name="v[talk_to_jay_pages][]"]|
+      assert has_element?(view, box <> ~s|[value="/contact"][checked]|)
+      assert has_element?(view, box <> ~s|[value="/owner"]|)
+      assert has_element?(view, box <> ~s|[value="/store/:id"]|)
+      refute has_element?(view, box <> ~s|[value="/admin"]|)
+      assert render(view) =~ "1 page selected"
+
+      html =
+        view
+        |> form("#site-settings-form", v: %{talk_to_jay_pages: ["", "/owner", "/store/:id"]})
+        |> render_submit()
+
+      assert html =~ "Site settings saved."
+      assert html =~ "2 pages selected"
+      assert SiteVariables.talk_to_jay_pages() == ["/owner", "/store/:id"]
+    end
+  end
+
+  test "Save is at the top right and at the bottom", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+
+    assert has_element?(view, "#site-settings-form #save-top[type=submit]", "Save site settings")
+
+    assert has_element?(
+             view,
+             "#site-settings-form #save-bottom[type=submit]",
+             "Save site settings"
+           )
+  end
 end

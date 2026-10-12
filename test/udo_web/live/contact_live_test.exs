@@ -190,4 +190,32 @@ defmodule UdoWeb.ContactLiveTest do
       refute has_element?(view, "#ttj-form")
     end
   end
+
+  describe "Talk to Jay on the picked pages only" do
+    setup do
+      Udo.Leads.reset_limits()
+      on_exit(&Udo.Leads.reset_limits/0)
+      {:ok, _} = SiteVariables.update(%{"admin_phone" => "(555) 000-1111"})
+      :ok
+    end
+
+    test "shows on picked pages, with the page's kind; hidden elsewhere", %{conn: conn} do
+      {:ok, _} = SiteVariables.update(%{"talk_to_jay_pages" => ["/owner", "/about"]})
+
+      {:ok, view, _html} = live(conn, ~p"/owner")
+      assert has_element?(view, ~s|#talk-to-jay[data-kind="restaurant"]|)
+
+      {:ok, view, _html} = live(conn, ~p"/about")
+      assert has_element?(view, ~s|#talk-to-jay[data-kind="other"]|)
+
+      {:ok, view, _html} = live(conn, ~p"/contact")
+      refute has_element?(view, "#talk-to-jay")
+    end
+
+    test "nothing picked: hidden everywhere", %{conn: conn} do
+      {:ok, _} = SiteVariables.update(%{"talk_to_jay_pages" => [""]})
+      {:ok, view, _html} = live(conn, ~p"/contact")
+      refute has_element?(view, "#talk-to-jay")
+    end
+  end
 end

@@ -16,6 +16,10 @@
     {@inner_content}
   </div>
 
-  <%!-- Talk to Jay button: a page turns it on with talk_to_jay: "<kind>" in its assigns. --%>
-  <UdoWeb.TalkToJay.talk_to_jay :if={assigns[:talk_to_jay]} kind={assigns[:talk_to_jay]} />
+  <%!-- Talk to Jay button: on the pages picked on /admin/sitesettings (Chat Functionality).
+       A page can set talk_to_jay_kind: "restaurant" | "driver" | "customer" for its leads. --%>
+  <UdoWeb.TalkToJay.talk_to_jay
+    :if={UdoWeb.TalkToJay.on_page?(assigns[:talk_to_jay_route])}
+    kind={assigns[:talk_to_jay_kind] || "other"}
+  />
 </main>

@@ -26,7 +26,9 @@ defmodule UdoWeb.AdminSiteSettingsLive do
        "Call-back hours in DC time, like 9-21: outside them the widget says when Jay will call instead of the 3-minute timer. Empty = always.",
      [
        {"admin_phone", "Admin Phone Number", "tel", "(555) 123-4567"},
-       {"callback_hours", "Call-back Hours (DC time)", "text", "9-21"}
+       {"callback_hours", "Call-back Hours (DC time)", "text", "9-21"},
+       {"talk_to_jay_pages", "Show the Talk to Jay button on these pages (bottom right)", "pages",
+        nil}
      ]}
   ]
 
@@ -50,6 +52,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
      assign(socket,
        page_title: "Site Settings · Admin",
        rows_by_id: @rows_by_id,
+       page_choices: UdoWeb.TalkToJay.page_choices(),
        row_order: row_order(saved),
        form: form_values(SiteVariables.get()),
        errors: %{},
@@ -151,19 +154,34 @@ defmodule UdoWeb.AdminSiteSettingsLive do
   def render(assigns) do
     ~H"""
     <div class="max-w-3xl mx-auto">
-      <div class="flex items-center gap-3 mb-1">
-        <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-          </svg>
-        </.link>
-        <h1 class="text-2xl font-bold text-gray-900">🌐 Site Settings</h1>
-      </div>
-      <p class="text-sm text-gray-500 mb-6">
-        Site-wide info. Changes show on the live site within about a minute.
-      </p>
-
+      <%!-- The form wraps the header too, so the top-right Save is a normal submit button. --%>
       <form id="site-settings-form" phx-submit="save" phx-change="typing" class="space-y-6">
+        <div>
+          <div class="flex items-center gap-3 mb-1">
+            <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15 19l-7-7 7-7"
+                />
+              </svg>
+            </.link>
+            <h1 class="text-2xl font-bold text-gray-900">🌐 Site Settings</h1>
+            <button
+              type="submit"
+              id="save-top"
+              class="ml-auto px-5 py-2 rounded-lg bg-orange-500 text-white text-sm font-semibold shadow-sm hover:bg-orange-600"
+            >
+              Save site settings
+            </button>
+          </div>
+          <p class="text-sm text-gray-500">
+            Site-wide info. Changes show on the live site within about a minute.
+          </p>
+        </div>
+
         <div :for={{id, i} <- Enum.with_index(@row_order)} id={"row-" <> id} class="relative">
           <div class="absolute top-3 right-3 flex gap-1">
             <button
@@ -190,11 +208,18 @@ defmodule UdoWeb.AdminSiteSettingsLive do
             </button>
           </div>
           <.checkout_card :if={id == "checkout"} switches={@switches} pause_confirm={@pause_confirm} />
-          <.settings_card :if={id != "checkout"} row={@rows_by_id[id]} form={@form} errors={@errors} />
+          <.settings_card
+            :if={id != "checkout"}
+            row={@rows_by_id[id]}
+            page_choices={@page_choices}
+            form={@form}
+            errors={@errors}
+          />
         </div>
 
         <button
           type="submit"
+          id="save-bottom"
           class="px-5 py-2 rounded-lg bg-orange-500 text-white text-sm font-semibold shadow-sm hover:bg-orange-600"
         >
           Save site settings
@@ -315,6 +340,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
   end
 
   attr :row, :any, required: true
+  attr :page_choices, :list, required: true
   attr :form, :map, required: true
   attr :errors, :map, required: true
 
@@ -327,25 +353,76 @@ defmodule UdoWeb.AdminSiteSettingsLive do
       <h2 class="font-semibold text-gray-900 pr-20">{@title}</h2>
       <p class="text-sm text-gray-500 mb-4">{@about}</p>
       <div :if={@fields != []} class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label
+        <div
           :for={{key, label, type, placeholder} <- @fields}
-          class="block text-xs text-gray-600"
+          class={["block text-xs text-gray-600", type == "pages" && "sm:col-span-2"]}
         >
-          {label}
-          <input
-            type={type}
-            id={"v-" <> key}
-            phx-hook={key == "admin_phone" && ".PhoneDashes"}
-            name={"v[#{key}]"}
-            value={@form[key]}
-            placeholder={placeholder}
-            class={[
-              "mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900",
-              @errors[key] && "border-red-400",
-              !@errors[key] && "border-gray-200"
-            ]}
+          <.pages_dropdown
+            :if={type == "pages"}
+            key={key}
+            label={label}
+            selected={List.wrap(@form[key])}
+            choices={@page_choices}
           />
+          <label :if={type != "pages"} class="block">
+            {label}
+            <input
+              type={type}
+              id={"v-" <> key}
+              phx-hook={key == "admin_phone" && ".PhoneDashes"}
+              name={"v[#{key}]"}
+              value={@form[key]}
+              placeholder={placeholder}
+              class={[
+                "mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900",
+                @errors[key] && "border-red-400",
+                !@errors[key] && "border-gray-200"
+              ]}
+            />
+          </label>
           <span :if={@errors[key]} class="block mt-1 text-xs text-red-600">{@errors[key]}</span>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  attr :key, :string, required: true
+  attr :label, :string, required: true
+  attr :selected, :list, required: true
+  attr :choices, :list, required: true
+
+  # Dropdown of checkboxes. JS.toggle keeps it open across re-renders; a click outside closes it.
+  # The hidden "" makes an empty pick still arrive (and clear the list).
+  defp pages_dropdown(assigns) do
+    assigns =
+      assign(assigns,
+        count: Enum.count(assigns.choices, fn {path, _} -> path in assigns.selected end)
+      )
+
+    ~H"""
+    <div class="relative" phx-click-away={JS.hide(to: "#pages-list-#{@key}")}>
+      <span class="block">{@label}</span>
+      <button
+        type="button"
+        id={"pages-button-#{@key}"}
+        phx-click={JS.toggle(to: "#pages-list-#{@key}")}
+        class="mt-1 w-full flex items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+      >
+        <span>{if @count == 1, do: "1 page selected", else: "#{@count} pages selected"}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      <div
+        id={"pages-list-" <> @key}
+        class="hidden absolute z-20 mt-1 w-full max-h-72 overflow-y-auto rounded-lg border border-gray-200 bg-white p-2 shadow-lg"
+      >
+        <input type="hidden" name={"v[#{@key}][]"} value="" />
+        <label
+          :for={{path, text} <- @choices}
+          class="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-gray-800 hover:bg-gray-50"
+        >
+          <input type="checkbox" name={"v[#{@key}][]"} value={path} checked={path in @selected} />
+          <span class="font-mono text-xs">{text}</span>
         </label>
       </div>
     </div>

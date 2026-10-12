@@ -91,4 +91,21 @@ defmodule Udo.SiteVariablesTest do
     assert {:ok, _} = SiteVariables.update(%{"callback_hours" => ""})
     assert SiteVariables.callback_hours() == nil
   end
+
+  test "Talk to Jay pages: /contact by default, a picked list, or none" do
+    assert SiteVariables.talk_to_jay_pages() == ["/contact"]
+
+    assert {:ok, _} =
+             SiteVariables.update(%{
+               "talk_to_jay_pages" => ["", "/owner", "/store/:id", "/owner"]
+             })
+
+    assert SiteVariables.talk_to_jay_pages() == ["/owner", "/store/:id"]
+
+    assert {:ok, _} = SiteVariables.update(%{"talk_to_jay_pages" => [""]})
+    assert SiteVariables.talk_to_jay_pages() == []
+
+    assert {:error, %{"talk_to_jay_pages" => _}} =
+             SiteVariables.update(%{"talk_to_jay_pages" => "oops"})
+  end
 end

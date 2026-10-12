@@ -47,7 +47,8 @@ defmodule UdoWeb.Router do
 
   live_session :authenticated_access,
       # on_mount: [{UdoWeb.UserAuth, :mount_current_user}] do
-      on_mount: [{UdoWeb.UserAuth, :mount_current_user}, UdoWeb.HeaderHooks] do
+      # UdoWeb.TalkToJay: notes each page's route, so the layout knows where the button shows.
+      on_mount: [{UdoWeb.UserAuth, :mount_current_user}, UdoWeb.HeaderHooks, UdoWeb.TalkToJay] do
         live "/", HomeLive, :index
         live "/settings", SettingsLive, :index
         live "/profile", ProfileLive, :index

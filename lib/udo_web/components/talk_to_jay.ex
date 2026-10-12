@@ -3,9 +3,11 @@ defmodule UdoWeb.TalkToJay do
   The "Talk to Jay" widget: a floating button that asks for name and phone, then
   shows a 3-minute "Jay will call you" countdown. Design from testPages/contact-2.html.
 
-  Turn it on for a page with one line in its mount assigns:
-  `talk_to_jay: "restaurant"` (or "driver", "customer", "other"; that's the lead's kind).
-  The app layout then renders `talk_to_jay/1`.
+  Which pages show it is picked on /admin/sitesettings (Chat Functionality), saved as
+  route patterns in Udo.SiteVariables ("talk_to_jay_pages"). `on_mount/4` (in the router's
+  live_session) notes each page's route; the app layout renders `talk_to_jay/1` when
+  `on_page?/1` says so. A page may set `talk_to_jay_kind: "restaurant"` (or "driver",
+  "customer"; default "other"): that's the lead's kind.
 
   Sends to POST /api/v1/talk-to-jay (UdoWeb.Api.TalkToJayController → Udo.Leads),
   which saves a lead and texts the admin phone. Hidden when no admin phone is set
@@ -15,6 +17,54 @@ defmodule UdoWeb.TalkToJay do
   use Phoenix.Component
 
   alias Udo.SiteVariables
+
+  @doc "live_session hook: assigns `talk_to_jay_route` (\"/store/:id\" for /store/42) on every page."
+  def on_mount(:default, _params, _session, socket) do
+    {:cont,
+     Phoenix.LiveView.attach_hook(socket, :talk_to_jay_route, :handle_params, fn _params,
+                                                                                 uri,
+                                                                                 socket ->
+       {:cont, assign(socket, :talk_to_jay_route, route_of(uri))}
+     end)}
+  end
+
+  defp route_of(uri) do
+    %URI{path: path, host: host} = URI.parse(uri)
+
+    case Phoenix.Router.route_info(UdoWeb.Router, "GET", path || "/", host) do
+      %{route: route} -> route
+      _ -> nil
+    end
+  end
+
+  @doc "True when the button should show on the page with this route pattern."
+  def on_page?(nil), do: false
+  def on_page?(route), do: route in SiteVariables.talk_to_jay_pages()
+
+  @doc """
+  Pages the admin can pick: every site page (the app's live routes, not /admin).
+  `[{route, label}]`, like `{"/store/:id", "/store/… (every store page)"}`.
+  """
+  def page_choices do
+    for %{
+          path: path,
+          metadata: %{phoenix_live_view: {_view, _action, _opts, %{name: :authenticated_access}}}
+        } <-
+          UdoWeb.Router.__routes__(),
+        not String.starts_with?(path, "/admin"),
+        uniq: true do
+      {path, choice_label(path)}
+    end
+  end
+
+  defp choice_label(path) do
+    if String.contains?(path, ":") do
+      pretty = String.replace(path, ~r/:\w+/, "…")
+      "#{pretty} (every #{path |> String.split("/", trim: true) |> hd()} page)"
+    else
+      path
+    end
+  end
 
   attr :kind, :string, default: "other"
 
