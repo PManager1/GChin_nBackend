@@ -275,14 +275,17 @@ defmodule Udo.PickingWorkerTest do
 
     test "a mock order's customer pin is exact (it's a fake place)" do
       mock_store!("grocery")
+      Udo.ZoneFixtures.stub_google()
       {:ok, order} = Udo.Orders.create_mock_order(tester!(), "grocery")
       offer = Udo.Orders.offer(order)
 
       assert offer.mock
       assert offer.dropoff == %{lat: 38.9 + 0.015, lng: -77.03 + 0.015}
       assert offer.pickup == %{lat: 38.9, lng: -77.03}
-      # Exact to 0.1 mi: ~1.3 mi.
-      assert offer.distance == 1.3
+      # Road miles (saved like a checkout), exact to 0.1 mi.
+      road = Udo.ZoneFixtures.road_miles({38.9, -77.03}, {38.9 + 0.015, -77.03 + 0.015})
+      assert order.delivery_address["road_miles"] == road
+      assert offer.distance == Float.round(road, 1)
     end
 
     test "unclaimed orders are re-offered after 2 minutes; claimed, recent or never-offered ones aren't", ctx do
@@ -306,6 +309,7 @@ defmodule Udo.PickingWorkerTest do
 
     test "mock orders are not re-offered (offered once only)", %{customer: customer} do
       mock_store!("grocery")
+      Udo.ZoneFixtures.stub_google()
       {:ok, mock} = Udo.Orders.create_mock_order(tester!(), "grocery")
       old = DateTime.utc_now() |> DateTime.add(-150, :second) |> DateTime.truncate(:second)
       Repo.update_all(from(o in Order, where: o.id == ^mock.id), set: [last_offered_at: old])
@@ -403,6 +407,7 @@ defmodule Udo.PickingWorkerTest do
       first = offered!(customer, 30)
       second = offered!(customer, 30)
       mock_store!("grocery")
+      Udo.ZoneFixtures.stub_google()
       {:ok, mock} = Udo.Orders.create_mock_order(tester!(), "grocery")
       :ok = Udo.Orders.decline_offer(first.id, ana)
 
@@ -446,6 +451,7 @@ defmodule Udo.PickingWorkerTest do
       assert Udo.Orders.no_driver_minutes(placed.(claimed, 30), now) == nil
 
       mock_store!("grocery")
+      Udo.ZoneFixtures.stub_google()
       {:ok, mock} = Udo.Orders.create_mock_order(tester!(), "grocery")
       assert Udo.Orders.no_driver_minutes(placed.(mock, 30), now) == nil
     end
@@ -511,7 +517,7 @@ defmodule Udo.PickingWorkerTest do
       Udo.ZoneFixtures.stub_google(%{"routes" => fn _ -> :timeout end})
       order = route_order(ctx.customer)
 
-      assert {:ok, %{driver_to_store: nil, store_to_customer: nil}} =
+      assert {:ok, %{driver_to_store: nil, driver_to_store_mi: nil, store_to_customer: nil}} =
                Udo.Orders.offer_route(order.id, ctx.worker, {38.95, -77.0})
     end
 

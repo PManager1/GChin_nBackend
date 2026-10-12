@@ -232,8 +232,11 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
   describe "mock orders (FIX: temporary, testers only)" do
     import Ecto.Query
     alias Udo.Orders.Order
+    alias Udo.Repo
 
     setup do
+      # Mock orders look up real road miles.
+      Udo.ZoneFixtures.stub_google()
       {:ok, tester: tester!(), grocery: mock_store!("grocery")}
     end
 
@@ -254,6 +257,17 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
       assert is_nil(order.payment_intent_id)
       assert order.user_id == tester.id
       assert Udo.Orders.mock_order?(order)
+    end
+
+    test "a mock order saves real road miles: the offer shows and pays them", ctx do
+      %{conn: conn, tester: tester} = ctx
+
+      assert %{"data" => %{"offer_id" => id, "distance" => distance}} =
+               conn |> authed(tester) |> post(~p"/api/v1/worker/mock_order", %{type: "grocery"}) |> json_response(200)
+
+      %{"latitude" => lat, "longitude" => lng, "road_miles" => road} = Repo.get!(Order, id).delivery_address
+      assert road == Udo.ZoneFixtures.road_miles({38.9, -77.03}, {lat, lng})
+      assert distance == Float.round(road, 1)
     end
 
     test "a mock restaurant order has the restaurant card; a second tap within 5 seconds is refused", ctx do
@@ -349,11 +363,17 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
       order = order!(customer, %{brand_id: store.id, delivery_address: %{"latitude" => 38.92, "longitude" => -77.04}})
       path = ~p"/api/v1/worker/offers/#{order.id}/route"
 
-      assert %{"data" => %{"driver_to_store" => a, "store_to_customer" => b}} =
+      assert %{"data" => %{"driver_to_store" => a, "driver_to_store_mi" => miles, "store_to_customer" => b}} =
                conn |> authed(worker) |> post(path, %{lat: 38.95, lng: -77.0}) |> json_response(200)
 
       assert is_binary(a) and is_binary(b)
-      for _ <- 1..2, do: conn |> authed(worker) |> post(path, %{}) |> json_response(200)
+      assert miles == Float.round(Udo.ZoneFixtures.road_miles({38.95, -77.0}, {38.9, -77.03}), 1)
+
+      # No phone spot: no driver line and no driver miles.
+      assert %{"data" => %{"driver_to_store" => nil, "driver_to_store_mi" => nil}} =
+               conn |> authed(worker) |> post(path, %{}) |> json_response(200)
+
+      conn |> authed(worker) |> post(path, %{}) |> json_response(200)
       assert %{"error" => "rate_limited"} = conn |> authed(worker) |> post(path, %{}) |> json_response(429)
     end
   end

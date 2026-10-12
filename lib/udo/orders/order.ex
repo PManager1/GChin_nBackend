@@ -352,8 +352,8 @@ defmodule Udo.Orders do
   def exact_miles(_store, _customer), do: nil
 
   # The road miles worked out at checkout (`Udo.Payments.Checkout`, saved in
-  # `delivery_address["road_miles"]`). Orders from before that, and mock orders,
-  # use the straight line.
+  # `delivery_address["road_miles"]`; mock orders save it too). Orders from before
+  # that use the straight line.
   defp trip_miles(%Order{delivery_address: %{"road_miles" => miles}}, _store, _customer) when is_number(miles), do: miles * 1.0
   defp trip_miles(_order, store, customer), do: exact_miles(store, customer)
 
@@ -606,13 +606,14 @@ defmodule Udo.Orders do
   end
 
   @doc """
-  Road lines (Google encoded polylines) for an open offer's map. `worker_point` is the
-  worker's `{lat, lng}` from their phone, or nil (then no driver → store line). The
+  Road lines (Google encoded polylines) for an open offer's map, plus the driver → store
+  road miles for the card. `worker_point` is the worker's `{lat, lng}` from their phone,
+  or nil (then no driver → store line or miles). The
   store → customer line ends at the offer's `dropoff` (a rough spot for real orders), never
   the house. A line Google can't give (error, timeout) is nil: the app draws none.
   Only online workers; mock orders only for testers. Never logs the points.
 
-  `{:ok, %{driver_to_store:, store_to_customer:}}` or
+  `{:ok, %{driver_to_store:, driver_to_store_mi:, store_to_customer:}}` or
   `{:error, :not_found | :offer_taken | :not_online | :rate_limited}`.
   """
   def offer_route(order_id, worker, worker_point) do
@@ -634,11 +635,17 @@ defmodule Udo.Orders do
         ]
         |> Enum.filter(fn {_name, from, to} -> from && to end)
 
-      lines = road_lines(legs)
-      store_line = cached || lines[:store_to_customer]
+      routes = road_routes(legs)
+      driver = routes[:driver_to_store]
+      store_line = cached || (routes[:store_to_customer] && routes[:store_to_customer].line)
       if is_nil(cached) and store_line, do: put_route_entry(line_key, store_line)
 
-      {:ok, %{driver_to_store: lines[:driver_to_store], store_to_customer: store_line}}
+      {:ok,
+       %{
+         driver_to_store: driver && driver.line,
+         driver_to_store_mi: driver && Float.round(driver.miles, 1),
+         store_to_customer: store_line
+       }}
     end
   end
 
@@ -650,16 +657,17 @@ defmodule Udo.Orders do
     end
   end
 
-  # Both legs at once, each at most 4 s. A timeout, crash or Google error → nil, never a 500.
-  defp road_lines([]), do: %{}
+  # Both legs at once, each at most 4 s: `%{leg => %{line:, miles:}}`.
+  # A timeout, crash or Google error → nil, never a 500.
+  defp road_routes([]), do: %{}
 
-  defp road_lines(legs) do
+  defp road_routes(legs) do
     Udo.TaskSupervisor
     |> Task.Supervisor.async_stream_nolink(
       legs,
       fn {_name, from, to} ->
         case Geocoding.road_miles(from, to, polyline: true) do
-          {:ok, %{polyline: line}} when is_binary(line) -> line
+          {:ok, %{polyline: line, miles: miles}} when is_binary(line) -> %{line: line, miles: miles * 1.0}
           _ -> nil
         end
       end,
@@ -668,7 +676,7 @@ defmodule Udo.Orders do
     )
     |> Enum.zip(legs)
     |> Map.new(fn
-      {{:ok, line}, {name, _from, _to}} -> {name, line}
+      {{:ok, route}, {name, _from, _to}} -> {name, route}
       {_timeout_or_crash, {name, _from, _to}} -> {name, nil}
     end)
   end
@@ -766,12 +774,7 @@ defmodule Udo.Orders do
           items_snapshot: lines,
           tax_details: %{"source" => "mock", "tax_cents" => 0},
           delivery_notes: @mock_note,
-          delivery_address: %{
-            "street" => "[MOCK] 100 Test St",
-            "city" => location.city,
-            "latitude" => location.latitude + 0.015,
-            "longitude" => location.longitude + 0.015
-          }
+          delivery_address: mock_delivery(brand, location)
         })
 
       with {:ok, order} <- %Order{} |> Order.changeset(attrs) |> Repo.insert() do
@@ -785,6 +788,22 @@ defmodule Udo.Orders do
   end
 
   def create_mock_order(_user, _type), do: {:error, :invalid_type}
+
+  # A fake spot near the store, with real road miles saved like a checkout does
+  # (`Udo.Payments.Checkout.delivery_miles/2`), so the offer shows and pays real miles.
+  defp mock_delivery(brand, location) do
+    delivery = %{
+      "street" => "[MOCK] 100 Test St",
+      "city" => location.city,
+      "latitude" => location.latitude + 0.015,
+      "longitude" => location.longitude + 0.015
+    }
+
+    case Udo.Payments.Checkout.delivery_miles(brand.id, delivery) do
+      miles when is_number(miles) -> Map.put(delivery, "road_miles", miles)
+      nil -> delivery
+    end
+  end
 
   defp mock_cooldown(user_id) do
     since = NaiveDateTime.add(NaiveDateTime.utc_now(), -@mock_cooldown_s, :second)

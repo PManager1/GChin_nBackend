@@ -262,6 +262,7 @@ defmodule UdoWeb.OrderChannelTest do
 
   describe "mock offers (FIX: temporary, testers only)" do
     setup do
+      Udo.ZoneFixtures.stub_google()
       mock_store!("grocery")
       {:ok, tester: tester!()}
     end

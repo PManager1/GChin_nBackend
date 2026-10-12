@@ -795,6 +795,7 @@ defmodule Udo.PaymentsTaxCheckoutTest do
       mock_store!("grocery")
       expect(Udo.PaymentsMock, :calculate_tax, 0, fn _, _ -> flunk("mock orders never call Stripe") end)
 
+      Udo.ZoneFixtures.stub_google()
       assert {:ok, order} = Udo.Orders.create_mock_order(tester, "grocery")
       assert order.tax_details == %{"source" => "mock", "tax_cents" => 0}
       assert Decimal.equal?(order.tax, "0")
