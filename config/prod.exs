@@ -6,8 +6,8 @@ import Config
 # which you should run after static files are built and
 # before starting your production server.
 config :udo, UdoWeb.Endpoint, cache_static_manifest: "priv/static/cache_manifest.json",
-url: [host: "www.udonow.com", port: 443, scheme: "https"],
-check_origin: ["https://www.udonow.com", "https://udonow.com"]
+url: [host: "bigshiftco.com", port: 443, scheme: "https"],
+check_origin: ["https://www.bigshiftco.com", "https://bigshiftco.com"]
 
 # Force using SSL in production. This also sets the "strict-security-transport" header,
 # known as HSTS. If you have a health check endpoint, you may want to exclude it below.
