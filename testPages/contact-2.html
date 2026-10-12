@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fafaf9; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+<title>U-DO Founding Seats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg: 'var(--bg)', surface: 'var(--surface)', ink: 'var(--ink)', muted: 'var(--muted)',
+          line: 'var(--line)', accent: 'var(--accent)', accentfg: 'var(--accent-fg)',
+          hot: 'var(--hot)', paper: 'var(--paper)', tint: 'var(--tint)'
+        },
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          body: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+        }
+      }
+    }
+  }
+</script>
+<style>
+  /* Layout: kitchen-ticket motif. Hero = pitch + live seat lookup side by side; below, receipt-style proof, deal, promises, sign-up. */
+  :root {
+    --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+    --accent: #1E6E47; --accent-fg: #FFFFFF; --hot: #D9482B; --paper: #FBFAF4; --tint: #E3EEE6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+      --accent: #4CC08A; --accent-fg: #0C1510; --hot: #FF7A5C; --paper: #1D2821; --tint: #1F3328; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+    --accent: #4CC08A; --accent-fg: #0C1510; --hot: #FF7A5C; --paper: #1D2821; --tint: #1F3328; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
+  h1, h2, h3 { text-wrap: balance; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .ticket { background: var(--paper); border: 1px solid var(--line);
+    -webkit-mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x; }
+  .perf { border-top: 2px dashed var(--line); }
+  .seat { width: 100%; aspect-ratio: 1; border-radius: 6px; }
+  .seat.taken { background: var(--ink); }
+  .seat.open { background: transparent; border: 2px solid var(--accent); }
+  .seat.mine { background: var(--hot); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+</style>
+
+<title>BigShift Contact</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { bg:'var(--bg)', surface:'var(--surface)', ink:'var(--ink)', muted:'var(--muted)', line:'var(--line)',
+        accent:'var(--accent)', accentfg:'var(--accent-fg)', accentink:'var(--accent-ink)', hot:'var(--hot)', tint:'var(--tint)' },
+      fontFamily: {
+        display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        body: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] }
+    } }
+  }
+</script>
+<style>
+  /* Layout: two calm columns. Left: headline and direct lines. Right: one short form. Green theme from bigshift-theme/tokens.json. */
+  :root {
+    --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+    --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --tint: #E3EEE6;
+    --shadow: rgba(21,33,27,.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+      --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --tint: #1F3328;
+      --shadow: rgba(0,0,0,.45); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+    --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --tint: #1F3328;
+    --shadow: rgba(0,0,0,.45); color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
+  h1 { text-wrap: balance; }
+  .field { width: 100%; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; padding: .7rem 0; color: var(--ink); border-radius: 0; }
+  .field::placeholder { color: var(--muted); opacity: .7; }
+  .field:focus { outline: none; border-bottom-color: var(--accent); }
+  .pill[aria-checked="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @keyframes rise { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .rise { animation: rise .4s cubic-bezier(.2,.8,.2,1); }
+  @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+</style>
+
+</head>
+<body>
+<div class="px-4 sm:px-6">
+  <header class="max-w-5xl mx-auto py-6">
+    <a href="#top" class="font-display font-extrabold text-2xl tracking-tight"><span class="text-accentink">Big</span>Shift</a>
+  </header>
+
+  <main id="top" class="max-w-5xl mx-auto grid lg:grid-cols-[1fr_1.1fr] gap-12 lg:gap-20 items-start py-10 sm:py-16">
+    <!-- Left -->
+    <section class="min-w-0 lg:sticky lg:top-10">
+      <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-5">Contact</p>
+      <h1 class="font-display font-extrabold text-5xl sm:text-6xl leading-[1.02] tracking-tight">Talk to a<br>real person.</h1>
+      <p class="mt-5 text-lg text-muted max-w-sm">Most messages are answered by Jay, the founder. Usually the same day.</p>
+
+      <dl class="mt-10 grid gap-5">
+        <div>
+          <dt class="text-xs font-mono uppercase tracking-[0.16em] text-muted">Email</dt>
+          <dd class="mt-1 flex items-center gap-3"><span id="lineEmail" class="font-display font-bold text-xl select-all">hello@bigshiftco.com</span><button data-copy="lineEmail" class="copy text-sm font-semibold text-accentink">Copy</button></dd>
+        </div>
+        <div>
+          <dt class="text-xs font-mono uppercase tracking-[0.16em] text-muted">Text</dt>
+          <dd class="mt-1 flex items-center gap-3"><span id="linePhone" class="font-display font-bold text-xl select-all" style="font-variant-numeric: tabular-nums">(202) 555-0147</span><button data-copy="linePhone" class="copy text-sm font-semibold text-accentink">Copy</button></dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Right: form -->
+    <section class="min-w-0 rounded-3xl bg-surface border border-line p-6 sm:p-10" style="box-shadow: 0 30px 60px -40px var(--shadow)">
+      <form id="contactForm" class="grid gap-7" novalidate>
+        <div>
+          <div id="whoLabel" class="text-sm font-semibold">I'm a</div>
+          <div role="radiogroup" aria-labelledby="whoLabel" id="roles" class="flex flex-wrap gap-2 mt-3"></div>
+        </div>
+        <div>
+          <label for="fName" class="text-sm font-semibold">Name</label>
+          <input id="fName" class="field" autocomplete="name" placeholder="Your name">
+        </div>
+        <div>
+          <label for="fReach" class="text-sm font-semibold">Email or phone</label>
+          <input id="fReach" class="field" autocomplete="email" placeholder="So we can write back">
+        </div>
+        <div>
+          <label for="fMsg" class="text-sm font-semibold">Message</label>
+          <textarea id="fMsg" rows="4" maxlength="800" class="field resize-none" placeholder="How can we help?"></textarea>
+        </div>
+        <p id="formErr" class="text-sm text-hot -mt-3" hidden></p>
+        <button class="justify-self-start rounded-full bg-accent text-accentfg font-semibold px-7 py-3.5 inline-flex items-center gap-2">
+          Send message
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+      <div id="sent" class="rise py-10" hidden>
+        <span class="w-12 h-12 rounded-full bg-accent text-accentfg grid place-items-center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+        <h2 class="font-display font-bold text-3xl mt-5" id="sentTitle">Thanks.</h2>
+        <p class="text-muted mt-2">We'll reply to <span id="sentTo" class="text-ink font-semibold"></span> soon.</p>
+        <button id="again" class="mt-6 text-sm font-semibold text-accentink">Send another message</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-5xl mx-auto py-8 text-sm text-muted border-t border-line flex flex-wrap justify-between gap-3">
+    <span>Fair delivery for DC restaurants and drivers</span>
+    <span>Washington, DC</span>
+  </footer>
+</div>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const ROLES = ['Restaurant owner', 'Driver', 'Customer', 'Other'];
+  let role = ROLES[0];
+  function renderRoles() {
+    $('#roles').innerHTML = ROLES.map(r => `<button type="button" role="radio" aria-checked="${r === role}" data-role="${r}"
+      class="pill rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors">${r}</button>`).join('');
+  }
+  $('#roles').addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b) { role = b.dataset.role; renderRoles(); } });
+
+  $('#contactForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#fName').value.trim(), reach = $('#fReach').value.trim(), msg = $('#fMsg').value.trim();
+    const err = $('#formErr');
+    const problem = !name ? 'Add your name.' : !reach ? 'Add an email or phone number so we can reply.' : !msg ? 'Write a short message.' : '';
+    if (problem) { err.textContent = problem; err.hidden = false; return; }
+    err.hidden = true;
+    $('#sentTitle').textContent = `Thanks, ${name.split(' ')[0]}.`;
+    $('#sentTo').textContent = reach;
+    e.target.hidden = true; $('#sent').hidden = false;
+  });
+  $('#again').addEventListener('click', () => { $('#contactForm').reset(); $('#sent').hidden = true; $('#contactForm').hidden = false; });
+
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.copy);
+    const selectIt = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+    try { navigator.clipboard.writeText(el.textContent).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); }, selectIt); } catch { selectIt(); }
+  }));
+
+  renderRoles();
+</script>
+<!-- ===== Callback chat widget (self-contained; paste before </body> on every page) ===== -->
+<style>
+  #cb-launch { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 50;
+    display: inline-flex; align-items: center; gap: .6rem; padding: .85rem 1.25rem; border-radius: 999px; border: 0; cursor: pointer;
+    background: var(--accent); color: var(--accent-fg); font: 600 15px Figtree, system-ui, sans-serif;
+    box-shadow: 0 14px 30px -10px var(--shadow, rgba(0,0,0,.35)); transition: transform .2s; }
+  #cb-launch:hover { transform: translateY(-2px); }
+  #cb-launch .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-fg); animation: cbpulse 1.6s ease-in-out infinite; }
+  @keyframes cbpulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  #cb-panel { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 62px); z-index: 50;
+    width: min(360px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 24px;
+    box-shadow: 0 30px 60px -25px var(--shadow, rgba(0,0,0,.4)); overflow: hidden; font-family: Figtree, system-ui, sans-serif;
+    transform-origin: bottom right; animation: cbrise .25s cubic-bezier(.2,.8,.2,1); }
+  #cb-panel[hidden] { display: none; }
+  @keyframes cbrise { from { transform: translateY(10px) scale(.97); opacity: 0 } to { transform: none; opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { #cb-panel, #cb-launch .dot { animation: none; } }
+  .cb-head { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.25rem; background: var(--tint); border-bottom: 1px solid var(--line); }
+  .cb-av { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font: 800 16px "Bricolage Grotesque", sans-serif; }
+  .cb-head b { display: block; font: 700 16px "Bricolage Grotesque", sans-serif; }
+  .cb-head small { color: var(--muted); font-size: 13px; }
+  .cb-x { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px; }
+  .cb-body { padding: 1.25rem; display: grid; gap: 1rem; }
+  .cb-body label { font-size: 13px; font-weight: 600; }
+  .cb-in { width: 100%; box-sizing: border-box; margin-top: .25rem; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; color: var(--ink); padding: .6rem 0; font: 16px Figtree, system-ui, sans-serif; border-radius: 0; }
+  .cb-in:focus { outline: none; border-bottom-color: var(--accent); }
+  .cb-btn { border: 0; cursor: pointer; border-radius: 999px; padding: .85rem 1.25rem; background: var(--accent); color: var(--accent-fg); font: 600 15px Figtree, system-ui, sans-serif; }
+  .cb-err { color: var(--hot); font-size: 13px; margin: 0; }
+  .cb-ring { position: relative; width: 150px; height: 150px; margin: .25rem auto; }
+  .cb-ring svg { transform: rotate(-90deg); }
+  .cb-ring .t { position: absolute; inset: 0; display: grid; place-items: center; font: 800 34px "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .cb-center { text-align: center; }
+  .cb-center p { margin: 0; }
+  .cb-muted { color: var(--muted); font-size: 14px; }
+  .cb-link { background: none; border: 0; color: var(--accent-ink, var(--accent)); font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer; }
+  #cb-launch:focus-visible, #cb-panel :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<button id="cb-launch" aria-haspopup="dialog" aria-expanded="false" aria-controls="cb-panel"><span class="dot"></span>Talk to Jay</button>
+
+<div id="cb-panel" role="dialog" aria-label="Request a call from Jay" hidden>
+  <div class="cb-head">
+    <div class="cb-av" aria-hidden="true">J</div>
+    <div><b>Jay, founder</b><small>Usually calls within minutes</small></div>
+    <button class="cb-x" id="cb-close" aria-label="Close">&times;</button>
+  </div>
+
+  <form id="cb-form" class="cb-body" novalidate>
+    <div><label for="cb-name">Your name</label><input id="cb-name" class="cb-in" autocomplete="name" placeholder="Full name"></div>
+    <div><label for="cb-phone">Phone number</label><input id="cb-phone" class="cb-in" type="tel" inputmode="tel" autocomplete="tel" placeholder="(202) 555-0147"></div>
+    <p id="cb-err" class="cb-err" role="alert" hidden></p>
+    <button class="cb-btn">Call me</button>
+    <p class="cb-muted cb-center" style="margin:0">Jay will call you back at this number.</p>
+  </form>
+
+  <div id="cb-wait" class="cb-body cb-center" hidden>
+    <p class="cb-muted">Thanks, <b id="cb-who" style="color:var(--ink)"></b>. Jay will be calling you in</p>
+    <div class="cb-ring">
+      <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+        <circle cx="75" cy="75" r="66" fill="none" stroke="var(--line)" stroke-width="8"/>
+        <circle id="cb-arc" cx="75" cy="75" r="66" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="414.7" stroke-dashoffset="0"/>
+      </svg>
+      <div class="t" id="cb-time" role="timer" aria-live="off">3:00</div>
+    </div>
+    <p id="cb-msg" class="cb-muted">Keep your phone nearby.</p>
+    <button class="cb-link" id="cb-reset">Use a different number</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const WAIT_MS = 3 * 60 * 1000, KEY = 'bigshift_callback';
+  const $ = id => document.getElementById(id);
+  const panel = $('cb-panel'), launch = $('cb-launch'), form = $('cb-form'), wait = $('cb-wait');
+  let state = null, tick = null;
+
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const save = s => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
+  const fmt = ms => { const s = Math.floor(Math.abs(ms) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  function open(o) { panel.hidden = !o; launch.setAttribute('aria-expanded', o); if (o) (state ? $('cb-reset') : $('cb-name')).focus(); }
+  launch.onclick = () => open(panel.hidden);
+  $('cb-close').onclick = () => { open(false); launch.focus(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { open(false); launch.focus(); } });
+
+  $('cb-phone').addEventListener('input', e => {
+    const d = e.target.value.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);
+    e.target.value = d.length > 6 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0,3)}) ${d.slice(3)}` : d;
+  });
+
+  // TODO (developer): send the request to your backend so Jay is actually notified (SMS/email/CRM).
+  function submitCallback(payload) {
+    // return fetch('/api/callback-request', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    return Promise.resolve();
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('cb-name').value.trim(), phone = $('cb-phone').value.trim(), err = $('cb-err');
+    const problem = !name ? 'Please add your name.' : phone.replace(/\D/g, '').length < 10 ? 'Please enter a 10-digit phone number.' : '';
+    if (problem) { err.textContent = problem; err.hidden = false; return; }
+    err.hidden = true;
+    state = { name, phone, endAt: Date.now() + WAIT_MS };
+    save(state);
+    submitCallback({ ...state, page: location.href, requestedAt: new Date().toISOString() }).catch(() => {});
+    show();
+  });
+
+  function show() {
+    form.hidden = true; wait.hidden = false;
+    $('cb-who').textContent = state.name.split(' ')[0];
+    clearInterval(tick); render(); tick = setInterval(render, 250);
+    launch.lastChild.textContent = 'Jay is calling soon';
+  }
+
+  function render() {
+    const left = state.endAt - Date.now(), arc = $('cb-arc'), t = $('cb-time'), msg = $('cb-msg');
+    if (left > 0) {
+      t.textContent = fmt(left);
+      arc.style.strokeDashoffset = 414.7 * (1 - left / WAIT_MS);
+      msg.textContent = 'Keep your phone nearby.';
+    } else {
+      // Timer keeps going past zero, counting how long it has been.
+      t.textContent = '+' + fmt(left);
+      arc.style.strokeDashoffset = 0;
+      msg.textContent = left > -60000 ? 'Jay is dialing you now. Pick up!' : 'Still on it. Jay will reach you very shortly.';
+    }
+  }
+
+  $('cb-reset').onclick = () => { clearInterval(tick); state = null; save(null); form.reset(); wait.hidden = true; form.hidden = false; launch.lastChild.textContent = 'Talk to Jay'; $('cb-name').focus(); };
+
+  state = load();
+  if (state && state.endAt) show();
+})();
+</script>
+<!-- ===== end callback widget ===== -->
+</body>
+</html>

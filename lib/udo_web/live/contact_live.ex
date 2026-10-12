@@ -72,6 +72,34 @@ defmodule UdoWeb.ContactLive do
     {:noreply, assign(socket, sent: nil, error: nil, form: to_form(@empty, as: :contact))}
   end
 
+  # "Talk to Jay" button (bottom right): emails Jay a call-back request.
+  # The hook starts the 3-minute countdown only after this replies ok.
+  def handle_event("callback", params, socket) do
+    name = String.trim(to_string(params["name"]))
+    phone = String.trim(to_string(params["phone"]))
+
+    reply =
+      cond do
+        name == "" ->
+          %{error: "Please add your name."}
+
+        String.length(String.replace(phone, ~r/\D/, "")) < 10 ->
+          %{error: "Please enter a 10-digit phone number."}
+
+        true ->
+          case email_contact(
+                 "Call request: #{String.slice(name, 0, 100)}",
+                 "Please call back within 3 minutes.\n\nName: #{String.slice(name, 0, 100)}\nPhone: #{String.slice(phone, 0, 30)}\nFrom: /contact\n",
+                 ""
+               ) do
+            :ok -> %{ok: true}
+            :error -> %{error: "Couldn't send right now. Please text or email us instead."}
+          end
+      end
+
+    {:reply, reply, socket}
+  end
+
   defp sent(socket, %{"name" => name, "reach" => reach}) do
     first = name |> String.split() |> hd()
     assign(socket, sent: %{first_name: first, reach: reach}, error: nil)
@@ -351,7 +379,195 @@ defmodule UdoWeb.ContactLive do
           <span>Washington, DC</span>
         </footer>
       </div>
+
+      <%!-- "Talk to Jay" call-back button, from testPages/contact-2.html. Runs in the .Callback hook;
+           "ignore" keeps the countdown when the contact form re-renders. --%>
+      <div id="callback" phx-hook=".Callback" phx-update="ignore">
+        <button
+          type="button"
+          id="cb-launch"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="cb-panel"
+        >
+          <span class="dot"></span><span id="cb-label">Talk to Jay</span>
+        </button>
+
+        <div id="cb-panel" role="dialog" aria-label="Request a call from Jay" hidden>
+          <div class="cb-head">
+            <div class="cb-av" aria-hidden="true">J</div>
+            <div><b>Jay, founder</b><small>Usually calls within minutes</small></div>
+            <button type="button" class="cb-x" id="cb-close" aria-label="Close">&times;</button>
+          </div>
+
+          <form id="cb-form" class="cb-body" novalidate>
+            <div>
+              <label for="cb-name">Your name</label>
+              <input
+                id="cb-name"
+                class="cb-in"
+                autocomplete="name"
+                maxlength="100"
+                placeholder="Full name"
+              />
+            </div>
+            <div>
+              <label for="cb-phone">Phone number</label>
+              <input
+                id="cb-phone"
+                class="cb-in"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="(202) 555-0147"
+              />
+            </div>
+            <p id="cb-err" class="cb-err" role="alert" hidden></p>
+            <button type="submit" class="cb-btn">Call me</button>
+            <p class="cb-muted cb-center" style="margin:0">Jay will call you back at this number.</p>
+          </form>
+
+          <div id="cb-wait" class="cb-body cb-center" hidden>
+            <p class="cb-muted">
+              Thanks, <b id="cb-who" style="color:var(--ink)"></b>. Jay will be calling you in
+            </p>
+            <div class="cb-ring">
+              <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+                <circle cx="75" cy="75" r="66" fill="none" stroke="var(--line)" stroke-width="8" />
+                <circle
+                  id="cb-arc"
+                  cx="75"
+                  cy="75"
+                  r="66"
+                  fill="none"
+                  stroke="var(--accent)"
+                  stroke-width="8"
+                  stroke-linecap="round"
+                  stroke-dasharray="414.7"
+                  stroke-dashoffset="0"
+                />
+              </svg>
+              <div class="t" id="cb-time" role="timer" aria-live="off">3:00</div>
+            </div>
+            <p id="cb-msg" class="cb-muted">Keep your phone nearby.</p>
+            <button type="button" class="cb-link" id="cb-reset">Use a different number</button>
+          </div>
+        </div>
+      </div>
     </div>
+
+    <style>
+      #cb-launch { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 50;
+        display: inline-flex; align-items: center; gap: .6rem; padding: .85rem 1.25rem; border-radius: 999px; border: 0; cursor: pointer;
+        background: var(--accent); color: var(--accent-fg); font: 600 15px Figtree, system-ui, sans-serif;
+        box-shadow: 0 14px 30px -10px var(--shadow, rgba(0,0,0,.35)); transition: transform .2s; }
+      #cb-launch:hover { transform: translateY(-2px); }
+      #cb-launch .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-fg); animation: cbpulse 1.6s ease-in-out infinite; }
+      @keyframes cbpulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+      #cb-panel { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 62px); z-index: 50;
+        width: min(360px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 24px;
+        box-shadow: 0 30px 60px -25px var(--shadow, rgba(0,0,0,.4)); overflow: hidden; font-family: Figtree, system-ui, sans-serif;
+        transform-origin: bottom right; animation: cbrise .25s cubic-bezier(.2,.8,.2,1); }
+      #cb-panel[hidden], #cb-panel [hidden] { display: none; }
+      @keyframes cbrise { from { transform: translateY(10px) scale(.97); opacity: 0 } to { transform: none; opacity: 1 } }
+      @media (prefers-reduced-motion: reduce) { #cb-panel, #cb-launch .dot { animation: none; } }
+      #cb-panel .cb-head { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.25rem; background: var(--tint); border-bottom: 1px solid var(--line); }
+      #cb-panel .cb-av { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font: 800 16px "Bricolage Grotesque", sans-serif; }
+      #cb-panel .cb-head b { display: block; font: 700 16px "Bricolage Grotesque", sans-serif; }
+      #cb-panel .cb-head small { color: var(--muted); font-size: 13px; }
+      #cb-panel .cb-x { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px; }
+      #cb-panel .cb-body { padding: 1.25rem; display: grid; gap: 1rem; }
+      #cb-panel .cb-body label { font-size: 13px; font-weight: 600; }
+      #cb-panel .cb-in { width: 100%; box-sizing: border-box; margin-top: .25rem; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; color: var(--ink); padding: .6rem 0; font: 16px Figtree, system-ui, sans-serif; border-radius: 0; box-shadow: none; }
+      #cb-panel .cb-in:focus { outline: none; border-bottom-color: var(--accent); }
+      #cb-panel .cb-btn { border: 0; cursor: pointer; border-radius: 999px; padding: .85rem 1.25rem; background: var(--accent); color: var(--accent-fg); font: 600 15px Figtree, system-ui, sans-serif; }
+      #cb-panel .cb-btn:disabled { opacity: .6; cursor: default; }
+      #cb-panel .cb-err { color: var(--hot); font-size: 13px; margin: 0; }
+      #cb-panel .cb-ring { position: relative; width: 150px; height: 150px; margin: .25rem auto; }
+      #cb-panel .cb-ring svg { transform: rotate(-90deg); }
+      #cb-panel .cb-ring .t { position: absolute; inset: 0; display: grid; place-items: center; font: 800 34px "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+      #cb-panel .cb-center { text-align: center; }
+      #cb-panel .cb-center p { margin: 0; }
+      #cb-panel .cb-muted { color: var(--muted); font-size: 14px; }
+      #cb-panel .cb-link { background: none; border: 0; color: var(--accent); font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer; }
+      #cb-launch:focus-visible, #cb-panel :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    </style>
+
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".Callback">
+      export default {
+        mounted() {
+          const WAIT_MS = 3 * 60 * 1000, KEY = 'callback_request';
+          const $ = id => this.el.querySelector('#' + id);
+          const panel = $('cb-panel'), launch = $('cb-launch'), label = $('cb-label'), form = $('cb-form'), wait = $('cb-wait'), btn = form.querySelector('.cb-btn');
+          let state = null;
+
+          // The countdown survives a page reload (this browser only).
+          const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+          const save = s => { try { s ? localStorage.setItem(KEY, JSON.stringify({ name: s.name, endAt: s.endAt })) : localStorage.removeItem(KEY); } catch {} };
+          const fmt = ms => { const s = Math.floor(Math.abs(ms) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+          const open = o => { panel.hidden = !o; launch.setAttribute('aria-expanded', o); if (o) (state ? $('cb-reset') : $('cb-name')).focus(); };
+          launch.onclick = () => open(panel.hidden);
+          $('cb-close').onclick = () => { open(false); launch.focus(); };
+          this.onKey = e => { if (e.key === 'Escape' && !panel.hidden) { open(false); launch.focus(); } };
+          document.addEventListener('keydown', this.onKey);
+
+          $('cb-phone').addEventListener('input', e => {
+            const d = e.target.value.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);
+            e.target.value = d.length > 6 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0,3)}) ${d.slice(3)}` : d;
+          });
+
+          const showErr = msg => { const err = $('cb-err'); err.textContent = msg; err.hidden = !msg; };
+
+          form.addEventListener('submit', e => {
+            e.preventDefault();
+            const name = $('cb-name').value.trim(), phone = $('cb-phone').value.trim();
+            const problem = !name ? 'Please add your name.' : phone.replace(/\D/g, '').length < 10 ? 'Please enter a 10-digit phone number.' : '';
+            if (problem) return showErr(problem);
+            showErr('');
+            btn.disabled = true; btn.textContent = 'Sending…';
+            // The server emails Jay. Start the countdown only once that worked.
+            this.pushEvent('callback', { name, phone }, reply => {
+              btn.disabled = false; btn.textContent = 'Call me';
+              if (!reply || !reply.ok) return showErr((reply && reply.error) || 'Couldn\'t send right now.');
+              state = { name, endAt: Date.now() + WAIT_MS };
+              save(state);
+              show();
+            });
+          });
+
+          const render = () => {
+            const left = state.endAt - Date.now(), arc = $('cb-arc'), t = $('cb-time'), msg = $('cb-msg');
+            if (left > 0) {
+              t.textContent = fmt(left);
+              arc.style.strokeDashoffset = 414.7 * (1 - left / WAIT_MS);
+              msg.textContent = 'Keep your phone nearby.';
+            } else {
+              // Timer keeps going past zero, counting how long it has been.
+              t.textContent = '+' + fmt(left);
+              arc.style.strokeDashoffset = 0;
+              msg.textContent = left > -60000 ? 'Jay is dialing you now. Pick up!' : 'Still on it. Jay will reach you very shortly.';
+            }
+          };
+
+          const show = () => {
+            form.hidden = true; wait.hidden = false;
+            $('cb-who').textContent = state.name.split(' ')[0];
+            clearInterval(this.tick); render(); this.tick = setInterval(render, 250);
+            label.textContent = 'Jay is calling soon';
+          };
+
+          $('cb-reset').onclick = () => {
+            clearInterval(this.tick); state = null; save(null); form.reset(); wait.hidden = true; form.hidden = false;
+            label.textContent = 'Talk to Jay'; $('cb-name').focus();
+          };
+
+          state = load();
+          if (state && state.endAt) show();
+        },
+        destroyed() { clearInterval(this.tick); document.removeEventListener('keydown', this.onKey); }
+      }
+    </script>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyText">
       export default {

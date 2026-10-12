@@ -67,7 +67,7 @@ defmodule UdoWeb.Router do
         live "/contact", ContactLive, :index
         live "/journey", JourneyLive, :index
         live "/storeclaim", StoreClaimLive, :index
-        live "/howworks", HowItWorksLive, :index
+        live "/howitworks", HowItWorksLive, :index
         live "/admin", AdminLive, :index
         live "/admin/orders", AdminOrdersLive, :index
         live "/admin/users", AdminUsersLive, :index

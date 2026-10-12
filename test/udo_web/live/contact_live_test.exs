@@ -104,6 +104,48 @@ defmodule UdoWeb.ContactLiveTest do
     assert_no_email_sent()
   end
 
+  describe "Talk to Jay button" do
+    test "is on the page", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/contact")
+
+      assert has_element?(view, "#cb-launch", "Talk to Jay")
+      assert has_element?(view, "#cb-form")
+    end
+
+    test "emails Jay a call-back request", %{conn: conn} do
+      {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+      {:ok, view, _html} = live(conn, ~p"/contact")
+
+      render_hook(view, "callback", %{"name" => "Sam Lee", "phone" => "(202) 555-0147"})
+
+      assert_reply(view, %{ok: true})
+
+      assert_email_sent(fn email ->
+        assert email.to == [{"", "help@acme.com"}]
+        assert email.subject =~ "Call request: Sam Lee"
+        assert email.text_body =~ "(202) 555-0147"
+      end)
+    end
+
+    test "a short phone number is refused and sends nothing", %{conn: conn} do
+      {:ok, _} = SiteVariables.update(%{"contact_email" => "help@acme.com"})
+      {:ok, view, _html} = live(conn, ~p"/contact")
+
+      render_hook(view, "callback", %{"name" => "Sam", "phone" => "555-0147"})
+
+      assert_reply(view, %{error: "Please enter a 10-digit phone number."})
+      assert_no_email_sent()
+    end
+
+    test "no contact email set: replies with an error", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/contact")
+
+      render_hook(view, "callback", %{"name" => "Sam", "phone" => "2025550147"})
+
+      assert_reply(view, %{error: "Couldn't send right now." <> _})
+    end
+  end
+
   defp submit(view, fields) do
     view |> form("#contact-form", contact: fields) |> render_submit()
   end
