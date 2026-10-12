@@ -122,7 +122,7 @@ defmodule Udo.Leads do
   end
 
   defp call_back_text(lead) do
-    "Call back NOW: #{lead.name}, #{format_phone(lead.phone)}. From #{lead.data["page"]}. " <>
+    "#{Udo.company_name()}: Call lead NOW: #{lead.name}, #{format_phone(lead.phone)}. From #{lead.data["page"]}. " <>
       "Leads: #{leads_url()}"
   end
 

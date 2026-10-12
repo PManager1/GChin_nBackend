@@ -220,6 +220,8 @@ defmodule UdoWeb.AdminSiteVariablesLive do
               {label}
               <input
                 type={type}
+                id={"v-" <> key}
+                phx-hook={key == "admin_phone" && ".PhoneDashes"}
                 name={"v[#{key}]"}
                 value={@form[key]}
                 placeholder={placeholder}
@@ -242,6 +244,21 @@ defmodule UdoWeb.AdminSiteVariablesLive do
         </button>
       </form>
     </div>
+
+    <%!-- Admin phone: adds the dashes while typing (202-555-0147). --%>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".PhoneDashes">
+      export default {
+        mounted() {
+          const dash = () => {
+            const d = this.el.value.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);
+            this.el.value = d.length > 6 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`
+              : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
+          };
+          this.el.addEventListener('input', dash);
+          if (this.el.value) dash();
+        }
+      }
+    </script>
     """
   end
 

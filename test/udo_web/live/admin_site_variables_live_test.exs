@@ -133,12 +133,12 @@ defmodule UdoWeb.AdminSiteVariablesLiveTest do
   test "Chat Functionality card saves the admin phone and hours", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/admin/site-variables")
 
-    assert has_element?(view, "#row-chat-functionality input[name='v[admin_phone]']")
+    assert has_element?(view, "#row-chat-functionality input[name='v[admin_phone]'][phx-hook]")
     assert has_element?(view, "#row-chat-functionality input[name='v[callback_hours]']")
 
     html =
       view
-      |> form("#site-variables-form", v: %{admin_phone: "555-000-1111", callback_hours: "9-21"})
+      |> form("#site-variables-form", v: %{admin_phone: "5550001111", callback_hours: "9-21"})
       |> render_submit()
 
     assert html =~ "Site variables saved."

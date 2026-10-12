@@ -66,7 +66,10 @@ defmodule Udo.SiteVariablesTest do
 
   test "admin phone: a phone, never an email, never in contact()" do
     assert {:ok, _} = SiteVariables.update(%{"admin_phone" => "(555) 000-1111"})
-    assert SiteVariables.admin_phone() == "(555) 000-1111"
+    # Saved with dashes; a leading 1 is dropped.
+    assert SiteVariables.admin_phone() == "555-000-1111"
+    assert {:ok, _} = SiteVariables.update(%{"admin_phone" => "+1 555 000 2222"})
+    assert SiteVariables.admin_phone() == "555-000-2222"
     refute Map.has_key?(SiteVariables.contact(), "admin_phone")
 
     assert {:error, %{"admin_phone" => "enter a valid phone number"}} =
