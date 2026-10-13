@@ -72,7 +72,7 @@ end
 def render(assigns) do
   ~H"""
   <div>
-    <header class="sticky top-0 z-50 border-b border-gray-200 bg-white/85 shadow-sm backdrop-blur-md transition-all duration-300">
+    <header id="site-header" class="sticky top-0 z-50 border-b border-gray-200 bg-white/85 shadow-sm backdrop-blur-md transition-all duration-300">
       <%!-- Phones (under md): two rows, made by flex-wrap + order-* on ONE copy of each item,
            so the SearchBar and modals still render once. md and up: the single desktop row. --%>
       <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1.5 gap-y-2 px-4 py-2 sm:px-6 md:h-16 md:flex-nowrap md:gap-4 md:py-0">

@@ -1,6 +1,8 @@
 <main id="page">
-  <.live_component 
-    module={UdoWeb.HeaderComponent} 
+  <%!-- Pages with their own header bar set show_header: false to skip this one (list in Layouts.footer/1 doc). --%>
+  <.live_component
+    :if={assigns[:show_header] != false}
+    module={UdoWeb.HeaderComponent}
     id="global-header"
     saved_addresses={assigns[:saved_addresses] || []}
     current_user={assigns[:current_user]}

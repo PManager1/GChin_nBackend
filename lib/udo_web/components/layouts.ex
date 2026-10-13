@@ -78,6 +78,9 @@ defmodule UdoWeb.Layouts do
     * not set → no footer.
   New page? Add it to one of the lists in test/udo_web/live/owner_live_test.exs
   (the test fails until you do), and here if it gets a footer.
+
+  `show_header: false` hides the site header (pages with their own header bar):
+  /owner, /contact, /journey, /storeclaim, /howitworks.
   """
   def footer(assigns) do
     ~H"""

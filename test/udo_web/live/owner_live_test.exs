@@ -54,6 +54,19 @@ defmodule UdoWeb.OwnerLiveTest do
     refute has_element?(view, "footer.bs-footer-simple")
   end
 
+  # Pages with their own header bar set show_header: false, so the site header is skipped.
+  @without_header ~w(/owner /contact /journey /storeclaim /howitworks)
+
+  test "the site header is hidden on pages with their own header bar, shown elsewhere", %{conn: conn} do
+    for path <- @without_header do
+      {:ok, view, _html} = live(conn, path)
+      refute has_element?(view, "#site-header"), path
+    end
+
+    {:ok, view, _html} = live(conn, ~p"/about")
+    assert has_element?(view, "#site-header")
+  end
+
   test "the simple footer shows on its pages instead of the main one", %{conn: conn} do
     for path <- @with_simple_footer do
       {:ok, view, _html} = live(conn, path)

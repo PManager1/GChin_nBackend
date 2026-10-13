@@ -16,6 +16,7 @@ defmodule UdoWeb.HowItWorksLive do
        cart_count: 0,
        current_address: nil,
        full_bleed: true,
+       show_header: false,
        show_footer: true,
        company: Udo.SiteVariables.company_name()
      ), layout: {UdoWeb.Layouts, :app}}

@@ -102,6 +102,7 @@ defmodule UdoWeb.JourneyLive do
        cart_count: 0,
        current_address: nil,
        full_bleed: true,
+       show_header: false,
        show_footer: true,
        company: company,
        story: story,
