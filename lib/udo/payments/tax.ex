@@ -10,7 +10,7 @@ defmodule Udo.Payments.Tax do
       (`check_address/3`, `use_address/3`).
     * `"record"`: charged, the Stripe tax transaction isn't recorded yet (retried).
     * `"reverse"`: refunded, the reversal isn't recorded yet (retried).
-    * `"record_failed"`, `"reverse_failed"`: needs a person (an alert and the /admin banner).
+    * `"record_failed"`, `"reverse_failed"`: needs a person (an alert and the /a banner).
 
   Each retry is claimed with one SQL statement, so with several servers only one asks Stripe.
   Nothing here makes up a number: a charge without the final answer only happens on day 5 of
@@ -63,7 +63,7 @@ defmodule Udo.Payments.Tax do
   @doc "When the oldest waiting order started waiting (ISO), or nil."
   def waiting_since, do: waiting_query() |> select([o], fragment("min(?->>'pending_since')", o.tax_details)) |> Repo.one()
 
-  @doc "What /admin shows: waiting orders by job, orders that need a person, the day-5 review list, the switches."
+  @doc "What /a shows: waiting orders by job, orders that need a person, the day-5 review list, the switches."
   def admin_summary do
     by_todo =
       from(o in Order,
@@ -123,7 +123,7 @@ defmodule Udo.Payments.Tax do
 
     if started == 1 do
       Logger.error("[tax] orders can't be charged: no final Stripe tax at \"picked\" (first: #{order.order_number}, #{order.tax_details["pending_reason"]})")
-      push_admins("Orders can't be charged", "#{waiting_text()} See /admin/orders.")
+      push_admins("Orders can't be charged", "#{waiting_text()} See /a/orders.")
     end
 
     :ok
@@ -684,7 +684,7 @@ defmodule Udo.Payments.Tax do
             [@review_id, DateTime.to_iso8601(now), DateTime.add(now, -86_400, :second)]
           )
 
-        if due == 1, do: push_admins("Orders to review", "#{count} order(s) were charged with the checkout tax. Check them on /admin/orders.")
+        if due == 1, do: push_admins("Orders to review", "#{count} order(s) were charged with the checkout tax. Check them on /a/orders.")
     end
 
     :ok

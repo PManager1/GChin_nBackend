@@ -1,8 +1,8 @@
 defmodule UdoWeb.AdminReferralsLive do
   use UdoWeb, :live_view
 
-  # /admin/refer          — search users, see codes and referral counts (:index)
-  # /admin/refer/:user_id — one user: codes, who referred them, who they referred (:show)
+  # /a/refer          — search users, see codes and referral counts (:index)
+  # /a/refer/:user_id — one user: codes, who referred them, who they referred (:show)
   # All data and actions are in Udo.Referrals. Every action needs a note and is logged.
 
   alias Udo.Referrals
@@ -43,7 +43,7 @@ defmodule UdoWeb.AdminReferralsLive do
         assign(socket, detail: detail)
 
       {:error, :not_found} ->
-        socket |> put_flash(:error, "User not found.") |> push_navigate(to: ~p"/admin/refer")
+        socket |> put_flash(:error, "User not found.") |> push_navigate(to: ~p"/a/refer")
     end
   end
 
@@ -66,7 +66,7 @@ defmodule UdoWeb.AdminReferralsLive do
     {:noreply, push_patch(socket, to: list_path(Map.put(socket.assigns.params, "sort", by), 1))}
   end
 
-  def handle_event("clear", _params, socket), do: {:noreply, push_patch(socket, to: ~p"/admin/refer")}
+  def handle_event("clear", _params, socket), do: {:noreply, push_patch(socket, to: ~p"/a/refer")}
 
   # ---------------------------------------------------------------------------
   # Detail events: a button opens a small note form; submit runs the action.
@@ -116,12 +116,12 @@ defmodule UdoWeb.AdminReferralsLive do
       |> Enum.reject(fn {k, v} -> v in [nil, "", "false"] or {k, v} in [{"page", "1"}, {"sort", "joined"}] end)
       |> Map.new()
 
-    ~p"/admin/refer?#{query}"
+    ~p"/a/refer?#{query}"
   end
 
   defp csv_path(params) do
     query = params |> Enum.reject(fn {_k, v} -> v in [nil, "", "false"] end) |> Map.new()
-    ~p"/admin/refer/export.csv?#{query}"
+    ~p"/a/refer/export.csv?#{query}"
   end
 
   # ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ defmodule UdoWeb.AdminReferralsLive do
   def render(%{live_action: :show} = assigns) do
     ~H"""
     <div class="max-w-6xl mx-auto">
-      <.admin_header title="Referral details" subtitle={@detail.user.name} back={~p"/admin/refer"} />
+      <.admin_header title="Referral details" subtitle={@detail.user.name} back={~p"/a/refer"} />
 
       <% u = @detail.user %>
       <div class="bg-white border border-gray-200 rounded-xl p-5 mb-6">
@@ -176,7 +176,7 @@ defmodule UdoWeb.AdminReferralsLive do
         <h3 class="font-semibold text-gray-900 mb-3">Referred by</h3>
         <p :if={is_nil(@detail.referred_by)} class="text-sm text-gray-500">Nobody — signed up without a code.</p>
         <div :if={@detail.referred_by} class="text-sm flex flex-wrap items-center gap-3">
-          <.link navigate={~p"/admin/refer/#{@detail.referred_by.referral.referrer_id}"} class="font-semibold text-orange-600 hover:underline">
+          <.link navigate={~p"/a/refer/#{@detail.referred_by.referral.referrer_id}"} class="font-semibold text-orange-600 hover:underline">
             {@detail.referred_by.name}
           </.link>
           <span class="text-gray-500">on {fmt_date(@detail.referred_by.referral.referred_at)}</span>
@@ -204,7 +204,7 @@ defmodule UdoWeb.AdminReferralsLive do
               <%= for %{referral: r, name: name} <- @detail.referred do %>
                 <tr class="border-b border-gray-100 align-top">
                   <td class="py-2 pr-3">
-                    <.link navigate={~p"/admin/refer/#{r.referred_id}"} class="text-orange-600 hover:underline">{name}</.link>
+                    <.link navigate={~p"/a/refer/#{r.referred_id}"} class="text-orange-600 hover:underline">{name}</.link>
                     <p :if={r.note} class="text-xs text-gray-500 whitespace-pre-line mt-1">{r.note}</p>
                   </td>
                   <td class="py-2 pr-3">{role_label(to_string(r.referred_role))}</td>
@@ -243,7 +243,7 @@ defmodule UdoWeb.AdminReferralsLive do
   def render(assigns) do
     ~H"""
     <div class="max-w-7xl mx-auto">
-      <.admin_header title="Referrals" subtitle="Referral codes, who referred whom, and when" back={~p"/admin"} />
+      <.admin_header title="Referrals" subtitle="Referral codes, who referred whom, and when" back={~p"/a"} />
 
       <%!-- Stats strip --%>
       <div class="flex flex-wrap gap-3 mb-6">
@@ -344,7 +344,7 @@ defmodule UdoWeb.AdminReferralsLive do
             </tr>
             <tr :for={row <- @rows} class="border-b border-gray-100 hover:bg-orange-50/40">
               <td class="py-2 px-3">
-                <.link navigate={~p"/admin/refer/#{row.id}"} class="font-medium text-orange-600 hover:underline">{row.name}</.link>
+                <.link navigate={~p"/a/refer/#{row.id}"} class="font-medium text-orange-600 hover:underline">{row.name}</.link>
               </td>
               <td class="py-2 px-3">{role_label(row.role)}</td>
               <td class="py-2 px-3 font-mono">
@@ -357,7 +357,7 @@ defmodule UdoWeb.AdminReferralsLive do
               <td class="py-2 px-3 text-right">{row.total}</td>
               <td class="py-2 px-3 whitespace-nowrap">{fmt_date(row.joined)}</td>
               <td class="py-2 px-3">
-                <.link :if={row.referred_by_id} navigate={~p"/admin/refer/#{row.referred_by_id}"} class="hover:underline">
+                <.link :if={row.referred_by_id} navigate={~p"/a/refer/#{row.referred_by_id}"} class="hover:underline">
                   {row.referred_by_name}
                 </.link>
                 <span :if={is_nil(row.referred_by_id)} class="text-gray-400">—</span>

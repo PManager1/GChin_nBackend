@@ -11,7 +11,7 @@ defmodule Udo.BrandLocations do
   end
 
   @doc """
-  Active branches with a map spot, for the /admin/pricing store picker:
+  Active branches with a map spot, for the /a/pricing store picker:
   `[%{id, label, address, lat, lng}]`, grocery stores first, then by name.
   `address` is the street line with city, state and zip.
   """

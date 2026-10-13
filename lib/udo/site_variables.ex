@@ -1,6 +1,6 @@
 defmodule Udo.SiteVariables do
   @moduledoc """
-  Site-wide values edited on /admin/sitesettings: the company name (every page),
+  Site-wide values edited on /a/sitesettings: the company name (every page),
   the Contact Us phone + email, and for the Talk to Jay widget the admin phone (gets
   the texts, never shown on the site), the call-back hours and the pages it shows on.
 
@@ -63,7 +63,7 @@ defmodule Udo.SiteVariables do
   def talk_to_jay_pages, do: get()["talk_to_jay_pages"] || []
 
   @doc """
-  Saves the /admin/sitesettings form. Returns `{:ok, values}` or
+  Saves the /a/sitesettings form. Returns `{:ok, values}` or
   `{:error, %{key => reason}}`; nothing is saved when any value is wrong.
   Keys not given keep their value.
   """

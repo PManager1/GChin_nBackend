@@ -20,16 +20,16 @@ defmodule UdoWeb.AdminPricingLiveTest do
 
   test "non-admins are sent home" do
     conn = login(build_conn(), user!())
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/pricing")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/pricing")
   end
 
-  test "the /admin Pricing card opens this page", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin")
-    assert has_element?(view, ~s|a[href="/admin/pricing"]|, "Open Pricing")
+  test "the /a Pricing card opens this page", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a")
+    assert has_element?(view, ~s|a[href="/a/pricing"]|, "Open Pricing")
   end
 
   test "shows today's prices and saves new ones", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+    {:ok, view, _html} = live(conn, ~p"/a/pricing")
     assert has_element?(view, ~s|input[name="p[delivery_base_cents]"][value="5.00"]|)
     assert has_element?(view, ~s|input[name="p[service_flat_cents]"][value="1.50"]|)
     assert has_element?(view, ~s|input[name="p[max_delivery_cents]"][value=""]|)
@@ -44,7 +44,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
   end
 
   test "a bad value shows an error and saves nothing", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+    {:ok, view, _html} = live(conn, ~p"/a/pricing")
 
     html = view |> form("#pricing-form", p: %{"delivery_base_cents" => "", "service_bps" => "abc"}) |> render_submit()
     assert html =~ "enter a number"
@@ -53,7 +53,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
   end
 
   test "the Restaurants tab is only a note: no form, no saving", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/pricing?tab=restaurants")
+    {:ok, view, _html} = live(conn, ~p"/a/pricing?tab=restaurants")
     assert has_element?(view, "#restaurants-note", "Restaurant prices are still $5.00 delivery + $1.50 service.")
     refute has_element?(view, "#pricing-form")
 
@@ -62,7 +62,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
   end
 
   test "the preview follows the boxes and subtracts Stripe's estimated cut", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+    {:ok, view, _html} = live(conn, ~p"/a/pricing")
 
     # Default prices, $40 cart, 10 items, $5 tip: fees 6.50, driver 12.00 → a loss.
     # Charge before tax (tax is Stripe's, at checkout) 40 + 6.50 + 5 = 51.50; Stripe 2.9% + 0.30 = 1.79.
@@ -83,7 +83,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
   end
 
   test "saving prices that lose money on sample orders warns, but still saves", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+    {:ok, view, _html} = live(conn, ~p"/a/pricing")
 
     html = view |> form("#pricing-form", p: %{"driver_base_cents" => "50.00"}) |> render_submit()
     assert html =~ "Grocery prices saved."
@@ -97,7 +97,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
       store = Udo.PickingFixtures.mock_store!("grocery")
       [branch] = Repo.all(from l in Udo.Brands.BrandLocation, where: l.brand_id == ^store.id)
 
-      {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+      {:ok, view, _html} = live(conn, ~p"/a/pricing")
       # The browser key, never the server key.
       assert has_element?(view, ~s|#pricing-map[data-key="browser-test-key"]|)
 
@@ -126,7 +126,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
       [branch] = Repo.all(from l in Udo.Brands.BrandLocation, where: l.brand_id == ^store.id)
       {:ok, _} = Checkout.update_pricing(%{"driver_per_mile_cents" => "1.00"})
 
-      {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+      {:ok, view, _html} = live(conn, ~p"/a/pricing")
       view |> form("#branch-form", branch: branch.id) |> render_change()
       view |> form("#loc-driver", q: "1600 Penn") |> render_change()
       view |> element("#suggest-driver button", "1600 Pennsylvania Ave NW") |> render_click()
@@ -147,7 +147,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
     test "picked driver and customer addresses are saved, can be reused and removed", %{conn: conn} do
       Udo.ZoneFixtures.stub_google()
 
-      {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+      {:ok, view, _html} = live(conn, ~p"/a/pricing")
       refute has_element?(view, "#saved-driver")
 
       view |> form("#loc-driver", q: "1600 Penn") |> render_change()
@@ -159,7 +159,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
       refute has_element?(view, "#saved-customer")
 
       # Still there after a reload; picking it puts the driver on the map without Google.
-      {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+      {:ok, view, _html} = live(conn, ~p"/a/pricing")
       view |> element(~s|#saved-driver button[phx-click="saved_pick"]|) |> render_click()
       assert_push_event(view, "pricing_map", %{markers: [%{who: "driver", color: "blue"}]})
       assert has_element?(view, ~s|#loc-driver input[name="q"][value="#{label}"]|)
@@ -174,7 +174,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
       store = Udo.PickingFixtures.mock_store!("grocery")
       [branch] = Repo.all(from l in Udo.Brands.BrandLocation, where: l.brand_id == ^store.id)
 
-      {:ok, view, _html} = live(conn, ~p"/admin/pricing")
+      {:ok, view, _html} = live(conn, ~p"/a/pricing")
       view |> form("#branch-form", branch: branch.id) |> render_change()
       view |> form("#loc-customer", q: "1600 Penn") |> render_change()
       view |> element("#suggest-customer button", "1600 Pennsylvania Ave NW") |> render_click()

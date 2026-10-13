@@ -22,7 +22,7 @@ defmodule UdoWeb.OwnerLiveTest do
   end
 
   # The site footers (UdoWeb.Layouts.footer/1 and simple_footer/1). Pages opt in with
-  # show_footer: true (main) or :simple, so every web page (not /admin) must be on one of these
+  # show_footer: true (main) or :simple, so every web page (not /a) must be on one of these
   # lists: a new page fails the "every page is on a list" test until someone decides its footer.
   @with_footer ~w(/ /grocery /about /privacy /owner /contact /journey /howitworks)
   @with_simple_footer ~w(/storeclaim)
@@ -35,7 +35,7 @@ defmodule UdoWeb.OwnerLiveTest do
       |> Phoenix.Router.routes()
       |> Enum.filter(&(&1.plug == Phoenix.LiveView.Plug))
       |> Enum.map(& &1.path)
-      |> Enum.reject(&(String.starts_with?(&1, "/admin") or String.starts_with?(&1, "/dev")))
+      |> Enum.reject(&(&1 == "/a" or String.starts_with?(&1, "/a/") or String.starts_with?(&1, "/dev")))
 
     assert Enum.sort(pages) == Enum.sort(@with_footer ++ @with_simple_footer ++ @without_footer)
   end

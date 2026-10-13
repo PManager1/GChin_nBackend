@@ -41,7 +41,7 @@ defmodule UdoWeb.AdminOrdersLiveTest do
   end
 
   test "admin sees the order and can expand it", %{conn: conn, order: order} do
-    {:ok, view, html} = live(conn, ~p"/admin/orders")
+    {:ok, view, html} = live(conn, ~p"/a/orders")
 
     assert html =~ "Brand Orders"
     assert html =~ "Fresh Mart"
@@ -63,7 +63,7 @@ defmodule UdoWeb.AdminOrdersLiveTest do
     )
     |> Repo.update!()
 
-    {:ok, view, html} = live(conn, ~p"/admin/orders")
+    {:ok, view, html} = live(conn, ~p"/a/orders")
     assert html =~ "No photo – needs review"
 
     html = view |> element("form") |> render_change(%{"status" => "needs_review", "type" => ""})
@@ -81,7 +81,7 @@ defmodule UdoWeb.AdminOrdersLiveTest do
 
     Repo.update_all(from(o in Order, where: o.id == ^order.id), set: [status: "picked", tax_details: details])
 
-    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+    {:ok, view, _html} = live(conn, ~p"/a/orders")
     html = render_click(view, "toggle", %{"id" => order.id})
 
     assert html =~ "Stripe can&#39;t tax this address (bad_address)"
@@ -105,7 +105,7 @@ defmodule UdoWeb.AdminOrdersLiveTest do
     Repo.update_all(from(o in Order, where: o.id == ^order.id),
       set: [status: "picked", tax_details: Udo.DataCase.stripe_tax_details(%{"charged_with" => "checkout_tax", "review_due" => true})])
 
-    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+    {:ok, view, _html} = live(conn, ~p"/a/orders")
     assert render_click(view, "toggle", %{"id" => order.id}) =~ "Charged with the checkout tax on day 5"
 
     render_click(view, "mark_tax_reviewed", %{"id" => order.id})
@@ -114,11 +114,11 @@ defmodule UdoWeb.AdminOrdersLiveTest do
 
   test "non-admins are sent home", %{customer: customer} do
     conn = login(build_conn(), customer)
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/orders")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/orders")
   end
 
   test "cancel asks first, then cancels the order", %{conn: conn, order: order} do
-    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+    {:ok, view, _html} = live(conn, ~p"/a/orders")
 
     view
     |> form("#status-form-#{order.id}-0", %{order_id: order.id, status: "cancelled"})
@@ -134,7 +134,7 @@ defmodule UdoWeb.AdminOrdersLiveTest do
   end
 
   test "delete removes an unclaimed order", %{conn: conn, order: order} do
-    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+    {:ok, view, _html} = live(conn, ~p"/a/orders")
 
     view |> element(~s|button[phx-click="delete"][phx-value-id="#{order.id}"]|) |> render_click()
 
@@ -143,7 +143,7 @@ defmodule UdoWeb.AdminOrdersLiveTest do
   end
 
   test "send text msg switch is saved", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/orders")
+    {:ok, view, _html} = live(conn, ~p"/a/orders")
 
     view |> element(~s|button[phx-click="toggle_send_text"]|) |> render_click()
 
@@ -156,7 +156,7 @@ defmodule UdoWeb.AdminOrdersLiveTest do
     offered = DateTime.utc_now() |> DateTime.add(-60, :second) |> DateTime.truncate(:second)
     order |> Ecto.Changeset.change(inserted_at: long_ago, last_offered_at: offered) |> Repo.update!()
 
-    {:ok, view, html} = live(conn, ~p"/admin/orders")
+    {:ok, view, html} = live(conn, ~p"/a/orders")
     assert html =~ "No driver · 15 min"
     assert has_element?(view, ~s|[phx-click="resend_one"][phx-value-id="#{order.id}"]|)
 

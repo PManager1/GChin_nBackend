@@ -3,7 +3,7 @@ defmodule UdoWeb.AdminOrdersLive do
 
   require Logger
 
-  # /admin/orders — copy of the SUS-this page (SUS-this/src/routes/admin/orders/+page.svelte).
+  # /a/orders — copy of the SUS-this page (SUS-this/src/routes/admin/orders/+page.svelte).
   # Only calls existing code: Udo.Admin.AdminOrders, Udo.Picking.admin_set_status/4, Udo.Personalize.
 
   alias Udo.Admin.AdminOrders
@@ -297,7 +297,7 @@ defmodule UdoWeb.AdminOrdersLive do
     <div class="max-w-6xl mx-auto">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div class="flex items-center gap-4">
-          <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+          <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
             </svg>

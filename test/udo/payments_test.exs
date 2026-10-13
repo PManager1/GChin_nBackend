@@ -538,7 +538,7 @@ defmodule Udo.PaymentsTest do
 
   defp milk_lines(qty), do: [Udo.Picking.Items.new_line(%{"name" => "Milk", "price" => "3.49", "qty" => qty})]
 
-  describe "grocery pricing (/admin/pricing)" do
+  describe "grocery pricing (/a/pricing)" do
     test "defaults are today's prices: $5.00 + $1.50, driver $7.00 + $0.50 per unit" do
       assert fees_cents("20.00", 3, nil, grocery(%{})) == {500, 150}
       assert fees_cents("20.00", 3, 12.0, grocery(%{})) == {500, 150}

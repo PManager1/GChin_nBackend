@@ -25,7 +25,7 @@ defmodule UdoWeb.AdminZoneInterestsLiveTest do
         longitude: -77.091
       })
 
-    {:ok, view, html} = live(conn, ~p"/admin/zone-interests")
+    {:ok, view, html} = live(conn, ~p"/a/zone-interests")
 
     assert html =~ "1 signup"
     assert html =~ "waiting@example.com"
@@ -36,7 +36,7 @@ defmodule UdoWeb.AdminZoneInterestsLiveTest do
   end
 
   test "shows the empty state when nobody signed up", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/admin/zone-interests")
+    {:ok, view, html} = live(conn, ~p"/a/zone-interests")
 
     assert html =~ "No zone interests recorded yet."
     refute has_element?(view, "#zone-map")
@@ -44,6 +44,6 @@ defmodule UdoWeb.AdminZoneInterestsLiveTest do
 
   test "non-admins are sent home" do
     conn = login(build_conn(), user!())
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/zone-interests")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/zone-interests")
   end
 end

@@ -54,7 +54,7 @@ defmodule Udo.ZoneInterests do
     end
   end
 
-  @doc "Every waitlist entry, newest first (admin /admin/zone-interests)."
+  @doc "Every waitlist entry, newest first (admin /a/zone-interests)."
   @spec list_all() :: [ZoneInterest.t()]
   def list_all do
     Repo.all(from z in ZoneInterest, order_by: [desc: z.inserted_at])

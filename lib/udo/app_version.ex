@@ -7,7 +7,7 @@ defmodule Udo.AppVersion do
   Both live in the `metadata` table, no table of their own:
 
     * type "force_update": one row, `data` holds the min versions, store links
-      and the blocker screen text. Edited on /admin.
+      and the blocker screen text. Edited on /a.
     * type "app_versions_seen": one row with a fixed id, `data` is
       %{"ic" => %{"1.2.0" => %{"count" => 12, "last_seen" => "2026-10-09T..."}}}.
       The apps add to it on launch via GET /api/v1/app-version?app=ic&v=1.2.0&launch=1.

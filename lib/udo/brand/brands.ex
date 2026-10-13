@@ -19,7 +19,7 @@ defmodule Udo.Brands do
   # A short allow-list, so a new brand type never gets grocery prices by accident.
   @grocery_pricing_types ~w(grocery)
 
-  @doc "Whether this brand type is priced by the /admin/pricing grocery settings (`Udo.Payments.Checkout`)."
+  @doc "Whether this brand type is priced by the /a/pricing grocery settings (`Udo.Payments.Checkout`)."
   def grocery_pricing?(brand_type), do: brand_type in @grocery_pricing_types
 
   @doc """

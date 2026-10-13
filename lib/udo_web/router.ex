@@ -40,8 +40,11 @@ defmodule UdoWeb.Router do
     # Web chat voice player (session login; range requests for Safari)
     get "/chat/audio/:id", Api.MessageController, :web_audio
     delete "/session", SessionController, :delete
-    # Admin CSV of /admin/refer (checks admin itself; before the /admin/refer/:user_id page)
-    get "/admin/refer/export.csv", Api.ReferralController, :export_csv
+    # Admin CSV of /a/refer (checks admin itself; before the /a/refer/:user_id page)
+    get "/a/refer/export.csv", Api.ReferralController, :export_csv
+    # Old admin links (bookmarks, texts already sent) → the same page under /a.
+    get "/admin", PageController, :old_admin
+    get "/admin/*path", PageController, :old_admin
 
     # Place the live route here
 
@@ -69,16 +72,16 @@ defmodule UdoWeb.Router do
         live "/journey", JourneyLive, :index
         live "/storeclaim", StoreClaimLive, :index
         live "/howitworks", HowItWorksLive, :index
-        live "/admin", AdminLive, :index
-        live "/admin/orders", AdminOrdersLive, :index
-        live "/admin/users", AdminUsersLive, :index
-        live "/admin/zone-interests", AdminZoneInterestsLive, :index
-        live "/admin/leads", AdminLeadsLive, :index
-        live "/admin/pricing", AdminPricingLive, :index
-        live "/admin/sitesettings", AdminSiteSettingsLive, :index
-        live "/admin/todo", AdminTodoLive, :index
-        live "/admin/refer", AdminReferralsLive, :index
-        live "/admin/refer/:user_id", AdminReferralsLive, :show
+        live "/a", AdminLive, :index
+        live "/a/orders", AdminOrdersLive, :index
+        live "/a/users", AdminUsersLive, :index
+        live "/a/zone-interests", AdminZoneInterestsLive, :index
+        live "/a/leads", AdminLeadsLive, :index
+        live "/a/pricing", AdminPricingLive, :index
+        live "/a/sitesettings", AdminSiteSettingsLive, :index
+        live "/a/todo", AdminTodoLive, :index
+        live "/a/refer", AdminReferralsLive, :index
+        live "/a/refer/:user_id", AdminReferralsLive, :show
     end
 end
 

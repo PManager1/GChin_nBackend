@@ -278,7 +278,10 @@ defmodule UdoWeb.ContactLiveTest do
 
   test "robots.txt keeps private pages out of Google", %{conn: conn} do
     body = conn |> get("/robots.txt") |> response(200)
-    assert body =~ "Disallow: /admin"
+    assert body =~ "Disallow: /a$\n"
+    assert body =~ "Disallow: /a/\n"
+    # A bare "Disallow: /a" would also hide /about from Google.
+    refute body =~ ~r/^Disallow: \/a$/m
     assert body =~ "Disallow: /checkout"
     assert body =~ "Disallow: /gstore/"
     assert body =~ "Disallow: /store/"

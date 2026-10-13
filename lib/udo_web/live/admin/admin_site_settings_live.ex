@@ -1,8 +1,8 @@
 defmodule UdoWeb.AdminSiteSettingsLive do
   use UdoWeb, :live_view
 
-  # /admin/sitesettings — site-wide values (Udo.SiteVariables), opened from the
-  # "Site Settings" card on /admin. One card per part of the site.
+  # /a/sitesettings — site-wide values (Udo.SiteVariables), opened from the
+  # "Site Settings" card on /a. One card per part of the site.
   # The ↑/↓ buttons reorder the cards; the order is saved for every admin in
   # Udo.Personalize under "adminSiteSettings" => "rowOrder".
 
@@ -164,7 +164,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
       <form id="site-settings-form" phx-submit="save" phx-change="typing" class="space-y-6">
         <div>
           <div class="flex items-center gap-3 mb-1">
-            <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+            <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"

@@ -1,7 +1,7 @@
 defmodule UdoWeb.Api.ReferralController do
   use UdoWeb, :controller
 
-  # Referral codes. For now: the admin CSV export of /admin/refer.
+  # Referral codes. For now: the admin CSV export of /a/refer.
   # The user API and the /r/:code link page are added here later.
 
   require Logger
@@ -12,7 +12,7 @@ defmodule UdoWeb.Api.ReferralController do
   @csv_page 1000
   @csv_header ~w(name role code pending qualified rejected total joined referred_by referred_at)
 
-  # GET /admin/refer/export.csv — the list with the page's current filters, every page.
+  # GET /a/refer/export.csv — the list with the page's current filters, every page.
   # Signed-in admins only (403 otherwise).
   def export_csv(conn, params) do
     user = conn |> get_session(:user_token) |> session_user()

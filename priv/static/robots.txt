@@ -4,7 +4,8 @@
 
 User-agent: *
 # Private / logged-in pages: keep out of Google
-Disallow: /admin
+Disallow: /a$
+Disallow: /a/
 Disallow: /api/
 Disallow: /settings
 Disallow: /profile

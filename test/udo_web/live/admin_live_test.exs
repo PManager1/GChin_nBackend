@@ -16,7 +16,7 @@ defmodule UdoWeb.AdminLiveTest do
   end
 
   test "shows the cards copied from the SUS-this admin, linking to SUS-this", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/admin")
+    {:ok, view, html} = live(conn, ~p"/a")
 
     assert html =~ "Users Management"
     assert html =~ "Zone Interests"
@@ -32,7 +32,7 @@ defmodule UdoWeb.AdminLiveTest do
 
   test "admin pages have no site header", %{conn: conn} do
     for path <-
-          ~w(/admin /admin/orders /admin/users /admin/zone-interests /admin/pricing /admin/sitesettings /admin/refer /admin/todo) do
+          ~w(/a /a/orders /a/users /a/zone-interests /a/pricing /a/sitesettings /a/refer /a/todo) do
       {:ok, view, _html} = live(conn, path)
       refute has_element?(view, "header"), "#{path} still shows the header"
     end
@@ -40,7 +40,7 @@ defmodule UdoWeb.AdminLiveTest do
 
   describe "App updates - Min Version card" do
     test "lowering or keeping a min saves right away", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       view |> form("#min-version-form", mv: %{"ic_min_version" => "0.0.0"}) |> render_submit()
 
@@ -50,7 +50,7 @@ defmodule UdoWeb.AdminLiveTest do
 
     test "raising a min asks first, with the launches that would be blocked", %{conn: conn} do
       for _ <- 1..2, do: Udo.AppVersion.record_seen("ac", "1.0")
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       html =
         view |> form("#min-version-form", mv: %{"ac_min_version" => "1.2"}) |> render_submit()
@@ -65,7 +65,7 @@ defmodule UdoWeb.AdminLiveTest do
     end
 
     test "cancel on the confirm saves nothing", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
       view |> form("#min-version-form", mv: %{"ip_min_version" => "3.0"}) |> render_submit()
       view |> element("button", "Cancel") |> render_click()
 
@@ -74,7 +74,7 @@ defmodule UdoWeb.AdminLiveTest do
     end
 
     test "a bad version shows an error and saves nothing", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       html =
         view |> form("#min-version-form", mv: %{"ic_min_version" => "abc"}) |> render_submit()
@@ -87,7 +87,7 @@ defmodule UdoWeb.AdminLiveTest do
       conn: conn
     } do
       {:ok, _} = Udo.AppVersion.update(%{"ap_min_version" => "1.1"})
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       view
       |> form("#update-message-form", msg: %{"pro_update_title" => "Update to keep getting jobs"})
@@ -107,7 +107,7 @@ defmodule UdoWeb.AdminLiveTest do
       Udo.AppVersion.record_seen("ic", "1.0")
       Udo.AppVersion.record_seen("ic", "1.3")
       {:ok, _} = Udo.AppVersion.update(%{"ic_min_version" => "1.2"})
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       seen = view |> element("#seen-ic") |> render()
       assert seen =~ "1.3"
@@ -124,7 +124,7 @@ defmodule UdoWeb.AdminLiveTest do
     end
 
     test "a new order is saved for everyone and shown on the next visit", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       render_hook(view, "reorder_cards", %{"ids" => ["zones", "orders", "min-version"]})
 
@@ -133,7 +133,7 @@ defmodule UdoWeb.AdminLiveTest do
       # Cards missing from the list are added back at the end.
       assert length(saved) == 13 + 24
 
-      {:ok, _view, html} = live(conn, ~p"/admin")
+      {:ok, _view, html} = live(conn, ~p"/a")
       assert html |> card_order("dash-") |> Enum.take(3) == ["zones", "orders", "min-version"]
     end
 
@@ -142,7 +142,7 @@ defmodule UdoWeb.AdminLiveTest do
       before = ~w(orders sus-fin-models sus-pricing sus-push-notifications)
       Udo.Personalize.update(%{"adminDashboard" => %{"cardOrder" => before}})
 
-      {:ok, _view, html} = live(conn, ~p"/admin")
+      {:ok, _view, html} = live(conn, ~p"/a")
       order = card_order(html, "dash-")
 
       assert Enum.take(order, 5) == ~w(orders notify-providers min-version active-users drivers)
@@ -151,7 +151,7 @@ defmodule UdoWeb.AdminLiveTest do
     end
 
     test "unknown ids are dropped", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       render_hook(view, "reorder_cards", %{"ids" => ["nope", "drivers", "drivers"]})
 
@@ -162,13 +162,13 @@ defmodule UdoWeb.AdminLiveTest do
     end
 
     test "SUS-this cards and our cards can be mixed in one order", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       render_hook(view, "reorder_cards", %{
         "ids" => ["sus-pricing", "orders", "sus-users-management"]
       })
 
-      {:ok, _view, html} = live(conn, ~p"/admin")
+      {:ok, _view, html} = live(conn, ~p"/a")
 
       assert html |> card_order("dash-") |> Enum.take(3) == [
                "sus-pricing",
@@ -180,7 +180,7 @@ defmodule UdoWeb.AdminLiveTest do
 
   describe "search bar" do
     test "hides cards that don't match the title or description", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       view |> form("#card-search", q: "refund") |> render_change()
 
@@ -194,7 +194,7 @@ defmodule UdoWeb.AdminLiveTest do
     end
 
     test "shows a message when nothing matches, and everything again when cleared", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin")
+      {:ok, view, _html} = live(conn, ~p"/a")
 
       view |> form("#card-search", q: "zzzz") |> render_change()
       assert has_element?(view, "#no-cards")

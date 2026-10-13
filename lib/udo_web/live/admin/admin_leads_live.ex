@@ -1,10 +1,10 @@
 defmodule UdoWeb.AdminLeadsLive do
   use UdoWeb, :live_view
 
-  # /admin/leads — people who asked us to get in touch (Udo.Leads): Talk to Jay call-back
+  # /a/leads — people who asked us to get in touch (Udo.Leads): Talk to Jay call-back
   # requests now, other sources later. Call them (tap the phone), then check them off.
   # Open leads first, newest first; done ones dimmed below. Filters live in the URL,
-  # so /admin/leads?kind=restaurant can be bookmarked.
+  # so /a/leads?kind=restaurant can be bookmarked.
 
   alias Udo.Leads
 
@@ -43,7 +43,7 @@ defmodule UdoWeb.AdminLeadsLive do
   @impl true
   def handle_event("filter", params, socket) do
     query = params |> Map.take(["source", "kind"]) |> Enum.reject(fn {_k, v} -> v == "" end)
-    {:noreply, push_patch(socket, to: ~p"/admin/leads?#{query}")}
+    {:noreply, push_patch(socket, to: ~p"/a/leads?#{query}")}
   end
 
   def handle_event("more", _params, socket) do
@@ -85,7 +85,7 @@ defmodule UdoWeb.AdminLeadsLive do
     ~H"""
     <div class="max-w-6xl mx-auto">
       <div class="flex items-center gap-3 mb-1">
-        <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+        <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>

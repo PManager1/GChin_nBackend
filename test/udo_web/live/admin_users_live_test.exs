@@ -38,7 +38,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
   end
 
   test "admin sees the list and can expand a user", %{conn: conn, customer: customer} do
-    {:ok, view, html} = live(conn, ~p"/admin/users")
+    {:ok, view, html} = live(conn, ~p"/a/users")
 
     assert html =~ "Cara Customer"
     assert html =~ "cara@example.com"
@@ -51,7 +51,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
 
   test "saved addresses are folded behind a count", %{conn: conn, customer: customer} do
     Udo.ZoneFixtures.legacy_address!(customer, "123 Fold St")
-    {:ok, view, _html} = live(conn, ~p"/admin/users")
+    {:ok, view, _html} = live(conn, ~p"/a/users")
 
     open_card(view, customer.id)
     assert has_element?(view, "details summary", "Show addresses (1)")
@@ -60,11 +60,11 @@ defmodule UdoWeb.AdminUsersLiveTest do
 
   test "non-admins are sent home", %{customer: customer} do
     conn = login(build_conn(), customer)
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/users")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/users")
   end
 
   test "search filters the list", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/users")
+    {:ok, view, _html} = live(conn, ~p"/a/users")
 
     html = view |> element("form[phx-change=search]") |> render_change(%{"q" => "cara"})
     assert html =~ "Cara Customer"
@@ -72,7 +72,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
   end
 
   test "saving roles updates the DB and the page", %{conn: conn, customer: customer} do
-    {:ok, view, _html} = live(conn, ~p"/admin/users")
+    {:ok, view, _html} = live(conn, ~p"/a/users")
     open_card(view, customer.id)
 
     view |> element(~s|[phx-click="toggle_role"][phx-value-role="tester"]|) |> render_click()
@@ -84,7 +84,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
   end
 
   test "the last role can't be removed", %{conn: conn, customer: customer} do
-    {:ok, view, _html} = live(conn, ~p"/admin/users")
+    {:ok, view, _html} = live(conn, ~p"/a/users")
     open_card(view, customer.id)
 
     # Even a hand-made event for the only role leaves it checked.
@@ -96,7 +96,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
   end
 
   test "changing status updates the DB and the page", %{conn: conn, customer: customer} do
-    {:ok, view, _html} = live(conn, ~p"/admin/users")
+    {:ok, view, _html} = live(conn, ~p"/a/users")
     open_card(view, customer.id)
 
     html =
@@ -110,7 +110,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
   end
 
   test "admin can't change or delete their own account", %{conn: conn, admin: admin} do
-    {:ok, view, _html} = live(conn, ~p"/admin/users")
+    {:ok, view, _html} = live(conn, ~p"/a/users")
     html = open_card(view, admin.id)
 
     assert html =~ "This is your own account"
@@ -130,7 +130,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
   end
 
   test "deleting a user removes them", %{conn: conn, customer: customer} do
-    {:ok, view, _html} = live(conn, ~p"/admin/users")
+    {:ok, view, _html} = live(conn, ~p"/a/users")
     open_card(view, customer.id)
 
     html = view |> element(~s|[phx-click="delete"][phx-value-id="#{customer.id}"]|) |> render_click()
@@ -143,7 +143,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
   test "a user with orders can't be deleted and gets a clear message",
        %{conn: conn, customer: customer} do
     order!(customer)
-    {:ok, view, _html} = live(conn, ~p"/admin/users")
+    {:ok, view, _html} = live(conn, ~p"/a/users")
     open_card(view, customer.id)
 
     html = view |> element(~s|[phx-click="delete"][phx-value-id="#{customer.id}"]|) |> render_click()
@@ -155,7 +155,7 @@ defmodule UdoWeb.AdminUsersLiveTest do
   test "load more shows the next page", %{conn: conn} do
     for i <- 1..50, do: profile!(user!(), first_name: "Bulk#{i}", last_name: "User")
 
-    {:ok, view, html} = live(conn, ~p"/admin/users")
+    {:ok, view, html} = live(conn, ~p"/a/users")
     assert html =~ "Load more"
 
     html = view |> element(~s|[phx-click="load_more"]|) |> render_click()

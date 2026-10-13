@@ -9,12 +9,12 @@ defmodule UdoWeb.AdminLive do
 
   # Copies of the cards on the SUS-this admin home (SUS-this/src/routes/admin/+page.svelte).
   # Cards only: their pages still live in SUS-this, so links open it on port 5000.
-  # A link tagged :here is a page already copied into this app (e.g. /admin/orders).
+  # A link tagged :here is a page already copied into this app (e.g. /a/orders).
   @sus_base "http://localhost:5000"
 
   @sus_cards [
-    %{icon: "👥", title: "Users Management", description: "CRUD operations for users and profiles.", links: [{"Open Users Page →", "/admin/users", :here}]},
-    %{icon: "🤝", title: "Referrals", description: "Search users: their referral code, how many people they referred, and when.", badge: "PAGE", links: [{"Open Referrals →", "/admin/refer", :here}]},
+    %{icon: "👥", title: "Users Management", description: "CRUD operations for users and profiles.", links: [{"Open Users Page →", "/a/users", :here}]},
+    %{icon: "🤝", title: "Referrals", description: "Search users: their referral code, how many people they referred, and when.", badge: "PAGE", links: [{"Open Referrals →", "/a/refer", :here}]},
     %{icon: "➕", title: "Add Food Item", description: "Add new food items to restaurant menus with images and pricing.", badge: "PAGE", links: [{"Open Page →", "/AddFoodItem/"}]},
     %{icon: "🏷️", title: "Food Categories", description: "Manage shared food categories that appear on /addfooditem. Edit, delete, and toggle on/off.", badge: "PAGE", links: [{"Open Admin Page →", "/foodcategories/"}]},
     %{icon: "🧑‍🍳", title: "Restaurant Owners", description: "View all users and their linked restaurants. Click to expand restaurant details.", badge: "PAGE", links: [{"Open Restaurant Owners →", "/admin/restaurant-owners/"}]},
@@ -22,16 +22,16 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🍽️", title: "Restaurants", description: "Browse and filter restaurants by category.", badge: "API"},
     %{icon: "📋", title: "All Services", description: "View, enable & disable all service categories available on the platform.", badge: "PAGE", links: [{"Open Services Page →", "/admin/services"}]},
     %{icon: "🏢", title: "Brands", description: "Manage enterprise brands — Pizza Hut, Safeway, Taco Bell. Brands, locations, menus & catalogs.", badge: "PAGE", links: [{"Open Brands →", "/admin/brands"}, {"open BrandInfo", "/admin/brandinfo"}]},
-    %{icon: "🧾", title: "Orders offers ", description: "View all brand orders — grocery, restaurant, pharmacy, and convenience store orders with status tracking.", badge: "PAGE", links: [{"Open Orders →", "/admin/orders", :here}]},
+    %{icon: "🧾", title: "Orders offers ", description: "View all brand orders — grocery, restaurant, pharmacy, and convenience store orders with status tracking.", badge: "PAGE", links: [{"Open Orders →", "/a/orders", :here}]},
     %{icon: "🎁", title: "AppData", description: "User analytics, referral tracking, and campus logistics.", badge: "PAGE", links: [{"Open Rewards →", "/admin/rewards"}, {"Open AppData →", "/admin/appdata"}]},
     %{icon: "📍", title: "Downloads", description: "View where users opened the app after download.", badge: "PAGE", links: [{"Open Downloads →", "/admin/downloads"}]},
-    %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/admin/zone-interests", :here}]},
-    %{icon: "📇", title: "Leads", description: "Talk to Jay call requests and other leads. Call, then check off.", badge: "PAGE", links: [{"Open Leads →", "/admin/leads", :here}]},
+    %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/a/zone-interests", :here}]},
+    %{icon: "📇", title: "Leads", description: "Talk to Jay call requests and other leads. Call, then check off.", badge: "PAGE", links: [{"Open Leads →", "/a/leads", :here}]},
     %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
     %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Internal Model →", "/Model-Internal"}]},
-    %{icon: "💵", title: "Pricing", description: "Grocery prices: delivery per mile, service fee, min fees per order and driver pay per item.", badge: "PAGE", links: [{"Open Pricing →", "/admin/pricing", :here}]},
-    %{icon: "🌐", title: "Site Settings", description: "Site-wide info: company name on every page, Contact Us phone and email, Talk to Jay phone and hours.", badge: "PAGE", links: [{"Open Site Settings →", "/admin/sitesettings", :here}]},
-    %{icon: "✅", title: "Todo", description: "Admin todo list by priority: High, Mid, Low. Drag to reorder.", badge: "PAGE", links: [{"Open Todo →", "/admin/todo", :here}]},
+    %{icon: "💵", title: "Pricing", description: "Grocery prices: delivery per mile, service fee, min fees per order and driver pay per item.", badge: "PAGE", links: [{"Open Pricing →", "/a/pricing", :here}]},
+    %{icon: "🌐", title: "Site Settings", description: "Site-wide info: company name on every page, Contact Us phone and email, Talk to Jay phone and hours.", badge: "PAGE", links: [{"Open Site Settings →", "/a/sitesettings", :here}]},
+    %{icon: "✅", title: "Todo", description: "Admin todo list by priority: High, Mid, Low. Drag to reorder.", badge: "PAGE", links: [{"Open Todo →", "/a/todo", :here}]},
     %{icon: "🔔", title: "Push Notifications", description: "Send push notifications to iOS users."},
     %{icon: "🔍", title: "Search Overlay API", description: "CRUD + toggle for search overlay items."},
     %{icon: "🖼️", title: "Profile Images", description: "Update provider profile images."},
@@ -76,10 +76,10 @@ defmodule UdoWeb.AdminLive do
     user = socket.assigns[:current_user]
 
     if Udo.Admin.AdminUsers.admin?(user) do
-      Logger.info("[push] /admin opened by #{user_label(user)}")
+      Logger.info("[push] /a opened by #{user_label(user)}")
       {:cont, socket}
     else
-      Logger.info("[push] /admin denied for #{user_label(user)} (not in ADMIN_USERS / no admin role)")
+      Logger.info("[push] /a denied for #{user_label(user)} (not in ADMIN_USERS / no admin role)")
       {:halt,
        socket
        |> Phoenix.LiveView.put_flash(:error, "You don't have access to that page.")
@@ -323,7 +323,7 @@ defmodule UdoWeb.AdminLive do
       <.link
         :if={@tax.paused}
         id="checkout-paused-banner"
-        navigate={~p"/admin/sitesettings"}
+        navigate={~p"/a/sitesettings"}
         class="block mb-3 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800"
       >
         Checkout is paused since {@tax.paused["at"]}. No new orders; picked orders wait to be charged. Turn it back on →
@@ -331,7 +331,7 @@ defmodule UdoWeb.AdminLive do
       <.link
         :if={@tax.day5_stopped}
         id="day5-stopped-banner"
-        navigate={~p"/admin/sitesettings"}
+        navigate={~p"/a/sitesettings"}
         class="block mb-3 rounded-xl bg-red-700 px-4 py-3 text-sm font-semibold text-white hover:bg-red-800"
       >
         Day-5 charges stopped since {@tax.day5_stopped["at"]}. Orders near the end of their card hold won't be charged →
@@ -339,7 +339,7 @@ defmodule UdoWeb.AdminLive do
       <.link
         :if={@tax.final_tax + @tax.fix_address > 0}
         id="tax-pending-banner"
-        navigate={~p"/admin/orders"}
+        navigate={~p"/a/orders"}
         class="block mb-3 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700"
       >
         {tax_waiting_text(@tax)} Oldest card hold: {@tax.days_left} day(s) left. Open orders →
@@ -347,7 +347,7 @@ defmodule UdoWeb.AdminLive do
       <.link
         :if={@tax.failed > 0}
         id="tax-failed-banner"
-        navigate={~p"/admin/orders"}
+        navigate={~p"/a/orders"}
         class="block mb-3 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700"
       >
         {@tax.failed} order(s): tax not recorded or reversed with Stripe. Fix them in the Stripe Dashboard →
@@ -355,7 +355,7 @@ defmodule UdoWeb.AdminLive do
       <.link
         :if={@tax.review > 0}
         id="tax-review-banner"
-        navigate={~p"/admin/orders"}
+        navigate={~p"/a/orders"}
         class="block mb-6 rounded-xl bg-amber-500 px-4 py-3 text-sm font-semibold text-white hover:bg-amber-600"
       >
         {@tax.review} order(s) charged with the checkout tax on day 5: review them →

@@ -76,7 +76,7 @@ defmodule Udo.LeadsTest do
     assert_receive {:sns, form}
     assert form["PhoneNumber"] == "+15550001111"
     assert form["Message"] =~ "BigShift: Call lead NOW: Sam Lee, (202) 555-0147. From /contact."
-    assert form["Message"] =~ "/admin/leads"
+    assert form["Message"] =~ "/a/leads"
     assert await_text_status(lead.id) == "sent"
   end
 

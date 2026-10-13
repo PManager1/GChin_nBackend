@@ -30,7 +30,7 @@ defmodule UdoWeb.AdminTodoLiveTest do
   defp id_of(level, text), do: Enum.find(saved()[level], &(&1["text"] == text))["id"]
 
   test "shows the High, Mid and Low headings, empty at first", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/admin/todo")
+    {:ok, view, html} = live(conn, ~p"/a/todo")
 
     assert html =~ "High"
     assert html =~ "Mid"
@@ -42,7 +42,7 @@ defmodule UdoWeb.AdminTodoLiveTest do
   end
 
   test "adds a task under a heading and saves it in the metadata table", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/todo")
+    {:ok, view, _html} = live(conn, ~p"/a/todo")
 
     html = add(view, "mid", "  Call the bakery  ")
 
@@ -58,12 +58,12 @@ defmodule UdoWeb.AdminTodoLiveTest do
     assert texts("mid") == ["Call the bakery", "Second"]
 
     # Still there after a reload.
-    {:ok, _view, html} = live(conn, ~p"/admin/todo")
+    {:ok, _view, html} = live(conn, ~p"/a/todo")
     assert html =~ "Call the bakery"
   end
 
   test "blank text shows an error and saves nothing", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/todo")
+    {:ok, view, _html} = live(conn, ~p"/a/todo")
 
     html = add(view, "high", "   ")
 
@@ -72,7 +72,7 @@ defmodule UdoWeb.AdminTodoLiveTest do
   end
 
   test "text over 500 characters is refused", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/todo")
+    {:ok, view, _html} = live(conn, ~p"/a/todo")
 
     html = add(view, "low", String.duplicate("a", 501))
 
@@ -81,7 +81,7 @@ defmodule UdoWeb.AdminTodoLiveTest do
   end
 
   test "tick done, edit and delete", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/todo")
+    {:ok, view, _html} = live(conn, ~p"/a/todo")
     add(view, "high", "Fix the oven")
     id = id_of("high", "Fix the oven")
 
@@ -108,7 +108,7 @@ defmodule UdoWeb.AdminTodoLiveTest do
   describe "done tasks go to the bottom" do
     test "ticking moves a task to the bottom, unticking puts it back above the done ones",
          %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/todo")
+      {:ok, view, _html} = live(conn, ~p"/a/todo")
       for text <- ~w(A B C), do: add(view, "high", text)
 
       tick = fn text ->
@@ -134,7 +134,7 @@ defmodule UdoWeb.AdminTodoLiveTest do
     end
 
     test "a drag can't put a done task above an open one", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/todo")
+      {:ok, view, _html} = live(conn, ~p"/a/todo")
       add(view, "low", "A")
       add(view, "low", "B")
       [a, b] = [id_of("low", "A"), id_of("low", "B")]
@@ -148,7 +148,7 @@ defmodule UdoWeb.AdminTodoLiveTest do
 
   describe "reorder (drag and drop)" do
     test "moves tasks up and down and into another heading", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/todo")
+      {:ok, view, _html} = live(conn, ~p"/a/todo")
       add(view, "high", "A")
       add(view, "low", "B")
       add(view, "low", "C")
@@ -162,7 +162,7 @@ defmodule UdoWeb.AdminTodoLiveTest do
     end
 
     test "skips unknown ids and keeps tasks the browser left out", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/todo")
+      {:ok, view, _html} = live(conn, ~p"/a/todo")
       add(view, "high", "A")
       add(view, "high", "B")
       add(view, "mid", "C")
@@ -179,12 +179,12 @@ defmodule UdoWeb.AdminTodoLiveTest do
 
   test "non-admins are sent away" do
     conn = login(build_conn(), user!())
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/todo")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/todo")
   end
 
-  test "/admin has a Todo card linking here", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/admin")
+  test "/a has a Todo card linking here", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/a")
     assert html =~ "Todo"
-    assert has_element?(view, ~s|a[href="/admin/todo"]|)
+    assert has_element?(view, ~s|a[href="/a/todo"]|)
   end
 end

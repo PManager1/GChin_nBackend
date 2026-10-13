@@ -1,7 +1,7 @@
 defmodule UdoWeb.AdminZoneInterestsLive do
   use UdoWeb, :live_view
 
-  # /admin/zone-interests — copy of the SUS-this page (SUS-this/src/routes/admin/zone-interests/+page.svelte).
+  # /a/zone-interests — copy of the SUS-this page (SUS-this/src/routes/admin/zone-interests/+page.svelte).
   # Rows come from Udo.ZoneInterests (the "notify me" waitlist from the address modal).
 
   on_mount {UdoWeb.AdminLive, :require_admin}
@@ -35,7 +35,7 @@ defmodule UdoWeb.AdminZoneInterestsLive do
     ~H"""
     <div class="max-w-6xl mx-auto">
       <div class="flex items-center gap-3 mb-1">
-        <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+        <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>

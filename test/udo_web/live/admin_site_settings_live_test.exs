@@ -20,18 +20,18 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
     {:ok, conn: login(conn, admin), admin: admin}
   end
 
-  test "the Site Settings card on /admin links to the page", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/admin")
+  test "the Site Settings card on /a links to the page", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/a")
 
     assert html =~ "Site Settings"
-    assert has_element?(view, ~s|a[href="/admin/sitesettings"]|)
+    assert has_element?(view, ~s|a[href="/a/sitesettings"]|)
   end
 
   test "shows the three rows with the saved values", %{conn: conn} do
     {:ok, _} =
       SiteVariables.update(%{"company_name" => "Acme", "contact_email" => "help@acme.com"})
 
-    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
     assert has_element?(view, "#row-all-pages")
     assert has_element?(view, "#row-home-page")
@@ -42,7 +42,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
 
   test "Contact Us has the private notify + sender boxes and the password status", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"sender_email" => "sender@gmail.com"})
-    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
     assert has_element?(view, ~s|#row-contact-us input[name="v[notify_email]"]|)
     assert has_element?(view, ~s|input[name="v[sender_email]"][value="sender@gmail.com"]|)
@@ -51,7 +51,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
   end
 
   test "admin saves all fields", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
     html =
       view
@@ -70,7 +70,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
   end
 
   test "bad values show errors and nothing is saved", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
     html =
       view
@@ -94,13 +94,13 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
 
   test "non-admins are sent home" do
     conn = login(build_conn(), user!())
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/sitesettings")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/sitesettings")
   end
 
   describe "checkout switches" do
-    test "Pause checkout asks first (held cards, days left), then shows a banner on /admin; turning it back on clears it",
+    test "Pause checkout asks first (held cards, days left), then shows a banner on /a; turning it back on clears it",
          %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+      {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
       assert render_click(view, "pause_ask") =~
                "order(s) with a held card will wait to be charged"
@@ -110,7 +110,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
       render_click(view, "switch", %{"key" => "checkout_paused", "on" => "true"})
       assert Udo.Payments.Tax.paused?()
 
-      {:ok, _admin, html} = live(conn, ~p"/admin")
+      {:ok, _admin, html} = live(conn, ~p"/a")
       assert html =~ "Checkout is paused since"
 
       render_click(view, "switch", %{"key" => "checkout_paused", "on" => "false"})
@@ -119,7 +119,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
 
     test "Also stop day-5 charges: off by default, its own switch", %{conn: conn} do
       refute Udo.Payments.Tax.day5_stopped?()
-      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+      {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
       render_click(view, "switch", %{"key" => "day5_stopped", "on" => "true"})
       assert Udo.Payments.Tax.day5_stopped?()
@@ -130,7 +130,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
       conn: conn,
       admin: admin
     } do
-      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+      {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
       Repo.get!(AdminProfile, admin.id) |> Ecto.Changeset.change(roles: []) |> Repo.update!()
 
       assert render_click(view, "switch", %{"key" => "checkout_paused", "on" => "true"}) =~
@@ -141,7 +141,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
   end
 
   test "Chat Functionality card saves the admin phone and hours", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
     assert has_element?(view, "#row-chat-functionality input[name='v[admin_phone]'][phx-hook]")
     assert has_element?(view, "#row-chat-functionality input[name='v[callback_hours]']")
@@ -164,7 +164,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
     end
 
     test "default order; first ↑ and last ↓ are off", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+      {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
       assert order(view) == ~w(checkout all-pages home-page contact-us chat-functionality)
       assert has_element?(view, ~s|#row-checkout button[phx-value-dir="up"][disabled]|)
@@ -176,7 +176,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
     end
 
     test "moving a card saves the order for everyone", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+      {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
       view |> element(~s|#row-chat-functionality button[phx-value-dir="up"]|) |> render_click()
       view |> element(~s|#row-checkout button[phx-value-dir="down"]|) |> render_click()
@@ -188,12 +188,12 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
       # Another admin opening the page sees the same order.
       other = user!()
       Repo.insert!(%AdminProfile{id: other.id, roles: ["admin"]})
-      {:ok, view2, _html} = live(login(build_conn(), other), ~p"/admin/sitesettings")
+      {:ok, view2, _html} = live(login(build_conn(), other), ~p"/a/sitesettings")
       assert order(view2) == expected
     end
 
     test "typed but unsaved text survives a move", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+      {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
       view |> form("#site-settings-form", v: %{company_name: "Typed Co"}) |> render_change()
       view |> element(~s|#row-all-pages button[phx-value-dir="down"]|) |> render_click()
@@ -204,13 +204,13 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
 
   describe "Talk to Jay pages dropdown" do
     test "lists the site pages (not admin) and saves the pick", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+      {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
       box = ~s|#row-chat-functionality input[type="checkbox"][name="v[talk_to_jay_pages][]"]|
       assert has_element?(view, box <> ~s|[value="/contact"][checked]|)
       assert has_element?(view, box <> ~s|[value="/owner"]|)
       assert has_element?(view, box <> ~s|[value="/store/:id"]|)
-      refute has_element?(view, box <> ~s|[value="/admin"]|)
+      refute has_element?(view, box <> ~s|[value="/a"]|)
       assert render(view) =~ "1 page selected"
 
       html =
@@ -225,7 +225,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
   end
 
   test "Save is at the top right and at the bottom", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/sitesettings")
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 
     assert has_element?(view, "#site-settings-form #save-top[type=submit]", "Save site settings")
 

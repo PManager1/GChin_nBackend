@@ -31,7 +31,7 @@ defmodule UdoWeb.Api.AppConfigController do
   # GET /api/v1/app-version (public): min versions, store links and the blocker screen
   # text for the 4 apps (see Udo.AppVersion). The old Go backend served the same 4
   # *_min_version keys, so old app builds keep working. A launch (launch=1 with app + v)
-  # is counted for the "Versions in use" table on /admin; return-to-front checks are not.
+  # is counted for the "Versions in use" table on /a; return-to-front checks are not.
   def version(conn, params) do
     with "1" <- params["launch"],
          app when is_binary(app) <- params["app"],

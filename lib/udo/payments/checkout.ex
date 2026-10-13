@@ -35,7 +35,7 @@ defmodule Udo.Payments.Checkout do
   ## Pricing
   #
   # Grocery stores (`Udo.Brands.grocery_pricing?/1`) are priced by the settings an
-  # admin edits on /admin/pricing. Everything else (restaurants, other brand types,
+  # admin edits on /a/pricing. Everything else (restaurants, other brand types,
   # an unknown brand) keeps the fixed prices below. Money is whole cents.
 
   @fixed_delivery_cents 500
@@ -89,7 +89,7 @@ defmodule Udo.Payments.Checkout do
   defp pricing_row, do: Repo.get(Metadata, @pricing_id)
 
   @doc """
-  Saves the /admin/pricing form. Values are what the admin types: dollars for
+  Saves the /a/pricing form. Values are what the admin types: dollars for
   `*_cents`, percent for `*_bps`, miles for `*_miles`. Returns `{:ok, settings}`
   or `{:error, %{key => reason}}`; nothing is saved when any value is wrong.
   """
@@ -288,7 +288,7 @@ defmodule Udo.Payments.Checkout do
 
   def driver_pay(_kind, units, _miles, _p), do: @fixed_driver_base_cents + @fixed_driver_per_item_cents * units
 
-  @doc "Stripe's estimated cut of a card charge of `total_cents` (for the /admin/pricing warning only)."
+  @doc "Stripe's estimated cut of a card charge of `total_cents` (for the /a/pricing warning only)."
   def stripe_fee_cents(total_cents, p), do: round(total_cents * p["stripe_bps"] / 10_000) + p["stripe_fixed_cents"]
 
   defp money(cents), do: cents |> Decimal.new() |> Decimal.div(100) |> Money.round()

@@ -2,7 +2,7 @@ defmodule UdoWeb.ContactLive do
   use UdoWeb, :live_view
 
   # /contact — design copied from testPages/contact.html (same way as OwnerLive).
-  # Phone and email come from Udo.SiteVariables (set on /admin/sitesettings).
+  # Phone and email come from Udo.SiteVariables (set on /a/sitesettings).
   # They load after the page shows (assign_async): grey placeholders until then.
   # An empty value, or a failed load, hides that line.
   # The form emails the message to the Notify email (Udo.Mailer.notify_admin/4: Gmail,

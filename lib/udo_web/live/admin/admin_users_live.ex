@@ -1,7 +1,7 @@
 defmodule UdoWeb.AdminUsersLive do
   use UdoWeb, :live_view
 
-  # /admin/users — copy of the SUS-this page (SUS-this/src/routes/admin/users/+page.svelte).
+  # /a/users — copy of the SUS-this page (SUS-this/src/routes/admin/users/+page.svelte).
   # Only calls existing code: Udo.Admin.AdminUsers.
   # Admins can't change their own roles or status, or delete themselves, from here.
 
@@ -240,7 +240,7 @@ defmodule UdoWeb.AdminUsersLive do
     ~H"""
     <div class="max-w-6xl mx-auto">
       <div class="flex items-center gap-4 mb-6">
-        <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+        <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>

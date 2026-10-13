@@ -4,7 +4,7 @@ defmodule Udo.Mailer do
   (/contact, /storeclaim, and any later contact channel).
 
   In prod it goes out through Gmail SMTP (config/runtime.exs): from the "Sender Gmail" on
-  /admin/sitesettings, logged in with the GMAIL_APP_PASSWORD env var, to the "Notify email"
+  /a/sitesettings, logged in with the GMAIL_APP_PASSWORD env var, to the "Notify email"
   (empty = the sender itself). Dev and tests use Swoosh's Local / Test adapter: no password.
 
   Spam limits live in memory (ETS table, created at boot), so a restart resets them and
@@ -41,7 +41,7 @@ defmodule Udo.Mailer do
   def reset_limits, do: :ets.delete_all_objects(@limits)
 
   @doc """
-  Emails `text` to the Notify email from /admin/sitesettings. `reply_to` becomes Reply-To
+  Emails `text` to the Notify email from /a/sitesettings. `reply_to` becomes Reply-To
   when it is one valid email. `ip` (visitor's IP, may be nil) is used for the spam limit.
   Returns `:ok`, `:error` (not set up, or the send failed) or `{:error, :limited}`.
   """

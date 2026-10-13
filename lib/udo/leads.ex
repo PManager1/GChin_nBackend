@@ -5,7 +5,7 @@ defmodule Udo.Leads do
   Talk to Jay (`request_call/1`, the floating widget, `POST /api/v1/talk-to-jay`):
   validate → limits → save the lead → answer right away → text the admin phone
   (Udo.SiteVariables) in the background, with one retry. `data.text` ends as
-  "sent" or "failed", so /admin/leads can flag a missed text.
+  "sent" or "failed", so /a/leads can flag a missed text.
 
   Spam / cost limits live in memory (ETS table, created at boot), so a restart
   resets them and each server counts on its own:
@@ -126,7 +126,7 @@ defmodule Udo.Leads do
       "Leads: #{leads_url()}"
   end
 
-  defp leads_url, do: UdoWeb.Endpoint.url() <> "/admin/leads"
+  defp leads_url, do: UdoWeb.Endpoint.url() <> "/a/leads"
 
   # One update that only touches data.text, so other data keys stay.
   defp set_text_status(id, status) do
@@ -279,7 +279,7 @@ defmodule Udo.Leads do
 
   defp now_ms, do: System.system_time(:millisecond)
 
-  # ── Admin (/admin/leads) ──
+  # ── Admin (/a/leads) ──
 
   @doc "Leads for the admin page: open first, newest first. `filters`: \"source\", \"kind\"."
   def list(filters \\ %{}, limit \\ 50) do

@@ -2,7 +2,7 @@ defmodule UdoWeb.JourneyLive do
   use UdoWeb, :live_view
 
   # /journey — Jay's story page, design copied from testPages/the-journey.html (same way as ContactLive).
-  # The company name comes from Udo.SiteVariables (set on /admin/sitesettings).
+  # The company name comes from Udo.SiteVariables (set on /a/sitesettings).
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #journey-page.
 
   # ============ EDIT HERE ============

@@ -35,7 +35,7 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     old = lead!(%{name: "Old Done", status: "done", checked_at: DateTime.utc_now()})
     new = lead!(%{name: "New Open", data: %{"page" => "/owner", "text" => "failed"}})
 
-    {:ok, view, html} = live(conn, ~p"/admin/leads")
+    {:ok, view, html} = live(conn, ~p"/a/leads")
 
     assert has_element?(view, "#leads-open #lead-#{new.id}")
     assert has_element?(view, "#leads-done #lead-#{old.id}")
@@ -46,7 +46,7 @@ defmodule UdoWeb.AdminLeadsLiveTest do
 
   test "check off, undo, delete", %{conn: conn, admin: admin} do
     lead = lead!(%{})
-    {:ok, view, _html} = live(conn, ~p"/admin/leads")
+    {:ok, view, _html} = live(conn, ~p"/a/leads")
 
     view |> element("#lead-#{lead.id} button[aria-label]") |> render_click()
     assert %{status: "done", checked_by: by} = Repo.get!(Lead, lead.id)
@@ -62,7 +62,7 @@ defmodule UdoWeb.AdminLeadsLiveTest do
 
   test "Called moves the lead to Done; Undo brings it back; delete asks first", %{conn: conn} do
     lead = lead!(%{name: "Sam Lee"})
-    {:ok, view, _html} = live(conn, ~p"/admin/leads")
+    {:ok, view, _html} = live(conn, ~p"/a/leads")
 
     assert has_element?(view, ~s|#lead-#{lead.id} button[data-confirm*="Sam Lee"]|, "Delete")
 
@@ -86,20 +86,20 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     r = lead!(%{name: "Resto", kind: "restaurant", phone: "2025550001"})
     d = lead!(%{name: "Driver", kind: "driver", phone: "2025550002"})
 
-    {:ok, view, _html} = live(conn, ~p"/admin/leads?kind=restaurant")
+    {:ok, view, _html} = live(conn, ~p"/a/leads?kind=restaurant")
     assert has_element?(view, "#lead-#{r.id}")
     refute has_element?(view, "#lead-#{d.id}")
   end
 
-  test "the Leads card on /admin shows the open count", %{conn: conn} do
+  test "the Leads card on /a shows the open count", %{conn: conn} do
     lead!(%{})
-    {:ok, view, html} = live(conn, ~p"/admin")
-    assert has_element?(view, ~s|a[href="/admin/leads"]|)
+    {:ok, view, html} = live(conn, ~p"/a")
+    assert has_element?(view, ~s|a[href="/a/leads"]|)
     assert html =~ "1 open"
   end
 
   test "non-admins are sent away" do
     conn = login(build_conn(), user!())
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/leads")
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/leads")
   end
 end

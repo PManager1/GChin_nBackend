@@ -5,7 +5,7 @@ defmodule UdoWeb.AdminTodoLive do
 
   alias Udo.{Metadata, Repo}
 
-  # /admin/todo — the admins' todo list, under three headings: High, Mid, Low.
+  # /a/todo — the admins' todo list, under three headings: High, Mid, Low.
   # Saved in the `metadata` table as one row (id and type "admin_todo"):
   #   data = %{"high" => [item, ...], "mid" => [...], "low" => [...]}
   #   item = %{"id" => ..., "text" => ..., "done" => false, "at" => ISO 8601 time}
@@ -216,7 +216,7 @@ defmodule UdoWeb.AdminTodoLive do
     ~H"""
     <div class="max-w-3xl mx-auto">
       <div class="flex items-center gap-3 mb-1">
-        <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+        <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>
@@ -352,7 +352,7 @@ defmodule UdoWeb.AdminTodoLive do
     </div>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".SortableTodos">
-      // Plain browser drag-and-drop (like .SortableCards on /admin). Each heading is a
+      // Plain browser drag-and-drop (like .SortableCards on /a). Each heading is a
       // <section data-level>, its tasks are <li data-id> inside its [data-list].
       // A task can go up, down, or into another heading (empty ones too).
       // After a drop, the three lists are sent to the server, which saves them.

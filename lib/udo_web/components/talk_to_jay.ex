@@ -3,7 +3,7 @@ defmodule UdoWeb.TalkToJay do
   The "Talk to Jay" widget: a floating button that asks for name and phone, then
   shows a 3-minute "Jay will call you" countdown. Design from testPages/contact-2.html.
 
-  Which pages show it is picked on /admin/sitesettings (Chat Functionality), saved as
+  Which pages show it is picked on /a/sitesettings (Chat Functionality), saved as
   route patterns in Udo.SiteVariables ("talk_to_jay_pages"). `on_mount/4` (in the router's
   live_session) notes each page's route; the app layout renders `talk_to_jay/1` when
   `on_page?/1` says so. A page may set `talk_to_jay_kind: "restaurant"` (or "driver",
@@ -11,7 +11,7 @@ defmodule UdoWeb.TalkToJay do
 
   Sends to POST /api/v1/talk-to-jay (UdoWeb.Api.TalkToJayController → Udo.Leads),
   which saves a lead and texts the admin phone. Hidden when no admin phone is set
-  (/admin/sitesettings → Chat Functionality). When this hour's requests are used up,
+  (/a/sitesettings → Chat Functionality). When this hour's requests are used up,
   it shows the Contact Us phone/email instead of the form.
   """
   use Phoenix.Component
@@ -42,7 +42,7 @@ defmodule UdoWeb.TalkToJay do
   def on_page?(route), do: route in SiteVariables.talk_to_jay_pages()
 
   @doc """
-  Pages the admin can pick: every site page (the app's live routes, not /admin).
+  Pages the admin can pick: every site page (the app's live routes, not /a).
   `[{route, label}]`, like `{"/store/:id", "/store/… (every store page)"}`.
   """
   def page_choices do
@@ -51,7 +51,8 @@ defmodule UdoWeb.TalkToJay do
           metadata: %{phoenix_live_view: {_view, _action, _opts, %{name: :authenticated_access}}}
         } <-
           UdoWeb.Router.__routes__(),
-        not String.starts_with?(path, "/admin"),
+        # "/a" exactly or "/a/...": a plain "/a" prefix would also catch /about.
+        path != "/a" and not String.starts_with?(path, "/a/"),
         uniq: true do
       {path, choice_label(path)}
     end

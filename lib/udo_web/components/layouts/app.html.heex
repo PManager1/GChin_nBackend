@@ -17,11 +17,11 @@
   </div>
 
   <%!-- Site footer: outside the padding so it runs edge to edge. Public pages pick one with
-       show_footer: true (main) or :simple (one line) — never /admin, checkout, chat, account or store pages. --%>
+       show_footer: true (main) or :simple (one line) — never /a, checkout, chat, account or store pages. --%>
   <.footer :if={assigns[:show_footer] in [true, :main]} />
   <.simple_footer :if={assigns[:show_footer] == :simple} />
 
-  <%!-- Talk to Jay button: on the pages picked on /admin/sitesettings (Chat Functionality).
+  <%!-- Talk to Jay button: on the pages picked on /a/sitesettings (Chat Functionality).
        A page can set talk_to_jay_kind: "restaurant" | "driver" | "customer" for its leads. --%>
   <UdoWeb.TalkToJay.talk_to_jay
     :if={UdoWeb.TalkToJay.on_page?(assigns[:talk_to_jay_route])}

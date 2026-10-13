@@ -8,7 +8,7 @@ defmodule UdoWeb.Layouts do
   embed_templates "layouts/*"
 
   @doc """
-  Layout for the /admin pages: same as `app.html.heex`, without the site header
+  Layout for the /a pages: same as `app.html.heex`, without the site header
   (address, cart, sign-in are for customers, not admin tools).
   """
   def admin(assigns) do
@@ -66,7 +66,7 @@ defmodule UdoWeb.Layouts do
   end
 
   @doc """
-  The site footer (from testPages/footer.html), on the public pages only: not on /admin
+  The site footer (from testPages/footer.html), on the public pages only: not on /a
   or on pages where people are busy with one thing (checkout, chat, account, store pages).
   Styles are the `bs-` classes in app.css. Links to pages that don't exist yet are
   commented out until those pages are built.

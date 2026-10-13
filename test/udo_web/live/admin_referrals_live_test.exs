@@ -53,13 +53,13 @@ defmodule UdoWeb.AdminReferralsLiveTest do
     customer = person!(%{first_name: "Nope"})
     conn = login(build_conn(), customer)
 
-    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/admin/refer")
-    assert get(conn, ~p"/admin/refer/export.csv").status == 403
-    assert get(build_conn(), ~p"/admin/refer/export.csv").status == 403
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/refer")
+    assert get(conn, ~p"/a/refer/export.csv").status == 403
+    assert get(build_conn(), ~p"/a/refer/export.csv").status == 403
   end
 
   test "lists users with their code and counts", %{conn: conn, joe: joe} do
-    {:ok, view, _html} = live(conn, ~p"/admin/refer?q=Joe")
+    {:ok, view, _html} = live(conn, ~p"/a/refer?q=Joe")
     html = render(view)
 
     assert html =~ "Joe Pizza"
@@ -70,26 +70,26 @@ defmodule UdoWeb.AdminReferralsLiveTest do
 
   test "search by name, email, phone and code", %{conn: conn, joe: joe, cara: cara} do
     for q <- ["pizza", "cara@example", String.slice(cara.phone, 2, 6), String.downcase(joe.referral_code)] do
-      {:ok, _view, html} = live(conn, ~p"/admin/refer?#{%{q: q}}")
+      {:ok, _view, html} = live(conn, ~p"/a/refer?#{%{q: q}}")
       assert html =~ "Joe Pizza" or html =~ "Cara Lee", "no match for #{q}"
     end
 
-    {:ok, _view, html} = live(conn, ~p"/admin/refer?q=nobody-at-all")
+    {:ok, _view, html} = live(conn, ~p"/a/refer?q=nobody-at-all")
     assert html =~ "No users found."
   end
 
   test "filters: role and has referrals", %{conn: conn} do
-    {:ok, _view, html} = live(conn, ~p"/admin/refer?role=driver")
+    {:ok, _view, html} = live(conn, ~p"/a/refer?role=driver")
     assert html =~ "Dan"
     refute html =~ "Joe Pizza"
 
-    {:ok, _view, html} = live(conn, ~p"/admin/refer?has_referrals=true")
+    {:ok, _view, html} = live(conn, ~p"/a/refer?has_referrals=true")
     assert html =~ "Joe Pizza"
     refute html =~ "Cara Lee"
   end
 
   test "detail shows who referred them and who they referred", %{conn: conn, joe: joe} do
-    {:ok, _view, html} = live(conn, ~p"/admin/refer/#{joe.id}")
+    {:ok, _view, html} = live(conn, ~p"/a/refer/#{joe.id}")
     assert html =~ "People they referred (2)"
     assert html =~ "Cara Lee"
     assert html =~ "/r/" <> joe.referral_code
@@ -97,7 +97,7 @@ defmodule UdoWeb.AdminReferralsLiveTest do
 
   test "rejecting a referral needs a note, saves it and logs it", %{conn: conn, joe: joe, cara: cara} do
     referral = Repo.get_by!(Referral, referred_id: cara.id)
-    {:ok, view, _html} = live(conn, ~p"/admin/refer/#{joe.id}")
+    {:ok, view, _html} = live(conn, ~p"/a/refer/#{joe.id}")
 
     render_click(view, "open_action", %{"kind" => "reject", "referral_id" => to_string(referral.id)})
     assert render_submit(view, "submit_action", %{"note" => " "}) =~ "Please add a note."
@@ -116,7 +116,7 @@ defmodule UdoWeb.AdminReferralsLiveTest do
   end
 
   test "admin changes a code: old one becomes previous_code", %{conn: conn, joe: joe} do
-    {:ok, view, _html} = live(conn, ~p"/admin/refer/#{joe.id}")
+    {:ok, view, _html} = live(conn, ~p"/a/refer/#{joe.id}")
     render_click(view, "open_action", %{"kind" => "change_code"})
 
     assert render_submit(view, "submit_action", %{"code" => "admin", "note" => "x"}) =~ "reserved"
@@ -130,7 +130,7 @@ defmodule UdoWeb.AdminReferralsLiveTest do
   end
 
   test "CSV export has a header and the rows", %{conn: conn} do
-    body = conn |> get(~p"/admin/refer/export.csv?q=Joe") |> response(200)
+    body = conn |> get(~p"/a/refer/export.csv?q=Joe") |> response(200)
     assert body =~ ~s("name","role","code")
     assert body =~ ~s("Joe Pizza","restaurant")
   end

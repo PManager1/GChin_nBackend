@@ -201,7 +201,7 @@ defmodule Udo.Referrals do
   defp now, do: DateTime.utc_now()
 
   # ---------------------------------------------------------------------------
-  # Admin (/admin/refer): search, counts, detail, actions
+  # Admin (/a/refer): search, counts, detail, actions
   # ---------------------------------------------------------------------------
 
   @per_page 25

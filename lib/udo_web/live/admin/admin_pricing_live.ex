@@ -2,7 +2,7 @@ defmodule UdoWeb.AdminPricingLive do
   use UdoWeb, :live_view
   require Logger
 
-  # /admin/pricing — the grocery prices (Udo.Payments.Checkout.pricing/0): what
+  # /a/pricing — the grocery prices (Udo.Payments.Checkout.pricing/0): what
   # customers pay and what drivers earn. Restaurants keep fixed prices for now.
 
   alias Udo.{Geocoding, Payments}
@@ -322,7 +322,7 @@ defmodule UdoWeb.AdminPricingLive do
     <div class="max-w-6xl mx-auto">
       <div class="flex items-center justify-between gap-3 mb-1">
         <div class="flex items-center gap-3">
-          <.link navigate={~p"/admin"} class="text-gray-400 hover:text-gray-600 transition">
+          <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
             </svg>
@@ -346,7 +346,7 @@ defmodule UdoWeb.AdminPricingLive do
         <.link
           :for={{id, label} <- [{"grocery", "Grocery"}, {"restaurants", "Restaurants"}]}
           id={"tab-#{id}"}
-          patch={~p"/admin/pricing?tab=#{id}"}
+          patch={~p"/a/pricing?tab=#{id}"}
           class={[
             "px-4 py-2 text-sm font-semibold border-b-2 -mb-px",
             @tab == id && "border-orange-500 text-orange-600",
@@ -419,7 +419,7 @@ defmodule UdoWeb.AdminPricingLive do
         <form id="pricing-form" phx-change="change" phx-submit="save" class="lg:col-span-2 space-y-6">
           <div class="rounded-xl bg-yellow-50 border border-yellow-200 px-4 py-3 text-sm text-yellow-900 space-y-1">
             <p>Miles are real driving miles from Google (straight line × 1.3 if Google is down).</p>
-            <p>Before raising prices, raise the app min versions on /admin. Old apps that would show lower fees are asked to update.</p>
+            <p>Before raising prices, raise the app min versions on /a. Old apps that would show lower fees are asked to update.</p>
           </div>
 
           <div :if={@sample_losses != []} id="sample-losses" class="rounded-xl bg-yellow-50 border border-yellow-300 px-4 py-3 text-sm text-yellow-900">

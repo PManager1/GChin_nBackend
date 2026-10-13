@@ -297,7 +297,7 @@ defmodule Udo.Orders do
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(value), do: value
 
-  # Grocery: the /admin/pricing driver settings; other stores $7.00 + $0.50 per unit
+  # Grocery: the /a/pricing driver settings; other stores $7.00 + $0.50 per unit
   # (`Udo.Payments.Checkout.driver_pay/4`). The road miles saved on the order, so the
   # pay is the same on every repeat. The tip is the customer's real tip.
   @doc false
@@ -463,7 +463,7 @@ defmodule Udo.Orders do
     count
   end
 
-  ## Admin re-send (/admin/orders): offers out again, declines on them dropped.
+  ## Admin re-send (/a/orders): offers out again, declines on them dropped.
 
   @doc """
   Every open real order (no mocks) goes out again live, with declines on them dropped.
