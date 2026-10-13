@@ -91,7 +91,7 @@ def render(assigns) do
 
         <!-- Logo -->
         <.link navigate={~p"/"} class="order-2 text-2xl font-bold tracking-tight shrink-0 md:order-none md:mr-2">
-          <span class="text-orange-500">U-</span><span class="text-gray-800">DO</span>
+          <.logo />
         </.link>
 
         <!-- Search: inline on desktop; on phones a full-width last row, toggled by the search icon -->
@@ -270,7 +270,7 @@ def render(assigns) do
     <div :if={@sidebar_open} class="fixed inset-0 z-[60] bg-black/40" phx-click="close_sidebar" phx-target={@myself} aria-hidden="true"></div>
     <div class={"fixed inset-y-0 left-0 z-[70] w-72 max-w-[85vw] overflow-y-auto bg-white shadow-xl transform transition-transform duration-200 ease-out " <> if(@sidebar_open, do: "translate-x-0", else: "-translate-x-full")}>
       <div class="flex items-center justify-between px-6 pt-4">
-        <span class="text-2xl font-bold tracking-tight"><span class="text-orange-500">U-</span><span class="text-gray-800">DO</span></span>
+        <span class="text-2xl font-bold tracking-tight"><.logo /></span>
         <button type="button" phx-click="close_sidebar" phx-target={@myself} aria-label="Close menu"
           class="-mr-2 rounded-lg p-2 text-gray-700 transition hover:bg-gray-100 cursor-pointer">
           <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -448,4 +448,31 @@ end
     {:noreply, assign(socket, show_address_modal: false, address_suggestions: [])}
   end
 
+  @doc """
+  The company name from /a/sitesettings, two-colored like the footer logo (`.bs-logo`):
+  the first part in the brand orange, the rest gray. "BigShift" → "Big" + "Shift"
+  (split at the second capital letter), "U-DO" → "U-" + "DO". A name with neither is all gray.
+  """
+  def logo(assigns) do
+    {first, rest} = split_logo(Udo.SiteVariables.company_name())
+    assigns = assign(assigns, first: first, rest: rest)
+
+    ~H"""
+    <span :if={@first != ""} class="text-[#F47A2A]">{@first}</span><span class="text-gray-800">{@rest}</span>
+    """
+  end
+
+  defp split_logo(name) do
+    cond do
+      String.contains?(name, "-") ->
+        [first, rest] = String.split(name, "-", parts: 2)
+        {first <> "-", rest}
+
+      match = Regex.run(~r/^(.+?)(\p{Lu}.*)$/u, name, capture: :all_but_first) ->
+        List.to_tuple(match)
+
+      true ->
+        {"", name}
+    end
+  end
 end
