@@ -144,7 +144,7 @@ def render(assigns) do
         <%!-- Footer / Action Button --%>
         <div class="px-4 pt-5 pb-4 bg-white border-t border-gray-100">
           <button phx-click="add" phx-target={@myself} disabled={@added}
-            class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-4 rounded-xl transition duration-150 flex items-center justify-center text-[15px] cursor-pointer disabled:opacity-70">
+            class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-4 rounded-xl transition duration-150 flex items-center justify-center text-[15px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-70">
             <%= cond do %>
               <% @item[:from_cart] && @added -> %>Cart updated!
               <% @item[:from_cart] -> %>Update cart • ${price_times(@item.price, @qty)}

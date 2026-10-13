@@ -583,7 +583,7 @@ defmodule UdoWeb.AdminOrdersLive do
               title="Change order status"
               disabled={@saving}
               class={[
-                "text-[10px] font-bold uppercase pl-2.5 pr-6 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-400",
+                "text-[10px] font-bold uppercase pl-2.5 pr-6 py-1 rounded-full border-0 cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-orange-400",
                 status_color(@o.status)
               ]}
             >

@@ -191,6 +191,23 @@ body {
   }
 }
 
+/* Pointer cursors for the whole site (see CLAUDE.md "UI conventions"). Tailwind v4 gives buttons the
+   arrow cursor, and <div phx-click> has no hand either. Real links (<a href>) already get one from the browser.
+   In the base layer, so a cursor-* class on an element still wins. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [phx-click]:not(input, textarea, select, :disabled),
+  summary,
+  input:is([type="checkbox"], [type="radio"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled)) { cursor: pointer; }
+
+  button:disabled, [aria-disabled="true"], input:is([type="checkbox"], [type="radio"]):disabled { cursor: not-allowed; }
+
+  /* Text fields inside a clickable wrapper keep the text cursor (cursor is inherited). */
+  [phx-click] :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"])) { cursor: text; }
+}
+
 /* iOS Safari zooms into any input under 16px when it's focused. Keep inputs at 16px on phones. */
 @media (max-width: 639px) {
   input, select, textarea { font-size: 16px; }
