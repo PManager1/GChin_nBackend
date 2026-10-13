@@ -31,7 +31,7 @@ defmodule UdoWeb.StoreClaimLive do
        cart_count: 0,
        current_address: nil,
        full_bleed: true,
-       show_footer: true,
+       show_footer: :simple,
        roles: @roles,
        role: hd(@roles),
        sent: nil,
@@ -105,6 +105,10 @@ defmodule UdoWeb.StoreClaimLive do
     assign(socket, sent: %{first_name: first, business: biz, email: email}, error: nil)
   end
 
+  # Header progress bar: the claim form is the last step, so it starts near the end.
+  defp progress(nil), do: 90
+  defp progress(_sent), do: 100
+
   defp send_claim_email(p, ip) do
     Udo.Mailer.notify_admin(
       "Store claim: #{p["business"]} (#{p["role"]})",
@@ -151,13 +155,53 @@ defmodule UdoWeb.StoreClaimLive do
       #claim-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       @keyframes claim-rise { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
       #claim-page .rise { animation: claim-rise .4s cubic-bezier(.2,.8,.2,1); }
-      @media (prefers-reduced-motion: reduce) { #claim-page .rise { animation: none; } }
+      #claim-page .progress-track { box-shadow: inset 0 0 0 1px var(--line); }
+      #claim-page .progress-fill {
+        width: var(--pct); position: relative;
+        background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--bg)), var(--accent));
+        box-shadow: 0 0 10px -2px var(--accent);
+        transition: width .8s cubic-bezier(.2,.8,.2,1);
+        animation: claim-fill 1.1s cubic-bezier(.2,.8,.2,1);
+      }
+      #claim-page .progress-fill::after {
+        content: ""; position: absolute; inset: 0; border-radius: inherit;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+        background-size: 200% 100%; animation: claim-shine 2.4s ease-in-out infinite;
+      }
+      @keyframes claim-fill { from { width: 0 } }
+      @keyframes claim-shine { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+      @media (prefers-reduced-motion: reduce) {
+        #claim-page .rise, #claim-page .progress-fill, #claim-page .progress-fill::after { animation: none; transition: none; }
+      }
     </style>
 
     <div id="claim-page">
       <div class="px-4 sm:px-6">
-        <header class="max-w-5xl mx-auto py-6">
+        <header class="max-w-5xl mx-auto py-6 flex items-center justify-between gap-4">
           <a href="#top" class="font-o-display font-extrabold text-2xl tracking-tight">{Udo.SiteVariables.company_name()}</a>
+          <%!-- Setup progress (top right). 90% while filling the form, 100% once sent. --%>
+          <div
+            id="claim-progress"
+            role="progressbar"
+            aria-label="Setup progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow={progress(@sent)}
+            class="w-36 sm:w-52"
+            style={"--pct: #{progress(@sent)}%"}
+          >
+            <div class="flex items-baseline justify-between text-xs">
+              <span class="font-semibold text-o-muted tracking-wide uppercase">
+                {if @sent, do: "All set", else: "Almost there"}
+              </span>
+              <span class="font-o-display font-bold text-sm text-o-ink tabular-nums">
+                {progress(@sent)}%
+              </span>
+            </div>
+            <div class="progress-track mt-2 h-1.5 rounded-full bg-o-tint overflow-hidden">
+              <div class="progress-fill h-full rounded-full"></div>
+            </div>
+          </div>
         </header>
 
         <main

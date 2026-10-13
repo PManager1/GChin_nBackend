@@ -21,14 +21,15 @@ defmodule UdoWeb.OwnerLiveTest do
     assert about_html =~ "sm:py-8 lg:px-8"
   end
 
-  # The site footer (UdoWeb.Layouts.footer/1). Pages opt in with show_footer: true, so every
-  # web page (not /admin) must be on one of these two lists: a new page fails the
-  # "every page is on a list" test until someone decides whether it gets the footer.
-  @with_footer ~w(/ /grocery /about /privacy /owner /contact /journey /storeclaim /howitworks)
+  # The site footers (UdoWeb.Layouts.footer/1 and simple_footer/1). Pages opt in with
+  # show_footer: true (main) or :simple, so every web page (not /admin) must be on one of these
+  # lists: a new page fails the "every page is on a list" test until someone decides its footer.
+  @with_footer ~w(/ /grocery /about /privacy /owner /contact /journey /howitworks)
+  @with_simple_footer ~w(/storeclaim)
   @without_footer ~w(/settings /profile /availability /orders /orders/:id /chat /gstore/:id
                      /gstore/:brand_id/category/:slug /store/:id /checkout /checkout/complete)
 
-  test "every web page is on the footer list or the no-footer list" do
+  test "every web page is on a footer list or the no-footer list" do
     pages =
       UdoWeb.Router
       |> Phoenix.Router.routes()
@@ -36,18 +37,28 @@ defmodule UdoWeb.OwnerLiveTest do
       |> Enum.map(& &1.path)
       |> Enum.reject(&(String.starts_with?(&1, "/admin") or String.starts_with?(&1, "/dev")))
 
-    assert Enum.sort(pages) == Enum.sort(@with_footer ++ @without_footer)
+    assert Enum.sort(pages) == Enum.sort(@with_footer ++ @with_simple_footer ++ @without_footer)
   end
 
-  test "the footer shows on every page on the footer list, not on checkout", %{conn: conn} do
+  test "the main footer shows on every page on the footer list, not on checkout", %{conn: conn} do
     for path <- @with_footer do
       {:ok, view, _html} = live(conn, path)
       assert has_element?(view, "footer.bs-footer a[href='/storeclaim']"), path
+      refute has_element?(view, "footer.bs-footer-simple"), path
       # Links to pages that don't exist yet are commented out.
       refute has_element?(view, "footer.bs-footer a[href='/drive']"), path
     end
 
     {:ok, view, _html} = live(conn, ~p"/checkout")
     refute has_element?(view, "footer.bs-footer")
+    refute has_element?(view, "footer.bs-footer-simple")
+  end
+
+  test "the simple footer shows on its pages instead of the main one", %{conn: conn} do
+    for path <- @with_simple_footer do
+      {:ok, view, _html} = live(conn, path)
+      assert has_element?(view, "footer.bs-footer-simple", "Washington, DC"), path
+      refute has_element?(view, "footer.bs-footer"), path
+    end
   end
 end

@@ -32,6 +32,17 @@ defmodule UdoWeb.StoreClaimLiveTest do
     refute html =~ "sm:py-8 lg:px-8"
   end
 
+  test "progress bar shows 90% on the form and 100% once sent", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
+    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+
+    assert has_element?(view, ~s|#claim-progress[aria-valuenow="90"]|)
+
+    submit(view, @good)
+
+    assert has_element?(view, ~s|#claim-progress[aria-valuenow="100"]|)
+  end
+
   test "?ref= prefills the referral code in capitals", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/storeclaim?ref=joes-pizza")
 

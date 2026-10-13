@@ -254,3 +254,15 @@ body {
 .bs-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 2rem 0; font-size: .875rem; color: var(--bs-muted); }
 .bs-bottom-links { display: flex; align-items: center; gap: 1.25rem; }
 .bs-top { display: inline-flex; align-items: center; gap: .375rem; font-weight: 600; color: var(--bs-text); }
+
+/* Small site footer (UdoWeb.Layouts.simple_footer/1, from the bottom of testPages/ClaimPage.html).
+   Same colors and width as the claim page, so it blends into it. Dark follows the site's theme toggle. */
+.bs-footer-simple {
+  --bs-s-bg: #F3F5EF; --bs-s-muted: #5A6A61; --bs-s-line: #D6DDD3;
+  background: var(--bs-s-bg); color: var(--bs-s-muted); font-size: .875rem; line-height: 1.5;
+  padding: 0 1rem env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 640px) { .bs-footer-simple { padding-left: 1.5rem; padding-right: 1.5rem; } }
+[data-theme="dark"] .bs-footer-simple { --bs-s-bg: #101713; --bs-s-muted: #9AABA1; --bs-s-line: #2C3A32; }
+.bs-simple-row { max-width: 64rem; margin: 0 auto; padding: 2rem 0; border-top: 1px solid var(--bs-s-line);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }

@@ -71,10 +71,13 @@ defmodule UdoWeb.Layouts do
   Styles are the `bs-` classes in app.css. Links to pages that don't exist yet are
   commented out until those pages are built.
 
-  A page opts in with `show_footer: true` in its mount. Turned on for:
-  /, /grocery, /about, /privacy, /owner, /contact, /journey, /storeclaim, /howitworks.
-  New page? Add it to one of the two lists in test/udo_web/live/owner_live_test.exs
-  (the test fails until you do), and here if it gets the footer.
+  A page picks its footer in its mount:
+    * `show_footer: true` (or `:main`) → this footer. On /, /grocery, /about, /privacy,
+      /owner, /contact, /journey, /howitworks.
+    * `show_footer: :simple` → the one-line `simple_footer/1`. On /storeclaim.
+    * not set → no footer.
+  New page? Add it to one of the lists in test/udo_web/live/owner_live_test.exs
+  (the test fails until you do), and here if it gets a footer.
   """
   def footer(assigns) do
     ~H"""
@@ -174,6 +177,21 @@ defmodule UdoWeb.Layouts do
             </a>
           </div>
         </div>
+      </div>
+    </footer>
+    """
+  end
+
+  @doc """
+  The small one-line footer (from the bottom of testPages/ClaimPage.html). A page picks it with
+  `show_footer: :simple`. Styles are `.bs-footer-simple` in app.css.
+  """
+  def simple_footer(assigns) do
+    ~H"""
+    <footer class="bs-footer-simple">
+      <div class="bs-simple-row">
+        <span>Fair delivery for restaurants and drivers</span>
+        <span>Washington, DC</span>
       </div>
     </footer>
     """
