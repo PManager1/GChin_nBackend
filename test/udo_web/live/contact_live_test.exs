@@ -280,5 +280,7 @@ defmodule UdoWeb.ContactLiveTest do
     body = conn |> get("/robots.txt") |> response(200)
     assert body =~ "Disallow: /admin"
     assert body =~ "Disallow: /checkout"
+    assert body =~ "Disallow: /gstore/"
+    assert body =~ "Disallow: /store/"
   end
 end

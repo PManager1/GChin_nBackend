@@ -13,5 +13,8 @@ Disallow: /chat
 Disallow: /checkout
 Disallow: /availability
 Disallow: /open-app
+# Store pages: keep out of Google
+Disallow: /gstore/
+Disallow: /store/
 # Everything else (/, /about, /contact, /howitworks, /privacy, /owner,
-# /journey, /storeclaim, /grocery, /gstore/..., /store/...) is allowed.
+# /journey, /storeclaim, /grocery) is allowed.
