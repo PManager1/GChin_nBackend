@@ -65,6 +65,20 @@ defmodule Udo.MailerTest do
     assert_no_email_sent()
   end
 
+  test "smtp_reason/1: short and safe for the log (never an address)" do
+    auth = {:no_more_hosts, {:permanent_failure, "smtp.gmail.com", :auth_failed}}
+    assert Mailer.smtp_reason(auth) == "permanent_failure auth_failed"
+
+    reply =
+      {:retries_exceeded,
+       {:permanent_failure, "smtp.gmail.com", "550 5.1.1 <jay@example.com> does not exist"}}
+
+    assert Mailer.smtp_reason(reply) == "permanent_failure code 550"
+    refute Mailer.smtp_reason(reply) =~ "@"
+    assert Mailer.smtp_reason(:timeout) == "timeout"
+    assert Mailer.smtp_reason({"weird", "jay@example.com"}) == "unknown"
+  end
+
   describe "SMTP adapter (prod)" do
     setup do
       old = Application.get_env(:udo, Mailer)

@@ -297,7 +297,8 @@ if config_env() == :prod do
     ssl: false,
     tls: :always,
     auth: :always,
-    password: System.get_env("GMAIL_APP_PASSWORD"),
+    # Google shows App Passwords as "abcd efgh ijkl mnop": spaces are dropped.
+    password: String.replace(System.get_env("GMAIL_APP_PASSWORD") || "", ~r/\s/, ""),
     retries: 1,
     tls_options: [
       verify: :verify_peer,

@@ -50,6 +50,14 @@
 
 
 
+## UI conventions for web app. 
+
+- Every link and clickable element must include the Tailwind class `cursor-pointer`.
+  This applies to `<a>`, `<.link>`, `<.button>`, and any element with `phx-click`,
+  `navigate`, `patch`, or `href`.
+- Example: `<.link navigate={~p"/contact"} class="text-blue-600 cursor-pointer">Contact</.link>`
+- When editing an existing link that lacks it, add `cursor-pointer`.
+
 
 
 ## Database

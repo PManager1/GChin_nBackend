@@ -98,19 +98,37 @@ defmodule Udo.Mailer do
       {:ok, _} ->
         :ok
 
-      {:error, _} ->
-        Logger.warning("Contact email not sent: mailer error")
+      {:error, reason} ->
+        Logger.warning("Contact email not sent: mailer error (#{smtp_reason(reason)})")
         :error
     end
   rescue
-    _ ->
-      Logger.warning("Contact email not sent: mailer raised")
+    e ->
+      Logger.warning("Contact email not sent: mailer raised #{inspect(e.__struct__)}")
       :error
   catch
     :exit, _ ->
       Logger.warning("Contact email not sent: mailer not running")
       :error
   end
+
+  @doc false
+  # Short, safe text for the log, like "permanent_failure auth_failed" or "permanent_failure code 535".
+  # Only atoms and the 3-digit SMTP code: Gmail's reply text can hold an email address.
+  def smtp_reason({_type, {failure, _host, reason}})
+      when failure in [:permanent_failure, :temporary_failure],
+      do: "#{failure} #{short_reason(reason)}"
+
+  def smtp_reason(reason) when is_atom(reason), do: to_string(reason)
+  def smtp_reason(_reason), do: "unknown"
+
+  defp short_reason(reason) when is_atom(reason), do: to_string(reason)
+
+  defp short_reason(<<code::binary-size(3), _::binary>>) do
+    if code =~ ~r/^\d{3}$/, do: "code #{code}", else: "unknown"
+  end
+
+  defp short_reason(_reason), do: "unknown"
 
   @doc false
   # No line breaks: a "\r\n" in the subject could start a new header.
