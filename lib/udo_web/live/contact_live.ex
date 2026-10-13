@@ -190,7 +190,7 @@ defmodule UdoWeb.ContactLive do
               Talk to a<br />real person.
             </h1>
             <p class="mt-5 text-lg text-o-muted max-w-sm">
-              Most messages are answered by Jay, the founder. Usually the same day.
+              Real people answer. No gatekeepers. Usually the same day.
 
               Jay fix - give them the option to hand over their phone number and I'll call them or they can call me direcly , ask them if they want me to call them now ?? On  my
               number.

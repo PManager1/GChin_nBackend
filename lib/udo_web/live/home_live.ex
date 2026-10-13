@@ -107,7 +107,7 @@ defmodule UdoWeb.HomeLive do
 
         <section id="top" class="max-w-7xl mx-auto pt-16 sm:pt-28 pb-20 sm:pb-28">
           <h1 class="font-o-display font-bold text-[44px] sm:text-[76px] lg:text-[104px] leading-[0.98] tracking-[-0.03em] max-w-[1100px]">
-            Delivery apps take up to 30% of every order. <span class="text-o-nightaccent">We take $1.</span>
+            Delivery apps take up to 30% of every order. <span class="text-o-nightaccent">We take 0%.</span>
           </h1>
           <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-nightmuted max-w-[620px]">
             {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay a <span class="text-o-nightfg">flat $1</span>. Drivers keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip.
@@ -202,7 +202,7 @@ defmodule UdoWeb.HomeLive do
           <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
             <h2 class="font-o-display text-[30px] sm:text-[34px] font-medium">Together</h2>
             <div class="min-w-0">
-              <p class="font-o-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">One restaurant can't keep a driver busy. Ten can.</p>
+              <p class="font-o-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">One restaurant can't keep a driver busy. Five can.</p>
               <p class="text-lg sm:text-xl leading-[1.8] text-o-muted mt-10 max-w-2xl">A driver needs steady orders all night. If you're the only restaurant on {@company}, your driver waits, then goes back to DoorDash. When the restaurants on your block share the same drivers, every driver stays busy and your food goes out fast. Alone, we pay their 30%. Together, we don't. Our unity is our strength.</p>
               <div class="mt-14 border-t border-o-line pt-10 max-w-3xl">
                 <p class="font-o-mono text-sm text-o-muted">"But the apps bring us customers."</p>
@@ -220,14 +220,14 @@ defmodule UdoWeb.HomeLive do
               <h2 class="font-o-display font-bold text-[44px] sm:text-[72px] lg:text-[88px] leading-[1] tracking-[-0.03em] mt-8">Now they want your catering too.</h2>
             </div>
             <div>
-              <p class="text-lg sm:text-xl leading-[1.8] text-o-nightmuted">Uber is buying ezCater, the biggest catering app, for $2.3 billion. Catering orders are your biggest orders. Who do you think pays back $2.3 billion?</p>
+              <p class="text-lg sm:text-xl leading-[1.8] text-o-nightmuted">Uber bought ezCater for $2.3 billion. Catering orders are your biggest orders. Who do you think pays off that $2.3 billion price tag?</p>
               <p class="text-lg sm:text-xl leading-[1.8] mt-6">{@company} takes catering orders too, at 0% commission. We need our own juggernaut. This is it.</p>
             </div>
           </div>
         </section>
 
-        <!-- THE APP -->
-        <section id="app" class="px-4 sm:px-6">
+           <!-- THE INFRASTRUCTURE -->
+        <section id="infrastructure" class="px-4 sm:px-6">
           <div class="max-w-7xl mx-auto pt-20 lg:pt-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
             <h2 class="font-o-display text-[30px] sm:text-[34px] font-medium">The infrastructure</h2>
             <p class="text-[24px] sm:text-[34px] leading-[1.4] tracking-[-0.01em] max-w-[900px]"> More than the big apps give you. Built for the restaurant, not the shareholders.</p>
@@ -347,13 +347,15 @@ defmodule UdoWeb.HomeLive do
             </div>
           </div>
 
-          <!-- Scene 3: receipt -->
-          <div id="receipt" class="max-w-7xl mx-auto py-20 lg:py-32 border-b border-o-line">
-            <div class="max-w-2xl">
-              <p class="eyebrow text-o-accentink">The honest receipt</p>
-              <h3 class="font-o-display font-bold text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.02em] mt-5">Same meal. Two receipts.</h3>
-              <p class="text-lg leading-[1.8] text-o-muted mt-6">A $30 meal from a neighborhood restaurant, ordered two ways.</p>
-            </div>
+                  </section>
+
+        <!-- HONEST RECEIPT -->
+        <section id="receipt" class="px-4 sm:px-6 border-b border-o-line">
+          <div class="max-w-7xl mx-auto pt-20 lg:pt-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
+            <h2 class="font-o-display text-[30px] sm:text-[34px] font-medium">The honest receipt</h2>
+            <p class="text-[24px] sm:text-[34px] leading-[1.4] tracking-[-0.01em] max-w-[900px]">Same meal. Two receipts. A $30 meal from a neighborhood restaurant, ordered two ways.</p>
+          </div>
+          <div class="max-w-7xl mx-auto pb-20 lg:pb-32">
             <div class="mt-14 grid md:grid-cols-2 gap-8 lg:gap-14 max-w-5xl">
               <div class="ticket rounded-b-2xl px-7 sm:px-9 pt-10 pb-8 font-o-mono text-[14px]">
                 <div class="text-center font-semibold tracking-[0.2em] text-o-muted">TYPICAL DELIVERY APP</div>
@@ -387,7 +389,6 @@ defmodule UdoWeb.HomeLive do
             <p class="text-[13px] text-o-muted mt-8 max-w-3xl">Example numbers for illustration. Big app fees, markups and delivery fees vary by restaurant, plan, time and city. {@company} delivery fees are set by distance.</p>
           </div>
         </section>
-
         <!-- FOUNDING -->
         <section id="founding" class="px-4 sm:px-6">
           <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">

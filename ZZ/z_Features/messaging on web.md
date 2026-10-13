@@ -86,6 +86,8 @@ Say somewhere im a true american vet and I understnad only one thing that people
 ======
 When the middle man charges less, the customers money go towards larger base pay,  & yourfood gets delivered on time bc the drivre isn't playing games with teh system if he will get tipped or not. 
 ======
+DD UE.  charge way less comission to the big box stores why are you giving away your 40% to these billionaires on your backs ????   bc you are not together, now pick the phone & csll all your restaurant owners in your phonebook...Now 
+Why are you being the sucker ?
 
 ======
 ======

@@ -178,7 +178,7 @@ defmodule UdoWeb.OwnerLive do
               <div><h3 class="font-semibold text-lg">Your rate can't go up</h3><p class="text-o-muted mt-1">Whatever seat you lock, 0%, 25¢ or 50¢, is in your signed agreement for life.</p></div>
               <div><h3 class="font-semibold text-lg">Never more than $1</h3><p class="text-o-muted mt-1">If restaurants that join later are ever charged, it will never be more than $1 per order.</p></div>
               <div><h3 class="font-semibold text-lg">Same prices as your store</h3><p class="text-o-muted mt-1">With no commission to cover, you don't need to mark up. We ask every restaurant to keep in-store prices.</p></div>
-              <div><h3 class="font-semibold text-lg">No lock-in</h3><p class="text-o-muted mt-1">No exclusivity, no cancellation fee. Keep DoorDash and Uber Eats running while you try us.</p></div>
+              <div><h3 class="font-semibold text-lg">No lock-in</h3><p class="text-o-muted mt-1">No exclusivity, no cancellation fee. Keep DoorDash and Uber Eats running—let’s take over the neighborhood together</p></div>
             </div>
             <p class="text-xs text-o-muted mt-6 font-o-mono">Draft terms · final wording pending legal review</p>
           </section>
@@ -211,7 +211,7 @@ defmodule UdoWeb.OwnerLive do
           <section class="py-14 border-t border-o-line">
             <div class="max-w-2xl">
               <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Who's behind this</p>
-              <p class="font-o-display text-2xl sm:text-3xl leading-snug font-medium">"I'm Jay. I'm one guy in DC with no investors telling me to raise your fees. I built {@company} because taking 30% from a restaurant that's already working on thin margins is wrong, and drivers burning their own gas deserve better pay. So we take nothing from you. A flat dollar from the customer is enough."</p>
+              <p class="font-o-display text-2xl sm:text-3xl leading-snug font-medium">"I'm Jay. I'm one guy in DC with no investors telling me to raise your fees. We built {@company} because taking 30% from a restaurant that's already working on thin margins is wrong, and drivers burning their own gas deserve better pay. So we take nothing from you. A flat dollar from the customer is enough."</p>
               <p class="mt-4 text-o-muted">Jay, founder of {@company}</p>
             </div>
           </section>

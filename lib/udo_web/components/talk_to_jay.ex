@@ -165,7 +165,7 @@ defmodule UdoWeb.TalkToJay do
               class="ttj-in"
               autocomplete="name"
               maxlength="60"
-              placeholder="Full name"
+              placeholder="Name"
             />
           </div>
           <div>

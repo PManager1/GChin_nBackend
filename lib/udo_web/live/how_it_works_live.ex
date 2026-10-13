@@ -228,9 +228,9 @@ defmodule UdoWeb.HowItWorksLive do
           <!-- Regulars -->
           <section class="py-14 border-t border-o-line grid lg:grid-cols-[1.2fr_1fr] gap-10 items-center">
             <div>
-              <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Bring your regulars</p>
-              <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight">Every bag you send out can bring a customer back direct.</h2>
-              <p class="mt-4 text-o-muted max-w-lg">Put a {@company} slip in your takeout and dine-in bags. It has your own QR code, so we know which customers you brought.</p>
+              <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Tell your regulars</p>
+              <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight"> Every bag you send out can bring a customer to you via BigShift. (you lose $0) </h2>
+              <p class="mt-4 text-o-muted max-w-lg">Put a {@company} slip in your takeout and dine-in bags. Each slip has a QR code tied to your restaurant, so we can count your referrals.</p>
               <p class="mt-3 text-sm text-o-muted max-w-lg">Before you add slips to DoorDash or Uber Eats orders, check your agreement with them. Some apps have rules about this.</p>
               <button class="cursor-pointer mt-6 rounded-full border border-o-line bg-o-surface px-5 py-3 font-semibold inline-flex items-center gap-2" disabled>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
