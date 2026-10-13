@@ -576,9 +576,15 @@ defmodule Udo.Orders do
   end
 
   defp open_offer(order_id) do
+    with {:ok, order} <- fetch_order(order_id) do
+      if open_order?(order), do: {:ok, order}, else: {:error, :offer_taken}
+    end
+  end
+
+  defp fetch_order(order_id) do
     with {:ok, id} <- Ecto.UUID.cast(order_id),
          %Order{} = order <- Repo.get(Order, id) do
-      if open_order?(order), do: {:ok, order}, else: {:error, :offer_taken}
+      {:ok, order}
     else
       _ -> {:error, :not_found}
     end
@@ -613,12 +619,41 @@ defmodule Udo.Orders do
   the house. A line Google can't give (error, timeout) is nil: the app draws none.
   Only online workers; mock orders only for testers. Never logs the points.
 
+  The worker who took the order (on their way to the store, PickupScreen) gets only the
+  driver → store line, with its own 3 calls per order.
+
   `{:ok, %{driver_to_store:, driver_to_store_mi:, store_to_customer:}}` or
   `{:error, :not_found | :offer_taken | :not_online | :rate_limited}`.
   """
   def offer_route(order_id, worker, worker_point) do
-    with {:ok, order} <- open_offer(order_id),
-         :ok <- may_see_offer(order, worker),
+    with {:ok, order} <- fetch_order(order_id) do
+      cond do
+        order.shopper_id == worker.id -> pickup_route(order, worker, worker_point)
+        open_order?(order) -> open_offer_route(order, worker, worker_point)
+        true -> {:error, :offer_taken}
+      end
+    end
+  end
+
+  defp pickup_route(order, worker, worker_point) do
+    with :ok <- count_route_call({:pickup, order.id}, worker.id) do
+      store = pickup_location(order)
+      store_point = store && {store.latitude, store.longitude}
+
+      legs = Enum.filter([{:driver_to_store, worker_point, store_point}], fn {_name, from, to} -> from && to end)
+      driver = road_routes(legs)[:driver_to_store]
+
+      {:ok,
+       %{
+         driver_to_store: driver && driver.line,
+         driver_to_store_mi: driver && Float.round(driver.miles, 1),
+         store_to_customer: nil
+       }}
+    end
+  end
+
+  defp open_offer_route(order, worker, worker_point) do
+    with :ok <- may_see_offer(order, worker),
          :ok <- count_route_call(order.id, worker.id) do
       store = pickup_location(order)
       store_point = store && {store.latitude, store.longitude}

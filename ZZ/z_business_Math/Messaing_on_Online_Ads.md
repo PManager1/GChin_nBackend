@@ -4,7 +4,14 @@ I havent paid rent to my landlord, for this month, so every dollar that we can g
 
 
 
-**_Restaurant Messaging _**
+**_Restaurant Owner Messaging _**
 Restaurants:  Sine now EZ cater is now owned by UBer they will up their comisssion from you, 
 Better maek the big Shift now than later. 
+
+
+
+https://youtu.be/EKXJrUHudeA?t=3319
+
+Our prices are low  , this is. a chance to buy fairly priced deal , this is not a scam, our marings are small ,  but the point is we are not ripping anybody off bc we actually belive in Americans should prosper bla bla 
+
 

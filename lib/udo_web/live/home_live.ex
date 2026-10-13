@@ -53,6 +53,11 @@ defmodule UdoWeb.HomeLive do
           <p class="mt-6 text-lg text-gray-600 max-w-2xl">
             Groceries and restaurant delivery in DC, where more of every order goes to the worker
             and you never pay marked-up prices.
+
+            <br/><br/>
+
+            Take control into your hands.
+
           </p>
           <div class="mt-8 flex flex-wrap gap-4">
             <a href="/shop" class="rounded-full bg-orange-600 px-6 py-3 font-semibold text-white shadow-sm hover:bg-orange-700">

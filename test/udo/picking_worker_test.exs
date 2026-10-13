@@ -546,7 +546,38 @@ defmodule Udo.PickingWorkerTest do
       {:ok, mock} = Udo.Orders.create_mock_order(tester!(), "grocery")
       assert Udo.Orders.offer_route(mock.id, ctx.worker, nil) == {:error, :not_found}
 
-      assert Udo.Orders.offer_route(ctx.order.id, ctx.worker, nil) == {:error, :offer_taken}
+      other = provider!("Omar")
+      :ok = Udo.Orders.set_online(other.id, true)
+      assert Udo.Orders.offer_route(ctx.order.id, other, nil) == {:error, :offer_taken}
+    end
+
+    test "the driver who took it: only their road line to the store", ctx do
+      driver = provider!("Dana")
+      {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
+      routes_asked()
+
+      assert {:ok, %{driver_to_store: line, driver_to_store_mi: miles, store_to_customer: nil}} =
+               Udo.Orders.offer_route(order.id, driver, {38.95, -77.0})
+
+      assert is_binary(line) and is_number(miles)
+      assert [asked] = routes_asked()
+      assert asked["destination"]["location"]["latLng"] == %{"latitude" => 38.9, "longitude" => -77.03}
+    end
+
+    test "the driver who took it, no phone spot: no line, no error", ctx do
+      driver = provider!("Dana")
+      {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
+
+      assert {:ok, %{driver_to_store: nil, driver_to_store_mi: nil, store_to_customer: nil}} =
+               Udo.Orders.offer_route(order.id, driver, nil)
+    end
+
+    test "the driver who took it gets 3 calls per order, then rate limited", ctx do
+      driver = provider!("Dana")
+      {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
+
+      for _ <- 1..3, do: assert({:ok, _} = Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}))
+      assert Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}) == {:error, :rate_limited}
     end
   end
 end
