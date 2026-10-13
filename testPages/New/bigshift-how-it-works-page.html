@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fafaf9; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+<title>U-DO Founding Seats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg: 'var(--bg)', surface: 'var(--surface)', ink: 'var(--ink)', muted: 'var(--muted)',
+          line: 'var(--line)', accent: 'var(--accent)', accentfg: 'var(--accent-fg)',
+          hot: 'var(--hot)', paper: 'var(--paper)', tint: 'var(--tint)'
+        },
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          body: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+        }
+      }
+    }
+  }
+</script>
+<style>
+  /* Layout: kitchen-ticket motif. Hero = pitch + live seat lookup side by side; below, receipt-style proof, deal, promises, sign-up. */
+  :root {
+    --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+    --accent: #1E6E47; --accent-fg: #FFFFFF; --hot: #D9482B; --paper: #FBFAF4; --tint: #E3EEE6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+      --accent: #4CC08A; --accent-fg: #0C1510; --hot: #FF7A5C; --paper: #1D2821; --tint: #1F3328; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+    --accent: #4CC08A; --accent-fg: #0C1510; --hot: #FF7A5C; --paper: #1D2821; --tint: #1F3328; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
+  h1, h2, h3 { text-wrap: balance; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .ticket { background: var(--paper); border: 1px solid var(--line);
+    -webkit-mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x; }
+  .perf { border-top: 2px dashed var(--line); }
+  .seat { width: 100%; aspect-ratio: 1; border-radius: 6px; }
+  .seat.taken { background: var(--ink); }
+  .seat.open { background: transparent; border: 2px solid var(--accent); }
+  .seat.mine { background: var(--hot); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+</style>
+
+<title>BigShift How It Works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { bg:'var(--bg)', surface:'var(--surface)', ink:'var(--ink)', muted:'var(--muted)', line:'var(--line)',
+        accent:'var(--accent)', accentfg:'var(--accent-fg)', accentink:'var(--accent-ink)', hot:'var(--hot)', good:'var(--good)',
+        paper:'var(--paper)', tint:'var(--tint)' },
+      fontFamily: {
+        display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        body: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] }
+    } }
+  }
+</script>
+<style>
+  /* Layout: one calm column of sections, read top to bottom. The calculator is the centerpiece, set as a receipt. Green theme from bigshift-theme/tokens.json. */
+  :root {
+    --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+    --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --good: #1E6E47;
+    --paper: #FBFAF4; --tint: #E3EEE6; --shadow: rgba(21,33,27,.14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+      --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --good: #4CC08A;
+      --paper: #1D2821; --tint: #1F3328; --shadow: rgba(0,0,0,.45); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+    --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --good: #4CC08A;
+    --paper: #1D2821; --tint: #1F3328; --shadow: rgba(0,0,0,.45); color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
+  h1, h2, h3 { text-wrap: balance; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .ticket { background: var(--paper); border: 1px solid var(--line); box-shadow: 0 30px 60px -40px var(--shadow);
+    -webkit-mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x;
+            mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x; }
+  .perf { border-top: 2px dashed var(--line); }
+  .num { width: 100%; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; padding: .35rem 0; color: var(--ink);
+    font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 2rem; font-variant-numeric: tabular-nums; border-radius: 0; }
+  .num:focus { outline: none; border-bottom-color: var(--accent); }
+  .seg[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .tier[aria-checked="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  input[type=range] { accent-color: var(--accent); }
+  .tbd { display: inline-block; border: 1px dashed var(--hot); color: var(--hot); border-radius: 999px; padding: 0 .5rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: .04em; vertical-align: middle; white-space: nowrap; }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] .plus { transform: rotate(45deg); }
+  .plus { transition: transform .2s; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .plus { transition: none; } }
+</style>
+
+</head>
+<body>
+<div class="px-4 sm:px-6">
+  <header class="max-w-5xl mx-auto flex items-center justify-between py-6">
+    <a href="#top" class="font-display font-extrabold text-2xl tracking-tight"><span class="text-accentink">Big</span>Shift</a>
+    <nav class="flex items-center gap-5 text-sm">
+      <a href="#calc" class="hidden sm:inline text-muted hover:text-ink">Calculator</a>
+      <a href="#faq" class="hidden sm:inline text-muted hover:text-ink">Questions</a>
+      <a href="#start" class="rounded-full bg-accent text-accentfg px-4 py-2 font-semibold">Check founding seats</a>
+    </nav>
+  </header>
+
+  <main id="top" class="max-w-5xl mx-auto">
+
+    <!-- Hero -->
+    <section class="pt-10 sm:pt-16 pb-12">
+      <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-5">How it works · for restaurant owners</p>
+      <h1 class="font-display font-extrabold text-5xl sm:text-7xl leading-[1] tracking-tight max-w-3xl">You cook.<br>We deliver.<br><span class="text-accentink">You pay 0%.</span></h1>
+      <p class="mt-6 text-lg text-muted max-w-xl">The big apps take up to 30% of every order. That's 40% of your profit. BigShift takes no commission. Customers pay us a flat $1 instead.</p>
+
+      <!-- Deal in one box -->
+      <div class="mt-10 rounded-2xl border border-line bg-surface grid sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 lg:divide-x divide-[var(--line)]">
+        <div class="p-5"><div class="font-display font-bold text-2xl tnum">0%</div><div class="text-sm text-muted mt-1">commission. Founding seats lock it for life.</div></div>
+        <div class="p-5"><div class="font-display font-bold text-2xl">We</div><div class="text-sm text-muted mt-1">handle all card payments and send you the money.</div></div>
+        <div class="p-5"><div class="font-display font-bold text-2xl">Yours</div><div class="text-sm text-muted mt-1">Your menu, your prices, your kitchen. We just deliver.</div></div>
+        <div class="p-5"><div class="font-display font-bold text-2xl">No</div><div class="text-sm text-muted mt-1">lock-in. Keep your other apps. Leave anytime.</div></div>
+        <div class="p-5"><div class="font-display font-bold text-2xl">Fair</div><div class="text-sm text-muted mt-1">You cover mistakes from your kitchen. That's the deal.</div></div>
+      </div>
+    </section>
+
+    <!-- Calculator -->
+    <section id="calc" class="py-14 border-t border-line">
+      <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">Do the math</p>
+      <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">See how much the big apps take from you.</h2>
+      <p class="mt-3 text-muted max-w-xl">Put in your own numbers. Nothing is saved or sent anywhere.</p>
+
+      <div class="mt-8 grid lg:grid-cols-[1fr_1.1fr] gap-8 items-start">
+        <!-- Inputs -->
+        <div class="min-w-0 grid gap-8">
+          <div>
+            <div class="flex items-center justify-between gap-3">
+              <label for="cOrders" class="text-sm font-semibold">Delivery orders</label>
+              <div class="flex rounded-full border border-line bg-surface p-0.5 text-xs font-semibold" role="group" aria-label="Orders per">
+                <button type="button" class="seg rounded-full px-3 py-1" data-per="day" aria-pressed="true">per day</button>
+                <button type="button" class="seg rounded-full px-3 py-1" data-per="week" aria-pressed="false">per week</button>
+              </div>
+            </div>
+            <input id="cOrders" class="num mt-1" type="number" inputmode="numeric" min="0" step="1" value="20">
+          </div>
+          <div>
+            <label for="cAvg" class="text-sm font-semibold">Average order size</label>
+            <div class="flex items-baseline gap-1"><span class="font-display font-bold text-2xl text-muted">$</span><input id="cAvg" class="num mt-1" type="number" inputmode="decimal" min="0" step="0.5" value="30"></div>
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline"><label for="cRate" class="text-sm font-semibold">What your app charges you</label><span class="font-display font-bold text-2xl tnum" id="cRateOut">30%</span></div>
+            <input id="cRate" type="range" min="10" max="35" step="1" value="30" class="w-full mt-3">
+            <div class="flex justify-between font-mono text-[11px] text-muted mt-1"><span>10%</span><span>35%</span></div>
+          </div>
+          <div>
+            <div class="text-sm font-semibold" id="seatLabel">Your BigShift seat</div>
+            <div class="grid grid-cols-4 gap-2 mt-3" role="radiogroup" aria-labelledby="seatLabel">
+              <button type="button" class="tier rounded-full border border-line py-2 text-sm font-semibold" data-fee="0" aria-checked="true" role="radio">0%</button>
+              <button type="button" class="tier rounded-full border border-line py-2 text-sm font-semibold" data-fee="0.25" aria-checked="false" role="radio">25¢</button>
+              <button type="button" class="tier rounded-full border border-line py-2 text-sm font-semibold" data-fee="0.5" aria-checked="false" role="radio">50¢</button>
+              <button type="button" class="tier rounded-full border border-line py-2 text-sm font-semibold" data-fee="1" aria-checked="false" role="radio">$1</button>
+            </div>
+            <p class="text-xs text-muted mt-2">Seats 1–5 in your zip: 0%. Seats 6–10: 25¢. Seats 11–15: 50¢. After that: never more than $1.</p>
+          </div>
+        </div>
+
+        <!-- Receipt -->
+        <div class="ticket rounded-b-2xl px-6 sm:px-8 pt-9 pb-7 font-mono text-sm min-w-0">
+          <div class="text-center font-semibold tracking-widest">YOUR MONTH</div>
+          <div class="text-center text-muted text-xs mt-1 tnum" id="rOrders"></div>
+          <div class="perf my-5"></div>
+          <div class="grid gap-2.5 tnum">
+            <div class="flex justify-between gap-3"><span>Food sales</span><span id="rSales"></span></div>
+            <div class="flex justify-between gap-3 text-hot"><span>Big app takes (<span id="rRate"></span>)</span><span id="rBig"></span></div>
+            <div class="flex justify-between gap-3"><span>BigShift (your seat)</span><span id="rFee"></span></div>
+            <div class="flex justify-between gap-3 text-muted"><span>Card processing (2.9% + 30¢)</span><span id="rCard"></span></div>
+          </div>
+          <div class="perf my-5"></div>
+          <div class="font-body text-sm text-muted">Money you lose to the big app, and keep with BigShift</div>
+          <div class="grid grid-cols-2 gap-4 mt-3">
+            <div><div class="text-xs text-muted">Per month</div><div class="font-display font-extrabold text-3xl text-accentink tnum" id="rMonth"></div></div>
+            <div><div class="text-xs text-muted">Per year</div><div class="font-display font-extrabold text-3xl text-accentink tnum" id="rYear"></div></div>
+          </div>
+          <div class="mt-5 rounded-xl bg-tint px-4 py-4">
+            <div class="text-xs text-muted">In 5 years</div>
+            <div class="font-display font-extrabold text-5xl sm:text-6xl text-accentink tnum leading-none mt-1" id="r5"></div>
+          </div>
+          <p class="font-body text-sm font-semibold mt-5" id="rWait"></p>
+          <div class="perf my-5"></div>
+          <p class="font-body text-sm" id="rBad"></p>
+        </div>
+      </div>
+      <p class="text-xs text-muted mt-4 max-w-2xl">Estimate only. Big app rates depend on your plan, and some plans include card processing in their fee. A month here is 365 ÷ 12 days.</p>
+    </section>
+
+    <!-- How an order works -->
+    <section class="py-14 border-t border-line">
+      <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">How an order works</p>
+      <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight">Six steps, start to finish.</h2>
+      <ol class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-8">
+        <li><div class="font-mono text-xs text-muted">01</div><h3 class="font-semibold text-lg mt-1">Sign up</h3><p class="text-muted mt-1">Paste your DoorDash or Uber Eats link. We import your menu in about a minute.</p></li>
+        <li><div class="font-mono text-xs text-muted">02</div><h3 class="font-semibold text-lg mt-1">A customer orders</h3><p class="text-muted mt-1">The order shows up on your phone or tablet with a sound alert. <span class="tbd">To be decided: app or tablet</span></p></li>
+        <li><div class="font-mono text-xs text-muted">03</div><h3 class="font-semibold text-lg mt-1">You accept and cook</h3><p class="text-muted mt-1">You set the prep time. Busy? Pause orders with one tap.</p></li>
+        <li><div class="font-mono text-xs text-muted">04</div><h3 class="font-semibold text-lg mt-1">A driver picks it up</h3><p class="text-muted mt-1">Drivers you recruited see your orders first.</p></li>
+        <li><div class="font-mono text-xs text-muted">05</div><h3 class="font-semibold text-lg mt-1">The customer gets it</h3><p class="text-muted mt-1">They track the driver live on a map.</p></li>
+        <li><div class="font-mono text-xs text-muted">06</div><h3 class="font-semibold text-lg mt-1">You get paid</h3><p class="text-muted mt-1">Money goes to your bank account. <span class="tbd">To be decided: weekly or daily</span></p></li>
+      </ol>
+    </section>
+
+    <!-- Payments -->
+    <section class="py-14 border-t border-line grid lg:grid-cols-[1fr_1.3fr] gap-8">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">Payments</p>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight">We handle the money. You handle the food.</h2>
+      </div>
+      <ul class="grid gap-5 text-[17px]">
+        <li><span class="font-semibold">Customers pay BigShift by card.</span> <span class="text-muted">No card machine, no extra setup for you.</span></li>
+        <li><span class="font-semibold">We send you the rest.</span> <span class="text-muted">We take out card processing only, then pay you. Customers pay our $1.</span></li>
+        <li><span class="font-semibold">Every order on one statement.</span> <span class="text-muted">What the customer paid, what came out, and what you got.</span></li>
+        <li><span class="font-semibold">Tips go to the driver.</span> <span class="text-muted">All of it.</span></li>
+        <li><span class="font-semibold">Refunds and bank disputes.</span> <span class="tbd">To be decided: who pays</span></li>
+        <li><span class="font-semibold">Sales tax.</span> <span class="tbd">To be decided: who collects it</span></li>
+      </ul>
+    </section>
+
+    <!-- When something goes wrong -->
+    <section class="py-14 border-t border-line grid lg:grid-cols-[1fr_1.3fr] gap-8">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">When something goes wrong</p>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight">Straight answers, no fine print.</h2>
+      </div>
+      <div class="grid gap-6">
+        <div><h3 class="font-semibold text-lg">Wrong or cold food from your kitchen</h3><p class="text-muted mt-1">You cover it. That's how we keep you at 0% instead of 30%.</p></div>
+        <div><h3 class="font-semibold text-lg">Late or damaged on the way</h3><p class="text-muted mt-1"><span class="tbd">To be decided: who pays when the driver causes it</span></p></div>
+        <div class="rounded-2xl bg-tint p-5">
+          <h3 class="font-semibold">Why it's still worth it</h3>
+          <p class="mt-1 text-[15px]" id="badExample"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Together -->
+    <section class="py-14 border-t border-line">
+      <div class="rounded-3xl bg-ink text-bg px-6 sm:px-12 py-12 grid lg:grid-cols-[1.3fr_1fr] gap-10 items-center">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-[0.18em] opacity-70 mb-3">This only works together</p>
+          <h2 class="font-display font-bold text-3xl sm:text-5xl tracking-tight leading-[1.05]">One restaurant can't feed a driver. Ten on one block can.</h2>
+          <p class="mt-5 opacity-80 max-w-lg">Drivers need steady orders, or they go back to DoorDash. That's why your neighborhood goes live when 10 restaurants join. Every owner you bring in means more orders, more drivers, and faster delivery for you. If we stay split up, the billion-dollar apps keep taking up to 30% of every order.</p>
+        </div>
+        <div class="rounded-2xl p-6" style="background: color-mix(in srgb, var(--bg) 8%, transparent)">
+          <div class="flex justify-between text-sm"><span class="font-semibold">Capitol Hill</span><span class="font-mono tnum opacity-80">6 of 10 joined</span></div>
+          <div class="h-2.5 rounded-full mt-3 overflow-hidden" style="background: color-mix(in srgb, var(--bg) 15%, transparent)"><div class="h-full rounded-full bg-accent" style="width:60%"></div></div>
+          <p class="text-sm opacity-75 mt-3">4 more restaurants and your area goes live.</p>
+          <button id="inviteBtn" class="mt-5 w-full rounded-full bg-accent text-accentfg font-semibold py-3">Invite a restaurant owner</button>
+          <p id="inviteMsg" class="text-sm mt-3 font-mono break-all" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Regulars -->
+    <section class="py-14 border-t border-line grid lg:grid-cols-[1.2fr_1fr] gap-10 items-center">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">Bring your regulars</p>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight">Every bag you send out can bring a customer back direct.</h2>
+        <p class="mt-4 text-muted max-w-lg">Put a BigShift slip in your takeout and dine-in bags. It has your own QR code, so we know which customers you brought.</p>
+        <p class="mt-3 text-sm text-muted max-w-lg">Before you add slips to DoorDash or Uber Eats orders, check your agreement with them. Some apps have rules about this.</p>
+        <button class="mt-6 rounded-full border border-line bg-surface px-5 py-3 font-semibold inline-flex items-center gap-2" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Download your slip (PDF) <span class="tbd ml-1">Design coming</span>
+        </button>
+      </div>
+      <!-- Slip preview -->
+      <div class="justify-self-center w-full max-w-[18rem] rotate-[-2deg]">
+        <div class="ticket rounded-b-xl px-6 pt-8 pb-6 text-center">
+          <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Thanks for ordering from</div>
+          <div class="font-display font-extrabold text-xl mt-1">Ben's Pho House</div>
+          <div class="perf my-4"></div>
+          <div class="font-display font-bold text-lg leading-tight">Order direct next time.</div>
+          <p class="text-xs text-muted mt-1">Same food. More of your money stays with us.</p>
+          <div class="mx-auto mt-4 w-24 h-24 rounded-lg bg-surface border border-line p-1.5"><canvas id="qr" width="84" height="84" class="w-full h-full"></canvas></div>
+          <div class="font-display font-extrabold text-sm mt-3"><span class="text-accentink">Big</span>Shift</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls + timeline -->
+    <section class="py-14 border-t border-line grid lg:grid-cols-2 gap-12">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">You're in control</p>
+        <h2 class="font-display font-bold text-3xl tracking-tight">Your kitchen, your rules.</h2>
+        <ul class="mt-6 grid gap-3">
+          <li class="flex gap-3"><span class="text-accentink font-mono">→</span>Set your own menu prices</li>
+          <li class="flex gap-3"><span class="text-accentink font-mono">→</span>Pause orders when you're slammed</li>
+          <li class="flex gap-3"><span class="text-accentink font-mono">→</span>Mark items sold out</li>
+          <li class="flex gap-3"><span class="text-accentink font-mono">→</span>Set your hours and delivery distance</li>
+          <li class="flex gap-3"><span class="text-accentink font-mono">→</span>Remove a driver you don't want</li>
+        </ul>
+      </div>
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">After you sign up</p>
+        <h2 class="font-display font-bold text-3xl tracking-tight">What happens next.</h2>
+        <ol class="mt-6 grid gap-4 border-l-2 border-line pl-5">
+          <li><div class="font-mono text-xs text-muted">Day 1</div><div class="font-semibold">Your menu is imported</div></li>
+          <li><div class="font-mono text-xs text-muted">Day 2</div><div class="font-semibold">Your driver counter card and slips are ready</div></li>
+          <li><div class="font-mono text-xs text-muted">Next</div><div class="font-semibold">You recruit drivers and invite neighbors</div></li>
+          <li><div class="font-mono text-xs text-muted">Go live</div><div class="font-semibold">When 10 restaurants in your area have joined</div></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="py-14 border-t border-line grid lg:grid-cols-[1fr_1.6fr] gap-8">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">Questions</p>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight">What owners ask us.</h2>
+      </div>
+      <div class="flex flex-col divide-y divide-[var(--line)] border-y border-line">
+        <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Do I have to quit DoorDash or Uber Eats?<span class="plus text-2xl text-accentink leading-none">+</span></summary><p class="text-muted mt-2">No. Keep them running while you try us. There's no exclusivity.</p></details>
+        <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Can your fee go up later?<span class="plus text-2xl text-accentink leading-none">+</span></summary><p class="text-muted mt-2">No. The rate you lock, 0%, 25¢ or 50¢, is in your contract for life. Restaurants after seat 15 never pay more than $1 an order.</p></details>
+        <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">What do founding restaurants pay?<span class="plus text-2xl text-accentink leading-none">+</span></summary><p class="text-muted mt-2">Each zip code has 15 founding seats. Seats 1–5: 0% for life. Seats 6–10: 25¢ an order. Seats 11–15: 50¢ an order. To lock your seat, within 30 days: keep 5 active drivers, bring in 1 restaurant near you, and finish your first 10 deliveries.</p></details>
+        <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Who pays the driver?<span class="plus text-2xl text-accentink leading-none">+</span></summary><p class="text-muted mt-2">The customer pays a delivery fee, and 100% of it goes to the driver, plus every tip.</p></details>
+        <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Who answers when a customer complains?<span class="plus text-2xl text-accentink leading-none">+</span></summary><p class="text-muted mt-2"><span class="tbd">To be decided</span></p></details>
+        <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Do you take catering orders?<span class="plus text-2xl text-accentink leading-none">+</span></summary><p class="text-muted mt-2">Yes. Catering orders work the same way: 0% commission.</p></details>
+        <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Can I leave anytime?<span class="plus text-2xl text-accentink leading-none">+</span></summary><p class="text-muted mt-2">Yes. No cancellation fee.</p></details>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section id="start" class="py-16 border-t border-line text-center">
+      <h2 class="font-display font-extrabold text-4xl sm:text-5xl tracking-tight">Still have questions?</h2>
+      <p class="mt-3 text-muted">Talk to Jay, the founder. 15 minutes, no sales script.</p>
+      <div class="mt-7 flex flex-wrap justify-center gap-3">
+        <a href="#top" class="rounded-full bg-accent text-accentfg font-semibold px-6 py-3">Check founding seats</a>
+        <a href="#top" class="rounded-full border border-line bg-surface font-semibold px-6 py-3">Talk to Jay</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-5xl mx-auto py-8 text-sm text-muted border-t border-line flex flex-wrap justify-between gap-3">
+    <span class="font-display font-bold text-ink"><span class="text-accentink">Big</span>Shift</span>
+    <span>Fair delivery for independent restaurants and drivers</span>
+  </footer>
+</div>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+  const usd2 = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let per = 'day';
+  let seatFee = 0;
+  const DAYS_PER_MONTH = 365 / 12;
+
+  function calc() {
+    const raw = Math.max(0, parseFloat($('#cOrders').value) || 0);
+    const avg = Math.max(0, parseFloat($('#cAvg').value) || 0);
+    const rate = +$('#cRate').value / 100;
+    const fee = seatFee;
+    const ordersMonth = per === 'day' ? raw * DAYS_PER_MONTH : raw * 52 / 12;
+    const sales = ordersMonth * avg;
+    const big = sales * rate;
+    const ours = ordersMonth * fee;
+    const card = ordersMonth * (avg * 0.029 + 0.30);
+    const lose = Math.max(0, big - ours - card);
+    $('#cRateOut').textContent = Math.round(rate * 100) + '%';
+    $('#rRate').textContent = Math.round(rate * 100) + '%';
+    $('#rOrders').textContent = `${Math.round(ordersMonth).toLocaleString('en-US')} orders × ${usd2(avg)}`;
+    $('#rSales').textContent = usd(sales);
+    $('#rBig').textContent = '−' + usd(big);
+    $('#rFee').textContent = ours ? '−' + usd(ours) : '$0';
+    $('#rCard').textContent = '−' + usd(card);
+    $('#rMonth').textContent = usd(lose);
+    $('#rYear').textContent = usd(lose * 12);
+    $('#r5').textContent = usd(lose * 60);
+    $('#rWait').innerHTML = lose > 0 ? `Every month you wait costs you about <span class="text-accentink">${usd(lose)}</span>. Don't wait.` : '';
+    const oneBad = Math.max(1, Math.round(ordersMonth / 100));
+    const left = lose - oneBad * avg;
+    $('#rBad').innerHTML = ordersMonth < 1 ? '' :
+      `Even if <strong>1 in 100</strong> orders goes wrong and you pay for it (${oneBad} × ${usd2(avg)}), you still keep <strong class="text-accentink">${usd(Math.max(0, left))}</strong> more a month.`;
+  }
+  ['#cOrders', '#cAvg', '#cRate'].forEach(s => $(s).addEventListener('input', calc));
+  document.querySelectorAll('.tier').forEach(b => b.addEventListener('click', () => {
+    seatFee = +b.dataset.fee;
+    document.querySelectorAll('.tier').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    calc();
+  }));
+  document.querySelectorAll('.seg').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.per === per) return;
+    const v = parseFloat($('#cOrders').value) || 0;
+    per = b.dataset.per;
+    $('#cOrders').value = per === 'week' ? Math.round(v * 7) : Math.round(v / 7);
+    document.querySelectorAll('.seg').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    calc();
+  }));
+  calc();
+
+  // fixed example for the "goes wrong" section
+  (() => {
+    const orders = 100, avg = 30, big = orders * avg * 0.30, ours = 0;
+    $('#badExample').innerHTML = `Say you do ${orders} orders a month at $${avg} each. A 30% app takes about <strong>$${big}</strong>. BigShift takes <strong>$${ours}</strong>. Even if one order goes wrong and you cover the full $${avg}, you still save about <strong class="text-accentink">$${big - ours - avg}</strong> that month.`;
+  })();
+
+  // invite
+  $('#inviteBtn').addEventListener('click', () => {
+    const link = 'bigshiftco.com/join/capitol-hill?ref=bens-pho-house';
+    const m = $('#inviteMsg'); m.hidden = false;
+    const done = () => { m.textContent = 'Link copied: ' + link; };
+    try { navigator.clipboard.writeText(link).then(done, () => { m.textContent = link; }); } catch { m.textContent = link; }
+  });
+
+  // sample QR on slip
+  (function qr() {
+    const c = $('#qr'), x = c.getContext('2d'), n = 21, s = c.width / n;
+    x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#15211B';
+    let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const inF = (i < 8 && j < 8) || (i > n-9 && j < 8) || (i < 8 && j > n-9);
+      if (!inF && rnd() > 0.5) x.fillRect(i*s, j*s, s, s);
+    }
+    const f = (cx, cy) => { x.fillRect(cx*s, cy*s, 7*s, 7*s); x.clearRect((cx+1)*s, (cy+1)*s, 5*s, 5*s); x.fillRect((cx+2)*s, (cy+2)*s, 3*s, 3*s); };
+    f(0,0); f(n-7,0); f(0,n-7);
+  })();
+</script>
+</body>
+</html>

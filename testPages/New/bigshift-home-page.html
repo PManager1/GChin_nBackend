@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #fafaf9; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+<title>U-DO Founding Seats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg: 'var(--bg)', surface: 'var(--surface)', ink: 'var(--ink)', muted: 'var(--muted)',
+          line: 'var(--line)', accent: 'var(--accent)', accentfg: 'var(--accent-fg)',
+          hot: 'var(--hot)', paper: 'var(--paper)', tint: 'var(--tint)'
+        },
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          body: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+        }
+      }
+    }
+  }
+</script>
+<style>
+  /* Layout: kitchen-ticket motif. Hero = pitch + live seat lookup side by side; below, receipt-style proof, deal, promises, sign-up. */
+  :root {
+    --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+    --accent: #1E6E47; --accent-fg: #FFFFFF; --hot: #D9482B; --paper: #FBFAF4; --tint: #E3EEE6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+      --accent: #4CC08A; --accent-fg: #0C1510; --hot: #FF7A5C; --paper: #1D2821; --tint: #1F3328; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+    --accent: #4CC08A; --accent-fg: #0C1510; --hot: #FF7A5C; --paper: #1D2821; --tint: #1F3328; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
+  h1, h2, h3 { text-wrap: balance; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .ticket { background: var(--paper); border: 1px solid var(--line);
+    -webkit-mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x; }
+  .perf { border-top: 2px dashed var(--line); }
+  .seat { width: 100%; aspect-ratio: 1; border-radius: 6px; }
+  .seat.taken { background: var(--ink); }
+  .seat.open { background: transparent; border: 2px solid var(--accent); }
+  .seat.mine { background: var(--hot); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+</style>
+
+<title>BigShift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { bg:'var(--bg)', surface:'var(--surface)', ink:'var(--ink)', muted:'var(--muted)', line:'var(--line)',
+        accent:'var(--accent)', accentfg:'var(--accent-fg)', accentink:'var(--accent-ink)', hot:'var(--hot)', good:'var(--good)',
+        paper:'var(--paper)', tint:'var(--tint)', night:'var(--night)', nightfg:'var(--night-fg)', nightmuted:'var(--night-muted)', nightaccent:'var(--night-accent)', nightline:'var(--night-line)' },
+      fontFamily: {
+        display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        body: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] }
+    } }
+  }
+</script>
+<style>
+  /* Layout: editorial, Thiel-style. Dark hero with giant type; What / Why rows (big words left, dark panel right); three product scenes drawn in SVG; founding call; rally the block; FAQ; big footer. Green theme from bigshift-theme/tokens.json, plus fixed "night" panel tokens. */
+  :root {
+    --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+    --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --good: #1E6E47;
+    --paper: #FBFAF4; --tint: #E3EEE6;
+    --night: #0F1A14; --night-fg: #EEF3EF; --night-muted: #9AABA1; --night-accent: #5ED19A; --night-line: #26362D;
+    --map: #EEF2EA; --road: #FFFFFF; --block: #E1E8DD; --park: #CFE3D3; --water: #CFE0E6;
+    --shadow: rgba(21,33,27,.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+      --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --good: #4CC08A;
+      --paper: #1D2821; --tint: #1F3328;
+      --night: #0A110D; --night-fg: #EEF3EF; --night-muted: #9AABA1; --night-accent: #5ED19A; --night-line: #22312A;
+      --map: #16201A; --road: #26332B; --block: #1C2721; --park: #1E3326; --water: #18282E;
+      --shadow: rgba(0,0,0,.5); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+    --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --good: #4CC08A;
+    --paper: #1D2821; --tint: #1F3328;
+    --night: #0A110D; --night-fg: #EEF3EF; --night-muted: #9AABA1; --night-accent: #5ED19A; --night-line: #22312A;
+    --map: #16201A; --road: #26332B; --block: #1C2721; --park: #1E3326; --water: #18282E;
+    --shadow: rgba(0,0,0,.5); color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 17px; }
+  h1, h2, h3 { text-wrap: balance; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .eyebrow { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
+  .arrow-link .arr { transition: transform .2s ease; }
+  .arrow-link:hover .arr { transform: translateX(10px); }
+  .ticket { background: var(--paper); border: 1px solid var(--line); box-shadow: 0 40px 70px -45px var(--shadow);
+    -webkit-mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x;
+            mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x; }
+  .perf { border-top: 2px dashed var(--line); }
+  /* map drawing */
+  .m-bg { fill: var(--map); } .m-block { fill: var(--block); } .m-park { fill: var(--park); } .m-water { fill: var(--water); }
+  .m-road { stroke: var(--road); fill: none; stroke-linecap: round; }
+  .m-route { stroke: var(--accent); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .m-route-ghost { stroke: var(--accent); opacity: .25; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .m-pin { fill: var(--accent); } .m-pin-ring { fill: var(--accent); opacity: .18; }
+  .m-ink { fill: var(--ink); } .m-surface { fill: var(--surface); } .m-fg { fill: var(--accent-fg); }
+  .m-label { fill: var(--ink); font: 600 10px Figtree, system-ui, sans-serif; }
+  .m-label-fg { fill: var(--accent-fg); font: 700 10px Figtree, system-ui, sans-serif; }
+  .frame { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 50px 90px -50px var(--shadow), 0 2px 6px -2px var(--shadow); }
+  .phone { background: #0B0F0D; border-radius: 52px; padding: 12px; box-shadow: 0 60px 100px -50px var(--shadow), inset 0 0 0 1.5px #2A322D; }
+  .phone-screen { border-radius: 40px; overflow: hidden; background: var(--surface); position: relative; }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] .plus { transform: rotate(45deg); }
+  .plus { transition: transform .2s; }
+  @keyframes pulse-ring { 0% { transform: scale(.6); opacity: .5 } 100% { transform: scale(2.2); opacity: 0 } }
+  .pulse { transform-origin: center; transform-box: fill-box; animation: pulse-ring 2.2s ease-out infinite; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } .arrow-link .arr, .plus { transition: none; } }
+</style>
+
+</head>
+<body>
+<!-- HERO -->
+<header class="bg-night text-nightfg px-4 sm:px-6">
+  <nav class="max-w-7xl mx-auto flex items-center justify-between py-7">
+    <a href="#top" class="font-display font-extrabold text-2xl sm:text-[28px] tracking-tight"><span class="text-nightaccent">Big</span>Shift</a>
+    <div class="flex items-center gap-6 sm:gap-10 text-[15px]">
+      <a href="#why" class="hidden md:inline text-nightmuted hover:text-nightfg">Why</a>
+      <a href="#app" class="hidden md:inline text-nightmuted hover:text-nightfg">The app</a>
+      <a href="#faq" class="hidden md:inline text-nightmuted hover:text-nightfg">FAQ</a>
+      <a href="#founding" class="rounded-full border border-nightline px-5 py-2.5 font-semibold hover:border-nightaccent">For restaurants</a>
+    </div>
+  </nav>
+
+  <section id="top" class="max-w-7xl mx-auto pt-16 sm:pt-28 pb-20 sm:pb-28">
+    <h1 class="font-display font-bold text-[44px] sm:text-[76px] lg:text-[104px] leading-[0.98] tracking-[-0.03em] max-w-[1100px]">
+      Delivery apps take up to 30% of every order. <span class="text-nightaccent">We take $1.</span>
+    </h1>
+    <p class="mt-10 font-mono text-[15px] sm:text-base leading-[1.85] text-nightmuted max-w-[620px]">
+      BigShift is food delivery for independent restaurants. Restaurants pay <span class="text-nightfg">0% commission</span>. Customers pay a <span class="text-nightfg">flat $1</span>. Drivers keep <span class="text-nightfg">every dollar</span> of the delivery fee and tip.
+    </p>
+    <div class="mt-16 sm:mt-24 flex flex-col sm:flex-row sm:items-end gap-10 sm:gap-16">
+      <a href="#founding" class="arrow-link group border-t-2 border-nightfg pt-4 w-[260px] sm:w-[320px] flex items-center justify-between">
+        <span class="text-2xl sm:text-[30px] font-light">I own a restaurant</span>
+        <svg class="arr w-5 h-5" viewBox="0 0 17 14" fill="currentColor"><path d="m16 7 .354-.354.353.354-.353.354zM1 7.5a.5.5 0 0 1 0-1zM10.354.646l6 6-.708.708-6-6zm6 6.708-6 6-.708-.708 6-6zM16 7.5H1v-1h15z"/></svg>
+      </a>
+      <div class="flex gap-10 text-lg">
+        <a href="#why-drivers" class="arrow-link border-t border-nightline pt-3 w-[150px] flex items-center justify-between text-nightmuted hover:text-nightfg">I drive <span class="arr">→</span></a>
+        <a href="#why-customers" class="arrow-link border-t border-nightline pt-3 w-[150px] flex items-center justify-between text-nightmuted hover:text-nightfg">I order food <span class="arr">→</span></a>
+      </div>
+    </div>
+  </section>
+</header>
+
+<main>
+  <!-- WHAT -->
+  <section class="border-b border-line px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
+      <h2 class="font-display text-[30px] sm:text-[34px] font-medium">What</h2>
+      <p class="text-[24px] sm:text-[34px] leading-[1.4] tracking-[-0.01em] max-w-[1000px]">
+        BigShift is a delivery network built for the restaurants on your block, not for Wall Street. We charge a flat dollar per order and nothing else. The restaurant keeps its money, the driver keeps the delivery fee and tip, and you pay what's on the menu.
+      </p>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why" class="px-4 sm:px-6">
+    <h2 class="max-w-7xl mx-auto font-display text-[30px] sm:text-[34px] font-medium pt-20 lg:pt-36 pb-6 sm:pb-10">Why</h2>
+
+    <div class="max-w-7xl mx-auto border-b border-line">
+      <div class="grid lg:grid-cols-2 gap-y-10 pb-16 lg:pb-24">
+        <div class="lg:pr-16 lg:pt-10">
+          <p class="font-mono text-sm text-muted">01 · Restaurants</p>
+          <p class="font-display font-bold text-[48px] sm:text-[72px] lg:text-[96px] leading-[1.02] tracking-[-0.03em] mt-8">Keep what you cook.</p>
+        </div>
+        <div class="bg-night text-nightfg rounded-3xl lg:rounded-none p-8 sm:p-14">
+          <p class="font-mono text-sm text-nightmuted">01</p>
+          <p class="font-display font-bold text-[56px] sm:text-[80px] leading-none mt-8 tnum">0%</p>
+          <p class="text-xl sm:text-2xl mt-2">commission. Not 15%. Not 30%.</p>
+          <p class="text-[17px] leading-[1.8] text-nightmuted mt-10 max-w-lg">The big apps take up to 30% of every order. That's 40% of your profit. BigShift takes nothing from the restaurant. You pay card processing, like any card sale in your store, and that's it.</p>
+          <a href="#founding" class="arrow-link inline-flex items-center gap-3 mt-10 border-b border-nightfg pb-1 font-semibold">See the owner deal <span class="arr">→</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="why-drivers" class="max-w-7xl mx-auto border-b border-line">
+      <div class="grid lg:grid-cols-2 gap-y-10 py-16 lg:py-24">
+        <div class="lg:pr-16 lg:pt-10">
+          <p class="font-mono text-sm text-muted">02 · Drivers</p>
+          <p class="font-display font-bold text-[48px] sm:text-[72px] lg:text-[96px] leading-[1.02] tracking-[-0.03em] mt-8">Paid like it matters.</p>
+        </div>
+        <div class="bg-night text-nightfg rounded-3xl lg:rounded-none p-8 sm:p-14">
+          <p class="font-mono text-sm text-nightmuted">02</p>
+          <p class="font-display text-[34px] sm:text-[44px] leading-[1.15] mt-8">"Base pay on the big apps can be as low as $2 a trip."</p>
+          <p class="text-[17px] leading-[1.8] text-nightmuted mt-10 max-w-lg">Gas keeps going up. The pay doesn't. At BigShift, we set delivery pay by distance and time, and drivers keep 100% of the delivery fee and 100% of every tip. No games, no hidden cuts.</p>
+          <a href="#faq" class="arrow-link inline-flex items-center gap-3 mt-10 border-b border-nightfg pb-1 font-semibold">Drive with BigShift <span class="arr">→</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div id="why-customers" class="max-w-7xl mx-auto border-b border-line">
+      <div class="grid lg:grid-cols-2 gap-y-10 py-16 lg:py-24">
+        <div class="lg:pr-16 lg:pt-10">
+          <p class="font-mono text-sm text-muted">03 · Customers</p>
+          <p class="font-display font-bold text-[48px] sm:text-[72px] lg:text-[96px] leading-[1.02] tracking-[-0.03em] mt-8">Pay what's on the menu.</p>
+        </div>
+        <div class="bg-night text-nightfg rounded-3xl lg:rounded-none p-8 sm:p-14">
+          <p class="font-mono text-sm text-nightmuted">03</p>
+          <p class="font-display font-bold text-[56px] sm:text-[80px] leading-none mt-8 tnum">$1</p>
+          <p class="text-xl sm:text-2xl mt-2">service fee. Flat. Every order.</p>
+          <p class="text-[17px] leading-[1.8] text-nightmuted mt-10 max-w-lg">No percentage service fees that grow with your order. We ask every restaurant to keep its in-store prices, and with no commission to cover, they can. Look for the "In-store prices" badge.</p>
+          <a href="#receipt" class="arrow-link inline-flex items-center gap-3 mt-10 border-b border-nightfg pb-1 font-semibold">See a receipt <span class="arr">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 40% -->
+  <section class="px-4 sm:px-6 border-b border-line">
+    <div class="max-w-7xl mx-auto py-24 lg:py-40">
+      <p class="eyebrow text-accentink">The real number</p>
+      <h2 class="font-display font-bold text-[52px] sm:text-[88px] lg:text-[120px] leading-[0.95] tracking-[-0.035em] mt-8 max-w-[1150px]">They take 40% of your profit. <span class="text-accentink">It's time we take it back.</span></h2>
+      <p class="font-mono text-[15px] leading-[1.85] text-muted mt-10 max-w-[640px]">That's over 40% of your gross profit, what's left after food costs. On a $30 order you clear about $1.50. They take $9.</p>
+    </div>
+  </section>
+
+  <!-- TOGETHER -->
+  <section id="unite" class="px-4 sm:px-6 border-b border-line">
+    <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
+      <h2 class="font-display text-[30px] sm:text-[34px] font-medium">Together</h2>
+      <div class="min-w-0">
+        <p class="font-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">One restaurant can't keep a driver busy. Ten can.</p>
+        <p class="text-lg sm:text-xl leading-[1.8] text-muted mt-10 max-w-2xl">A driver needs steady orders all night. If you're the only restaurant on BigShift, your driver waits, then goes back to DoorDash. When the restaurants on your block share the same drivers, every driver stays busy and your food goes out fast. Alone, we pay their 30%. Together, we don't. Our unity is our strength.</p>
+        <div class="mt-14 border-t border-line pt-10 max-w-3xl">
+          <p class="font-mono text-sm text-muted">"But the apps bring us customers."</p>
+          <p class="font-display font-bold text-[28px] sm:text-[36px] leading-[1.15] mt-4">When everyone on social media is talking about BigShift, guess where your customers order now?</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATERING -->
+  <section id="catering" class="bg-night text-nightfg px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto py-24 lg:py-36 grid lg:grid-cols-[1.2fr_1fr] gap-14 items-end">
+      <div>
+        <p class="eyebrow text-nightaccent">Catering</p>
+        <h2 class="font-display font-bold text-[44px] sm:text-[72px] lg:text-[88px] leading-[1] tracking-[-0.03em] mt-8">Now they want your catering too.</h2>
+      </div>
+      <div>
+        <p class="text-lg sm:text-xl leading-[1.8] text-nightmuted">Uber is buying ezCater, the biggest catering app, for $2.3 billion. Catering orders are your biggest orders. Who do you think pays back $2.3 billion?</p>
+        <p class="text-lg sm:text-xl leading-[1.8] mt-6">BigShift takes catering orders too, at 0% commission. We need our own juggernaut. This is it.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE APP -->
+  <section id="app" class="px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto pt-20 lg:pt-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
+      <h2 class="font-display text-[30px] sm:text-[34px] font-medium">The app</h2>
+      <p class="text-[24px] sm:text-[34px] leading-[1.4] tracking-[-0.01em] max-w-[900px]">Built for the kitchen, the driver, and the person waiting at the door.</p>
+    </div>
+
+    <!-- Scene 1: control -->
+    <div class="max-w-7xl mx-auto grid lg:grid-cols-[0.8fr_1.4fr] gap-12 lg:gap-16 items-center py-20 lg:py-32 border-b border-line">
+      <div class="min-w-0">
+        <p class="eyebrow text-accentink">For restaurants</p>
+        <h3 class="font-display font-bold text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.02em] mt-5">You're in control.</h3>
+        <p class="text-lg leading-[1.8] text-muted mt-6 max-w-md">Every order and every driver on one live map. Pause orders when the kitchen is slammed. Choose who carries your food.</p>
+      </div>
+      <!-- Dashboard mockup -->
+      <div class="min-w-0">
+        <div class="frame rounded-2xl overflow-hidden">
+          <div class="flex items-center gap-2 px-4 h-10 border-b border-line">
+            <span class="w-2.5 h-2.5 rounded-full bg-line"></span><span class="w-2.5 h-2.5 rounded-full bg-line"></span><span class="w-2.5 h-2.5 rounded-full bg-line"></span>
+            <span class="ml-3 font-mono text-[11px] text-muted truncate">bigshiftco.com/kitchen</span>
+          </div>
+          <div class="grid sm:grid-cols-[230px_1fr]">
+            <div class="border-b sm:border-b-0 sm:border-r border-line p-4 flex flex-col gap-3 text-[13px]">
+              <div class="flex items-center justify-between">
+                <span class="font-display font-bold text-base">Ben's Pho House</span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl bg-tint px-3 py-2">
+                <span class="font-semibold">Taking orders</span>
+                <span class="w-9 h-5 rounded-full bg-accent relative"><span class="absolute right-0.5 top-0.5 w-4 h-4 rounded-full bg-surface"></span></span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div><div class="font-display font-bold text-lg tnum">38</div><div class="text-[10px] text-muted">orders</div></div>
+                <div><div class="font-display font-bold text-lg tnum">6</div><div class="text-[10px] text-muted">drivers</div></div>
+                <div><div class="font-display font-bold text-lg tnum">24m</div><div class="text-[10px] text-muted">avg time</div></div>
+              </div>
+              <div class="eyebrow text-[10px] text-muted mt-1">Live orders</div>
+              <div class="flex flex-col divide-y divide-[var(--line)]">
+                <div class="py-2 flex justify-between gap-2"><div><div class="font-semibold">#4471 · Marcus</div><div class="text-muted text-[11px]">2 × Pho Tai, Spring rolls</div></div><span class="self-start rounded-full bg-accent text-accentfg text-[10px] font-bold px-2 py-0.5">On the way</span></div>
+                <div class="py-2 flex justify-between gap-2"><div><div class="font-semibold">#4472 · Dana</div><div class="text-muted text-[11px]">Banh mi, Iced coffee</div></div><span class="self-start rounded-full border border-line text-[10px] font-bold px-2 py-0.5">Pickup 2m</span></div>
+                <div class="py-2 flex justify-between gap-2"><div><div class="font-semibold">#4473 · Leo</div><div class="text-muted text-[11px]">Bun cha, Pho Ga</div></div><span class="self-start rounded-full bg-tint text-accentink text-[10px] font-bold px-2 py-0.5">Cooking</span></div>
+              </div>
+            </div>
+            <div class="relative min-w-0">
+              <svg viewBox="0 0 520 380" class="w-full h-auto block" role="img" aria-label="Map of live drivers around the restaurant">
+                <rect class="m-bg" width="520" height="380"/>
+                <path class="m-water" d="M0 300 C80 280 140 330 230 320 S380 360 520 330 V380 H0Z"/>
+                <rect class="m-park" x="320" y="40" width="120" height="80" rx="10"/>
+                <g class="m-block">
+                  <rect x="20" y="20" width="110" height="70" rx="6"/><rect x="150" y="20" width="150" height="70" rx="6"/><rect x="460" y="20" width="60" height="100" rx="6"/>
+                  <rect x="20" y="110" width="110" height="80" rx="6"/><rect x="150" y="110" width="70" height="80" rx="6"/><rect x="240" y="110" width="60" height="80" rx="6"/><rect x="320" y="140" width="190" height="50" rx="6"/>
+                  <rect x="20" y="210" width="200" height="70" rx="6"/><rect x="240" y="210" width="120" height="70" rx="6"/><rect x="380" y="210" width="130" height="70" rx="6"/>
+                </g>
+                <g class="m-road" stroke-width="8"><path d="M0 100 H520"/><path d="M0 200 H520"/><path d="M140 0 V300"/><path d="M310 0 V320"/><path d="M230 100 V200"/><path d="M450 0 V200"/></g>
+                <path class="m-road" stroke-width="12" d="M0 345 L520 250"/>
+                <path class="m-route" stroke-width="4" d="M230 150 V200 H310 V100 H450"/>
+                <!-- restaurant -->
+                <g transform="translate(230 150)"><circle class="m-pin-ring pulse" r="14"/><circle class="m-ink" r="11"/><path d="M-4 -4 V4 M-1 -4 V4 M3 -4 C1 -2 1 1 3 2 V4" stroke="var(--bg)" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>
+                <!-- drivers -->
+                <g transform="translate(450 100)"><circle class="m-pin" r="13"/><text class="m-label-fg" text-anchor="middle" dy="3.5">MA</text></g>
+                <g transform="translate(140 60)"><circle class="m-surface" r="13" stroke="var(--accent)" stroke-width="2"/><text class="m-label" text-anchor="middle" dy="3.5">DJ</text></g>
+                <g transform="translate(60 200)"><circle class="m-surface" r="13" stroke="var(--accent)" stroke-width="2"/><text class="m-label" text-anchor="middle" dy="3.5">SK</text></g>
+                <g transform="translate(380 200)"><circle class="m-surface" r="13" stroke="var(--accent)" stroke-width="2"/><text class="m-label" text-anchor="middle" dy="3.5">RT</text></g>
+                <g transform="translate(310 260)"><circle class="m-surface" r="13" stroke="var(--accent)" stroke-width="2"/><text class="m-label" text-anchor="middle" dy="3.5">AL</text></g>
+                <g transform="translate(190 100)"><circle class="m-surface" r="13" stroke="var(--accent)" stroke-width="2"/><text class="m-label" text-anchor="middle" dy="3.5">PN</text></g>
+                <!-- tooltip -->
+                <g transform="translate(330 46)"><rect class="m-surface" width="150" height="38" rx="10" stroke="var(--line)"/><text class="m-label" x="12" y="16">Marcus · #4471</text><text x="12" y="30" style="fill:var(--muted);font:500 9.5px Figtree,system-ui,sans-serif">0.8 mi away · 4 min</text></g>
+              </svg>
+              <div class="absolute left-3 bottom-3 rounded-full bg-surface border border-line px-3 py-1 text-[11px] font-semibold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-accent"></span>6 drivers online</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scene 2: tracking -->
+    <div class="max-w-7xl mx-auto grid lg:grid-cols-[1.2fr_0.8fr] gap-12 lg:gap-16 items-center py-20 lg:py-32 border-b border-line">
+      <div class="order-2 lg:order-1 flex justify-center min-w-0">
+        <div class="phone w-[290px] sm:w-[320px] max-w-full">
+          <div class="phone-screen aspect-[9/19.2]">
+            <svg viewBox="0 0 300 640" class="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect class="m-bg" width="300" height="640"/>
+              <rect class="m-park" x="170" y="120" width="110" height="90" rx="10"/>
+              <g class="m-block">
+                <rect x="10" y="60" width="70" height="90" rx="6"/><rect x="95" y="60" width="60" height="90" rx="6"/>
+                <rect x="10" y="170" width="145" height="80" rx="6"/><rect x="170" y="230" width="120" height="60" rx="6"/>
+                <rect x="10" y="270" width="70" height="90" rx="6"/><rect x="95" y="270" width="60" height="90" rx="6"/><rect x="170" y="310" width="120" height="70" rx="6"/>
+                <rect x="10" y="380" width="145" height="70" rx="6"/><rect x="170" y="400" width="120" height="60" rx="6"/>
+              </g>
+              <g class="m-road" stroke-width="9"><path d="M0 160 H300"/><path d="M0 260 H300"/><path d="M0 370 H300"/><path d="M88 0 V470"/><path d="M162 0 V470"/></g>
+              <path class="m-route-ghost" stroke-width="6" d="M88 110 V260 H162 V370 H240"/>
+              <path id="trackPath" class="m-route" stroke-width="6" d="M88 110 V260 H162 V370 H240"/>
+              <!-- home -->
+              <g transform="translate(240 370)"><circle class="m-pin-ring pulse" r="16"/><circle class="m-ink" r="12"/><path d="M-5 1 L0 -4 L5 1 V5 H-5Z" fill="var(--bg)"/></g>
+              <!-- driver -->
+              <g id="car"><circle class="m-pin" r="13"/><path d="M-5 2 h10 v-3 l-2 -3 h-6 l-2 3z" class="m-fg"/></g>
+            </svg>
+            <!-- status bar -->
+            <div class="absolute top-0 inset-x-0 flex justify-between items-center px-7 pt-3 text-[11px] font-semibold text-ink"><span class="tnum">7:42</span><span class="w-20 h-5 rounded-full bg-black/90"></span><span>5G</span></div>
+            <!-- bottom sheet -->
+            <div class="absolute bottom-0 inset-x-0 bg-surface rounded-t-[28px] px-5 pt-3 pb-6 shadow-[0_-12px_30px_-12px_var(--shadow)]">
+              <div class="mx-auto w-10 h-1 rounded-full bg-line"></div>
+              <div class="flex items-baseline justify-between mt-3">
+                <div class="font-display font-bold text-[22px] leading-none">Arriving in <span id="eta" class="tnum">6</span> min</div>
+              </div>
+              <div class="text-[12px] text-muted mt-1">Ben's Pho House · Order #4471</div>
+              <div class="grid grid-cols-4 gap-1.5 mt-3"><span class="h-1.5 rounded-full bg-accent"></span><span class="h-1.5 rounded-full bg-accent"></span><span class="h-1.5 rounded-full bg-accent"></span><span class="h-1.5 rounded-full bg-line"></span></div>
+              <div class="flex items-center gap-3 mt-4">
+                <span class="w-10 h-10 rounded-full bg-tint text-accentink font-display font-bold grid place-items-center">M</span>
+                <div class="flex-1 min-w-0"><div class="text-[13px] font-semibold">Marcus</div><div class="text-[11px] text-muted">Gray Prius · keeps 100% of your tip</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="order-1 lg:order-2 min-w-0">
+        <p class="eyebrow text-accentink">For customers</p>
+        <h3 class="font-display font-bold text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.02em] mt-5">Watch it come to your door.</h3>
+        <p class="text-lg leading-[1.8] text-muted mt-6 max-w-md">Live tracking from the kitchen to your street. You see your driver, your time, and exactly where your money goes.</p>
+      </div>
+    </div>
+
+    <!-- Scene 3: receipt -->
+    <div id="receipt" class="max-w-7xl mx-auto py-20 lg:py-32 border-b border-line">
+      <div class="max-w-2xl">
+        <p class="eyebrow text-accentink">The honest receipt</p>
+        <h3 class="font-display font-bold text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.02em] mt-5">Same meal. Two receipts.</h3>
+        <p class="text-lg leading-[1.8] text-muted mt-6">A $30 meal from a neighborhood restaurant, ordered two ways.</p>
+      </div>
+      <div class="mt-14 grid md:grid-cols-2 gap-8 lg:gap-14 max-w-5xl">
+        <div class="ticket rounded-b-2xl px-7 sm:px-9 pt-10 pb-8 font-mono text-[14px]">
+          <div class="text-center font-semibold tracking-[0.2em] text-muted">TYPICAL DELIVERY APP</div>
+          <div class="text-center text-[11px] text-muted mt-1">Example</div>
+          <div class="perf my-6"></div>
+          <div class="grid gap-3 tnum">
+            <div class="flex justify-between gap-3"><span>Food (app menu prices)</span><span>$34.50</span></div>
+            <div class="flex justify-between gap-3 text-hot"><span class="pl-4">incl. menu markup</span><span>+$4.50</span></div>
+            <div class="flex justify-between gap-3 text-hot"><span>Service fee (15%)</span><span>$5.18</span></div>
+            <div class="flex justify-between gap-3"><span>Delivery fee</span><span>$2.99</span></div>
+          </div>
+          <div class="perf my-6"></div>
+          <div class="flex justify-between font-semibold text-lg tnum"><span>Total before tip</span><span>$42.67</span></div>
+          <p class="font-body text-[13px] text-muted mt-5">Restaurant also pays up to 30% commission.</p>
+        </div>
+        <div class="ticket rounded-b-2xl px-7 sm:px-9 pt-10 pb-8 font-mono text-[14px]" style="box-shadow: 0 0 0 2px var(--accent), 0 40px 70px -45px var(--shadow)">
+          <div class="text-center font-semibold tracking-[0.2em]"><span class="text-accentink">BIG</span>SHIFT</div>
+          <div class="text-center text-[11px] text-muted mt-1">Example</div>
+          <div class="perf my-6"></div>
+          <div class="grid gap-3 tnum">
+            <div class="flex justify-between gap-3"><span>Food (in-store prices)</span><span>$30.00</span></div>
+            <div class="flex justify-between gap-3 text-accentink"><span class="pl-4">menu markup</span><span>$0.00</span></div>
+            <div class="flex justify-between gap-3 text-accentink"><span>Service fee (flat)</span><span>$1.00</span></div>
+            <div class="flex justify-between gap-3"><span>Delivery fee · 100% to driver</span><span>$4.99</span></div>
+          </div>
+          <div class="perf my-6"></div>
+          <div class="flex justify-between font-semibold text-lg tnum"><span>Total before tip</span><span class="text-accentink">$35.99</span></div>
+          <p class="font-body text-[13px] text-muted mt-5">Restaurant pays 0% commission.</p>
+        </div>
+      </div>
+      <p class="text-[13px] text-muted mt-8 max-w-3xl">Example numbers for illustration. Big app fees, markups and delivery fees vary by restaurant, plan, time and city. BigShift delivery fees are set by distance.</p>
+    </div>
+  </section>
+
+  <!-- FOUNDING -->
+  <section id="founding" class="px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
+      <h2 class="font-display text-[30px] sm:text-[34px] font-medium">Now</h2>
+      <div class="min-w-0">
+        <p class="font-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">No reviews yet. We're just getting started, and we're looking for our first restaurants.</p>
+        <p class="text-lg sm:text-xl leading-[1.8] text-muted mt-10 max-w-2xl">Every zip code has 15 founding seats. The first seats cost the least, and the price goes up as they fill. Whatever you lock in stays yours for life, written into your contract.</p>
+        <div class="mt-12 grid grid-cols-2 lg:grid-cols-4 border-y border-line divide-x divide-[var(--line)] max-w-4xl">
+          <div class="py-6 pr-6"><div class="font-mono text-xs text-muted">Seats 1–5</div><div class="font-display font-bold text-4xl sm:text-5xl text-accentink mt-2">0%</div><div class="text-sm text-muted mt-1">for life</div></div>
+          <div class="py-6 px-6"><div class="font-mono text-xs text-muted">Seats 6–10</div><div class="font-display font-bold text-4xl sm:text-5xl mt-2 tnum">25¢</div><div class="text-sm text-muted mt-1">per order, for life</div></div>
+          <div class="py-6 px-6 border-t lg:border-t-0 border-line"><div class="font-mono text-xs text-muted">Seats 11–15</div><div class="font-display font-bold text-4xl sm:text-5xl mt-2 tnum">50¢</div><div class="text-sm text-muted mt-1">per order, for life</div></div>
+          <div class="py-6 px-6 border-t lg:border-t-0 border-line"><div class="font-mono text-xs text-muted">After that</div><div class="font-display font-bold text-4xl sm:text-5xl mt-2 tnum">≤ $1</div><div class="text-sm text-muted mt-1">never more</div></div>
+        </div>
+        <p class="font-display font-bold text-2xl sm:text-3xl leading-snug mt-12 max-w-3xl">Don't wait. Every month you wait, the big apps keep about <span class="text-accentink tnum">$4,763</span> of your money.</p>
+        <p class="text-sm text-muted mt-2">Example: 20 orders a day, $30 average, 30% commission.</p>
+        <p class="text-lg leading-[1.8] text-muted mt-10 max-w-2xl"><span class="text-ink font-semibold">Claiming your seat is step one. Earning it is step two.</span> Within 30 days, get 5 active drivers, bring in one restaurant near you, and finish your first 10 deliveries.</p>
+        <div class="mt-12 flex flex-wrap gap-4">
+          <a href="#founding" class="rounded-full bg-accent text-accentfg font-semibold px-7 py-4 text-lg">See founding seats</a>
+          <a href="#rally" class="rounded-full border border-line bg-surface font-semibold px-7 py-4 text-lg">Talk to Jay</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RALLY -->
+  <section id="rally" class="bg-night text-nightfg px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto py-24 lg:py-40 grid lg:grid-cols-[1.3fr_1fr] gap-14 items-end">
+      <div>
+        <p class="eyebrow text-nightaccent">Wanted: one owner per block</p>
+        <h2 class="font-display font-bold text-[44px] sm:text-[72px] lg:text-[88px] leading-[1] tracking-[-0.03em] mt-8">Are you the owner everyone on the block calls?</h2>
+      </div>
+      <div>
+        <p class="text-lg sm:text-xl leading-[1.8] text-nightmuted">This is a movement, and every movement starts with one person. If other owners listen when you talk, bring five of them with you. One restaurant can't change delivery. A block of them can.</p>
+        <p class="text-lg sm:text-xl leading-[1.8] mt-6">Zone leaders get our best deal, for life, and a direct line to Jay.</p>
+        <a href="#founding" class="arrow-link mt-10 inline-flex items-center gap-4 border-t-2 border-nightfg pt-4 w-[280px] justify-between text-2xl font-light">Lead your block <span class="arr">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
+      <h2 class="font-display text-[30px] sm:text-[34px] font-medium">FAQ</h2>
+      <div class="flex flex-col divide-y divide-[var(--line)] border-y border-line max-w-4xl">
+        <details class="py-6" open><summary class="flex justify-between items-center gap-6 text-xl sm:text-2xl font-medium">What does BigShift cost me as a customer?<span class="plus text-3xl text-accentink leading-none">+</span></summary><p class="text-lg leading-[1.8] text-muted mt-4">A flat $1 service fee per order, plus a delivery fee that goes 100% to your driver. Tipping is up to you, and every cent of the tip goes to the driver too.</p></details>
+        <details class="py-6"><summary class="flex justify-between items-center gap-6 text-xl sm:text-2xl font-medium">Are menu prices marked up?<span class="plus text-3xl text-accentink leading-none">+</span></summary><p class="text-lg leading-[1.8] text-muted mt-4">We ask every restaurant to keep its in-store prices. Restaurants pay us no commission, so they have no reason to mark up. Look for the "In-store prices" badge.</p></details>
+        <details class="py-6"><summary class="flex justify-between items-center gap-6 text-xl sm:text-2xl font-medium">What does it cost restaurants?<span class="plus text-3xl text-accentink leading-none">+</span></summary><p class="text-lg leading-[1.8] text-muted mt-4">0% commission. Restaurants only pay card processing, like any card sale in their store. Full details are on the owner page.</p></details>
+        <details class="py-6"><summary class="flex justify-between items-center gap-6 text-xl sm:text-2xl font-medium">How do drivers get paid?<span class="plus text-3xl text-accentink leading-none">+</span></summary><p class="text-lg leading-[1.8] text-muted mt-4">We set delivery pay by distance and time. Drivers keep 100% of the delivery fee and 100% of tips.</p></details>
+        <details class="py-6"><summary class="flex justify-between items-center gap-6 text-xl sm:text-2xl font-medium">Where do you deliver?<span class="plus text-3xl text-accentink leading-none">+</span></summary><p class="text-lg leading-[1.8] text-muted mt-4">Anywhere restaurants come together. Your area goes live once enough restaurants close to each other have joined. Invite the owners around you with your link, and you can launch your block.</p></details>
+        <details class="py-6"><summary class="flex justify-between items-center gap-6 text-xl sm:text-2xl font-medium">Do you take catering orders?<span class="plus text-3xl text-accentink leading-none">+</span></summary><p class="text-lg leading-[1.8] text-muted mt-4">Yes. Catering orders work the same way: 0% commission for the restaurant.</p></details>
+        <details class="py-6"><summary class="flex justify-between items-center gap-6 text-xl sm:text-2xl font-medium">So how does BigShift make money?<span class="plus text-3xl text-accentink leading-none">+</span></summary><p class="text-lg leading-[1.8] text-muted mt-4">The $1 service fee. That's our whole cut. We keep the company small and the software efficient, so a dollar an order is enough.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- FOOTER -->
+<footer class="bg-tint px-4 sm:px-6">
+  <div class="max-w-7xl mx-auto py-20 grid sm:grid-cols-2 gap-14">
+    <div class="flex flex-col gap-5">
+      <h3 class="font-display text-[30px] font-medium">Contact</h3>
+      <span class="text-2xl border-b border-line w-fit select-all">hello@bigshiftco.com</span>
+      <p class="text-muted">Anywhere restaurants come together</p>
+    </div>
+    <div class="flex flex-col gap-3">
+      <h3 class="font-display text-[30px] font-medium mb-2">Navigate</h3>
+      <a href="#founding" class="text-xl border-b border-line w-fit hover:text-accentink">For restaurants</a>
+      <a href="#why-drivers" class="text-xl border-b border-line w-fit hover:text-accentink">Drive with BigShift</a>
+      <a href="#faq" class="text-xl border-b border-line w-fit hover:text-accentink">FAQ</a>
+    </div>
+  </div>
+  <div class="max-w-7xl mx-auto pb-10 flex flex-wrap justify-between gap-3 text-sm text-muted">
+    <span class="font-display font-extrabold text-ink text-lg"><span class="text-accentink">Big</span>Shift</span>
+    <span>Fair delivery for independent restaurants and drivers</span>
+  </div>
+</footer>
+
+<script>
+  // Drive the car along the route in the phone mockup, and count the ETA down.
+  (function () {
+    const path = document.getElementById('trackPath');
+    const car = document.getElementById('car');
+    const eta = document.getElementById('eta');
+    if (!path || !car) return;
+    const len = path.getTotalLength();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const place = t => { const p = path.getPointAtLength(len * t); car.setAttribute('transform', `translate(${p.x} ${p.y})`); };
+    const trimRoute = t => { path.style.strokeDasharray = len; path.style.strokeDashoffset = -len * t; };
+    if (still) { place(0.55); trimRoute(0.55); eta.textContent = 3; return; }
+    const DURATION = 14000; let start = null;
+    function frame(ts) {
+      if (start === null) start = ts;
+      const t = ((ts - start) % DURATION) / DURATION;
+      const eased = t < 0.92 ? t / 0.92 : 1;
+      place(eased); trimRoute(eased);
+      eta.textContent = Math.max(1, Math.ceil(6 * (1 - eased)));
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
