@@ -620,11 +620,16 @@ defmodule Udo.Orders do
   the house. A line Google can't give (error, timeout) is nil: the app draws none.
   Only online workers; mock orders only for testers. Never logs the points.
 
-  The worker who took the order, while it's active (on their way to the store, PickupScreen),
-  gets only the driver → store line: 10 Google lookups per order per hour, counted only when
-  Google is really asked.
+  The worker who took the order, while it's active, gets their own lines:
 
-  `{:ok, %{driver_to_store:, driver_to_store_mi:, store_to_customer:}}` or
+    * picking (on the way to the store, PickupScreen): driver → store
+    * picked or in transit (DeliverFor): driver → customer, to the real delivery spot
+      (the address is theirs to see from picked on); mock orders get it right away
+
+  Each leg has its own budget of 10 Google lookups per order per hour, counted only when
+  Google is really asked, so retries on the way to the store can't use up the delivery line.
+
+  `{:ok, %{driver_to_store:, driver_to_store_mi:, store_to_customer:, driver_to_customer:, driver_to_customer_mi:}}` or
   `{:error, :not_found | :offer_taken | :not_online | :rate_limited}`.
   """
   def offer_route(order_id, worker, worker_point) do
@@ -637,23 +642,48 @@ defmodule Udo.Orders do
     end
   end
 
-  @no_route %{driver_to_store: nil, driver_to_store_mi: nil, store_to_customer: nil}
+  @no_route %{
+    driver_to_store: nil,
+    driver_to_store_mi: nil,
+    store_to_customer: nil,
+    driver_to_customer: nil,
+    driver_to_customer_mi: nil
+  }
 
   defp pickup_route(_order, _worker, nil), do: {:ok, @no_route}
 
   defp pickup_route(order, worker, worker_point) do
     store = pickup_location(order)
 
-    with %{latitude: lat, longitude: lng} <- store,
-         :ok <- count_route_call({:pickup, order.id}, worker.id, @pickup_route_calls) do
-      case road_routes([{:driver_to_store, worker_point, {lat, lng}}])[:driver_to_store] do
-        nil -> {:ok, @no_route}
-        driver -> {:ok, %{@no_route | driver_to_store: driver.line, driver_to_store_mi: Float.round(driver.miles, 1)}}
-      end
-    else
-      nil -> {:ok, @no_route}
-      error -> error
+    # {leg, its own rate-limit key, where it ends}; a leg with no end spot is skipped.
+    legs =
+      [
+        Status.pickable?(order.status) &&
+          {:driver_to_store, {:pickup, order.id}, store && {store.latitude, store.longitude}},
+        (Status.out_for_delivery?(order.status) or mock_order?(order)) &&
+          {:driver_to_customer, {:delivery, order.id}, delivery_point(order.delivery_address)}
+      ]
+      |> Enum.filter(&match?({_leg, _key, {_lat, _lng}}, &1))
+
+    with :ok <- count_legs(legs, worker.id) do
+      routes = road_routes(Enum.map(legs, fn {leg, _key, to} -> {leg, worker_point, to} end))
+
+      {:ok,
+       Enum.reduce(routes, @no_route, fn
+         {_leg, nil}, acc -> acc
+         {:driver_to_store, r}, acc -> %{acc | driver_to_store: r.line, driver_to_store_mi: Float.round(r.miles, 1)}
+         {:driver_to_customer, r}, acc -> %{acc | driver_to_customer: r.line, driver_to_customer_mi: Float.round(r.miles, 1)}
+       end)}
     end
+  end
+
+  defp count_legs(legs, worker_id) do
+    Enum.reduce_while(legs, :ok, fn {_leg, key, _to}, :ok ->
+      case count_route_call(key, worker_id, @pickup_route_calls) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
   end
 
   defp open_offer_route(order, worker, worker_point) do
@@ -681,9 +711,10 @@ defmodule Udo.Orders do
 
       {:ok,
        %{
-         driver_to_store: driver && driver.line,
-         driver_to_store_mi: driver && Float.round(driver.miles, 1),
-         store_to_customer: store_line
+         @no_route
+         | driver_to_store: driver && driver.line,
+           driver_to_store_mi: driver && Float.round(driver.miles, 1),
+           store_to_customer: store_line
        }}
     end
   end

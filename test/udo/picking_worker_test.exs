@@ -581,6 +581,48 @@ defmodule Udo.PickingWorkerTest do
       assert Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}) == {:error, :rate_limited}
     end
 
+    test "once picked: the driver's road line to the real delivery spot, not the store", ctx do
+      driver = provider!("Dana")
+      {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
+      order |> Ecto.Changeset.change(status: "picked") |> Udo.Repo.update!()
+      routes_asked()
+
+      assert {:ok, %{driver_to_customer: line, driver_to_customer_mi: miles, driver_to_store: nil, store_to_customer: nil}} =
+               Udo.Orders.offer_route(order.id, driver, {38.95, -77.0})
+
+      assert is_binary(line) and is_number(miles)
+      assert [asked] = routes_asked()
+      # The house itself (the driver may see the address from picked on), not the rough offer spot.
+      assert asked["destination"]["location"]["latLng"] == %{"latitude" => 38.9137, "longitude" => -77.0444}
+    end
+
+    test "while picking there is no line to the customer", ctx do
+      driver = provider!("Dana")
+      {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
+
+      assert {:ok, %{driver_to_customer: nil, driver_to_customer_mi: nil}} =
+               Udo.Orders.offer_route(order.id, driver, {38.95, -77.0})
+    end
+
+    test "using up the trip to the store doesn't use up the delivery line", ctx do
+      driver = provider!("Dana")
+      {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
+      for _ <- 1..10, do: assert({:ok, _} = Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}))
+      assert Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}) == {:error, :rate_limited}
+
+      order |> Ecto.Changeset.change(status: "in_transit") |> Udo.Repo.update!()
+      assert {:ok, %{driver_to_customer: line}} = Udo.Orders.offer_route(order.id, driver, {38.95, -77.0})
+      assert is_binary(line)
+    end
+
+    test "once picked, no phone spot: no line, no error", ctx do
+      driver = provider!("Dana")
+      {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
+      order |> Ecto.Changeset.change(status: "picked") |> Udo.Repo.update!()
+
+      assert {:ok, %{driver_to_customer: nil}} = Udo.Orders.offer_route(order.id, driver, nil)
+    end
+
     test "the driver who took it gets nothing once the order is over", ctx do
       driver = provider!("Dana")
       {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
