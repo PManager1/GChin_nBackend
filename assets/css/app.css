@@ -143,8 +143,8 @@
   --shadow-lift: 0 2px 4px rgb(26 26 26 / 0.05), 0 16px 32px rgb(26 26 26 / 0.1);
 }
 
-/* /owner (OwnerLive), /contact (ContactLive), /journey (JourneyLive), /storeclaim (StoreClaimLive) and /howworks (HowItWorksLive) page tokens. "o-" prefix so they don't clash with the names above or daisyUI.
-   The --bg/--ink/... vars only have values inside #owner-page, #contact-page, #journey-page, #claim-page and #how-page. */
+/* / (HomeLive), /owner (OwnerLive), /contact (ContactLive), /journey (JourneyLive), /storeclaim (StoreClaimLive) and /howitworks (HowItWorksLive) page tokens. "o-" prefix so they don't clash with the names above or daisyUI.
+   The --bg/--ink/... vars only have values inside #home-page, #owner-page, #contact-page, #journey-page, #claim-page and #how-page. */
 @theme inline {
   --color-o-bg: var(--bg);
   --color-o-surface: var(--surface);
@@ -156,6 +156,14 @@
   --color-o-hot: var(--hot);
   --color-o-paper: var(--paper);
   --color-o-tint: var(--tint);
+  --color-o-accentink: var(--accent-ink);
+  --color-o-good: var(--good);
+  --color-o-night: var(--night);
+  --color-o-nightfg: var(--night-fg);
+  --color-o-nightmuted: var(--night-muted);
+  --color-o-nightaccent: var(--night-accent);
+  --color-o-nightline: var(--night-line);
+  --font-o-body: Figtree, ui-sans-serif, system-ui, sans-serif;
   --font-o-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-o-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }

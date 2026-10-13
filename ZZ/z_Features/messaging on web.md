@@ -70,6 +70,30 @@ https://youtu.be/ItLXw7WXM2Y?t=57
 Denzel - if you cant help other people then what have you done in life ???
 
 
+if owner says: i can wait bc the price / charges is only $1, I dont like to put any effort in my own freedom ??
+The risk: who knows in few months / weeks there is too much demand and the company can increase the price , 
+
+We already know that we can succeed by just charging 50% of the big apps, so this offer is very limited, you can start now or you may end up paying more. Its the honest fact!!!
+
+Would you like to pay more than your neighbor restaurant owner ?
+
+====
+on home page  you say (Delivery apps take up to 30% of every order. We take $1.)  but we aren't taking any $0 so WTF  wrong messaging ?
+
+======
+Why are you doing this ?
+Say somewhere im a true american vet and I understnad only one thing that people of our country are suffering bc of inflation and high cost.  they need relief from big corporate tax. ??? their big profits.  Their never ending greed.
+======
+When the middle man charges less, the customers money go towards larger base pay,  & yourfood gets delivered on time bc the drivre isn't playing games with teh system if he will get tipped or not. 
+======
+
+======
+======
+======
+======
+
+
+
 
 
 **_Imp Errors to fix  ?? _**

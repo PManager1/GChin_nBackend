@@ -15,3 +15,6 @@ https://youtu.be/EKXJrUHudeA?t=3319
 Our prices are low  , this is. a chance to buy fairly priced deal , this is not a scam, our marings are small ,  but the point is we are not ripping anybody off bc we actually belive in Americans should prosper bla bla 
 
 
+
+Its time to stop the greed of the BigApps. bla bla 
+

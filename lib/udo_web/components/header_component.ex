@@ -75,7 +75,7 @@ def render(assigns) do
     <header id="site-header" class="sticky top-0 z-50 border-b border-gray-200 bg-white/85 shadow-sm backdrop-blur-md transition-all duration-300">
       <%!-- Phones (under md): two rows, made by flex-wrap + order-* on ONE copy of each item,
            so the SearchBar and modals still render once. md and up: the single desktop row. --%>
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1.5 gap-y-2 px-4 py-2 sm:px-6 md:h-16 md:flex-nowrap md:gap-4 md:py-0">
+      <div class="flex w-full flex-wrap items-center gap-x-1.5 gap-y-2 px-4 py-2 sm:px-6 md:h-16 md:flex-nowrap md:gap-4 md:py-0">
 
         <button
           type="button"
@@ -147,6 +147,7 @@ def render(assigns) do
             type="button"
             phx-click="open_address_modal"
             phx-target={@myself}
+            title={assigns[:current_address] || assigns[:delivery_address]}
             class="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-full px-2 py-1.5 text-sm whitespace-nowrap transition-colors duration-150 ease-in-out hover:bg-white hover:shadow-sm md:flex-none md:flex-shrink-0 md:px-3"
           >
             <svg class="h-4 w-4 flex-shrink-0 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -154,7 +155,7 @@ def render(assigns) do
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
             <span class="min-w-0 truncate text-gray-900 md:max-w-[140px] lg:max-w-[180px]">
-              {assigns[:current_address] || assigns[:delivery_address] || "Please input your address."}
+              {short_address(assigns[:current_address] || assigns[:delivery_address]) || "Please input your address."}
             </span>
             <svg class="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -187,6 +188,12 @@ def render(assigns) do
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
           </svg>
         </button>
+
+        <!-- For restaurants: wide screens only; narrower screens get it as the first item in the side menu -->
+        <.link navigate={~p"/owner"}
+          class="hidden flex-shrink-0 items-center rounded-full border border-gray-300 px-4 h-10 text-sm font-semibold text-gray-800 whitespace-nowrap transition hover:border-gray-500 cursor-pointer xl:inline-flex">
+          For restaurants
+        </.link>
 
         <!-- Cart -->
        <div class="order-8 flex items-center flex-shrink-0 md:order-none">
@@ -279,6 +286,10 @@ def render(assigns) do
         </button>
       </div>
       <div class="p-6 space-y-2">
+        <.link navigate={~p"/owner"}
+          class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-gray-800 font-semibold text-base transition cursor-pointer xl:hidden">
+          <span class="text-xl">🍽️</span><span>For restaurants</span>
+        </.link>
         <button type="button" phx-click="open_schedule" phx-target={@myself}
           class="flex w-full items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-orange-600 font-semibold text-base transition cursor-pointer md:hidden">
           <span class="text-xl">🕒</span><span>{assigns[:delivery_eta] || "Schedule Delivery"}</span>
@@ -453,13 +464,38 @@ end
   the first part in the brand orange, the rest gray. "BigShift" → "Big" + "Shift"
   (split at the second capital letter), "U-DO" → "U-" + "DO". A name with neither is all gray.
   """
+  attr :first_class, :string, default: "text-[#F47A2A]"
+  attr :rest_class, :string, default: "text-gray-800"
+
   def logo(assigns) do
     {first, rest} = split_logo(Udo.SiteVariables.company_name())
     assigns = assign(assigns, first: first, rest: rest)
 
     ~H"""
-    <span :if={@first != ""} class="text-[#F47A2A]">{@first}</span><span class="text-gray-800">{@rest}</span>
+    <span :if={@first != ""} class={@first_class}>{@first}</span><span class={@rest_class}>{@rest}</span>
     """
+  end
+
+  @street_words %{
+    "street" => "St", "avenue" => "Ave", "road" => "Rd", "boulevard" => "Blvd",
+    "drive" => "Dr", "place" => "Pl", "court" => "Ct", "lane" => "Ln", "terrace" => "Ter",
+    "northeast" => "NE", "northwest" => "NW", "southeast" => "SE", "southwest" => "SW"
+  }
+
+  @doc """
+  Short address for the header: the part before the first comma, with common street
+  words shortened. "1010 Half Street Southeast, Washington, DC" → "1010 Half St SE".
+  The placeholder "Please input your address." and nil pass through unchanged.
+  """
+  def short_address(nil), do: nil
+  def short_address("Please input your address." = text), do: text
+
+  def short_address(address) do
+    address
+    |> String.split(",", parts: 2)
+    |> hd()
+    |> String.split()
+    |> Enum.map_join(" ", &Map.get(@street_words, String.downcase(&1), &1))
   end
 
   defp split_logo(name) do

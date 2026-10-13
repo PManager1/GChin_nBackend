@@ -1,15 +1,31 @@
 defmodule UdoWeb.OwnerLiveTest do
-  use UdoWeb.ConnCase, async: true
+  # Not async: Udo.SiteVariables keeps one in-memory copy for everyone.
+  use UdoWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
+
+  setup do
+    Udo.SiteVariables.clear_cache()
+    on_exit(&Udo.SiteVariables.clear_cache/0)
+  end
 
   test "GET /owner shows the founding seats page", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/owner")
 
     assert html =~ "Keep what you cook."
+    assert html =~ "0% commission."
     assert html =~ "Check founding seats near you"
+    assert html =~ "Claiming your seat is step one. Earning it is step two."
     # The page JS runs as a hook on this wrapper.
     assert has_element?(view, ~s|#owner-page[phx-hook][phx-update="ignore"]|)
+  end
+
+  test "/owner uses the company name from site variables", %{conn: conn} do
+    {:ok, _} = Udo.SiteVariables.update(%{"company_name" => "Acme"})
+    {:ok, view, html} = live(conn, ~p"/owner")
+
+    assert html =~ "Acme is delivery built for independent restaurants."
+    assert has_element?(view, ~s|#owner-page[data-company="Acme"]|)
   end
 
   # full_bleed: true makes the app layout skip its padded wrapper, so the page color fills the screen.
