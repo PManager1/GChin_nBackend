@@ -572,12 +572,25 @@ defmodule Udo.PickingWorkerTest do
                Udo.Orders.offer_route(order.id, driver, nil)
     end
 
-    test "the driver who took it gets 3 calls per order, then rate limited", ctx do
+    test "the driver who took it gets 10 Google lookups per order; asks with no phone spot don't count", ctx do
       driver = provider!("Dana")
       {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
 
-      for _ <- 1..3, do: assert({:ok, _} = Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}))
+      for _ <- 1..5, do: assert({:ok, _} = Udo.Orders.offer_route(order.id, driver, nil))
+      for _ <- 1..10, do: assert({:ok, _} = Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}))
       assert Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}) == {:error, :rate_limited}
+    end
+
+    test "the driver who took it gets nothing once the order is over", ctx do
+      driver = provider!("Dana")
+      {:ok, order} = Picking.claim(route_order(ctx.customer).id, driver)
+
+      for status <- ~w(delivered cancelled) do
+        order |> Ecto.Changeset.change(status: status) |> Udo.Repo.update!()
+        assert Udo.Orders.offer_route(order.id, driver, {38.95, -77.0}) == {:error, :offer_taken}
+      end
+
+      assert routes_asked() == []
     end
   end
 end

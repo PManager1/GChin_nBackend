@@ -600,6 +600,7 @@ defmodule Udo.Orders do
 
   @route_table :offer_routes
   @route_calls_per_worker 3
+  @pickup_route_calls 10
   @route_ttl_s 3600
   @route_timeout_ms 4_000
 
@@ -619,8 +620,9 @@ defmodule Udo.Orders do
   the house. A line Google can't give (error, timeout) is nil: the app draws none.
   Only online workers; mock orders only for testers. Never logs the points.
 
-  The worker who took the order (on their way to the store, PickupScreen) gets only the
-  driver → store line, with its own 3 calls per order.
+  The worker who took the order, while it's active (on their way to the store, PickupScreen),
+  gets only the driver → store line: 10 Google lookups per order per hour, counted only when
+  Google is really asked.
 
   `{:ok, %{driver_to_store:, driver_to_store_mi:, store_to_customer:}}` or
   `{:error, :not_found | :offer_taken | :not_online | :rate_limited}`.
@@ -628,27 +630,29 @@ defmodule Udo.Orders do
   def offer_route(order_id, worker, worker_point) do
     with {:ok, order} <- fetch_order(order_id) do
       cond do
-        order.shopper_id == worker.id -> pickup_route(order, worker, worker_point)
+        order.shopper_id == worker.id and order.status in @busy_statuses -> pickup_route(order, worker, worker_point)
         open_order?(order) -> open_offer_route(order, worker, worker_point)
         true -> {:error, :offer_taken}
       end
     end
   end
 
+  @no_route %{driver_to_store: nil, driver_to_store_mi: nil, store_to_customer: nil}
+
+  defp pickup_route(_order, _worker, nil), do: {:ok, @no_route}
+
   defp pickup_route(order, worker, worker_point) do
-    with :ok <- count_route_call({:pickup, order.id}, worker.id) do
-      store = pickup_location(order)
-      store_point = store && {store.latitude, store.longitude}
+    store = pickup_location(order)
 
-      legs = Enum.filter([{:driver_to_store, worker_point, store_point}], fn {_name, from, to} -> from && to end)
-      driver = road_routes(legs)[:driver_to_store]
-
-      {:ok,
-       %{
-         driver_to_store: driver && driver.line,
-         driver_to_store_mi: driver && Float.round(driver.miles, 1),
-         store_to_customer: nil
-       }}
+    with %{latitude: lat, longitude: lng} <- store,
+         :ok <- count_route_call({:pickup, order.id}, worker.id, @pickup_route_calls) do
+      case road_routes([{:driver_to_store, worker_point, {lat, lng}}])[:driver_to_store] do
+        nil -> {:ok, @no_route}
+        driver -> {:ok, %{@no_route | driver_to_store: driver.line, driver_to_store_mi: Float.round(driver.miles, 1)}}
+      end
+    else
+      nil -> {:ok, @no_route}
+      error -> error
     end
   end
 
@@ -717,11 +721,11 @@ defmodule Udo.Orders do
   end
 
   # Entries are {key, written_at_s, value}. update_counter counts safely under concurrent calls.
-  defp count_route_call(order_id, worker_id) do
+  defp count_route_call(order_id, worker_id, limit \\ @route_calls_per_worker) do
     now = drop_old_route_entries()
     key = {:calls, order_id, worker_id}
     calls = :ets.update_counter(@route_table, key, {3, 1}, {key, now, 0})
-    if calls <= @route_calls_per_worker, do: :ok, else: {:error, :rate_limited}
+    if calls <= limit, do: :ok, else: {:error, :rate_limited}
   end
 
   defp cached_route_line(key) do
