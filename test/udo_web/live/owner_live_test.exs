@@ -16,6 +16,9 @@ defmodule UdoWeb.OwnerLiveTest do
     assert html =~ "0% commission."
     assert html =~ "Check founding seats near you"
     assert html =~ "Claiming your seat is step one. Earning it is step two."
+    assert html =~ "Would you rather pay 50¢ while the restaurant next door pays 0%?"
+    assert html =~ "Real people, no gatekeepers"
+    assert html =~ "The drivers already stand at your counter. Refer five."
     # The page JS runs as a hook on this wrapper.
     assert has_element?(view, ~s|#owner-page[phx-hook][phx-update="ignore"]|)
   end
@@ -25,6 +28,8 @@ defmodule UdoWeb.OwnerLiveTest do
     {:ok, view, html} = live(conn, ~p"/owner")
 
     assert html =~ "Acme is delivery built for independent restaurants."
+    assert html =~ "Acme was started by a U.S. Army veteran"
+    assert html =~ "Scan to drive with Acme."
     assert has_element?(view, ~s|#owner-page[data-company="Acme"]|)
   end
 

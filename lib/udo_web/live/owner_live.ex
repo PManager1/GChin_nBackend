@@ -151,10 +151,17 @@ defmodule UdoWeb.OwnerLive do
               <div class="rounded-2xl border border-o-line bg-o-surface p-5"><div class="font-o-mono text-xs text-o-muted">Seats 11–15</div><div class="font-o-display font-bold text-4xl mt-2 tnum">50¢</div><p class="text-sm text-o-muted mt-1">per order, for life</p></div>
               <div class="rounded-2xl border border-o-line bg-o-surface p-5"><div class="font-o-mono text-xs text-o-muted">After that</div><div class="font-o-display font-bold text-4xl mt-2 tnum">≤ $1</div><p class="text-sm text-o-muted mt-1">per order, never more</p></div>
             </div>
-            <p class="font-o-display font-bold text-xl sm:text-2xl mt-8">Don't wait. Every month you wait, the big apps keep about <span class="text-o-accentink tnum">$4,763</span> of your money.</p>
+            <p class="font-o-display font-bold text-xl sm:text-2xl mt-8">Would you rather pay 50¢ while the restaurant next door pays 0%?</p>
+            <p class="font-o-display font-bold text-xl sm:text-2xl mt-4">Don't wait. Every month you wait, the big apps keep about <span class="text-o-accentink tnum">$4,763</span> of your money.</p>
             <p class="text-sm text-o-muted mt-1">Example: 20 orders a day, $30 average, 30% commission.</p>
 
-            <div class="mt-14 grid lg:grid-cols-[1fr_1.3fr] gap-10">
+            <div class="mt-14 grid gap-3 max-w-3xl text-o-muted">
+              <p>We don't spend millions on ads like the big apps. That's how we keep you at 0%. Instead, restaurants help us grow by bringing in drivers and neighbors.</p>
+              <p>This deal is for owners who want it. A 0% seat for life is worth a lot. We give it to restaurants that help their block grow, not to people who sign up and disappear.</p>
+              <p>Drivers you refer know your kitchen, get first pick of your orders, and stay. Drivers from ads leave when a better offer shows up.</p>
+            </div>
+
+            <div class="mt-10 grid lg:grid-cols-[1fr_1.3fr] gap-10">
               <div>
                 <h3 class="font-o-display font-bold text-3xl tracking-tight leading-tight">Claiming your seat is step one. Earning it is step two.</h3>
                 <p class="text-o-muted mt-4">Finish these within 30 days and your rate locks for life. Need more time? You get one 2-week extension. After that, the seat goes to the next owner.</p>
@@ -167,7 +174,7 @@ defmodule UdoWeb.OwnerLive do
                 <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">05</span><div><div class="font-semibold">Finish your first 10 deliveries</div><div class="text-sm text-o-muted">Then your seat is locked.</div></div></li>
               </ol>
             </div>
-            <div class="mt-8 rounded-2xl bg-o-tint p-5 text-[15px]">Bring in <strong>5 restaurants</strong> and you become your area's <strong>zone leader</strong>: our best deal for life, top spot in the app, and a direct line to Jay. Keep 5 active drivers and you keep <strong>first pick of drivers</strong>.</div>
+            <div class="mt-8 rounded-2xl bg-o-tint p-5 text-[15px]">Bring in <strong>5 restaurants</strong> and you become your area's <strong>zone leader</strong>: our best deal for life, top spot in the app, and the founder's direct cell. Keep 5 active drivers and you keep <strong>first pick of drivers</strong>.</div>
           </section>
 
           <!-- Promises -->
@@ -179,6 +186,8 @@ defmodule UdoWeb.OwnerLive do
               <div><h3 class="font-semibold text-lg">Never more than $1</h3><p class="text-o-muted mt-1">If restaurants that join later are ever charged, it will never be more than $1 per order.</p></div>
               <div><h3 class="font-semibold text-lg">Same prices as your store</h3><p class="text-o-muted mt-1">With no commission to cover, you don't need to mark up. We ask every restaurant to keep in-store prices.</p></div>
               <div><h3 class="font-semibold text-lg">No lock-in</h3><p class="text-o-muted mt-1">No exclusivity, no cancellation fee. Keep DoorDash and Uber Eats running—let’s take over the neighborhood together</p></div>
+              <div><h3 class="font-semibold text-lg">Real people, no gatekeepers</h3><p class="text-o-muted mt-1">Call us. Our team answers. Founding restaurants get the founder's direct cell. Let's not waste time.</p></div>
+              <div><h3 class="font-semibold text-lg">We build what you need</h3><p class="text-o-muted mt-1">Tell us what your kitchen needs. Our team builds what owners ask for.</p></div>
             </div>
             <p class="text-xs text-o-muted mt-6 font-o-mono">Draft terms · final wording pending legal review</p>
           </section>
@@ -186,9 +195,9 @@ defmodule UdoWeb.OwnerLive do
           <!-- Driver crew -->
           <section class="grid md:grid-cols-[1.1fr_1fr] gap-10 items-center py-14 border-t border-o-line">
             <div class="min-w-0">
-              <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Build your delivery crew</p>
-              <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight">The drivers already stand at your counter. Recruit five.</h2>
-              <p class="mt-4 text-o-muted max-w-lg">We send you a counter card with your own QR code. When a DoorDash or Uber Eats driver is waiting on an order, point to it. Drivers you recruit get first pick of your orders, so your food goes out with people who know your kitchen.</p>
+              <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Refer drivers</p>
+              <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight">The drivers already stand at your counter. Refer five.</h2>
+              <p class="mt-4 text-o-muted max-w-lg">We send you a counter card with your own QR code. When a DoorDash or Uber Eats driver is waiting on an order, point to it. Drivers you refer get first pick of your orders, so your food goes out with people who know your kitchen.</p>
               <ul class="mt-5 flex flex-col gap-2 text-sm">
                 <li class="flex gap-3"><span class="font-o-mono text-o-accentink">→</span>5 active drivers lock your seat and keep you first pick</li>
                 <li class="flex gap-3"><span class="font-o-mono text-o-accentink">→</span>Drivers keep 100% of the delivery fee</li>
@@ -202,17 +211,17 @@ defmodule UdoWeb.OwnerLive do
               <div class="mx-auto mt-5 w-36 h-36 rounded-xl bg-o-surface p-2" aria-label="Sample QR code">
                 <canvas id="qr" width="132" height="132" class="w-full h-full"></canvas>
               </div>
-              <div class="mt-4 text-sm">Scan to join <strong>Ben's Pho House</strong>'s delivery crew</div>
+              <div class="mt-4 text-sm">Scan to drive with {@company}. Referred by <strong>Ben's Pho House</strong>.</div>
               <div class="font-o-mono text-[11px] opacity-70 mt-1">Keep 100% of the delivery fee and tips</div>
             </div>
           </section>
 
-          <!-- Jay -->
+          <!-- Who's behind this -->
           <section class="py-14 border-t border-o-line">
             <div class="max-w-2xl">
               <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Who's behind this</p>
-              <p class="font-o-display text-2xl sm:text-3xl leading-snug font-medium">"I'm Jay. I'm one guy in DC with no investors telling me to raise your fees. We built {@company} because taking 30% from a restaurant that's already working on thin margins is wrong, and drivers burning their own gas deserve better pay. So we take nothing from you. A flat dollar from the customer is enough."</p>
-              <p class="mt-4 text-o-muted">Jay, founder of {@company}</p>
+              <p class="font-o-display text-2xl sm:text-3xl leading-snug font-medium">"We're a small team with no investors telling us to raise your fees. {@company} was started by a U.S. Army veteran who was tired of watching restaurants pay 30% and drivers burn gas for a few dollars. Founding restaurants get the founder's direct cell. No gatekeepers. Let's not waste time."</p>
+              <p class="mt-4 text-o-muted">The {@company} team</p>
             </div>
           </section>
 
