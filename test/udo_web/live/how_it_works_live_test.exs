@@ -35,11 +35,35 @@ defmodule UdoWeb.HowItWorksLiveTest do
     refute has_element?(view, "#how-page", "BigShift")
   end
 
+  test "restaurant count comes from the ten_restaurants Content variable", %{conn: conn} do
+    {:ok, _view, html} = live(conn, ~p"/howitworks")
+    assert html =~ "Five on one block can."
+    assert html =~ "goes live when 10 restaurants join"
+
+    {:ok, _} =
+      SiteVariables.update(%{
+        "content" => %{"0" => %{"name" => "ten_restaurants", "value" => "12"}}
+      })
+
+    {:ok, _view, html} = live(conn, ~p"/howitworks")
+    assert html =~ "12 on one block can."
+    assert html =~ "goes live when 12 restaurants join"
+    assert html =~ "Your area goes live when 12 restaurants near each other join."
+    assert html =~ "When 12 restaurants in your area have joined"
+  end
+
   test "shows nothing unfinished or made up", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/howitworks")
 
-    for fake <- ["To be decided", "6 of 10", "4 more restaurants", "/join/", "Design coming",
-                 "Ben&#39;s Pho House", "Who answers when a customer complains?"] do
+    for fake <- [
+          "To be decided",
+          "6 of 10",
+          "4 more restaurants",
+          "/join/",
+          "Design coming",
+          "Ben&#39;s Pho House",
+          "Who answers when a customer complains?"
+        ] do
       refute html =~ fake, fake
     end
 
