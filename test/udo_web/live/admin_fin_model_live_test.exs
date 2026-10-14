@@ -1,0 +1,85 @@
+defmodule UdoWeb.AdminFinModelLiveTest do
+  use UdoWeb.ConnCase, async: true
+
+  import Phoenix.LiveViewTest
+  import Udo.ChatFixtures, only: [user!: 0]
+
+  alias Udo.Admin.AdminProfile
+  alias Udo.Repo
+  alias UdoWeb.AdminFinModelLive
+
+  defp login(conn, user),
+    do: init_test_session(conn, %{"user_token" => Udo.Accounts.generate_user_session_token(user)})
+
+  setup %{conn: conn} do
+    admin = user!()
+    Repo.insert!(%AdminProfile{id: admin.id, roles: ["admin"]})
+    {:ok, conn: login(conn, admin)}
+  end
+
+  test "the Fin Models card on /a links to the page", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a")
+    assert has_element?(view, ~s|a[href="/a/finmodel"]|)
+  end
+
+  test "shows the default table with its totals", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/finmodel")
+
+    assert has_element?(view, "#c-0-customer_pays", "$47.67")
+    assert has_element?(view, "#c-0-restaurant_keeps", "$24.15")
+    assert has_element?(view, "#c-0-driver_total", "$7.50")
+    assert has_element?(view, "#c-0-platform_keeps", "$16.02")
+    assert has_element?(view, "#c-0-card", "covered by app")
+
+    assert has_element?(view, "#c-1-customer_pays", "$41.99")
+    assert has_element?(view, "#c-1-restaurant_keeps", "$27.60")
+    assert has_element?(view, "#c-1-card", "$0.90")
+    assert has_element?(view, "#c-1-driver_total", "$12.49")
+    assert has_element?(view, "#c-1-platform_keeps", "$1.00")
+
+    assert has_element?(view, "#fin-customer-saved", "saves $5.68")
+    assert has_element?(view, "#fin-driver-more", "$4.99 more")
+  end
+
+  test "the summary flips its words when BigShift costs the customer more", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/finmodel")
+
+    view |> form("#fin-model-form", c: %{"1" => %{"delivery" => "20"}}) |> render_change()
+    assert has_element?(view, "#fin-customer-saved", "pays $8.33 more")
+  end
+
+  test "typing a new tip updates the totals; Save keeps it", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/finmodel")
+
+    view |> form("#fin-model-form", c: %{"1" => %{"tip" => "6"}}) |> render_change()
+    assert has_element?(view, "#c-1-customer_pays", "$42.99")
+    assert has_element?(view, "#c-1-driver_total", "$13.49")
+
+    view |> form("#fin-model-form", c: %{"1" => %{"tip" => "6"}}) |> render_submit()
+
+    {:ok, view, _html} = live(conn, ~p"/a/finmodel")
+    assert has_element?(view, ~s|input[name="c[1][tip]"][value="6"]|)
+    assert has_element?(view, "#c-1-customer_pays", "$42.99")
+  end
+
+  test "Reset puts the default numbers back", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/finmodel")
+
+    view |> form("#fin-model-form", c: %{"0" => %{"tip" => "9"}}) |> render_change()
+    view |> element("#fin-reset") |> render_click()
+    assert has_element?(view, "#c-0-customer_pays", "$47.67")
+  end
+
+  test "calc/1 treats blank and bad numbers as 0" do
+    result =
+      AdminFinModelLive.calc(%{"menu_price" => "$10", "markup" => "", "tip" => "abc"})
+
+    assert Decimal.eq?(result.food, 10)
+    assert Decimal.eq?(result.customer_pays, 10)
+  end
+
+  test "non-admins are sent home" do
+    conn = login(build_conn(), user!())
+    assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/finmodel")
+  end
+end
