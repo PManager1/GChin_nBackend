@@ -53,10 +53,8 @@ defmodule UdoWeb.AdminLive do
 
   # Titles of our cards, also used by the search bar.
   @card_titles %{
-    "orders" => "1 -----------",
-    "notify-providers" => "Send Notification to All Providers",
-    "drivers" => "-----------3 Online",
 
+    "notify-providers" => "Send Notification to All Providers",
     "delivery-time" => "Avg Delivery Time",
     "reviews" => "Reviews",
     "refunds" => "Refunds",
