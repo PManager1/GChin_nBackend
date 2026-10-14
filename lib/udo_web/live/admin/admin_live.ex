@@ -34,7 +34,6 @@ defmodule UdoWeb.AdminLive do
     %{icon: "✅", title: "Todo", description: "Admin todo list by priority: High, Mid, Low. Drag to reorder.", badge: "PAGE", links: [{"Open Todo →", "/a/todo", :here}]},
     %{icon: "🔔", title: "Push Notifications", description: "Send push notifications to iOS users."},
     %{icon: "🔍", title: "Search Overlay API", description: "CRUD + toggle for search overlay items."},
-    %{icon: "🖼️", title: "Profile Images", description: "Update provider profile images."},
     %{icon: "✉️", title: "Early Access Signups", description: "View all teaser signups from the /t landing page.", badge: "PAGE", links: [{"Open Signups Page →", "/admin/early-access/"}]},
     %{icon: "🔎", title: "Search Overlay Items", description: "Toggle search suggestions on/off. Manage recent, popular & trending items.", badge: "LIVE", links: [{"Open Admin Page →", "/searchOverlayAdmin/"}]}
   ]

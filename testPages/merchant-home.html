@@ -1,0 +1,475 @@
+<title>BigShift Merchant Home</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg: 'var(--bg)', surface: 'var(--surface)', ink: 'var(--ink)', muted: 'var(--muted)',
+          line: 'var(--line)', accent: 'var(--accent)', accentfg: 'var(--accent-fg)',
+          hot: 'var(--hot)', good: 'var(--good)', accentink: 'var(--accent-ink)', paper: 'var(--paper)', tint: 'var(--tint)',
+          warn: 'var(--warn)', warnfg: 'var(--warn-fg)'
+        },
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          body: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+        }
+      }
+    }
+  }
+</script>
+<style>
+  /* Layout: same kitchen-ticket system as /owner. Hero = store + driver card side by side; savings as a ticket; progress cards below. */
+  :root {
+    --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+    --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --good: #1E6E47;
+    --paper: #FBFAF4; --tint: #E3EEE6; --warn: #FBEBC9; --warn-fg: #7A4A00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+      --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --good: #4CC08A;
+      --paper: #1D2821; --tint: #1F3328; --warn: #3A2E14; --warn-fg: #F5C46B; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+    --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --good: #4CC08A;
+    --paper: #1D2821; --tint: #1F3328; --warn: #3A2E14; --warn-fg: #F5C46B; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
+  .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1, h2, h3 { text-wrap: balance; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .ticket { background: var(--paper); border: 1px solid var(--line);
+    -webkit-mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x;
+    mask: radial-gradient(circle 7px at 50% 0, #0000 98%, #000) 50% 0 / 18px 100% repeat-x; }
+  .perf { border-top: 2px dashed var(--line); }
+  .chip { display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; padding: .2rem .65rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+  .chip-good { background: var(--tint); color: var(--accent-ink); }
+  .chip-warn { background: var(--warn); color: var(--warn-fg); }
+  .chip-idle { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .cta { transition: transform .15s ease, box-shadow .15s ease; box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .cta:hover { transform: translateY(-1px); box-shadow: 0 22px 40px -18px color-mix(in srgb, var(--accent) 80%, transparent); }
+  .cta:hover .cta-arrow { transform: translateX(3px); }
+  .cta-arrow { transition: transform .15s ease; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } .cta, .cta-arrow { transition: none; } }
+  .seg { flex: 1 1 0; height: 8px; border-radius: 999px; background: var(--line); }
+  .seg.on { background: var(--accent); }
+  .dot10 { aspect-ratio: 1; border-radius: 8px; background: var(--tint); max-width: 100%; }
+  .dot10.on { background: var(--accent); }
+  .toggle[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+</style>
+
+<div class="gutter">
+  <!-- Nav -->
+  <header class="max-w-6xl mx-auto flex items-center justify-between gap-4 py-5">
+    <div class="flex items-center gap-3">
+      <a href="#top" class="font-display font-extrabold text-2xl tracking-tight"><span class="text-accentink">Big</span>Shift</a>
+      <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted border border-line rounded-full px-2.5 py-1">Merchant</span>
+    </div>
+    <nav class="flex items-center gap-3 sm:gap-5 text-sm" aria-label="Account">
+      <a href="#" class="hidden sm:inline text-muted hover:text-ink">Talk to Jay</a>
+      <button type="button" aria-label="Account menu" class="w-11 h-11 rounded-full bg-ink text-bg font-semibold text-sm">BP</button>
+    </nav>
+  </header>
+
+  <main id="top" class="max-w-6xl mx-auto pb-16">
+    <!-- Mockup banner with preview switches -->
+    <div class="font-mono text-xs uppercase tracking-widest text-muted border border-dashed border-line rounded px-3 py-2 mb-6 flex flex-wrap items-center justify-between gap-3">
+      <span>Mockup · names, counts and numbers are sample data</span>
+      <span class="flex flex-wrap items-center gap-2 normal-case tracking-normal">
+        <span>Preview:</span>
+        <button type="button" id="tEstimate" class="toggle rounded-full border border-line px-3 py-1" aria-pressed="true">Savings calculated</button>
+        <button type="button" id="tMenu" class="toggle rounded-full border border-line px-3 py-1" aria-pressed="false">Menu uploaded</button>
+      </span>
+    </div>
+
+    <!-- Hero -->
+    <section class="grid lg:grid-cols-[1.25fr_1fr] gap-6 items-stretch">
+      <div class="min-w-0 rounded-2xl bg-surface border border-line p-6 sm:p-9 flex flex-col gap-7 shadow-[0_18px_40px_-28px_rgba(0,0,0,.35)]">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-4 flex items-center gap-2">
+            <span class="live-dot inline-block w-2 h-2 rounded-full bg-hot"></span>Founding seat #3 · Zip 20002
+          </p>
+          <h1 class="font-display font-extrabold text-[2.6rem] sm:text-6xl leading-[1.02] tracking-tight">Ben's Pho House</h1>
+          <p class="mt-3 flex items-center gap-2 text-lg text-muted">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            412 H St NE, Washington, DC 20002
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <span class="rounded-full bg-accent text-accentfg px-4 py-2 text-sm font-semibold">0% commission · locks for life</span>
+          <span class="rounded-full border px-4 py-2 text-sm font-semibold text-hot" style="border-color: var(--hot)">18 days left to lock your seat</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5">
+          <a href="#" class="cta inline-flex items-center gap-5 rounded-full bg-accent text-accentfg pl-8 pr-2 py-2 min-h-[68px] font-display font-bold text-xl tracking-tight">
+            Access your store
+            <span class="cta-arrow w-12 h-12 rounded-full bg-surface text-accentink inline-flex items-center justify-center">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+            </span>
+          </a>
+          <a href="#" class="text-sm font-semibold text-muted hover:text-ink underline underline-offset-4">Edit store details</a>
+        </div>
+
+        <div class="pt-6 border-t border-line flex flex-col gap-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div class="font-semibold"><span id="stepsDone" class="tnum">1</span> of 4 steps done</div>
+            <div class="text-sm text-muted">Finish by Nov 1 to lock 0% for life</div>
+          </div>
+          <div class="flex gap-1.5" aria-hidden="true" id="segs"></div>
+        </div>
+      </div>
+
+      <!-- Driver counter card -->
+      <aside aria-label="Your driver card" class="min-w-0 rounded-3xl bg-accent text-accentfg p-6 sm:p-8 flex flex-col items-center text-center gap-5 shadow-[0_18px_40px_-20px_color-mix(in_srgb,var(--accent)_60%,transparent)]">
+        <div>
+          <div class="font-mono text-[11px] uppercase tracking-[0.2em] opacity-75">Your driver card</div>
+          <div class="font-display font-extrabold text-2xl sm:text-3xl leading-tight mt-2">Point drivers at your counter here.</div>
+        </div>
+        <div class="w-full max-w-[240px] rounded-2xl bg-surface p-4 flex flex-col items-center gap-3">
+          <canvas id="qr" width="200" height="200" class="w-full aspect-square max-w-full" role="img" aria-label="Sample QR code for Ben's Pho House driver link"></canvas>
+          <div class="flex items-baseline gap-2 text-ink">
+            <span class="font-mono text-[11px] text-muted">CODE</span>
+            <span class="font-mono text-xl font-semibold tracking-[0.18em]">K7P2</span>
+          </div>
+        </div>
+        <div class="font-mono text-sm opacity-90" id="driverLink">bigshiftco.com/d/K7P2</div>
+        <div class="w-full flex flex-wrap gap-2">
+          <a href="#" class="flex-1 min-w-[140px] min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-surface text-accentink font-semibold">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+            Card (PDF)
+          </a>
+          <button type="button" data-copy="https://bigshiftco.com/d/K7P2" class="copy flex-1 min-w-[120px] min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full border font-semibold" style="border-color: color-mix(in srgb, var(--accent-fg) 45%, transparent)">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            <span>Copy link</span>
+          </button>
+        </div>
+        <div class="font-mono text-[11px] opacity-75">Drivers keep 100% of the delivery fee and tips</div>
+      </aside>
+    </section>
+
+    <!-- Savings (from the /howitworks calculator) -->
+    <section id="savings" class="py-14" aria-labelledby="savings-h">
+      <div id="savingsHas" class="grid md:grid-cols-[1fr_1.05fr] gap-10 items-center">
+        <div class="min-w-0">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">Money waiting for you</p>
+          <h2 id="savings-h" class="font-display font-extrabold tracking-tight leading-[0.95]">
+            <span class="block text-6xl sm:text-8xl tnum" id="sMonthly">$4,763</span>
+            <span class="block text-2xl sm:text-3xl font-bold text-muted mt-2">a month you keep instead of paying the big app.</span>
+          </h2>
+          <p class="mt-5 text-lg text-muted max-w-lg">That's <strong class="text-ink tnum" id="sYearly">$57,158</strong> a year. Every month before your seat locks, the big app keeps it.</p>
+          <div class="mt-5 inline-flex items-center gap-2 rounded-full bg-tint text-accentink px-4 py-2 text-sm font-semibold">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+            <span><span class="tnum" id="sKept">$47</span> already kept on your first 6 BigShift orders</span>
+          </div>
+        </div>
+
+        <div class="ticket rounded-b-lg px-6 pt-8 pb-6 font-mono text-sm w-full max-w-md md:justify-self-end">
+          <div class="text-center font-semibold tracking-widest">YOUR NUMBERS · BEN'S PHO HOUSE</div>
+          <div class="text-center text-muted text-xs mt-1" id="sWhen">Calculated Oct 12 on How it works</div>
+          <div class="perf my-4"></div>
+          <div class="flex flex-col gap-2 tnum">
+            <div class="flex justify-between gap-4"><span>Delivery orders a day</span><span id="sOrders">20</span></div>
+            <div class="flex justify-between gap-4"><span>Average order</span><span id="sAvg">$30.00</span></div>
+            <div class="flex justify-between gap-4"><span>Big app commission</span><span id="sRate">30%</span></div>
+            <div class="flex justify-between gap-4 text-muted"><span>Card processing</span><span>2.9% + 30¢</span></div>
+            <div class="flex justify-between gap-4 text-muted"><span>Your BigShift seat</span><span>0%</span></div>
+          </div>
+          <div class="perf my-4"></div>
+          <div class="flex flex-col gap-1 tnum">
+            <div class="flex justify-between gap-4"><span>You keep per order</span><span class="text-good font-semibold" id="sPerOrder">+$7.83</span></div>
+            <div class="flex justify-between gap-4 font-semibold text-base"><span>Per month</span><span class="text-good" id="sMonthly2">$4,763</span></div>
+          </div>
+          <div class="perf my-4"></div>
+          <a href="/howitworks#do-the-math" class="flex items-center justify-center gap-2 rounded-full border border-ink py-3 font-body font-semibold text-base hover:bg-ink hover:text-bg">
+            Recalculate on How it works
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+          </a>
+          <p class="text-[11px] text-muted mt-3 text-center">Estimate only. A month is 365 ÷ 12 days.</p>
+        </div>
+      </div>
+
+      <div id="savingsEmpty" hidden class="rounded-2xl bg-ink text-bg p-7 sm:p-10 flex flex-wrap items-center justify-between gap-6">
+        <div class="min-w-0 max-w-xl">
+          <p class="font-mono text-xs uppercase tracking-[0.18em] opacity-75 mb-3">Money waiting for you</p>
+          <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-[1.02]">How much are the big apps keeping?</h2>
+          <p class="mt-4 text-lg opacity-80">Put in your own numbers. It takes 30 seconds, and your total shows up right here.</p>
+        </div>
+        <a href="/howitworks#do-the-math" class="cta inline-flex items-center gap-5 rounded-full bg-accent text-accentfg pl-7 pr-2 py-2 min-h-[64px] font-display font-bold text-lg">
+          Calculate my savings
+          <span class="cta-arrow w-12 h-12 rounded-full bg-surface text-accentink inline-flex items-center justify-center">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Progress -->
+    <section class="py-14 border-t border-line" aria-labelledby="progress-h">
+      <p class="font-mono text-xs uppercase tracking-[0.18em] text-accentink mb-3">Your progress</p>
+      <h2 id="progress-h" class="font-display font-bold text-3xl sm:text-4xl tracking-tight">Lock your founding seat.</h2>
+      <p class="mt-3 text-muted max-w-xl">Finish all four within 30 days of claiming and your 0% is written into your contract for life.</p>
+
+      <div class="mt-8 grid md:grid-cols-2 gap-4">
+
+        <!-- 01 Menu -->
+        <article class="min-w-0 rounded-2xl border border-line bg-surface p-6 flex flex-col gap-5 shadow-[0_2px_10px_-4px_rgba(27,23,20,.12)]">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="flex items-center gap-3 font-semibold text-lg"><span class="font-mono text-xs text-muted">01</span>Menu</h3>
+            <span id="menuChip" class="chip chip-warn">Not done</span>
+          </div>
+          <div id="menuTodo" class="flex flex-col gap-4">
+            <label for="menuFile" class="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-bg px-4 py-7 text-center cursor-pointer hover:border-accent">
+              <span class="w-12 h-12 rounded-full bg-accent text-accentfg inline-flex items-center justify-center">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="M7 10l5-5 5 5"/><path d="M5 20h14"/></svg>
+              </span>
+              <span class="font-semibold">Upload your menu</span>
+              <span class="text-sm text-muted" id="menuFileName">PDF or photos. We type it in for you.</span>
+            </label>
+            <input id="menuFile" type="file" accept=".pdf,image/*" multiple class="sr-only">
+            <div class="flex items-center gap-3 text-xs text-muted"><span class="flex-1 border-t border-line"></span>or<span class="flex-1 border-t border-line"></span></div>
+            <form id="menuLinkForm" class="flex flex-col gap-2">
+              <label for="menuLink" class="text-sm font-semibold">Paste your DoorDash or Uber Eats link</label>
+              <div class="flex gap-2">
+                <input id="menuLink" type="url" placeholder="https://www.doordash.com/store/…" class="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-3 font-mono text-sm focus:outline-none focus:border-accent">
+                <button class="rounded-full bg-accent text-accentfg px-5 font-semibold">Import</button>
+              </div>
+            </form>
+          </div>
+          <div id="menuDone" hidden class="flex flex-col gap-4">
+            <div>
+              <div class="font-display font-extrabold text-5xl tnum leading-none">42 items</div>
+              <div class="text-muted mt-2">Live on BigShift at your in-store prices</div>
+            </div>
+            <a href="#" class="self-start rounded-full border border-line px-5 py-2.5 font-semibold hover:border-accent">Edit menu</a>
+          </div>
+        </article>
+
+        <!-- 02 Restaurants -->
+        <article class="min-w-0 rounded-2xl border border-line bg-surface p-6 flex flex-col gap-5 shadow-[0_2px_10px_-4px_rgba(27,23,20,.12)]">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="flex items-center gap-3 font-semibold text-lg"><span class="font-mono text-xs text-muted">02</span>Restaurants referred</h3>
+            <span class="chip chip-good">Done</span>
+          </div>
+          <div class="flex flex-wrap items-baseline gap-3">
+            <div class="font-display font-extrabold text-6xl leading-none tnum">3<span class="text-muted">/4</span></div>
+            <div class="text-muted">invites accepted · your seat needs 1</div>
+          </div>
+          <ul id="restList" class="flex flex-col"></ul>
+          <div class="rounded-xl bg-tint p-4 flex flex-col gap-3">
+            <div class="text-sm"><strong>2 more joins</strong> make you zone leader: our best deal for life and a direct line to Jay.</div>
+            <div class="flex gap-2">
+              <label for="inviteLink" class="sr-only">Your invite link</label>
+              <input id="inviteLink" readonly value="bigshiftco.com/claimstore?ref=K7P2" class="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 font-mono text-xs">
+              <button type="button" data-copy="https://bigshiftco.com/claimstore?ref=K7P2" class="copy rounded-full bg-accent text-accentfg px-4 text-sm font-semibold min-h-[44px]"><span>Copy</span></button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 03 Drivers -->
+        <article class="min-w-0 rounded-2xl border border-line bg-surface p-6 flex flex-col gap-5 shadow-[0_2px_10px_-4px_rgba(27,23,20,.12)] md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="flex items-center gap-3 font-semibold text-lg"><span class="font-mono text-xs text-muted">03</span>Drivers referred</h3>
+            <span class="chip chip-warn">3 of 5 active</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="rounded-xl bg-bg border border-line p-4">
+              <div class="font-display font-extrabold text-4xl tnum leading-none">7</div>
+              <div class="text-sm text-muted mt-2">Referred</div>
+            </div>
+            <div class="rounded-xl bg-bg border border-line p-4">
+              <div class="font-display font-extrabold text-4xl tnum leading-none">5</div>
+              <div class="text-sm text-muted mt-2">Installed the app</div>
+            </div>
+            <div class="rounded-xl bg-accent text-accentfg p-4">
+              <div class="font-display font-extrabold text-4xl tnum leading-none">3</div>
+              <div class="text-sm mt-2 opacity-85">Delivering · need 5</div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[520px] text-sm">
+              <thead>
+                <tr class="text-left text-muted">
+                  <th scope="col" class="font-medium pb-2">Driver</th>
+                  <th scope="col" class="font-medium pb-2">App</th>
+                  <th scope="col" class="font-medium pb-2 text-right">Deliveries</th>
+                  <th scope="col" class="pb-2"><span class="sr-only">Action</span></th>
+                </tr>
+              </thead>
+              <tbody id="driverRows"></tbody>
+            </table>
+          </div>
+          <p class="text-sm text-muted">Active means at least 1 delivery in the last 14 days. Drivers you refer get first pick of your orders.</p>
+        </article>
+
+        <!-- 04 Deliveries -->
+        <article class="min-w-0 rounded-2xl border border-line bg-surface p-6 flex flex-col gap-5 shadow-[0_2px_10px_-4px_rgba(27,23,20,.12)] md:col-span-2">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="flex items-center gap-3 font-semibold text-lg"><span class="font-mono text-xs text-muted">04</span>First 10 deliveries</h3>
+            <span class="chip chip-warn">In progress</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-6">
+            <div class="font-display font-extrabold text-6xl leading-none tnum">6<span class="text-muted">/10</span></div>
+            <div class="grid grid-cols-10 gap-1.5 flex-1 min-w-[240px] max-w-xl" aria-hidden="true" id="dots"></div>
+          </div>
+          <p class="text-muted">4 more and this step is done.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto py-10 text-sm text-muted border-t border-line flex flex-wrap justify-between gap-3">
+    <span class="font-display font-bold text-ink"><span class="text-accentink">Big</span>Shift</span>
+    <span>Questions? Jay usually calls within minutes.</span>
+    <a href="/merchant-terms" class="hover:text-ink">Merchant terms</a>
+  </footer>
+</div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // ---- Sample data (from the server in the real page) ----
+  const SAVED = { orders: 20, avg: 30, rate: 30, at: 'Oct 12' };   // saved by the /howitworks calculator
+  const DELIVERED = { count: 6, avg: 30 };                          // real BigShift orders so far
+  const RESTAURANTS = [
+    { name: 'Lalibela Café', joined: true },
+    { name: "Rosa's Bakery", joined: true },
+    { name: 'Taj Grill', joined: true },
+    { name: "Mama Lu's Kitchen", joined: false }
+  ];
+  const DRIVERS = [
+    { name: 'Marcus T.', app: 'active', deliveries: 14 },
+    { name: 'Dana R.', app: 'active', deliveries: 9 },
+    { name: 'Leo K.', app: 'active', deliveries: 2 },
+    { name: 'Sam O.', app: 'installed', deliveries: 0 },
+    { name: 'Priya N.', app: 'installed', deliveries: 0 },
+    { name: 'Ade B.', app: 'invited', deliveries: null },
+    { name: 'Chris W.', app: 'invited', deliveries: null }
+  ];
+  let state = { hasEstimate: true, menuDone: false };
+
+  // ---- Savings: same math as /howitworks (20/day, $30, 30% -> $4,763/mo) ----
+  const card = (avg) => avg * 0.029 + 0.30;
+  const keepPerOrder = (avg, rate) => Math.max(0, avg * rate / 100 - card(avg));
+  const dollars = (n) => '$' + Math.round(n).toLocaleString('en-US');
+  function renderSavings() {
+    $('#savingsHas').hidden = !state.hasEstimate;
+    $('#savingsEmpty').hidden = state.hasEstimate;
+    const per = keepPerOrder(SAVED.avg, SAVED.rate);
+    const month = per * SAVED.orders * 365 / 12;
+    $('#sMonthly').textContent = dollars(month);
+    $('#sMonthly2').textContent = dollars(month);
+    $('#sYearly').textContent = dollars(month * 12);
+    $('#sPerOrder').textContent = '+$' + per.toFixed(2);
+    $('#sOrders').textContent = SAVED.orders;
+    $('#sAvg').textContent = '$' + SAVED.avg.toFixed(2);
+    $('#sRate').textContent = SAVED.rate + '%';
+    $('#sWhen').textContent = 'Calculated ' + SAVED.at + ' on How it works';
+    $('#sKept').textContent = dollars(keepPerOrder(DELIVERED.avg, SAVED.rate) * DELIVERED.count);
+  }
+
+  // ---- Progress ----
+  function renderProgress() {
+    const done = 1 + (state.menuDone ? 1 : 0);   // restaurants done; drivers 3/5, deliveries 6/10
+    $('#stepsDone').textContent = done;
+    $('#segs').innerHTML = [0,1,2,3].map(i => `<div class="seg ${i < done ? 'on' : ''}"></div>`).join('');
+    $('#menuTodo').hidden = state.menuDone;
+    $('#menuDone').hidden = !state.menuDone;
+    const chip = $('#menuChip');
+    chip.textContent = state.menuDone ? 'Done' : 'Not done';
+    chip.className = 'chip ' + (state.menuDone ? 'chip-good' : 'chip-warn');
+  }
+
+  $('#restList').innerHTML = RESTAURANTS.map(r => `
+    <li class="flex items-center justify-between gap-3 py-3 border-t border-line">
+      <span class="font-medium">${esc(r.name)}</span>
+      <span class="chip ${r.joined ? 'chip-good' : 'chip-idle'}">${r.joined ? 'Joined' : 'Invited'}</span>
+    </li>`).join('');
+
+  const APP = {
+    active: { label: 'Active', cls: 'chip-good' },
+    installed: { label: 'Installed', cls: 'chip-warn' },
+    invited: { label: 'Not installed', cls: 'chip-idle' }
+  };
+  const initials = (n) => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  $('#driverRows').innerHTML = DRIVERS.map(d => `
+    <tr>
+      <td class="py-3 border-t border-line">
+        <span class="flex items-center gap-3">
+          <span aria-hidden="true" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-xs font-semibold ${d.app === 'active' ? 'bg-accent text-accentfg' : 'bg-tint text-accentink'}">${initials(d.name)}</span>
+          <span class="font-medium">${esc(d.name)}</span>
+        </span>
+      </td>
+      <td class="py-3 border-t border-line"><span class="chip ${APP[d.app].cls}">${APP[d.app].label}</span></td>
+      <td class="py-3 border-t border-line text-right font-mono tnum">${d.deliveries == null ? '—' : d.deliveries}</td>
+      <td class="py-3 pl-4 border-t border-line text-right whitespace-nowrap w-px">
+        ${d.app === 'active' ? '' : `<button type="button" class="nudge rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-accent" data-name="${esc(d.name)}">Send reminder</button>`}
+      </td>
+    </tr>`).join('');
+  document.querySelectorAll('.nudge').forEach(b => b.addEventListener('click', () => {
+    b.textContent = 'Reminder sent'; b.disabled = true; b.classList.add('opacity-60');
+  }));
+
+  $('#dots').innerHTML = Array.from({ length: 10 }, (_, i) => `<div class="dot10 ${i < 6 ? 'on' : ''}"></div>`).join('');
+
+  // ---- Menu upload / import (mockup: flips to done) ----
+  $('#menuFile').addEventListener('change', (e) => {
+    const n = e.target.files.length;
+    if (!n) return;
+    $('#menuFileName').textContent = n === 1 ? e.target.files[0].name : n + ' files';
+    setTimeout(() => { state.menuDone = true; syncToggles(); renderProgress(); }, 700);
+  });
+  $('#menuLinkForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!$('#menuLink').value.trim()) { $('#menuLink').focus(); return; }
+    state.menuDone = true; syncToggles(); renderProgress();
+  });
+
+  // ---- Copy buttons ----
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const label = b.querySelector('span:last-child') || b;
+    const old = label.textContent;
+    const done = () => { label.textContent = 'Copied'; setTimeout(() => label.textContent = old, 1600); };
+    try {
+      navigator.clipboard.writeText(b.dataset.copy).then(done, () => { label.textContent = b.dataset.copy; });
+    } catch { label.textContent = b.dataset.copy; }
+  }));
+
+  // ---- Preview switches (mockup only) ----
+  function syncToggles() {
+    $('#tEstimate').setAttribute('aria-pressed', String(state.hasEstimate));
+    $('#tMenu').setAttribute('aria-pressed', String(state.menuDone));
+  }
+  $('#tEstimate').addEventListener('click', () => { state.hasEstimate = !state.hasEstimate; syncToggles(); renderSavings(); });
+  $('#tMenu').addEventListener('click', () => { state.menuDone = !state.menuDone; syncToggles(); renderProgress(); });
+
+  // ---- Sample QR (real one is generated on the server) ----
+  function qr() {
+    const c = $('#qr'), x = c.getContext('2d'), n = 25, s = c.width / n;
+    x.clearRect(0, 0, c.width, c.height);
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#15211B';
+    let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    x.fillStyle = ink;
+    const finder = (cx, cy) => { x.fillRect(cx*s, cy*s, 7*s, 7*s); x.clearRect((cx+1)*s, (cy+1)*s, 5*s, 5*s); x.fillRect((cx+2)*s, (cy+2)*s, 3*s, 3*s); };
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const inF = (i < 8 && j < 8) || (i > n-9 && j < 8) || (i < 8 && j > n-9);
+      if (!inF && rnd() > 0.52) x.fillRect(i*s, j*s, s, s);
+    }
+    finder(0,0); finder(n-7,0); finder(0,n-7);
+  }
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', qr); } catch {}
+  new MutationObserver(qr).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  qr(); renderSavings(); renderProgress(); syncToggles();
+</script>
