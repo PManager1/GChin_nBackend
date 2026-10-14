@@ -20,6 +20,8 @@ defmodule Udo.Application do
     Udo.Leads.init_limits()
     # In-memory spam limits for contact emails (Udo.Mailer.notify_admin/4).
     Udo.Mailer.init_limits()
+    # "Already tried" marks for linking drivers when they go online (Udo.Referrals).
+    Udo.Referrals.init_driver_ref_tried()
 
     children =
       [

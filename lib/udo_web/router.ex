@@ -46,6 +46,8 @@ defmodule UdoWeb.Router do
   # Open App button + the files iOS/Android check before letting a link open the app.
   scope "/", UdoWeb.Api do
     get "/open-app", AppConfigController, :open_app
+    # Driver card QR (printed by restaurants): count the scan, then the /drive invite page.
+    get "/d/:code", AppConfigController, :driver_link
     get "/.well-known/apple-app-site-association", AppConfigController, :apple_app_site_association
     get "/.well-known/assetlinks.json", AppConfigController, :assetlinks
   end
@@ -63,6 +65,8 @@ defmodule UdoWeb.Router do
     get "/admin", PageController, :old_admin
     get "/admin/*path", PageController, :old_admin
     get "/storeclaim", PageController, :old_storeclaim
+    # The driver card PDF on /merchant (sample store for now).
+    get "/merchant/card.pdf", PageController, :merchant_card
 
     # Place the live route here
 
@@ -86,6 +90,8 @@ defmodule UdoWeb.Router do
         live "/checkout/complete", CheckoutCompleteLive, :index
         live "/about", AboutLive, :index
         live "/owner", OwnerLive, :index
+        live "/merchant", MerchantLive, :index
+        live "/drive", DriverInviteLive, :index
         live "/contact", ContactLive, :index
         live "/journey", JourneyLive, :index
         live "/claimstore", ClaimStoreLive, :index

@@ -260,10 +260,20 @@ defmodule UdoWeb.AdminLeadsLive do
   defp source_detail(%{source: "seat_claim", data: data}),
     do: join_detail([data["restaurant"], data["zip"], data["ref_code"] && "code #{data["ref_code"]}"])
 
+  defp source_detail(%{source: "driver_ref", data: data}),
+    do: join_detail([data["ref_code"] && "code #{data["ref_code"]}", data["restaurant"], driver_link_status(data)])
+
   defp source_detail(%{source: "owner_waitlist", data: data}),
     do: join_detail([data["zip"] && "zip #{data["zip"]}", "waitlist"])
 
   defp source_detail(%{data: data}), do: data["page"] || "—"
 
   defp join_detail(parts), do: parts |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")
+
+  # Udo.Referrals.attach_driver_ref/1 stamps these once the person becomes a driver.
+  defp driver_link_status(%{"linked" => true}), do: "linked ✓"
+  defp driver_link_status(%{"unlinked_reason" => "pending_owner"}), do: "not linked: restaurant not confirmed yet"
+  defp driver_link_status(%{"unlinked_reason" => "already_referred"}), do: "not linked: already referred by someone else"
+  defp driver_link_status(%{"unlinked_reason" => "self_referral"}), do: "not linked: own restaurant"
+  defp driver_link_status(_), do: "not a driver yet"
 end

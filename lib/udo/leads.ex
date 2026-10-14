@@ -24,6 +24,11 @@ defmodule Udo.Leads do
   Owner waitlist (`join_waitlist/1`, /owner): an owner anywhere else in the world. Saved with
   source "owner_waitlist"; `name` is the city, plus the email. No text.
 
+  Driver invite (`driver_ref/1`, /drive after a card scan at /d/CODE): a driver leaves a name and
+  phone. Saved with source "driver_ref", kind "driver"; `data` has the restaurant code, its name,
+  and the texts consent (`consent`, `consent_at`, ISO 8601 UTC). No text. Linked to the restaurant
+  later, when the person becomes a driver (Udo.Referrals.attach_driver_ref/1).
+
   Spam / cost limits live in memory (ETS table, created at boot), so a restart
   resets them and each server counts on its own:
     * same phone: one request per 10 minutes (a repeat is answered OK, nothing saved)
@@ -31,7 +36,7 @@ defmodule Udo.Leads do
     * everyone: 30 requests per hour; the first time it's hit, one alert text to the admin
     * restaurant requests: 3 per IP per 10 minutes (counted apart from Talk to Jay)
     * store claims: 3 per IP per 10 minutes (counted apart from the others)
-    * seat claims and owner waitlist: 3 per IP per 10 minutes each
+    * seat claims, owner waitlist and driver invites: 3 per IP per 10 minutes each
 
   Never logs names, phone numbers or `data`.
   """
@@ -485,6 +490,68 @@ defmodule Udo.Leads do
     end
   end
 
+  # ── Driver invite (/drive) ──
+
+  @doc """
+  A driver who scanned a restaurant's card leaves their name and phone. `attrs`: `name`,
+  `phone`, `code` (the restaurant's, may be empty), `ip`. Continuing means agreeing to texts,
+  so the agreement and its time are saved. Returns `{:ok, lead}`, `{:error, :invalid, message}`,
+  `{:error, :limited}` or `{:error, :unavailable}`.
+  """
+  def driver_ref(attrs) do
+    with {:ok, fields} <- validate_driver_ref(attrs),
+         :ok <- hit_ip(attrs[:ip], :driver_ref) do
+      save_driver_ref(fields)
+    else
+      :limited ->
+        Logger.info("[leads] driver_ref limited")
+        {:error, :limited}
+
+      error ->
+        error
+    end
+  end
+
+  defp validate_driver_ref(attrs) do
+    name = clean_name(attrs[:name])
+    phone = phone_digits(attrs[:phone])
+    code = attrs[:code] |> to_string() |> String.trim() |> String.upcase() |> String.slice(0, 30)
+
+    cond do
+      name == "" -> {:error, :invalid, "Please add your first name."}
+      is_nil(phone) -> {:error, :invalid, "Please enter a 10-digit mobile number."}
+      true -> {:ok, %{name: name, phone: phone, code: code}}
+    end
+  end
+
+  defp save_driver_ref(fields) do
+    attrs = %{
+      source: "driver_ref",
+      kind: "driver",
+      name: fields.name,
+      phone: fields.phone,
+      data:
+        %{
+          "ref_code" => fields.code,
+          "restaurant" => Udo.Referrals.restaurant_for_code(fields.code) || "",
+          "page" => "/drive",
+          "consent" => true,
+          "consent_at" => DateTime.utc_now() |> DateTime.to_iso8601()
+        }
+        |> Map.reject(fn {_k, v} -> v == "" end)
+    }
+
+    case %Lead{} |> Lead.changeset(attrs) |> Repo.insert() do
+      {:ok, lead} ->
+        Logger.info("[leads] driver_ref saved")
+        {:ok, lead}
+
+      {:error, _changeset} ->
+        Logger.error("[leads] driver_ref save failed")
+        {:error, :unavailable}
+    end
+  end
+
   defp clip(value, max), do: value |> to_string() |> String.trim() |> String.slice(0, max)
 
   # ── Validation ──
@@ -523,8 +590,8 @@ defmodule Udo.Leads do
     |> String.trim()
   end
 
-  # 10 US digits (a leading 1 is dropped), else nil.
-  defp phone_digits(phone) do
+  @doc "10 US digits (a leading 1 is dropped, so E.164 +1... works too), else nil."
+  def phone_digits(phone) do
     case String.replace(to_string(phone), ~r/\D/, "") do
       <<"1", rest::binary-size(10)>> -> rest
       <<digits::binary-size(10)>> -> digits

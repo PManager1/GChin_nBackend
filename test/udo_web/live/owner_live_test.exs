@@ -36,6 +36,12 @@ defmodule UdoWeb.OwnerLiveTest do
     assert has_element?(view, ~s|#owner-page[phx-hook][phx-update="ignore"]|)
   end
 
+  test "/owner zip lookup box takes 5 digits at most", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/owner")
+
+    assert has_element?(view, ~s|input#zip[maxlength="5"][inputmode="numeric"]|)
+  end
+
   test "/owner uses the company name from site variables", %{conn: conn} do
     {:ok, _} = Udo.SiteVariables.update(%{"company_name" => "Acme"})
     {:ok, view, html} = live(conn, ~p"/owner")

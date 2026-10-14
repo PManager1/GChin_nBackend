@@ -23,6 +23,7 @@ defmodule UdoWeb.Api.WorkerOrderController do
   replace its state; a conflict (409) carries the current order too.
   """
   use UdoWeb, :controller
+  require Logger
 
   import Ecto.Query
 
@@ -112,11 +113,21 @@ defmodule UdoWeb.Api.WorkerOrderController do
 
   def set_online(conn, %{"is_online" => online?}) when is_boolean(online?) do
     :ok = Udo.Orders.set_online(conn.assigns.current_user.id, online?)
+    if online?, do: link_driver_ref(conn.assigns.current_user.id)
     json(conn, %{is_online: online?})
   end
 
   def set_online(conn, _params),
     do: conn |> put_status(:unprocessable_entity) |> json(%{error: "is_online must be true or false"})
+
+  # Links a driver to the restaurant whose card they scanned, if that hasn't happened yet
+  # (e.g. the provider flag was set outside udo3). At most once a day per driver; a failure
+  # is only logged, so going online always works.
+  defp link_driver_ref(user_id) do
+    Udo.Referrals.attach_driver_ref_daily(user_id)
+  rescue
+    e -> Logger.error("[worker] attach_driver_ref failed user=#{user_id}: #{Exception.message(e)}")
+  end
 
   def offer(conn, %{"id" => id}) do
     case Udo.Orders.get_offer(id) do

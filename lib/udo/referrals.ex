@@ -206,6 +206,216 @@ defmodule Udo.Referrals do
   defp now, do: DateTime.utc_now()
 
   # ---------------------------------------------------------------------------
+  # One lookup for every code. /drive, driver linking and (later) /r/ and
+  # /claimstore credit all go through resolve_code/1, so they can't disagree.
+  # ---------------------------------------------------------------------------
+
+  @doc """
+  Who a code belongs to: `%{user: user | nil, restaurant: name | nil}`, or nil when nobody
+  has it. Checks, in order: a user's `referral_code`, a user's `previous_code`, then a seat
+  claim's `data.ref_code` (its `data.user_id`, set once the seat is confirmed and linked, is
+  the owner). Trims and uppercases first, so callers can pass what they got.
+  """
+  def resolve_code(code) when is_binary(code) do
+    case code |> String.trim() |> String.upcase() do
+      "" -> nil
+      code -> do_resolve(code)
+    end
+  end
+
+  def resolve_code(_), do: nil
+
+  defp do_resolve(code) do
+    user =
+      Repo.one(from u in User, where: u.referral_code == ^code, limit: 1) ||
+        Repo.one(from u in User, where: u.previous_code == ^code, limit: 1)
+
+    cond do
+      user ->
+        %{user: user, restaurant: seat_restaurant(user.id)}
+
+      lead = seat_lead_by_code(code) ->
+        %{user: get_user(lead.data["user_id"]), restaurant: lead.data["restaurant"]}
+
+      true ->
+        nil
+    end
+  end
+
+  @doc "The restaurant name for a code (see resolve_code/1), or nil."
+  def restaurant_for_code(code) do
+    case resolve_code(code) do
+      %{restaurant: name} -> name
+      nil -> nil
+    end
+  end
+
+  defp seat_lead_by_code(code) do
+    Repo.one(
+      from l in Udo.Lead,
+        where: l.source == "seat_claim" and fragment("upper(?->>'ref_code')", l.data) == ^code,
+        order_by: [desc: l.inserted_at],
+        limit: 1
+    )
+  end
+
+  defp seat_restaurant(user_id) do
+    Repo.one(
+      from l in Udo.Lead,
+        where: l.source == "seat_claim" and fragment("?->>'user_id'", l.data) == ^user_id,
+        order_by: [desc: l.inserted_at],
+        limit: 1,
+        select: fragment("?->>'restaurant'", l.data)
+    )
+  end
+
+  # ---------------------------------------------------------------------------
+  # Driver cards: a driver scans a restaurant's card (/d/CODE), leaves a phone on
+  # /drive (lead source "driver_ref"), and is linked to the restaurant when they
+  # become a driver: never at signup, so a customer who scanned isn't caught.
+  # ---------------------------------------------------------------------------
+
+  @driver_ref_days 60
+  @tried :driver_ref_tried
+  @tried_window_s 24 * 60 * 60
+
+  @doc "Creates the in-memory \"already tried\" table for set_online. Called once from Udo.Application."
+  def init_driver_ref_tried do
+    if :ets.whereis(@tried) == :undefined, do: :ets.new(@tried, [:named_table, :public, :set])
+    :ok
+  end
+
+  @doc """
+  Links a new driver to the restaurant whose card they scanned. Finds the newest
+  `driver_ref` lead with the driver's phone (last #{@driver_ref_days} days, not linked yet)
+  and credits the code's owner with a `:qr` referral. The lead is stamped either way:
+  `linked: true`, or `linked: false` with an `unlinked_reason`: "pending_owner" (the
+  restaurant isn't confirmed yet; credit_pending_drivers/1 retries), "already_referred"
+  or "self_referral" (both final). Safe to call any number of times.
+  Returns `{:ok, :linked | reason}` or `:skip`.
+  """
+  def attach_driver_ref(user_id) do
+    with %User{phone: phone} = driver when is_binary(phone) <- get_user(user_id),
+         digits when is_binary(digits) <- Udo.Leads.phone_digits(phone),
+         %Udo.Lead{} = lead <- newest_driver_ref(digits) do
+      owner =
+        case resolve_code(lead.data["ref_code"]) do
+          %{user: owner} -> owner
+          nil -> nil
+        end
+
+      {:ok, credit_driver(lead, driver, owner)}
+    else
+      _ -> :skip
+    end
+  end
+
+  @doc """
+  attach_driver_ref/1 at most once a day per user, for triggers that fire often (a driver
+  going online). In memory, so a restart costs one extra lookup.
+  """
+  def attach_driver_ref_daily(user_id) do
+    now = System.monotonic_time(:second)
+
+    case :ets.lookup(@tried, user_id) do
+      [{_, at}] when now - at < @tried_window_s ->
+        :skip
+
+      _ ->
+        :ets.insert(@tried, {user_id, now})
+        attach_driver_ref(user_id)
+    end
+  end
+
+  @doc """
+  After a restaurant owner is linked to their seat: credits the drivers who scanned
+  their card before that (leads stamped "pending_owner"). Safe to run again.
+  Returns how many were linked.
+  """
+  def credit_pending_drivers(%User{} = owner) do
+    seat_codes =
+      Repo.all(
+        from l in Udo.Lead,
+          where: l.source == "seat_claim" and fragment("?->>'user_id'", l.data) == ^owner.id,
+          select: fragment("upper(?->>'ref_code')", l.data)
+      )
+
+    codes =
+      [owner.referral_code, owner.previous_code | seat_codes]
+      |> Enum.reject(&is_nil/1)
+      |> Enum.map(&String.upcase/1)
+      |> Enum.uniq()
+
+    from(l in Udo.Lead,
+      where:
+        l.source == "driver_ref" and
+          fragment("upper(?->>'ref_code')", l.data) in type(^codes, {:array, :string}) and
+          fragment("?->>'unlinked_reason'", l.data) == "pending_owner"
+    )
+    |> Repo.all()
+    |> Enum.map(fn lead ->
+      case get_user(lead.data["user_id"]) do
+        %User{} = driver -> credit_driver(lead, driver, owner)
+        nil -> :skip
+      end
+    end)
+    |> Enum.count(&(&1 == :linked))
+  end
+
+  defp newest_driver_ref(digits) do
+    since = DateTime.add(now(), -@driver_ref_days, :day)
+
+    Repo.one(
+      from l in Udo.Lead,
+        where:
+          l.source == "driver_ref" and l.phone == ^digits and l.inserted_at >= ^since and
+            is_nil(fragment("?->>'user_id'", l.data)),
+        order_by: [desc: l.inserted_at],
+        limit: 1
+    )
+  end
+
+  # The one place that decides: linked, or why not. Stamps the lead and returns the result.
+  defp credit_driver(lead, driver, owner) do
+    result =
+      cond do
+        is_nil(owner) -> "pending_owner"
+        owner.id == driver.id -> "self_referral"
+        Repo.exists?(from r in Referral, where: r.referred_id == ^driver.id) -> "already_referred"
+        true -> insert_driver_referral(owner, driver, lead.data["ref_code"])
+      end
+
+    data =
+      case result do
+        :linked -> lead.data |> Map.put("linked", true) |> Map.delete("unlinked_reason")
+        reason -> lead.data |> Map.put("linked", false) |> Map.put("unlinked_reason", reason)
+      end
+
+    lead |> Ecto.Changeset.change(data: Map.put(data, "user_id", driver.id)) |> Repo.update!()
+    Logger.info("[referrals] driver_ref lead=#{lead.id} driver=#{driver.id} result=#{result}")
+    result
+  end
+
+  defp insert_driver_referral(owner, driver, code) do
+    %Referral{}
+    |> Referral.create_changeset(%{
+      referrer_id: owner.id,
+      referred_id: driver.id,
+      code_used: String.trim(code),
+      referrer_role: :restaurant,
+      referred_role: :driver,
+      source: :qr,
+      referred_at: now()
+    })
+    |> Repo.insert()
+    |> case do
+      {:ok, _} -> :linked
+      # Only the one-referral-per-person index can fail here (self was checked above).
+      {:error, _} -> "already_referred"
+    end
+  end
+
+  # ---------------------------------------------------------------------------
   # Admin (/a/refer): search, counts, detail, actions
   # ---------------------------------------------------------------------------
 

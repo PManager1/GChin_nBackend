@@ -16,6 +16,7 @@ defmodule UdoWeb.Api.AppConfigController do
   Also serves the web side of "Open App" (the mobile web header button):
   GET /open-app sends a phone to its store, and the two /.well-known files tell
   iOS and Android which app may open /open-app links once the apps support it.
+  GET /d/CODE (a driver card's QR) counts the scan and opens the /drive invite page.
   """
   use UdoWeb, :controller
   require Logger
@@ -82,6 +83,30 @@ defmodule UdoWeb.Api.AppConfigController do
     Logger.info("open_app tap platform=#{platform} to=#{to}")
 
     if target, do: redirect(conn, external: target), else: redirect(conn, to: to)
+  end
+
+  # GET /d/CODE: the QR on a restaurant's driver card. Counts the scan (once per device per
+  # day, via a cookie), then shows the invite page, which keeps the code even on iPhone (the
+  # App Store passes nothing to the app). A bad code still lands on the page, without it.
+  def driver_link(conn, %{"code" => raw}) do
+    case Udo.Referrals.validate_code(raw) do
+      {:ok, code} ->
+        cookie = "d_seen_" <> code
+
+        conn =
+          if Map.has_key?(fetch_cookies(conn).cookies, cookie) do
+            conn
+          else
+            platform = platform(get_req_header(conn, "user-agent") |> List.first())
+            Logger.info("driver_card scan code=#{code} platform=#{platform}")
+            put_resp_cookie(conn, cookie, "1", max_age: 24 * 60 * 60, http_only: true, same_site: "Lax")
+          end
+
+        redirect(conn, to: "/drive?" <> URI.encode_query(%{ref: code}))
+
+      {:error, _} ->
+        redirect(conn, to: "/drive")
+    end
   end
 
   # GET /.well-known/apple-app-site-association (iOS universal links)

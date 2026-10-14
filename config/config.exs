@@ -23,6 +23,10 @@ config :udo,
   ecto_repos: [Udo.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+# The live site's address for anything printed (driver card QR codes). The same in every
+# environment, so a card made on localhost or staging still points at the real site.
+config :udo, :public_url, "https://bigshiftco.com"
+
 # Configure the endpoint
 config :udo, UdoWeb.Endpoint,
   url: [host: "localhost"],

@@ -9,6 +9,7 @@ defmodule Udo.Admin.AdminUsers do
   """
 
   import Ecto.Query, warn: false
+  require Logger
   alias Ecto.Multi
   alias Udo.Repo
   alias Udo.Accounts.User
@@ -17,6 +18,7 @@ defmodule Udo.Admin.AdminUsers do
 
   @valid_statuses ~w(active account_under_review deactivated)
   @allowed_roles ~w(user customer driver provider restaurant-owner admin tester)
+  @driver_roles ~w(driver provider)
 
   @doc "Roles an admin can give a user (lowercase)."
   def allowed_roles, do: @allowed_roles
@@ -130,20 +132,47 @@ defmodule Udo.Admin.AdminUsers do
   @doc """
   Replaces a profile's roles. The first role becomes the primary `role`.
   Roles are saved lowercase and must all be in `allowed_roles/0`; an empty list is refused.
+  When this makes the user a driver, they're linked to the restaurant whose card they
+  scanned (Udo.Referrals.attach_driver_ref/1).
   """
   def update_roles(id, [_ | _] = roles) do
     if Enum.all?(roles, &is_binary/1) do
       roles = roles |> Enum.map(&String.downcase/1) |> Enum.uniq()
 
-      if Enum.all?(roles, &(&1 in @allowed_roles)),
-        do: update_profile_fields(id, roles: roles, role: hd(roles)),
-        else: {:error, :invalid_roles}
+      if Enum.all?(roles, &(&1 in @allowed_roles)) do
+        was_driver? = driver?(id)
+
+        with {:ok, profile} <- update_profile_fields(id, roles: roles, role: hd(roles)) do
+          if not was_driver? and Enum.any?(roles, &(&1 in @driver_roles)), do: link_driver_ref(profile.id)
+          {:ok, profile}
+        end
+      else
+        {:error, :invalid_roles}
+      end
     else
       {:error, :invalid_roles}
     end
   end
 
   def update_roles(_id, _roles), do: {:error, :invalid_roles}
+
+  # Same rule as Udo.Referrals' role_of: the provider flag, or a driver/provider role.
+  defp driver?(id) do
+    with {:ok, uuid} <- cast_id(id),
+         %AdminProfile{} = p <- Repo.get(AdminProfile, uuid) do
+      p.is_provider == true or
+        Enum.any?([p.role | p.roles || []], &(is_binary(&1) and String.downcase(&1) in @driver_roles))
+    else
+      _ -> false
+    end
+  end
+
+  # Never breaks the role change: a failure is only logged.
+  defp link_driver_ref(user_id) do
+    Udo.Referrals.attach_driver_ref(user_id)
+  rescue
+    e -> Logger.error("[admin_users] attach_driver_ref failed user=#{user_id}: #{Exception.message(e)}")
+  end
 
   @doc """
   Sets a profile's account status (#{Enum.join(@valid_statuses, ", ")}).

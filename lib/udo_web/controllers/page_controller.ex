@@ -21,4 +21,16 @@ defmodule UdoWeb.PageController do
     |> put_status(:moved_permanently)
     |> redirect(to: "/claimstore" <> query)
   end
+
+  # GET /merchant/card.pdf: the driver card print sheet (UdoWeb.MerchantLive.card_pdf/0).
+  # Sample store for now. With real data, build it from the signed-in merchant's own code
+  # only, never a ?code= in the URL, so nobody can download someone else's card.
+  def merchant_card(conn, _params) do
+    conn
+    |> put_resp_header("cache-control", "private, no-store")
+    |> send_download({:binary, UdoWeb.MerchantLive.card_pdf()},
+      filename: "driver-card-K7P2.pdf",
+      content_type: "application/pdf"
+    )
+  end
 end
