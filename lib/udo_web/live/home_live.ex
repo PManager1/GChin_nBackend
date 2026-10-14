@@ -372,8 +372,7 @@ defmodule UdoWeb.HomeLive do
               <p class="text-lg leading-[1.8] text-o-muted mt-6 max-w-md">Live tracking from the kitchen to your street. You see your driver, your time, and exactly where your money goes.</p>
             </div>
           </div>
-
-                  </section>
+       </section>
 
         <!-- HONEST RECEIPT -->
         <section id="receipt" class="px-4 sm:px-6 border-b border-o-line">
@@ -438,6 +437,8 @@ defmodule UdoWeb.HomeLive do
                   <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Keep your money in your neighborhood, not in Silicon Valley.</p>
                   <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We're a small team. We don't need billions. A dollar an order is enough.</p>
                 </div>
+
+
                 <div id="request">
                   <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Call your favorite restaurant.</p>
                   <p class="text-lg leading-[1.8] text-o-muted mt-3">Tell them to join {@company} and stop paying up to 30% to the apps. They'll thank you.</p>
