@@ -28,7 +28,7 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/a/zone-interests", :here}]},
     %{icon: "📇", title: "Leads", description: "Talk to Jay call requests and other leads. Call, then check off.", badge: "PAGE", links: [{"Open Leads →", "/a/leads", :here}]},
     %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
-    %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Fin Model →", "/a/finmodel", :here}, {"Open Internal Model →", "/Model-Internal"}]},
+    %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Fin Model →", "/a/finmodel", :here},]},
     %{icon: "💵", title: "Pricing", description: "Grocery prices: delivery per mile, service fee, min fees per order and driver pay per item.", badge: "PAGE", links: [{"Open Pricing →", "/a/pricing", :here}]},
     %{icon: "🌐", title: "Site Settings", description: "Site-wide info: company name on every page, Contact Us phone and email, Talk to Jay phone and hours.", badge: "PAGE", links: [{"Open Site Settings →", "/a/sitesettings", :here}]},
     %{icon: "✅", title: "Todo", description: "Admin todo list by priority: High, Mid, Low. Drag to reorder.", badge: "PAGE", links: [{"Open Todo →", "/a/todo", :here}]},

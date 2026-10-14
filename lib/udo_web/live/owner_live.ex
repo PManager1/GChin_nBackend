@@ -136,7 +136,7 @@ defmodule UdoWeb.OwnerLive do
               <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Same app. Different price.</p>
               <h3 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">The chains got a discount. You got the bill.</h3>
               <p class="mt-4 text-o-muted max-w-xl">The big chains negotiated their way down to as little as 11.6%. The corner pho shop, the family taqueria, the diner that’s been open 20 years: you pay up to 30%. Same app. Same drivers. The only difference is you’re small, so they charge you more. Alone, you can’t negotiate. Together, we don’t have to. 
-              <a href="#claim" class="font-bold text-o-accentink underline underline-offset-4">Make the shift.</a>
+              
               </p>
               <div class="mt-8 grid md:grid-cols-2 gap-5 max-w-3xl">
                 <div class="rounded-2xl bg-o-accent text-o-accentfg p-6">

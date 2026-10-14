@@ -23,6 +23,9 @@ defmodule UdoWeb.OwnerLiveTest do
     assert html =~ "The chains got a discount. You got the bill."
     assert html =~ "as little as 11.6%"
     assert html =~ "Reported DoorDash terms for McDonald"
+    # "Make the shift." jumps down to the claim form.
+    assert has_element?(view, ~s|a[href="#claim"]|, "Make the shift.")
+    assert has_element?(view, "section#claim")
     assert html =~ "The drivers already stand at your counter. Refer five."
     # The page JS runs as a hook on this wrapper.
     assert has_element?(view, ~s|#owner-page[phx-hook][phx-update="ignore"]|)
