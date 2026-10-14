@@ -115,7 +115,7 @@ defmodule Udo.SiteVariables do
 
   defp parse_value(key, phone) when key in ["contact_phone", "admin_phone"] do
     case Udo.ZoneInterest.parse_contact(phone) do
-      {:phone, digits} -> {:ok, if(key == "admin_phone", do: dashed(digits), else: phone)}
+      {:phone, digits} -> {:ok, dashed(digits)}
       _ -> {:error, "enter a valid phone number"}
     end
   end
@@ -138,7 +138,7 @@ defmodule Udo.SiteVariables do
     end
   end
 
-  # Admin phone saved as 202-555-0147 (US numbers, a leading 1 dropped); other numbers as typed.
+  # Phones saved as 202-555-0147 (US numbers, a leading 1 dropped); other numbers as typed.
   defp dashed(digits) do
     case String.replace(digits, "+", "") do
       <<"1", rest::binary-size(10)>> -> dashed(rest)

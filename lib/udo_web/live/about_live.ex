@@ -18,7 +18,7 @@ defmodule UdoWeb.AboutLive do
       <h1 class="text-2xl sm:text-3xl font-bold text-black">About us </h1>
       <p class="mt-2 text-gray-600">It’s all about putting control back into the hands of the people actually doing the work.</p>
       <br/>
-      <p class="mt-2 text-gray-600"> If you have better ideas on a model on how we can give more back to the drivers and the customers kindly feel free to write to me.</p>
+      <p class="mt-2 text-gray-600"> If you have better ideas on a model on how we can give more back to the drivers and the customers kindly feel free to write to us.</p>
     </div>
 
 

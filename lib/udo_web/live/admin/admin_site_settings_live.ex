@@ -22,7 +22,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
        "(both private; empty Notify email = the Sender Gmail). The Sender Gmail's App Password is " <>
        "the GMAIL_APP_PASSWORD setting on gigalixir, not here: change the Gmail, make a new App Password.",
      [
-       {"contact_phone", "Phone Number", "tel", "(555) 123-4567"},
+       {"contact_phone", "Phone Number", "tel", "202-555-0147"},
        {"contact_email", "Email Address", "email", "help@example.com"},
        {"notify_email", "Notify Email (gets the messages)", "email", "you@gmail.com"},
        {"sender_email", "Sender Gmail (sends the messages)", "email", "sender@gmail.com"}
@@ -31,7 +31,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
      "Talk to Jay requests are texted to the admin phone right away (never shown on the site; empty = the button is hidden). " <>
        "Call-back hours in DC time, like 9-21: outside them the widget says when Jay will call instead of the 3-minute timer. Empty = always.",
      [
-       {"admin_phone", "Admin Phone Number", "tel", "(555) 123-4567"},
+       {"admin_phone", "Admin Phone Number", "tel", "202-555-0147"},
        {"callback_hours", "Call-back Hours (DC time)", "text", "9-21"},
        {"talk_to_jay_pages", "Show the Talk to Jay button on these pages (bottom right)", "pages",
         nil}
@@ -232,21 +232,6 @@ defmodule UdoWeb.AdminSiteSettingsLive do
         </button>
       </form>
     </div>
-
-    <%!-- Admin phone: adds the dashes while typing (202-555-0147). --%>
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".PhoneDashes">
-      export default {
-        mounted() {
-          const dash = () => {
-            const d = this.el.value.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);
-            this.el.value = d.length > 6 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`
-              : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
-          };
-          this.el.addEventListener('input', dash);
-          if (this.el.value) dash();
-        }
-      }
-    </script>
     """
   end
 
@@ -375,7 +360,8 @@ defmodule UdoWeb.AdminSiteSettingsLive do
             <input
               type={type}
               id={"v-" <> key}
-              phx-hook={key == "admin_phone" && ".PhoneDashes"}
+              data-phone={type == "tel"}
+              phx-hook={type == "tel" && "PhoneMask"}
               name={"v[#{key}]"}
               value={@form[key]}
               placeholder={placeholder}

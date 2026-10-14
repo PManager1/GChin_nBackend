@@ -126,7 +126,7 @@ defmodule UdoWeb.HomeLive do
 
         <section id="top" class="max-w-7xl mx-auto pt-16 sm:pt-28 pb-20 sm:pb-28">
           <h1 class="font-o-display font-bold text-[44px] sm:text-[76px] lg:text-[104px] leading-[0.98] tracking-[-0.03em] max-w-[1100px]">
-            0% commission. $1 flat. <span class="text-o-nightaccent">No billionaires in the middle.</span>
+            0% commission. $1 flat. <span class="text-o-nightaccent"><br/> No billionaires in the middle.</span>
           </h1>
           <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-nightmuted max-w-[620px]">
             {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay a <span class="text-o-nightfg">flat $1</span> service fee. Drivers keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip.

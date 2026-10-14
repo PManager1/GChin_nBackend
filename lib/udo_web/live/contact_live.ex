@@ -407,7 +407,8 @@ defmodule UdoWeb.ContactLive do
                 type="tel"
                 inputmode="tel"
                 autocomplete="tel"
-                placeholder="(202) 555-0147"
+                data-phone
+                placeholder="202-555-0147"
               />
             </div>
             <p id="cb-err" class="cb-err" role="alert" hidden></p>
@@ -499,11 +500,6 @@ defmodule UdoWeb.ContactLive do
           $('cb-close').onclick = () => { open(false); launch.focus(); };
           this.onKey = e => { if (e.key === 'Escape' && !panel.hidden) { open(false); launch.focus(); } };
           document.addEventListener('keydown', this.onKey);
-
-          $('cb-phone').addEventListener('input', e => {
-            const d = e.target.value.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);
-            e.target.value = d.length > 6 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0,3)}) ${d.slice(3)}` : d;
-          });
 
           const showErr = msg => { const err = $('cb-err'); err.textContent = msg; err.hidden = !msg; };
 

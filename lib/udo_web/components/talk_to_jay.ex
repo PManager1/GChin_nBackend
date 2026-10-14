@@ -176,7 +176,8 @@ defmodule UdoWeb.TalkToJay do
               type="tel"
               inputmode="tel"
               autocomplete="tel"
-              placeholder="(202) 555-0147"
+              data-phone
+              placeholder="202-555-0147"
             />
           </div>
           <%!-- Honeypot: people never see it; autofill can't reach it. --%>
@@ -257,11 +258,6 @@ defmodule UdoWeb.TalkToJay do
           document.addEventListener('keydown', this.onKey);
 
           if (form) {
-            $('ttj-phone').addEventListener('input', e => {
-              const d = e.target.value.replace(/\D/g, '').replace(/^1(?=\d{10})/, '').slice(0, 10);
-              e.target.value = d.length > 6 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : d.length > 3 ? `(${d.slice(0,3)}) ${d.slice(3)}` : d;
-            });
-
             form.addEventListener('submit', async e => {
               e.preventDefault();
               const name = $('ttj-name').value.trim(), phone = $('ttj-phone').value.trim(), err = $('ttj-err'), btn = $('ttj-submit');

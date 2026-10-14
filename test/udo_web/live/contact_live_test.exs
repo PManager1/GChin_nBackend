@@ -150,6 +150,7 @@ defmodule UdoWeb.ContactLiveTest do
 
       assert has_element?(view, "#cb-launch", "Talk to Jay")
       assert has_element?(view, "#cb-form")
+      assert has_element?(view, ~s|#cb-phone[type="tel"][data-phone]|)
     end
 
     test "emails Jay a call-back request", %{conn: conn} do
@@ -208,6 +209,7 @@ defmodule UdoWeb.ContactLiveTest do
       assert has_element?(view, ~s|#talk-to-jay[data-kind="other"][data-hours="9-21"]|)
       assert has_element?(view, "#ttj-form")
       assert has_element?(view, ~s|#ttj-website[tabindex="-1"][autocomplete="off"]|)
+      assert has_element?(view, ~s|#ttj-phone[type="tel"][data-phone]|)
       # The admin phone itself is never on the page.
       refute render(view) =~ "000-1111"
     end

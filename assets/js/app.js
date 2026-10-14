@@ -36,22 +36,63 @@ let Hooks = {};
 
 Hooks.StripePayment = StripePayment;
 
+// Phone boxes: every <input data-phone> gets dashes while typing (202-555-0147).
+// US numbers only: a leading 1 before 10 digits is dropped ("+1 202..." autofill).
+// The only phone formatter on the web: mark new phone boxes with data-phone, don't copy this.
+function formatPhone(value) {
+  const d = value.replace(/\D/g, "").replace(/^1(?=\d{10})/, "").slice(0, 10);
+  return d.length > 6 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`
+    : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
+}
+
+// Formats the box and keeps the cursor after the same digit it was after.
+function applyPhoneFormat(input) {
+  const old = input.value;
+  const formatted = formatPhone(old);
+  if (formatted === old) return;
+
+  const caret = input.selectionStart ?? old.length;
+  const dropped1 = /^\D*1/.test(old) && old.replace(/\D/g, "").length === 11 ? 1 : 0;
+  const digitsBefore = Math.max(0, old.slice(0, caret).replace(/\D/g, "").length - dropped1);
+  let pos = 0;
+  for (let seen = 0; pos < formatted.length && seen < digitsBefore; pos++) {
+    if (/\d/.test(formatted[pos])) seen++;
+  }
+
+  input.value = formatted;
+  if (document.activeElement === input) input.setSelectionRange(pos, pos);
+}
+
+document.addEventListener("input", (e) => {
+  if (e.target.matches?.("input[data-phone]")) applyPhoneFormat(e.target);
+});
+
+// Backspace right after a dash (202-|555) deletes the 2, Delete right before one deletes the 5.
+// Without this the dash is deleted, added straight back, and the box looks stuck.
+document.addEventListener("beforeinput", (e) => {
+  const el = e.target;
+  if (!el.matches?.("input[data-phone]")) return;
+  const {selectionStart: s, selectionEnd: end, value} = el;
+  if (s == null || s !== end) return;
+
+  let cut;
+  if (e.inputType === "deleteContentBackward" && value[s - 1] === "-") cut = s - 2;
+  else if (e.inputType === "deleteContentForward" && value[s] === "-") cut = s + 1;
+  if (cut == null || cut < 0 || cut >= value.length) return;
+
+  e.preventDefault();
+  el.value = value.slice(0, cut) + value.slice(cut + 1);
+  el.setSelectionRange(cut, cut);
+  el.dispatchEvent(new Event("input", {bubbles: true}));
+});
+
+// For phone boxes that start with a value (profile, admin settings): shows it with dashes.
+// Also shows the sign-in "10 digits" message when #phone-error-msg is on the page.
 Hooks.PhoneMask = {
   mounted() {
-    this.el.addEventListener("input", (e) => {
-      let value = e.target.value.replace(/\D/g, "").substring(0, 10);
-      let formatted = "";
-
-      if (value.length > 6) {
-        formatted = `${value.slice(0, 3)}-${value.slice(3, 6)}-${value.slice(6)}`;
-      } else if (value.length > 3) {
-        formatted = `${value.slice(0, 3)}-${value.slice(3)}`;
-      } else {
-        formatted = value;
-      }
-
-      e.target.value = formatted;
-
+    applyPhoneFormat(this.el);
+    this.el.addEventListener("input", () => {
+      const value = this.el.value.replace(/\D/g, "");
       const errorMsg = document.getElementById("phone-error-msg");
       if (errorMsg) {
         if (value.length > 0 && value.length < 10) {
@@ -65,6 +106,10 @@ Hooks.PhoneMask = {
         }
       }
     });
+  },
+  // The server can send the saved value back as +1... (profile after save).
+  updated() {
+    applyPhoneFormat(this.el);
   }
 };
 

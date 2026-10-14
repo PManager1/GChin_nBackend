@@ -293,10 +293,12 @@ defmodule UdoWeb.StoreClaimLive do
                     type="tel"
                     name={@form[:phone].name}
                     value={@form[:phone].value}
+                    data-phone
+                    phx-hook="PhoneMask"
                     class="field"
                     autocomplete="tel"
                     maxlength="30"
-                    placeholder="(202) 555-0100"
+                    placeholder="202-555-0100"
                   />
                 </div>
                 <div>

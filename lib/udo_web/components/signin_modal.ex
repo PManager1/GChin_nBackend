@@ -72,12 +72,13 @@ defmodule UdoWeb.SigninModal do
                   <div class="space-y-1">
                     <label class="block text-sm font-medium text-gray-700">Phone Number</label>
                     <input
-                      type="text"
+                      type="tel"
                       name="phone"
                       id="phone-input"
+                      data-phone
                       phx-hook="PhoneMask"
-                      maxlength="12"
-                      placeholder="202-334-3333"
+                      autocomplete="tel"
+                      placeholder="202-555-0147"
                       class={"w-full px-4 py-3 rounded-xl border outline-none transition " <> if(@phone_error, do: "border-orange-500 text-orange-600", else: "border-gray-300 focus:border-black")}
                     />
                     <p id="phone-error-msg" class="text-xs text-orange-500 mt-1 hidden">

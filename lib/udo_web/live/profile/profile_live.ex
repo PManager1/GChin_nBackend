@@ -330,15 +330,23 @@ defmodule UdoWeb.ProfileLive do
     {:noreply, assign(socket, :trigger_logout, true)}
   end
 
-  defp maybe_save_phone(_user_id, nil), do: {:ok, :skipped}
-  defp maybe_save_phone(_user_id, ""), do: {:ok, :skipped}
+  @doc """
+  Saves the profile phone box. The box shows 202-555-0147; `users.phone` is stored as
+  +12025550147 (login looks it up that way). Public for tests.
+  """
+  def maybe_save_phone(_user_id, nil), do: {:ok, :skipped}
+  def maybe_save_phone(_user_id, ""), do: {:ok, :skipped}
 
-  defp maybe_save_phone(user_id, phone_number) do
-    user = Udo.Accounts.get_user!(user_id)
+  def maybe_save_phone(user_id, phone_number) do
+    if String.length(String.replace(phone_number, ~r/\D/, "")) < 10 do
+      {:error, "Please enter a 10-digit phone number."}
+    else
+      user = Udo.Accounts.get_user!(user_id)
 
-    case Udo.Accounts.update_user(user, %{phone: phone_number}) do
-      {:ok, updated_user} -> {:ok, updated_user}
-      {:error, _changeset} -> {:error, "Could not update phone number."}
+      case Udo.Accounts.update_user(user, %{phone: Udo.Auth.SupabaseClient.format_phone(phone_number)}) do
+        {:ok, updated_user} -> {:ok, updated_user}
+        {:error, _changeset} -> {:error, "Could not update phone number."}
+      end
     end
   end
 
@@ -473,8 +481,12 @@ defmodule UdoWeb.ProfileLive do
                 <label class="block text-sm font-medium text-[#15211B] mb-2">Phone Number</label>
                 <input
                   type="tel"
+                  id="profile-phone"
                   name="phone_number"
                   value={@current_user && @current_user.phone || ""}
+                  data-phone
+                  phx-hook="PhoneMask"
+                  autocomplete="tel"
                   class="w-full px-4 py-3 border border-[#D6DDD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6E47]"
                 />
               </div>

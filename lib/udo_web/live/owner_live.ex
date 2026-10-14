@@ -133,7 +133,7 @@ defmodule UdoWeb.OwnerLive do
             <div class="mt-10 grid md:grid-cols-2 gap-5">
               <div class="rounded-2xl border border-o-line bg-o-surface p-6">
                 <div class="font-o-mono text-xs text-o-muted">"But the apps bring us customers."</div>
-                <p class="font-o-display font-bold text-2xl mt-3 leading-snug">When everyone on social media is posting how much they saved by making the shift to {@company}, guess where people will order next?</p>
+                <p class="font-o-display font-bold text-2xl mt-3 leading-snug">When everyone on social media is talking about {@company}, guess where your customers order now?</p>
               </div>
               <div class="rounded-2xl bg-o-ink text-o-bg p-6">
                 <div class="font-o-mono text-xs opacity-70">Catering</div>

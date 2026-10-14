@@ -69,6 +69,26 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
            }
   end
 
+  test "both phone boxes get the shared dash formatter", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
+
+    for key <- ~w(contact_phone admin_phone) do
+      assert has_element?(view, ~s|input[name="v[#{key}]"][data-phone][phx-hook="PhoneMask"]|)
+    end
+
+    refute has_element?(view, ~s|input[name="v[contact_email]"][data-phone]|)
+  end
+
+  test "the contact phone is saved with dashes, typed with or without them", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
+
+    view
+    |> form("#site-settings-form", v: %{company_name: "Acme", contact_phone: "1 (555) 123 4567"})
+    |> render_submit()
+
+    assert SiteVariables.contact()["contact_phone"] == "555-123-4567"
+  end
+
   test "bad values show errors and nothing is saved", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
 

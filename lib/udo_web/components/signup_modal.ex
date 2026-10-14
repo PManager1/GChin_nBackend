@@ -85,10 +85,10 @@ defmodule UdoWeb.SignupModal do
                     id="signupPhone"
                     name="phone"
                     value={@phone}
+                    data-phone
                     phx-hook="PhoneMask"
-                    maxlength="12"
                     required
-                    placeholder="202-334-3333"
+                    placeholder="202-555-0147"
                     class={"w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition " <> if(@phone_error, do: "border-red-500", else: "border-gray-300")}
                   />
                   <%= if @phone_error do %>
