@@ -55,16 +55,14 @@ defmodule UdoWeb.AdminLive do
   @card_titles %{
     "orders" => "1 -----------",
     "notify-providers" => "Send Notification to All Providers",
-    "active-users" => "2 ----------- Users",
     "drivers" => "-----------3 Online",
-    "stores" => "-----------5",
+
     "delivery-time" => "Avg Delivery Time",
     "reviews" => "Reviews",
     "refunds" => "Refunds",
     "support" => "Support Chats",
     "promos" => "Promos Used",
     "abandoned-carts" => "Abandoned Carts",
-    "zones" => "Delivery Zones",
     "min-version" => "App updates - Min Version"
   }
 
