@@ -259,7 +259,7 @@ defmodule UdoWeb.AdminFinModelLive do
         <.summary columns={@columns} results={@results} />
       </form>
       <p class="mt-2 text-xs text-gray-400">
-        Tip: in a number box, ↑ / ↓ adds or takes away 1. Shift + ↑ / ↓ = 10. Option (Alt) + ↑ / ↓ = 1 cent.
+        Tip: in a number box, ↑ / ↓ adds or takes away 50 cents (0.50). Shift + ↑ / ↓ = 10. Option (Alt) + ↑ / ↓ = 1 cent.
       </p>
     </div>
 
@@ -271,7 +271,7 @@ defmodule UdoWeb.AdminFinModelLive do
             const box = e.target;
             if (!box.matches("input[data-step]") || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
             e.preventDefault();
-            const step = e.shiftKey ? 10 : e.altKey ? 0.01 : 1;
+            const step = e.shiftKey ? 10 : e.altKey ? 0.01 : 0.5;
             const now = parseFloat(box.value.replace(/[$,%\s]/g, "")) || 0;
             const next = Math.max(0, Math.round((now + (e.key === "ArrowUp" ? step : -step)) * 100) / 100);
             box.value = box.value.includes(".") || step < 1 ? next.toFixed(2) : String(next);
