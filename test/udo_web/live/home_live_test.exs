@@ -8,15 +8,21 @@ defmodule UdoWeb.HomeLiveTest do
 
   setup do
     SiteVariables.clear_cache()
-    on_exit(&SiteVariables.clear_cache/0)
+    Udo.Leads.reset_limits()
+
+    on_exit(fn ->
+      SiteVariables.clear_cache()
+      Udo.Leads.reset_limits()
+    end)
   end
 
   test "GET / shows the new home design under the site header", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/")
 
-    assert html =~ "We take $1."
-    # The car animation runs as a hook on this wrapper.
-    assert has_element?(view, ~s|#home-page[phx-hook][phx-update="ignore"]|)
+    assert html =~ "0% commission. $1 flat."
+    # The car animation runs as a hook on the phone mockup only, so the rest can update.
+    assert has_element?(view, ~s|#track-phone[phx-hook][phx-update="ignore"]|)
+    refute has_element?(view, ~s|#home-page[phx-update="ignore"]|)
     assert has_element?(view, "#home-page #faq details", "Do you take catering orders?")
     assert has_element?(view, "#site-header")
     refute html =~ "sm:py-8 lg:px-8"
@@ -36,5 +42,83 @@ defmodule UdoWeb.HomeLiveTest do
 
     assert html =~ "Acme is food delivery for independent restaurants."
     refute has_element?(view, "#home-page", "BigShift")
+  end
+
+  describe "Make the shift: request a restaurant" do
+    test "the section shows, and the button opens the form", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      assert has_element?(view, "#shift", "Pay the driver.")
+      refute has_element?(view, "#request-form")
+
+      assert has_element?(view, "#owner-script", "Zero commission.")
+      assert render(view) =~ "stop paying up to 30% to the apps"
+
+      view |> element("#request-link", "Rather we reach out?") |> render_click()
+      assert has_element?(view, "#request-form")
+    end
+
+    test "a good request is saved and thanks the customer", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/")
+      render_click(view, "open_request")
+
+      view
+      |> form("#request-form", request: %{restaurant: "Ben's Pho", zip: "20003", contact: ""})
+      |> render_submit()
+
+      assert has_element?(view, "#request-thanks", "Thanks!")
+      assert [%{source: "restaurant_request", name: "Ben's Pho"}] = Udo.Repo.all(Udo.Lead)
+    end
+
+    test "bad input shows a message and saves nothing", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/")
+      render_click(view, "open_request")
+
+      view
+      |> form("#request-form", request: %{restaurant: "Ben's Pho", zip: "12"})
+      |> render_submit()
+
+      assert has_element?(view, "#request-error", "Enter a 5-digit zip code.")
+      assert Udo.Repo.all(Udo.Lead) == []
+    end
+
+    test "a filled honeypot looks sent but saves nothing", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/")
+      render_click(view, "open_request")
+
+      render_submit(view, "request_restaurant", %{
+        "request" => %{"restaurant" => "Spam", "zip" => "20003", "website" => "http://x"}
+      })
+
+      assert has_element?(view, "#request-thanks")
+      assert Udo.Repo.all(Udo.Lead) == []
+    end
+  end
+
+  test "Why goes Restaurants, Customers, Drivers, and both tip lines show", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/")
+
+    [restaurants, customers, drivers] =
+      for label <- ["01 · Restaurants", "02 · Customers", "03 · Drivers"] do
+        {at, _} = :binary.match(html, label)
+        at
+      end
+
+    assert restaurants < customers and customers < drivers
+    assert has_element?(view, "#why-drivers", "No billionaire middleman. More left for your tip.")
+    assert has_element?(view, "#shift", "No markups means more left for the tip.")
+    assert html =~ "posting how much they saved by making the shift to"
+  end
+
+  test "three share posts, with the company name, site address and a pre-filled X link", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"company_name" => "Acme"})
+    {:ok, view, _html} = live(conn, ~p"/")
+    host = UdoWeb.Endpoint.host()
+
+    for i <- 1..3, do: assert(has_element?(view, ~s|#share-post-#{i}[phx-hook][data-text*="#{host}"]|))
+    assert has_element?(view, "#share-post-3", "I made the shift to Acme.")
+
+    x_text = URI.encode_query(%{"text" => "Pay the driver, not the billionaires. I made the shift to Acme. #{host} #MakeTheShift"})
+    assert has_element?(view, ~s|#share-post-3 a[href="https://twitter.com/intent/tweet?#{x_text}"]|)
   end
 end

@@ -7,11 +7,16 @@ defmodule Udo.Leads do
   (Udo.SiteVariables) in the background, with one retry. `data.text` ends as
   "sent" or "failed", so /a/leads can flag a missed text.
 
+  Request a restaurant (`request_restaurant/1`, the home page form): a customer asks for a
+  restaurant to join. Saved with source "restaurant_request"; `name` is the restaurant,
+  `data` has its zip and a match key, so `top_restaurant_requests/1` can count them. No text.
+
   Spam / cost limits live in memory (ETS table, created at boot), so a restart
   resets them and each server counts on its own:
     * same phone: one request per 10 minutes (a repeat is answered OK, nothing saved)
     * same IP: 3 requests per 10 minutes
     * everyone: 30 requests per hour; the first time it's hit, one alert text to the admin
+    * restaurant requests: 3 per IP per 10 minutes (counted apart from Talk to Jay)
 
   Never logs names, phone numbers or `data`.
   """
@@ -144,6 +149,112 @@ defmodule Udo.Leads do
     :ok
   end
 
+  # ── Request a restaurant ──
+
+  @doc """
+  A customer asks for a restaurant to join. `attrs`: `restaurant`, `zip`, `contact`
+  (phone or email, optional), `ip`. Returns `{:ok, lead}`, `{:error, :invalid, message}`,
+  `{:error, :limited}` or `{:error, :unavailable}`.
+  """
+  def request_restaurant(attrs) do
+    with {:ok, fields} <- validate_request(attrs),
+         :ok <- hit_ip(attrs[:ip], :restaurant_request) do
+      save_request(fields)
+    else
+      :limited ->
+        Logger.info("[leads] restaurant_request limited")
+        {:error, :limited}
+
+      error ->
+        error
+    end
+  end
+
+  defp validate_request(attrs) do
+    restaurant = clean_name(attrs[:restaurant])
+    zip = attrs[:zip] |> to_string() |> String.trim()
+    contact = attrs[:contact] |> to_string() |> String.trim()
+
+    cond do
+      restaurant == "" ->
+        {:error, :invalid, "Add the restaurant's name."}
+
+      not Regex.match?(~r/^\d{5}$/, zip) ->
+        {:error, :invalid, "Enter a 5-digit zip code."}
+
+      contact == "" ->
+        {:ok, %{restaurant: restaurant, zip: zip, phone: nil, email: nil}}
+
+      String.contains?(contact, "@") and String.length(contact) <= 160 and
+          Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, contact) ->
+        {:ok, %{restaurant: restaurant, zip: zip, phone: nil, email: contact}}
+
+      phone = phone_digits(contact) ->
+        {:ok, %{restaurant: restaurant, zip: zip, phone: phone, email: nil}}
+
+      true ->
+        {:error, :invalid, "Enter a 10-digit phone number or an email."}
+    end
+  end
+
+  defp save_request(fields) do
+    attrs = %{
+      source: "restaurant_request",
+      kind: "customer",
+      name: fields.restaurant,
+      phone: fields.phone,
+      email: fields.email,
+      data: %{
+        "zip" => fields.zip,
+        "restaurant_key" => restaurant_key(fields.restaurant),
+        "page" => "/"
+      }
+    }
+
+    case %Lead{} |> Lead.changeset(attrs) |> Repo.insert() do
+      {:ok, lead} ->
+        Logger.info("[leads] restaurant_request saved")
+        {:ok, lead}
+
+      {:error, _changeset} ->
+        Logger.error("[leads] restaurant_request save failed")
+        {:error, :unavailable}
+    end
+  end
+
+  @doc """
+  Match key for counting requests: lowercase, no punctuation, single spaces, no leading
+  "the". "The Ben's  Pho!" → "bens pho".
+  """
+  def restaurant_key(name) do
+    name
+    |> to_string()
+    |> String.downcase()
+    |> String.replace(~r/['’`]/u, "")
+    |> String.replace(~r/[^\p{L}\p{N}]+/u, " ")
+    |> String.trim()
+    |> String.replace(~r/^the /u, "")
+  end
+
+  @doc """
+  Most-asked restaurants, for /a/leads: `[%{name, zip, count}]`, grouped by match key and
+  zip, most requests first. `name` is the newest spelling.
+  """
+  def top_restaurant_requests(limit \\ 10) do
+    from(l in Lead,
+      where: l.source == "restaurant_request",
+      group_by: [fragment("?->>'restaurant_key'", l.data), fragment("?->>'zip'", l.data)],
+      order_by: [desc: count(l.id), desc: max(l.inserted_at)],
+      limit: ^limit,
+      select: %{
+        name: fragment("(array_agg(? ORDER BY ? DESC))[1]", l.name, l.inserted_at),
+        zip: fragment("?->>'zip'", l.data),
+        count: count(l.id)
+      }
+    )
+    |> Repo.all()
+  end
+
   # ── Validation ──
 
   defp validate(attrs) do
@@ -225,12 +336,17 @@ defmodule Udo.Leads do
 
   defp release_phone(phone), do: :ets.delete(@limits, {:phone, phone})
 
-  @doc "Counts one request from `ip`. `:ok` or `:limited` (more than 3 in this 10-minute window)."
-  def hit_ip(nil), do: :ok
+  @doc """
+  Counts one request from `ip`. `:ok` or `:limited` (more than 3 in this 10-minute window).
+  `scope` keeps each form's count apart (`:call` = Talk to Jay).
+  """
+  def hit_ip(ip, scope \\ :call)
+  def hit_ip(nil, _scope), do: :ok
 
-  def hit_ip(ip) do
+  def hit_ip(ip, scope) do
     bucket = div(now_ms(), @ip_window_ms)
-    count = :ets.update_counter(@limits, {:ip, ip, bucket}, 1, {{:ip, ip, bucket}, 0})
+    key = {:ip, {scope, ip}, bucket}
+    count = :ets.update_counter(@limits, key, 1, {key, 0})
     if count > @ip_max, do: :limited, else: :ok
   end
 

@@ -18,6 +18,8 @@ defmodule UdoWeb.OwnerLiveTest do
     assert html =~ "Claiming your seat is step one. Earning it is step two."
     assert html =~ "Would you rather pay 50¢ while the restaurant next door pays 0%?"
     assert html =~ "Real people, no gatekeepers"
+    assert html =~ "posting how much they saved by making the shift to"
+    assert html =~ "We&#39;re the underdog. So are you."
     assert html =~ "The drivers already stand at your counter. Refer five."
     # The page JS runs as a hook on this wrapper.
     assert has_element?(view, ~s|#owner-page[phx-hook][phx-update="ignore"]|)

@@ -3,7 +3,8 @@ defmodule UdoWeb.HomeLive do
 
   # Home page. Design copied from testPages/New/bigshift-home-page.html (same way as OwnerLive).
   # The site header stays on this page. The car animation in the phone mockup runs in the
-  # browser (.HomePage hook). Page colors use the "o-" Tailwind names (see app.css); their vars
+  # browser (.HomePage hook, on #track-phone only, so the rest of the page can update).
+  # "Request a restaurant" saves a lead (Udo.Leads.request_restaurant/1). Page colors use the "o-" Tailwind names (see app.css); their vars
   # are set on #home-page.
 
 
@@ -17,6 +18,8 @@ defmodule UdoWeb.HomeLive do
   #     cart_open: false
   #   ), layout: {UdoWeb.Layouts, :app}}
   # end
+
+  @empty_request %{"restaurant" => "", "zip" => "", "contact" => "", "website" => ""}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -40,10 +43,26 @@ defmodule UdoWeb.HomeLive do
        full_bleed: true,
        show_footer: true,
        page_title: "Fair delivery",
+       request_open: false,
+       request_sent: false,
+       request_error: nil,
+       ip: UdoWeb.ContactLive.visitor_ip(socket),
+       request_form: to_form(@empty_request, as: :request),
+       site_url: UdoWeb.Endpoint.url(),
+       share_posts: share_posts(Udo.SiteVariables.company_name(), UdoWeb.Endpoint.host()),
        company: Udo.SiteVariables.company_name()
      ), layout: {UdoWeb.Layouts, :app}}
   end
 
+
+  # Ready-made posts for "Help spread the word". Name and domain come from the site settings.
+  defp share_posts(company, domain) do
+    [
+      "Just ordered on #{company}. The restaurant pays 0% commission, and my driver keeps 100% of the delivery fee and tip. Make the shift. #{domain} #MakeTheShift",
+      "Tired of paying $5 service fees? #{company} charges $1 flat. Same food, no markups. #{domain} #MakeTheShift",
+      "Pay the driver, not the billionaires. I made the shift to #{company}. #{domain} #MakeTheShift"
+    ]
+  end
 
   @impl true
   def render(assigns) do
@@ -101,7 +120,7 @@ defmodule UdoWeb.HomeLive do
       @media (prefers-reduced-motion: reduce) { #home-page .pulse { animation: none; } #home-page .arrow-link .arr, #home-page .plus { transition: none; } }
     </style>
 
-    <div id="home-page" phx-hook=".HomePage" phx-update="ignore">
+    <div id="home-page">
       <!-- HERO -->
       <header class="bg-o-night text-o-nightfg px-4 sm:px-6">
 
@@ -110,7 +129,7 @@ defmodule UdoWeb.HomeLive do
             0% commission. $1 flat. <span class="text-o-nightaccent">No billionaires in the middle.</span>
           </h1>
           <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-nightmuted max-w-[620px]">
-            {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay a <span class="text-o-nightfg">flat $1</span>. Drivers keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip.
+            {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay a <span class="text-o-nightfg">flat $1</span> service fee. Drivers keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip.
           </p>
           <div class="mt-16 sm:mt-24 flex flex-col sm:flex-row sm:items-end gap-10 sm:gap-16">
             <a href={~p"/owner"} class="cursor-pointer arrow-link group border-t-2 border-o-nightfg pt-4 w-[260px] sm:w-[320px] flex items-center justify-between">
@@ -156,29 +175,14 @@ defmodule UdoWeb.HomeLive do
             </div>
           </div>
 
-          <div id="why-drivers" class="max-w-7xl mx-auto border-b border-o-line">
-            <div class="grid lg:grid-cols-2 gap-y-10 py-16 lg:py-24">
-              <div class="lg:pr-16 lg:pt-10">
-                <p class="font-o-mono text-sm text-o-muted">02 · Drivers</p>
-                <p class="font-o-display font-bold text-[48px] sm:text-[72px] lg:text-[96px] leading-[1.02] tracking-[-0.03em] mt-8">Paid like it matters.</p>
-              </div>
-              <div class="bg-o-night text-o-nightfg rounded-3xl lg:rounded-none p-8 sm:p-14">
-                <p class="font-o-mono text-sm text-o-nightmuted">02</p>
-                <p class="font-o-display text-[34px] sm:text-[44px] leading-[1.15] mt-8">"Base pay on the big apps can be as low as $2 a trip."</p>
-                <p class="text-[17px] leading-[1.8] text-o-nightmuted mt-10 max-w-lg">Gas keeps going up. The pay doesn't. At {@company}, we set delivery pay by distance and time, and drivers keep 100% of the delivery fee and 100% of every tip. No games, no hidden cuts.</p>
-                <a href="#faq" class="cursor-pointer arrow-link inline-flex items-center gap-3 mt-10 border-b border-o-nightfg pb-1 font-semibold">Drive with {@company} <span class="arr">→</span></a>
-              </div>
-            </div>
-          </div>
-
           <div id="why-customers" class="max-w-7xl mx-auto border-b border-o-line">
             <div class="grid lg:grid-cols-2 gap-y-10 py-16 lg:py-24">
               <div class="lg:pr-16 lg:pt-10">
-                <p class="font-o-mono text-sm text-o-muted">03 · Customers</p>
+                <p class="font-o-mono text-sm text-o-muted">02 · Customers</p>
                 <p class="font-o-display font-bold text-[48px] sm:text-[72px] lg:text-[96px] leading-[1.02] tracking-[-0.03em] mt-8">Pay what's on the menu.</p>
               </div>
               <div class="bg-o-night text-o-nightfg rounded-3xl lg:rounded-none p-8 sm:p-14">
-                <p class="font-o-mono text-sm text-o-nightmuted">03</p>
+                <p class="font-o-mono text-sm text-o-nightmuted">02</p>
                 <p class="font-o-display font-bold text-[56px] sm:text-[80px] leading-none mt-8 tnum">$1</p>
                 <p class="text-xl sm:text-2xl mt-2">service fee. Flat. Every order.</p>
                 <p class="text-[17px] leading-[1.8] text-o-nightmuted mt-10 max-w-lg">No percentage service fees that grow with your order. We ask every restaurant to keep its in-store prices, and with no commission to cover, they can. Look for the "In-store prices" badge.</p>
@@ -186,6 +190,23 @@ defmodule UdoWeb.HomeLive do
               </div>
             </div>
           </div>
+          <div id="why-drivers" class="max-w-7xl mx-auto border-b border-o-line">
+            <div class="grid lg:grid-cols-2 gap-y-10 py-16 lg:py-24">
+              <div class="lg:pr-16 lg:pt-10">
+                <p class="font-o-mono text-sm text-o-muted">03 · Drivers</p>
+                <p class="font-o-display font-bold text-[48px] sm:text-[72px] lg:text-[96px] leading-[1.02] tracking-[-0.03em] mt-8">Paid like it matters.</p>
+              </div>
+              <div class="bg-o-night text-o-nightfg rounded-3xl lg:rounded-none p-8 sm:p-14">
+                <p class="font-o-mono text-sm text-o-nightmuted">03</p>
+                <p class="font-o-display text-[34px] sm:text-[44px] leading-[1.15] mt-8">"Base pay on the big apps can be as low as $2 a trip."</p>
+                <p class="text-[17px] leading-[1.8] text-o-nightmuted mt-10 max-w-lg">Gas keeps going up. The pay doesn't. At {@company}, we set delivery pay by distance and time, and drivers keep 100% of the delivery fee and 100% of every tip. No games, no hidden cuts.</p>
+                <p class="text-xl sm:text-2xl font-semibold mt-10">No billionaire middleman. More left for your tip.</p>
+                <p class="text-[17px] leading-[1.8] text-o-nightmuted mt-3 max-w-lg">When customers aren't paying marked-up prices and $5 service fees, they have more left to tip you. It's not complicated.</p>
+                <a href="#faq" class="cursor-pointer arrow-link inline-flex items-center gap-3 mt-10 border-b border-o-nightfg pb-1 font-semibold">Drive with {@company} <span class="arr">→</span></a>
+              </div>
+            </div>
+          </div>
+
         </section>
 
         <!-- 40% -->
@@ -206,7 +227,7 @@ defmodule UdoWeb.HomeLive do
               <p class="text-lg sm:text-xl leading-[1.8] text-o-muted mt-10 max-w-2xl">A driver needs steady orders all night. If you're the only restaurant on {@company}, your driver waits, then goes back to DoorDash. When the restaurants on your block share the same drivers, every driver stays busy and your food goes out fast. Alone, we pay their 30%. Together, we don't. Our unity is our strength.</p>
               <div class="mt-14 border-t border-o-line pt-10 max-w-3xl">
                 <p class="font-o-mono text-sm text-o-muted">"But the apps bring us customers."</p>
-                <p class="font-o-display font-bold text-[28px] sm:text-[36px] leading-[1.15] mt-4">When everyone on social media is talking about {@company}, guess where your customers order now?</p>
+                <p class="font-o-display font-bold text-[28px] sm:text-[36px] leading-[1.15] mt-4">When everyone on social media is posting how much they saved by making the shift to {@company}, guess where people will order next?</p>
               </div>
             </div>
           </div>
@@ -303,7 +324,7 @@ defmodule UdoWeb.HomeLive do
           <!-- Scene 2: tracking -->
           <div class="max-w-7xl mx-auto grid lg:grid-cols-[1.2fr_0.8fr] gap-12 lg:gap-16 items-center py-20 lg:py-32 border-b border-o-line">
             <div class="order-2 lg:order-1 flex justify-center min-w-0">
-              <div class="phone w-[290px] sm:w-[320px] max-w-full">
+              <div id="track-phone" phx-hook=".HomePage" phx-update="ignore" class="phone w-[290px] sm:w-[320px] max-w-full">
                 <div class="phone-screen aspect-[9/19.2]">
                   <svg viewBox="0 0 300 640" class="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                     <rect class="m-bg" width="300" height="640"/>
@@ -389,6 +410,119 @@ defmodule UdoWeb.HomeLive do
             <p class="text-[13px] text-o-muted mt-8 max-w-3xl">Example numbers for illustration. Big app fees, markups and delivery fees vary by restaurant, plan, time and city. {@company} delivery fees are set by distance.</p>
           </div>
         </section>
+        <!-- MAKE THE SHIFT -->
+        <section id="shift" class="px-4 sm:px-6 border-b border-o-line">
+          <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
+            <h2 class="font-o-display text-[30px] sm:text-[34px] font-medium">Make the shift</h2>
+            <div class="min-w-0">
+              <p class="font-o-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">Pay the driver. <span class="text-o-accentink">Not the billionaires.</span></p>
+              <div class="mt-12 grid gap-10 max-w-2xl">
+                <div>
+                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Same drivers. Same food. Better hands.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Many of our drivers also drive for DoorDash and Uber Eats. The difference is where your money goes.</p>
+                </div>
+                <div>
+                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">100% transparent.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Your receipt shows every dollar: the food at the restaurant's price, our $1, and the delivery fee and tip, which go 100% to your driver. Nothing hidden.</p>
+                </div>
+                <div>
+                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">No markups means more left for the tip.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">When the menu isn't marked up, you have more left over to tip the person who brought your food.</p>
+                </div>
+                <div>
+                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Have you noticed the big apps never compete on price?</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">When two companies control most of food delivery, they don't have to. Drones are coming, and they'll make delivery cheaper for them. Do you think they'll charge you less? Without one more real competitor, they never will. That's us. We need your support.</p>
+                </div>
+                <div>
+                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Keep your money in your neighborhood, not in Silicon Valley.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We're a small team. We don't need billions. A dollar an order is enough.</p>
+                </div>
+                <div id="request">
+                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Call your favorite restaurant.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Tell them to join {@company} and stop paying up to 30% to the apps. They'll thank you.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-6">Next time you eat out, tell the owner or manager. Just say:</p>
+                  <p id="owner-script" class="mt-3 border-l-4 border-o-accent pl-5 font-o-display font-bold text-2xl leading-snug">"Have you heard of {@company}? Zero commission. You should check it out."</p>
+
+                  <p :if={@request_sent} id="request-thanks" class="mt-8 rounded-2xl bg-o-tint px-5 py-4 text-lg font-semibold">
+                    Thanks! We'll let them know their customers are asking.
+                  </p>
+
+                  <button
+                    :if={!@request_sent and !@request_open}
+                    id="request-link"
+                    type="button"
+                    phx-click="open_request"
+                    class="cursor-pointer mt-6 text-sm text-o-muted underline underline-offset-4 hover:text-o-ink"
+                  >
+                    Rather we reach out? Tell us the restaurant.
+                  </button>
+
+                  <.form
+                    :if={!@request_sent and @request_open}
+                    for={@request_form}
+                    id="request-form"
+                    phx-submit="request_restaurant"
+                    class="mt-8 grid gap-4 max-w-md rounded-2xl border border-o-line bg-o-surface p-5 sm:p-6"
+                  >
+                    <div>
+                      <label for="request_restaurant" class="text-sm font-semibold">Restaurant name</label>
+                      <input id="request_restaurant" name="request[restaurant]" value={@request_form[:restaurant].value} maxlength="60" required
+                        placeholder="Ben's Pho House" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" />
+                    </div>
+                    <div>
+                      <label for="request_zip" class="text-sm font-semibold">Zip code</label>
+                      <input id="request_zip" name="request[zip]" value={@request_form[:zip].value} inputmode="numeric" maxlength="5" required
+                        placeholder="20003" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 font-o-mono tnum" />
+                    </div>
+                    <div>
+                      <label for="request_contact" class="text-sm font-semibold">Phone or email <span class="font-normal text-o-muted">(optional)</span></label>
+                      <input id="request_contact" name="request[contact]" value={@request_form[:contact].value} maxlength="160"
+                        placeholder="(202) 555-0147" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" />
+                      <p class="text-xs text-o-muted mt-1">We'll tell you when they join.</p>
+                    </div>
+                    <%!-- Honeypot: hidden from people, bots fill it. --%>
+                    <div class="hidden" aria-hidden="true">
+                      <label for="request_website">Website</label>
+                      <input id="request_website" name="request[website]" value="" tabindex="-1" autocomplete="off" />
+                    </div>
+                    <p :if={@request_error} id="request-error" class="text-sm text-o-hot">{@request_error}</p>
+                    <button type="submit" phx-disable-with="Sending..." class="cursor-pointer rounded-full bg-o-accent text-o-accentfg font-semibold py-3">
+                      Send request
+                    </button>
+                  </.form>
+                </div>
+                <%!-- Posts customers choose to share. Never post these ourselves under fake names (fake
+                     reviews). If posting is ever rewarded (credit, free delivery), the posts must say #ad (FTC). --%>
+                <div id="spread">
+                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Help spread the word</p>
+                  <div class="mt-5 grid gap-4">
+                    <div
+                      :for={{post, i} <- Enum.with_index(@share_posts, 1)}
+                      id={"share-post-#{i}"}
+                      phx-hook=".SharePost"
+                      phx-update="ignore"
+                      data-text={post}
+                      class="share-post rounded-2xl border border-o-line bg-o-surface p-5"
+                    >
+                      <p class="text-[17px] leading-[1.7]">{post}</p>
+                      <div class="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
+                        <button type="button" data-share class="cursor-pointer hidden rounded-full bg-o-accent text-o-accentfg px-4 py-2">Share</button>
+                        <button type="button" data-copy class="cursor-pointer rounded-full border border-o-line px-4 py-2">Copy</button>
+                        <a href={"https://twitter.com/intent/tweet?" <> URI.encode_query(%{"text" => post})} target="_blank" rel="noopener noreferrer"
+                          class="cursor-pointer rounded-full border border-o-line px-4 py-2">X</a>
+                        <a href={"https://www.facebook.com/sharer/sharer.php?" <> URI.encode_query(%{"u" => @site_url})} target="_blank" rel="noopener noreferrer"
+                          data-copy-first="Text copied, paste it in" class="cursor-pointer rounded-full border border-o-line px-4 py-2">Facebook</a>
+                        <a href="https://www.tiktok.com/upload" target="_blank" rel="noopener noreferrer"
+                          data-copy-first="Text copied, paste it in" class="cursor-pointer rounded-full border border-o-line px-4 py-2">TikTok</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- FOUNDING -->
         <section id="founding" class="px-4 sm:px-6">
           <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
@@ -476,6 +610,33 @@ defmodule UdoWeb.HomeLive do
         }
       }
     </script>
+
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".SharePost">
+      export default {
+        mounted() {
+          // One post card: Share (phone share menu, only where the browser has one), Copy,
+          // and Facebook / TikTok links that copy the text first (they can't be pre-filled).
+          const el = this.el, text = el.dataset.text;
+          const copy = () => navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, () => false) : Promise.resolve(false);
+          const flash = (btn, msg) => {
+            btn.dataset.label = btn.dataset.label || btn.textContent;
+            btn.textContent = msg;
+            clearTimeout(btn._t);
+            btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; }, 2500);
+          };
+          const share = el.querySelector('[data-share]');
+          if (navigator.share) {
+            share.classList.remove('hidden');
+            share.addEventListener('click', () => navigator.share({ text }).catch(() => {}));
+          }
+          const copyBtn = el.querySelector('[data-copy]');
+          copyBtn.addEventListener('click', () => copy().then(ok => flash(copyBtn, ok ? 'Copied' : 'Copy failed')));
+          el.querySelectorAll('[data-copy-first]').forEach(a => a.addEventListener('click', () => {
+            copy().then(ok => ok && flash(a, a.dataset.copyFirst));
+          }));
+        }
+      }
+    </script>
     """
   end
 
@@ -500,6 +661,39 @@ defmodule UdoWeb.HomeLive do
   @impl true
   def handle_event("close_cart", _params, socket) do
     {:noreply, assign(socket, cart_open: false)}
+  end
+
+  def handle_event("open_request", _params, socket) do
+    {:noreply, assign(socket, request_open: true)}
+  end
+
+  def handle_event("request_restaurant", %{"request" => params}, socket) do
+    params = Map.new(@empty_request, fn {k, _} -> {k, String.trim(params[k] || "")} end)
+    socket = assign(socket, request_form: to_form(params, as: :request))
+
+    # Honeypot filled: a bot. Act sent, save nothing.
+    if params["website"] != "" do
+      {:noreply, assign(socket, request_sent: true, request_error: nil)}
+    else
+      case Udo.Leads.request_restaurant(%{
+             restaurant: params["restaurant"],
+             zip: params["zip"],
+             contact: params["contact"],
+             ip: socket.assigns.ip
+           }) do
+        {:ok, _lead} ->
+          {:noreply, assign(socket, request_sent: true, request_error: nil)}
+
+        {:error, :invalid, message} ->
+          {:noreply, assign(socket, request_error: message)}
+
+        {:error, :limited} ->
+          {:noreply, assign(socket, request_error: "Too many requests. Please try again in a few minutes.")}
+
+        {:error, :unavailable} ->
+          {:noreply, assign(socket, request_error: "Couldn't send right now. Please try again later.")}
+      end
+    end
   end
 
 

@@ -188,4 +188,51 @@ defmodule Udo.LeadsTest do
     assert {:ok, _} = Leads.delete(b.id)
     assert Leads.count_open() == 1
   end
+
+  describe "request_restaurant/1" do
+    defp ask(overrides \\ %{}) do
+      Map.merge(%{restaurant: "Ben's Pho House", zip: "20003", contact: "", ip: "5.6.7.8"}, overrides)
+      |> Leads.request_restaurant()
+    end
+
+    test "saves a customer lead with the zip and a match key, sends no text" do
+      assert {:ok, lead} = ask(%{contact: "(202) 555-0147"})
+
+      assert %{source: "restaurant_request", kind: "customer", name: "Ben's Pho House", phone: "2025550147"} = lead
+      assert lead.data == %{"zip" => "20003", "restaurant_key" => "bens pho house", "page" => "/"}
+
+      assert {:ok, %{email: "sam@example.com", phone: nil}} = ask(%{contact: "sam@example.com", ip: "9.9.9.9"})
+      assert {:ok, %{email: nil, phone: nil}} = ask(%{ip: "8.8.8.8"})
+    end
+
+    test "bad input" do
+      assert {:error, :invalid, "Add the restaurant's name."} = ask(%{restaurant: "  "})
+      assert {:error, :invalid, "Enter a 5-digit zip code."} = ask(%{zip: "2000"})
+      assert {:error, :invalid, "Enter a 10-digit phone number or an email."} = ask(%{contact: "call me"})
+      assert Repo.aggregate(Lead, :count) == 0
+    end
+
+    test "more than 3 from one IP are limited, counted apart from Talk to Jay" do
+      for _ <- 1..3, do: assert({:ok, _} = ask())
+      assert {:error, :limited} = ask()
+      assert Repo.aggregate(Lead, :count) == 3
+
+      assert Leads.hit_ip("5.6.7.8") == :ok
+    end
+
+    test "match key ignores case, punctuation and a leading \"the\"" do
+      assert Leads.restaurant_key("The Ben's  Pho!") == "bens pho"
+      assert Leads.restaurant_key("bens pho") == "bens pho"
+    end
+
+    test "top_restaurant_requests counts by name key and zip, most asked first" do
+      {:ok, _} = ask(%{restaurant: "bens pho", ip: "1.1.1.1"})
+      {:ok, _} = ask(%{restaurant: "Ben's Pho", ip: "1.1.1.2"})
+      {:ok, _} = ask(%{restaurant: "Ben's Pho", zip: "60614", ip: "1.1.1.3"})
+      {:ok, _} = ask(%{restaurant: "Taco Spot", ip: "1.1.1.4"})
+
+      assert [%{name: "Ben's Pho", zip: "20003", count: 2} | rest] = Leads.top_restaurant_requests()
+      assert length(rest) == 2
+    end
+  end
 end

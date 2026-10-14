@@ -2,7 +2,8 @@ defmodule UdoWeb.AdminLeadsLive do
   use UdoWeb, :live_view
 
   # /a/leads — people who asked us to get in touch (Udo.Leads): Talk to Jay call-back
-  # requests now, other sources later. Call them (tap the phone), then check them off.
+  # requests and "Request a restaurant" (home page) so far. Call them (tap the phone), then
+  # check them off. "Most requested restaurants" counts the restaurant requests.
   # Open leads first, newest first; done ones dimmed below. Filters live in the URL,
   # so /a/leads?kind=restaurant can be bookmarked.
 
@@ -36,6 +37,7 @@ defmodule UdoWeb.AdminLeadsLive do
       open: Enum.filter(leads, &(&1.status == "open")),
       done: Enum.filter(leads, &(&1.status == "done")),
       repeats: Leads.repeat_counts(leads),
+      top_requests: Leads.top_restaurant_requests(),
       more?: length(leads) == socket.assigns.limit
     )
   end
@@ -106,6 +108,16 @@ defmodule UdoWeb.AdminLeadsLive do
           <option :for={k <- @kinds} value={k} selected={@filters["kind"] == k}>{k}</option>
         </select>
       </form>
+
+      <div :if={@top_requests != []} id="top-requests" class="mb-6 bg-white rounded-xl border border-gray-200 p-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3">Most requested restaurants</h2>
+        <ol class="grid gap-1.5 text-sm">
+          <li :for={r <- @top_requests} class="flex justify-between gap-4">
+            <span class="text-gray-900">{r.name} <span class="text-gray-500 font-mono text-xs">· {r.zip}</span></span>
+            <span class="font-semibold text-gray-900">{r.count} {if r.count == 1, do: "request", else: "requests"}</span>
+          </li>
+        </ol>
+      </div>
 
       <.leads_table id="leads-open" leads={@open} repeats={@repeats} empty="No open leads." />
 
@@ -178,7 +190,7 @@ defmodule UdoWeb.AdminLeadsLive do
                 <span :if={!l.phone && l.email}>{l.email}</span>
               </td>
               <td class="px-4 py-3 text-gray-700">{format_time(l.inserted_at)}</td>
-              <td class="px-4 py-3 text-gray-700 font-mono text-xs">{l.data["page"] || "—"}</td>
+              <td class="px-4 py-3 text-gray-700 font-mono text-xs">{if l.source == "restaurant_request", do: "zip #{l.data["zip"]}", else: l.data["page"] || "—"}</td>
               <td class="px-4 py-3 text-gray-700">{l.kind} · {l.source}</td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-3">

@@ -126,12 +126,14 @@ defmodule UdoWeb.OwnerLive do
           <!-- Why now -->
           <section class="py-16 border-t border-o-line">
             <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Why now</p>
+            <p class="font-o-display font-bold text-2xl sm:text-3xl tracking-tight">We're the underdog. So are you.</p>
+            <p class="mt-2 mb-8 text-o-muted max-w-xl">Goliath is big, slow and greedy. David only needed one good shot. Together, we're the shot.</p>
             <h2 class="font-o-display font-bold text-4xl sm:text-6xl tracking-tight leading-[1.02] max-w-3xl">They take 40% of your profit. It's time we take it back.</h2>
             <p class="mt-5 text-o-muted max-w-xl">That's over 40% of your gross profit, what's left after food costs. On a $30 order you clear about $1.50. They take $9.</p>
             <div class="mt-10 grid md:grid-cols-2 gap-5">
               <div class="rounded-2xl border border-o-line bg-o-surface p-6">
                 <div class="font-o-mono text-xs text-o-muted">"But the apps bring us customers."</div>
-                <p class="font-o-display font-bold text-2xl mt-3 leading-snug">When everyone on social media is talking about {@company}, guess where your customers order now?</p>
+                <p class="font-o-display font-bold text-2xl mt-3 leading-snug">When everyone on social media is posting how much they saved by making the shift to {@company}, guess where people will order next?</p>
               </div>
               <div class="rounded-2xl bg-o-ink text-o-bg p-6">
                 <div class="font-o-mono text-xs opacity-70">Catering</div>

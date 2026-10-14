@@ -102,4 +102,17 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     conn = login(build_conn(), user!())
     assert {:error, {:redirect, %{to: "/"}}} = live(conn, ~p"/a/leads")
   end
+
+  test "restaurant requests: most requested card and zip in the row", %{conn: conn} do
+    for _ <- 1..2 do
+      lead!(%{source: "restaurant_request", kind: "customer", name: "Ben's Pho", phone: nil,
+              data: %{"zip" => "20003", "restaurant_key" => "bens pho", "page" => "/"}})
+    end
+
+    {:ok, view, html} = live(conn, ~p"/a/leads")
+
+    assert has_element?(view, "#top-requests", "Ben's Pho")
+    assert has_element?(view, "#top-requests", "2 requests")
+    assert html =~ "zip 20003"
+  end
 end
