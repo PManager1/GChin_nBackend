@@ -108,7 +108,7 @@ defmodule UdoWeb.Layouts do
           <div class="bs-brand-col">
             <a href="/" class="bs-logo"><UdoWeb.HeaderComponent.logo first_class="bs-logo-first" rest_class="" /></a>
             <p class="bs-about">
-              Fair local delivery for restaurants, groceries, drivers and customers. Starting in Washington, DC.
+              Fair local delivery for restaurants, drivers and customers. Starting in Washington, DC.
             </p>
             <p class="bs-contact"><span :if={@email}>{@email}<br /></span>Washington, DC</p>
           </div>

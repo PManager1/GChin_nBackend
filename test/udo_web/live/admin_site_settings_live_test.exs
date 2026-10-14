@@ -255,4 +255,32 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
              "Save site settings"
            )
   end
+
+  test "Content card: add rows, save name => value, remove a row", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"content" => %{"0" => %{"name" => "old", "value" => "x"}}})
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
+
+    assert has_element?(view, "#row-content")
+    assert has_element?(view, ~s|input[name="v[content][0][name]"][value="old"]|)
+
+    view |> element("#content-add") |> render_click()
+    assert has_element?(view, ~s|input[name="v[content][1][name]"]|)
+
+    html =
+      view
+      |> form("#site-settings-form",
+        v: %{
+          content: %{"0" => %{name: "old", value: "x"}, "1" => %{name: "tagline", value: "Hi"}}
+        }
+      )
+      |> render_submit()
+
+    assert html =~ "Site settings saved."
+    assert SiteVariables.content() == %{"old" => "x", "tagline" => "Hi"}
+
+    # Rows show sorted by name: old (0), tagline (1). Remove "old".
+    view |> element(~s|#content-row-0 button|) |> render_click()
+    view |> form("#site-settings-form") |> render_submit()
+    assert SiteVariables.content() == %{"tagline" => "Hi"}
+  end
 end

@@ -65,7 +65,7 @@ defmodule UdoWeb.JourneyLive do
       tag: "Building",
       title: "The first version of %{company}",
       text:
-        "A flat $1 per order, open books on every transaction, and drivers keeping 100% of tips."
+        "--- open books on every transaction, and drivers keeping 100% of tips."
     },
     %{
       date: "2024",

@@ -1,8 +1,9 @@
 defmodule Udo.SiteVariables do
   @moduledoc """
   Site-wide values edited on /a/sitesettings: the company name (every page),
-  the Contact Us phone + email, and for the Talk to Jay widget the admin phone (gets
-  the texts, never shown on the site), the call-back hours and the pages it shows on.
+  the Contact Us phone + email, for the Talk to Jay widget the admin phone (gets
+  the texts, never shown on the site), the call-back hours and the pages it shows on,
+  and free "Content" variables (name => text) for pages to show.
 
   Stored in the `metadata` table as one row (id and type "site_variables"), values in
   the `data` jsonb column. Pages never read the database: they read an in-memory copy
@@ -20,6 +21,7 @@ defmodule Udo.SiteVariables do
   @key {__MODULE__, :values}
   @refresh_ms 60_000
   @name_max 60
+  @content_value_max 5_000
 
   @defaults %{
     "company_name" => "U-DO",
@@ -33,7 +35,9 @@ defmodule Udo.SiteVariables do
     "admin_phone" => nil,
     "callback_hours" => nil,
     # Route patterns ("/contact", "/store/:id") where the Talk to Jay button shows.
-    "talk_to_jay_pages" => ["/contact"]
+    "talk_to_jay_pages" => ["/contact"],
+    # Content card: free variables, name => text (`content/1`).
+    "content" => %{}
   }
 
   def keys, do: Map.keys(@defaults)
@@ -62,6 +66,12 @@ defmodule Udo.SiteVariables do
   @doc "Route patterns where the Talk to Jay button shows, like [\"/contact\", \"/store/:id\"]."
   def talk_to_jay_pages, do: get()["talk_to_jay_pages"] || []
 
+  @doc "All Content variables, name => text."
+  def content, do: get()["content"] || %{}
+
+  @doc "One Content variable's text, like `content(\"home_tagline\")` (nil when not set)."
+  def content(name), do: content()[name]
+
   @doc """
   Saves the /a/sitesettings form. Returns `{:ok, values}` or
   `{:error, %{key => reason}}`; nothing is saved when any value is wrong.
@@ -80,7 +90,8 @@ defmodule Udo.SiteVariables do
   def parse(params) do
     {values, errors} =
       Enum.reduce(Map.take(params, keys()), {%{}, %{}}, fn {key, raw}, {values, errors} ->
-        raw = if is_list(raw), do: raw, else: raw |> to_string() |> String.trim()
+        raw =
+          if is_list(raw) or is_map(raw), do: raw, else: raw |> to_string() |> String.trim()
 
         case parse_value(key, raw) do
           {:ok, value} -> {Map.put(values, key, value), errors}
@@ -111,6 +122,41 @@ defmodule Udo.SiteVariables do
 
   defp parse_value("talk_to_jay_pages", _not_a_list), do: {:error, "pick pages from the list"}
 
+  # Content rows from the form: %{"0" => %{"name" => .., "value" => ..}, ...}. The whole map is
+  # replaced on save, so a removed row is gone. Empty rows are skipped. Other entries (the hidden
+  # "none" that makes an empty list still arrive) are ignored.
+  defp parse_value("content", rows) when is_map(rows) do
+    pairs =
+      rows
+      |> Enum.filter(fn {_i, row} -> is_map(row) end)
+      |> Enum.sort_by(fn {i, _row} -> content_index(i) end)
+      |> Enum.map(fn {_i, row} ->
+        {String.trim(to_string(row["name"] || "")), String.trim(to_string(row["value"] || ""))}
+      end)
+      |> Enum.reject(&(&1 == {"", ""}))
+
+    names = Enum.map(pairs, &elem(&1, 0))
+
+    cond do
+      Enum.any?(names, &(&1 == "")) ->
+        {:error, "every value needs a name"}
+
+      Enum.any?(names, &(not Regex.match?(~r/^[A-Za-z0-9_-]{1,#{@name_max}}$/, &1))) ->
+        {:error, "names: letters, numbers, _ and - only (max #{@name_max})"}
+
+      length(Enum.uniq(names)) != length(names) ->
+        {:error, "each name can be used only once"}
+
+      Enum.any?(pairs, fn {_, value} -> String.length(value) > @content_value_max end) ->
+        {:error, "values: max #{@content_value_max} characters"}
+
+      true ->
+        {:ok, Map.new(pairs)}
+    end
+  end
+
+  defp parse_value("content", _not_a_map), do: {:error, "fix the content rows"}
+
   defp parse_value(_key, ""), do: {:ok, nil}
 
   defp parse_value(key, phone) when key in ["contact_phone", "admin_phone"] do
@@ -135,6 +181,13 @@ defmodule Udo.SiteVariables do
       {:ok, "#{from}-#{to}"}
     else
       _ -> {:error, "use start-end hours, like 9-21"}
+    end
+  end
+
+  defp content_index(i) do
+    case Integer.parse(to_string(i)) do
+      {n, ""} -> n
+      _ -> -1
     end
   end
 

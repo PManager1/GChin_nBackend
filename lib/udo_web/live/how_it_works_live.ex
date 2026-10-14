@@ -209,7 +209,7 @@ defmodule UdoWeb.HowItWorksLive do
             <div class="rounded-3xl bg-o-ink text-o-bg px-6 sm:px-12 py-12 grid lg:grid-cols-[1.3fr_1fr] gap-10 items-center">
               <div>
                 <p class="font-o-mono text-xs uppercase tracking-[0.18em] opacity-70 mb-3">This only works together</p>
-                <h2 class="font-o-display font-bold text-3xl sm:text-5xl tracking-tight leading-[1.05]">One restaurant can't feed a driver. Ten on one block can.</h2>
+                <h2 class="font-o-display font-bold text-3xl sm:text-5xl tracking-tight leading-[1.05]">One restaurant can't feed a driver. Five on one block can.</h2>
                 <p class="mt-5 opacity-80 max-w-lg">Drivers need steady orders, or they go back to DoorDash. That's why your neighborhood goes live when 10 restaurants join. Every owner you bring in means more orders, more drivers, and faster delivery for you. If we stay split up, the billion-dollar apps keep taking up to 30% of every order.</p>
               </div>
               <div class="rounded-2xl p-6" style="background: color-mix(in srgb, var(--bg) 8%, transparent)">

@@ -128,4 +128,43 @@ defmodule Udo.SiteVariablesTest do
     assert {:error, %{"talk_to_jay_pages" => _}} =
              SiteVariables.update(%{"talk_to_jay_pages" => "oops"})
   end
+
+  test "content: name => value rows, whole list replaced, bad names rejected" do
+    assert SiteVariables.content() == %{}
+
+    assert {:ok, _} =
+             SiteVariables.update(%{
+               "content" => %{
+                 "none" => "",
+                 "0" => %{"name" => " home_tagline ", "value" => " Fast groceries "},
+                 "1" => %{"name" => "", "value" => ""},
+                 "2" => %{"name" => "footer-note", "value" => "Hi"}
+               }
+             })
+
+    assert SiteVariables.content() == %{"home_tagline" => "Fast groceries", "footer-note" => "Hi"}
+    assert SiteVariables.content("home_tagline") == "Fast groceries"
+    assert SiteVariables.content("missing") == nil
+
+    # Removing a row removes it; other settings keep their value.
+    assert {:ok, _} =
+             SiteVariables.update(%{
+               "content" => %{"0" => %{"name" => "footer-note", "value" => "Bye"}}
+             })
+
+    assert SiteVariables.content() == %{"footer-note" => "Bye"}
+    assert SiteVariables.company_name() == "U-DO"
+
+    for {rows, reason} <- [
+          {%{"0" => %{"name" => "", "value" => "x"}}, "every value needs a name"},
+          {%{"0" => %{"name" => "has space", "value" => "x"}}, "names: letters"},
+          {%{"0" => %{"name" => "a", "value" => "1"}, "1" => %{"name" => "a", "value" => "2"}},
+           "only once"}
+        ] do
+      assert {:error, %{"content" => error}} = SiteVariables.update(%{"content" => rows})
+      assert error =~ reason
+    end
+
+    assert SiteVariables.content() == %{"footer-note" => "Bye"}
+  end
 end

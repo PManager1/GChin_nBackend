@@ -35,7 +35,11 @@ defmodule UdoWeb.AdminSiteSettingsLive do
        {"callback_hours", "Call-back Hours (DC time)", "text", "9-21"},
        {"talk_to_jay_pages", "Show the Talk to Jay button on these pages (bottom right)", "pages",
         nil}
-     ]}
+     ]},
+    {"Content",
+     "Text for pages: a name on the left, its value on the right. Pages read it with " <>
+       "Udo.SiteVariables.content(\"name\"). Names: letters, numbers, _ and -. Empty rows are skipped.",
+     [{"content", "Variables", "content", nil}]}
   ]
 
   # Card ids ("contact-us", ...) come from the titles.
@@ -109,7 +113,18 @@ defmodule UdoWeb.AdminSiteSettingsLive do
 
   # Keeps what's typed (not saved yet), so moving a card doesn't wipe it.
   def handle_event("typing", %{"v" => params}, socket) do
-    {:noreply, assign(socket, form: Map.merge(socket.assigns.form, params))}
+    {:noreply, assign(socket, form: merge_form(socket.assigns.form, params))}
+  end
+
+  # Content card: add an empty row / remove one (saved with the Save button).
+  def handle_event("content_add", _params, socket) do
+    rows = socket.assigns.form["content"] ++ [%{"name" => "", "value" => ""}]
+    {:noreply, assign(socket, form: Map.put(socket.assigns.form, "content", rows))}
+  end
+
+  def handle_event("content_remove", %{"i" => i}, socket) do
+    rows = List.delete_at(socket.assigns.form["content"], String.to_integer(i))
+    {:noreply, assign(socket, form: Map.put(socket.assigns.form, "content", rows))}
   end
 
   def handle_event("save", %{"v" => params}, socket) do
@@ -123,7 +138,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
       {:error, errors} when is_map(errors) ->
         {:noreply,
          socket
-         |> assign(form: Map.merge(socket.assigns.form, params), errors: errors)
+         |> assign(form: merge_form(socket.assigns.form, params), errors: errors)
          |> put_flash(:error, "Fix the boxes in red. Nothing was saved.")}
 
       {:error, _} ->
@@ -154,7 +169,34 @@ defmodule UdoWeb.AdminSiteSettingsLive do
 
   defp row_order(_saved), do: @row_ids
 
-  defp form_values(values), do: Map.new(values, fn {key, value} -> {key, value || ""} end)
+  # Content is shown as a list of rows (sorted by name, at least one so there's a box to type in).
+  defp form_values(values) do
+    rows =
+      (values["content"] || %{})
+      |> Enum.sort()
+      |> Enum.map(fn {name, value} -> %{"name" => name, "value" => value} end)
+
+    values
+    |> Map.new(fn {key, value} -> {key, value || ""} end)
+    |> Map.put("content", if(rows == [], do: [%{"name" => "", "value" => ""}], else: rows))
+  end
+
+  # Form params → form state. Content arrives as %{"0" => %{"name", "value"}, ...}: back to a list.
+  defp merge_form(form, params) do
+    case params do
+      %{"content" => %{} = rows} ->
+        list =
+          rows
+          |> Enum.filter(fn {i, row} -> is_map(row) and Integer.parse(i) != :error end)
+          |> Enum.sort_by(fn {i, _row} -> String.to_integer(i) end)
+          |> Enum.map(fn {_i, row} -> Map.take(row, ["name", "value"]) end)
+
+        form |> Map.merge(params) |> Map.put("content", list)
+
+      _ ->
+        Map.merge(form, params)
+    end
+  end
 
   @impl true
   def render(assigns) do
@@ -346,8 +388,9 @@ defmodule UdoWeb.AdminSiteSettingsLive do
       <div :if={@fields != []} class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div
           :for={{key, label, type, placeholder} <- @fields}
-          class={["block text-xs text-gray-600", type == "pages" && "sm:col-span-2"]}
+          class={["block text-xs text-gray-600", type in ["pages", "content"] && "sm:col-span-2"]}
         >
+          <.content_rows :if={type == "content"} rows={@form[key]} />
           <.pages_dropdown
             :if={type == "pages"}
             key={key}
@@ -355,7 +398,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
             selected={List.wrap(@form[key])}
             choices={@page_choices}
           />
-          <label :if={type != "pages"} class="block">
+          <label :if={type not in ["pages", "content"]} class="block">
             {label}
             <input
               type={type}
@@ -387,6 +430,60 @@ defmodule UdoWeb.AdminSiteSettingsLive do
           </span>
         </div>
       </div>
+    </div>
+    """
+  end
+
+  attr :rows, :list, required: true
+
+  # Content card: name box on the left, value box on the right, ✕ to remove a row.
+  # The hidden "none" makes removing every row still arrive (and clear the list).
+  defp content_rows(assigns) do
+    ~H"""
+    <div id="content-rows">
+      <input type="hidden" name="v[content][none]" value="" />
+      <div class="grid grid-cols-[1fr_2fr_auto] gap-2 mb-1">
+        <span>Name</span>
+        <span>Value</span>
+        <span class="w-8"></span>
+      </div>
+      <div
+        :for={{row, i} <- Enum.with_index(@rows)}
+        id={"content-row-#{i}"}
+        class="grid grid-cols-[1fr_2fr_auto] gap-2 mb-2"
+      >
+        <input
+          type="text"
+          name={"v[content][#{i}][name]"}
+          value={row["name"]}
+          placeholder="home_tagline"
+          class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-mono text-gray-900"
+        />
+        <input
+          type="text"
+          name={"v[content][#{i}][value]"}
+          value={row["value"]}
+          placeholder="Groceries in under an hour"
+          class="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+        />
+        <button
+          type="button"
+          phx-click="content_remove"
+          phx-value-i={i}
+          aria-label="Remove row"
+          class="w-8 h-9 rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
+        >
+          ✕
+        </button>
+      </div>
+      <button
+        type="button"
+        id="content-add"
+        phx-click="content_add"
+        class="mt-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 hover:bg-gray-50"
+      >
+        + Add variable
+      </button>
     </div>
     """
   end
