@@ -179,7 +179,13 @@ defmodule UdoWeb.AdminFinModelLive do
 
     ~H"""
     <div class="max-w-4xl mx-auto">
-      <form id="fin-model-form" phx-change="calc" phx-submit="save" class="space-y-4">
+      <form
+        id="fin-model-form"
+        phx-hook=".ArrowStep"
+        phx-change="calc"
+        phx-submit="save"
+        class="space-y-4"
+      >
         <div>
           <div class="flex flex-wrap items-center gap-3 mb-1">
             <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
@@ -252,7 +258,28 @@ defmodule UdoWeb.AdminFinModelLive do
 
         <.summary columns={@columns} results={@results} />
       </form>
+      <p class="mt-2 text-xs text-gray-400">
+        Tip: in a number box, ↑ / ↓ adds or takes away 1. Shift + ↑ / ↓ = 10. Option (Alt) + ↑ / ↓ = 1 cent.
+      </p>
     </div>
+
+    <%!-- ↑/↓ in a number box steps its value, then fires "input" so phx-change recalculates. --%>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".ArrowStep">
+      export default {
+        mounted() {
+          this.el.addEventListener("keydown", e => {
+            const box = e.target;
+            if (!box.matches("input[data-step]") || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+            e.preventDefault();
+            const step = e.shiftKey ? 10 : e.altKey ? 0.01 : 1;
+            const now = parseFloat(box.value.replace(/[$,%\s]/g, "")) || 0;
+            const next = Math.max(0, Math.round((now + (e.key === "ArrowUp" ? step : -step)) * 100) / 100);
+            box.value = box.value.includes(".") || step < 1 ? next.toFixed(2) : String(next);
+            box.dispatchEvent(new Event("input", {bubbles: true}));
+          });
+        }
+      }
+    </script>
     """
   end
 
@@ -361,6 +388,7 @@ defmodule UdoWeb.AdminFinModelLive do
         id={"c-#{@i}-#{@key}"}
         name={"c[#{@i}][#{@key}]"}
         value={@value}
+        data-step
         phx-debounce="200"
         class="w-24 rounded-lg border border-gray-200 px-2 py-1 text-gray-900"
       />

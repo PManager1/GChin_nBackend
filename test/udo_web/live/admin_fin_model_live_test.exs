@@ -62,6 +62,14 @@ defmodule UdoWeb.AdminFinModelLiveTest do
     assert has_element?(view, "#c-1-customer_pays", "$42.99")
   end
 
+  test "number boxes get the ↑/↓ stepper; the name boxes don't", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/finmodel")
+
+    assert has_element?(view, ~s|#fin-model-form[phx-hook]|)
+    assert has_element?(view, ~s|input[name="c[0][tip]"][data-step]|)
+    refute has_element?(view, ~s|input[name="c[0][name]"][data-step]|)
+  end
+
   test "Reset puts the default numbers back", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/a/finmodel")
 
