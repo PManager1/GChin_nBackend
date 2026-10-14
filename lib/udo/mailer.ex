@@ -1,7 +1,7 @@
 defmodule Udo.Mailer do
   @moduledoc """
   Sends email. `notify_admin/4` is the one way a visitor's message reaches us
-  (/contact, /storeclaim, and any later contact channel).
+  (/contact, /claimstore, and any later contact channel).
 
   In prod it goes out through Gmail SMTP (config/runtime.exs): from the "Sender Gmail" on
   /a/sitesettings, logged in with the GMAIL_APP_PASSWORD env var, to the "Notify email"

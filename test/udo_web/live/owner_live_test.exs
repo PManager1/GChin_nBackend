@@ -6,7 +6,12 @@ defmodule UdoWeb.OwnerLiveTest do
 
   setup do
     Udo.SiteVariables.clear_cache()
-    on_exit(&Udo.SiteVariables.clear_cache/0)
+    Udo.Leads.reset_limits()
+
+    on_exit(fn ->
+      Udo.SiteVariables.clear_cache()
+      Udo.Leads.reset_limits()
+    end)
   end
 
   test "GET /owner shows the founding seats page", %{conn: conn} do
@@ -41,6 +46,70 @@ defmodule UdoWeb.OwnerLiveTest do
     assert has_element?(view, ~s|#owner-page[data-company="Acme"]|)
   end
 
+  test "/owner shows no made-up restaurants, counts, holds or invite links", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/owner")
+
+    for fake <- ["Already joined", "Taqueria Barracas", "Ben&#39;s Pho House", "Capitol Hill · ",
+                 "seats left", "48 hours", "/join/", "?ref="] do
+      refute html =~ fake, fake
+    end
+
+    # The sample receipt is labeled, and the open areas go to the page JS.
+    assert html =~ "Example"
+    assert has_element?(view, ~s|#owner-page[data-open-zips^="200,201"]|)
+  end
+
+  test "claim_seat saves a lead and answers with an invite link for its own code", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/owner")
+
+    render_hook(view, "claim_seat", %{
+      "name" => "Ana Diaz",
+      "restaurant" => "Pho House",
+      "phone" => "202-555-0123",
+      "zip" => "20003",
+      "menu_url" => ""
+    })
+
+    lead = Udo.Repo.get_by!(Udo.Lead, source: "seat_claim")
+    code = lead.data["ref_code"]
+    assert_reply(view, %{ok: true, invite_url: url})
+    assert url =~ "/claimstore?ref=" <> code
+  end
+
+  test "claim_seat outside the open areas answers with an error, saves nothing", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/owner")
+
+    render_hook(view, "claim_seat", %{"name" => "Al", "restaurant" => "Deli", "phone" => "2025550123", "zip" => "60614"})
+
+    assert_reply(view, %{error: "Founding seats aren't open in 60614 yet."})
+    refute Udo.Repo.get_by(Udo.Lead, source: "seat_claim")
+  end
+
+  test "join_waitlist saves a lead from any country", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/owner")
+
+    render_hook(view, "join_waitlist", %{"email" => "chef@bistro.ca", "city" => "Toronto", "zip" => "M5V 2T6"})
+
+    assert_reply(view, %{ok: true})
+    assert %{name: "Toronto", email: "chef@bistro.ca"} = Udo.Repo.get_by!(Udo.Lead, source: "owner_waitlist")
+  end
+
+  test "GET /storeclaim moves permanently to /claimstore and keeps ?ref=", %{conn: conn} do
+    assert conn |> get("/storeclaim") |> redirected_to(301) == "/claimstore"
+    assert build_conn() |> get("/storeclaim?ref=ABC") |> redirected_to(301) == "/claimstore?ref=ABC"
+  end
+
+  test "web pages on old udonow.com move to bigshiftco.com; the API and app links don't" do
+    conn = %{build_conn() | host: "udonow.com"} |> get("/owner?x=1")
+    assert redirected_to(conn, 301) == "https://bigshiftco.com/owner?x=1"
+
+    conn = %{build_conn() | host: "www.udonow.com"} |> get("/storeclaim")
+    assert redirected_to(conn, 301) == "https://bigshiftco.com/storeclaim"
+
+    conn = %{build_conn() | host: "udonow.com"} |> get("/.well-known/assetlinks.json")
+    refute conn.status == 301
+  end
+
   test "/owner logo goes to the home page", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/owner")
 
@@ -60,7 +129,7 @@ defmodule UdoWeb.OwnerLiveTest do
   # show_footer: true (main) or :simple, so every web page (not /a) must be on one of these
   # lists: a new page fails the "every page is on a list" test until someone decides its footer.
   @with_footer ~w(/ /grocery /about /privacy /owner /contact /journey /howitworks)
-  @with_simple_footer ~w(/storeclaim)
+  @with_simple_footer ~w(/claimstore)
   @without_footer ~w(/settings /profile /availability /orders /orders/:id /chat /gstore/:id
                      /gstore/:brand_id/category/:slug /store/:id /checkout /checkout/complete)
 
@@ -78,7 +147,7 @@ defmodule UdoWeb.OwnerLiveTest do
   test "the main footer shows on every page on the footer list, not on checkout", %{conn: conn} do
     for path <- @with_footer do
       {:ok, view, _html} = live(conn, path)
-      assert has_element?(view, "footer.bs-footer a[href='/storeclaim']"), path
+      assert has_element?(view, "footer.bs-footer a[href='/claimstore']"), path
       refute has_element?(view, "footer.bs-footer-simple"), path
       # Links to pages that don't exist yet are commented out.
       refute has_element?(view, "footer.bs-footer a[href='/drive']"), path
@@ -90,7 +159,7 @@ defmodule UdoWeb.OwnerLiveTest do
   end
 
   # Pages with their own header bar set show_header: false, so the site header is skipped.
-  @without_header ~w(/owner /contact /journey /storeclaim /howitworks)
+  @without_header ~w(/owner /contact /journey /claimstore /howitworks)
 
   test "the site header is hidden on pages with their own header bar, shown elsewhere", %{conn: conn} do
     for path <- @without_header do

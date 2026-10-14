@@ -128,7 +128,7 @@ defmodule UdoWeb.ContactLive do
   @doc """
   The visitor's IP for the spam limit, or nil (first, not-yet-connected render).
   gigalixir's router adds it as the last x-forwarded-for value (same as TalkToJayController).
-  Also used by StoreClaimLive.
+  Also used by ClaimStoreLive.
   """
   def visitor_ip(socket) do
     if connected?(socket) do

@@ -88,10 +88,15 @@ defmodule Udo.Referrals do
     end
   end
 
-  @doc "True when any user has this code as their active or previous code."
+  @doc """
+  True when any user has this code as their active or previous code, or a founding seat
+  claim (lead `data.ref_code`, see Udo.Leads.claim_seat/1) already uses it.
+  """
   def taken?(code) do
     code = String.upcase(code)
-    Repo.exists?(from u in User, where: u.referral_code == ^code or u.previous_code == ^code)
+
+    Repo.exists?(from u in User, where: u.referral_code == ^code or u.previous_code == ^code) or
+      Repo.exists?(from l in Udo.Lead, where: fragment("?->>'ref_code'", l.data) == ^code)
   end
 
   @doc """

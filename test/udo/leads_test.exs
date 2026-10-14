@@ -265,7 +265,7 @@ defmodule Udo.LeadsTest do
                "business" => "Maria's Tacos",
                "address" => "1 Main St, Washington, DC 20001",
                "role" => "Owner",
-               "page" => "/storeclaim"
+               "page" => "/claimstore"
              }
     end
 
@@ -284,6 +284,98 @@ defmodule Udo.LeadsTest do
 
       assert Leads.hit_ip("5.6.7.8") == :ok
       assert Leads.hit_ip("5.6.7.8", :restaurant_request) == :ok
+    end
+  end
+
+  describe "claim_seat/1" do
+    defp seat(overrides \\ %{}) do
+      Map.merge(
+        %{
+          name: "Ana Diaz",
+          phone: "(202) 555-0123",
+          restaurant: "Pho House",
+          zip: "20003",
+          menu_url: "",
+          ip: "9.9.9.9"
+        },
+        overrides
+      )
+      |> Leads.claim_seat()
+    end
+
+    test "saves a seat_claim with a new invite code and texts the admin" do
+      stub_sns()
+
+      assert {:ok, %{lead: lead, ref_code: code}} = seat(%{menu_url: "https://menu.example/pho"})
+      assert %{source: "seat_claim", kind: "restaurant", name: "Ana Diaz", phone: "2025550123"} = lead
+      assert code =~ ~r/^[A-Z2-9]{7}$/
+
+      assert %{
+               "restaurant" => "Pho House",
+               "zip" => "20003",
+               "menu_url" => "https://menu.example/pho",
+               "ref_code" => ^code,
+               "page" => "/owner"
+             } = lead.data
+
+      assert_receive {:sns, form}
+      assert form["Message"] =~ "Call lead NOW: Ana Diaz (Pho House), (202) 555-0123. From /owner."
+      assert await_text_status(lead.id) == "sent"
+    end
+
+    test "two restaurants with the same name get different codes" do
+      stub_sns()
+      assert {:ok, %{ref_code: a}} = seat()
+      assert {:ok, %{ref_code: b}} = seat(%{phone: "202-555-0199"})
+      assert a != b
+      assert Udo.Referrals.taken?(a)
+    end
+
+    test "bad input and areas that aren't open are refused" do
+      assert {:error, :invalid, "Please enter a 10-digit phone number."} = seat(%{phone: "123"})
+      assert {:error, :invalid, "Enter a 5-digit zip code."} = seat(%{zip: "2000"})
+      assert {:error, :invalid, "Enter a 5-digit zip code."} = seat(%{zip: "abcde"})
+      assert {:error, :invalid, "Founding seats aren't open in 60614 yet."} = seat(%{zip: "60614"})
+      assert {:error, :invalid, _} = seat(%{menu_url: "javascript:alert(1)"})
+      assert {:error, :invalid, "Add your restaurant's name."} = seat(%{restaurant: " "})
+      assert Repo.aggregate(Lead, :count) == 0
+    end
+
+    test "open areas: DC, nearby Maryland (incl. 206) and Virginia" do
+      for zip <- ~w(20003 20601 20814 22201), do: assert(Leads.open_zip?(zip), zip)
+      for zip <- ~w(60614 11211 2000 M5V2T6), do: refute(Leads.open_zip?(zip), zip)
+    end
+
+    test "more than 3 from one IP are limited" do
+      stub_sns()
+      for _ <- 1..3, do: assert({:ok, _} = seat())
+      assert {:error, :limited} = seat()
+      assert Repo.aggregate(Lead, :count) == 3
+    end
+  end
+
+  describe "join_waitlist/1" do
+    defp wait(overrides \\ %{}) do
+      Map.merge(%{email: "chef@bistro.ca", city: "Toronto", zip: "M5V 2T6", ip: "8.8.8.8"}, overrides)
+      |> Leads.join_waitlist()
+    end
+
+    test "works for any country, sends no text" do
+      assert {:ok, lead} = wait()
+      assert %{source: "owner_waitlist", kind: "restaurant", name: "Toronto", email: "chef@bistro.ca"} = lead
+      assert lead.data == %{"city" => "Toronto", "zip" => "M5V 2T6", "page" => "/owner"}
+      assert {:ok, _} = wait(%{city: "London, UK", zip: ""})
+      refute_receive {:sns, _}, 50
+    end
+
+    test "bad email or no city is refused" do
+      assert {:error, :invalid, "Enter a valid email."} = wait(%{email: "nope"})
+      assert {:error, :invalid, "Add your city."} = wait(%{city: ""})
+    end
+
+    test "more than 3 from one IP are limited" do
+      for _ <- 1..3, do: assert({:ok, _} = wait())
+      assert {:error, :limited} = wait()
     end
   end
 end

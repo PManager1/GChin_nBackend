@@ -74,13 +74,13 @@ defmodule UdoWeb.Layouts do
   A page picks its footer in its mount:
     * `show_footer: true` (or `:main`) → this footer. On /, /grocery, /about, /privacy,
       /owner, /contact, /journey, /howitworks.
-    * `show_footer: :simple` → the one-line `simple_footer/1`. On /storeclaim.
+    * `show_footer: :simple` → the one-line `simple_footer/1`. On /claimstore.
     * not set → no footer.
   New page? Add it to one of the lists in test/udo_web/live/owner_live_test.exs
   (the test fails until you do), and here if it gets a footer.
 
   `show_header: false` hides the site header (pages with their own header bar):
-  /owner, /contact, /journey, /storeclaim, /howitworks.
+  /owner, /contact, /journey, /claimstore, /howitworks.
   """
   def footer(assigns) do
     assigns =
@@ -96,10 +96,10 @@ defmodule UdoWeb.Layouts do
         <div class="bs-cta">
           <div>
             <p class="bs-cta-title">Own a restaurant? Keep more of every order.</p>
-            <p class="bs-cta-sub">A flat $1 per order instead of 15 to 30 percent. No monthly fees.</p>
+            <p class="bs-cta-sub">0% commission for founding restaurants. Customers pay the $1. No monthly fees.</p>
           </div>
           <div class="bs-cta-btns">
-            <a href="/storeclaim" class="bs-btn bs-btn-primary">Claim your restaurant</a>
+            <a href="/claimstore" class="bs-btn bs-btn-primary">Claim your restaurant</a>
             <%!-- <a href="/drive" class="bs-btn">Drive with {@company}</a> --%>
           </div>
         </div>
@@ -127,7 +127,7 @@ defmodule UdoWeb.Layouts do
           <nav aria-label="For restaurants">
             <h3 class="bs-col-title">For restaurants</h3>
             <ul class="bs-links">
-              <li><a href="/storeclaim">Claim your restaurant</a></li>
+              <li><a href="/claimstore">Claim your restaurant</a></li>
               <li><a href="/owner">Pricing</a></li>
               <%!-- <li><a href="/founding-restaurants">Founding restaurants</a></li> --%>
               <%!-- <li><a href="/refer/restaurant">Refer a restaurant</a></li> --%>

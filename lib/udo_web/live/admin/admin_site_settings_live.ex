@@ -18,7 +18,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
     {"Home Page", "Fields for the home page are coming soon (tagline, headline, ...).", []},
     {"Contact Us",
      "Phone and email are shown on the /contact page (empty = hidden). " <>
-       "Messages from /contact and /storeclaim are sent from the Sender Gmail to the Notify email " <>
+       "Messages from /contact and /claimstore are sent from the Sender Gmail to the Notify email " <>
        "(both private; empty Notify email = the Sender Gmail). The Sender Gmail's App Password is " <>
        "the GMAIL_APP_PASSWORD setting on gigalixir, not here: change the Gmail, make a new App Password.",
      [

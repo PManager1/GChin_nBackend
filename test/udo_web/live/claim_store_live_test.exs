@@ -1,4 +1,4 @@
-defmodule UdoWeb.StoreClaimLiveTest do
+defmodule UdoWeb.ClaimStoreLiveTest do
   # Not async: Udo.SiteVariables keeps one in-memory copy for everyone.
   use UdoWeb.ConnCase, async: false
 
@@ -29,19 +29,19 @@ defmodule UdoWeb.StoreClaimLiveTest do
   end
 
   test "the phone box gets the shared dash formatter", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     assert has_element?(view, ~s|#fPhone[type="tel"][data-phone][phx-hook="PhoneMask"]|)
   end
 
   test "logo goes to the home page and matches /owner", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     assert has_element?(view, ~s|#claim-page header a[href="/"] span.text-o-accentink|)
   end
 
   test "shows the design and skips the layout padding", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/storeclaim")
+    {:ok, view, html} = live(conn, ~p"/claimstore")
 
     assert html =~ "Claim your"
     assert has_element?(view, "#claim-page")
@@ -50,7 +50,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
 
   test "progress bar shows 90% on the form and 100% once sent", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     assert has_element?(view, ~s|#claim-progress[aria-valuenow="90"]|)
 
@@ -60,14 +60,14 @@ defmodule UdoWeb.StoreClaimLiveTest do
   end
 
   test "?ref= prefills the referral code in capitals", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/storeclaim?ref=joes-pizza")
+    {:ok, view, _html} = live(conn, ~p"/claimstore?ref=joes-pizza")
 
     assert has_element?(view, ~s|#fRef[value="JOES-PIZZA"]|)
   end
 
   test "a bad phone shows an error and sends nothing", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     html = submit(view, %{@good | "phone" => "555-01"})
 
@@ -77,7 +77,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
 
   test "terms not accepted shows an error and sends nothing", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     html = submit(view, %{@good | "terms" => "false"})
 
@@ -87,7 +87,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
 
   test "emails the claim to the site-variables notify email", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     view |> element("button[phx-value-role='Manager']") |> render_click()
     html = submit(view, %{@good | "ref" => "abc1"})
@@ -110,7 +110,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
   end
 
   test "no notify email set: the claim is still saved as a lead and shows sent", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     html = submit(view, @good)
 
@@ -121,18 +121,18 @@ defmodule UdoWeb.StoreClaimLiveTest do
 
   test "4th claim from one IP in 10 minutes is refused", %{conn: conn} do
     for _ <- 1..3 do
-      {:ok, view, _html} = live(conn, ~p"/storeclaim")
+      {:ok, view, _html} = live(conn, ~p"/claimstore")
       assert submit(view, @good) =~ "Claim received, Maria."
     end
 
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
     assert submit(view, @good) =~ "Too many messages."
     assert Repo.aggregate(Lead, :count) == 3
   end
 
   test "filled honeypot looks sent but sends nothing", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     html = submit(view, Map.put(@good, "website", "spam.com"))
 
@@ -155,7 +155,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
   end
 
   test "merchant terms: no contact email set links to the Contact page", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     assert has_element?(view, ~s|#terms-modal a[href="/contact"]|, "our Contact page")
   end
@@ -168,7 +168,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
         end
       })
 
-      {:ok, view, _html} = live(conn, ~p"/storeclaim")
+      {:ok, view, _html} = live(conn, ~p"/claimstore")
 
       type_address(view, "16")
       refute_received {:google_called, "autocomplete", _}
@@ -187,7 +187,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
         "details" => fn _ -> details_body(white_house(), "Washington", "20500") end
       })
 
-      {:ok, view, _html} = live(conn, ~p"/storeclaim")
+      {:ok, view, _html} = live(conn, ~p"/claimstore")
       type_address(view, "1600 Penn")
       view |> element("#addr-suggest button[phx-value-place_id='wh']") |> render_click()
 
@@ -206,7 +206,7 @@ defmodule UdoWeb.StoreClaimLiveTest do
     test "Google down: no list, and a typed address still goes through", %{conn: conn} do
       stub_google(%{"autocomplete" => fn _ -> :timeout end})
 
-      {:ok, view, _html} = live(conn, ~p"/storeclaim")
+      {:ok, view, _html} = live(conn, ~p"/claimstore")
       type_address(view, "1 Main St")
       refute has_element?(view, "#addr-suggest")
 

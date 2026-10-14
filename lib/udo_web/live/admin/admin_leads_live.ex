@@ -250,11 +250,20 @@ defmodule UdoWeb.AdminLeadsLive do
 
   defp format_time(dt), do: Calendar.strftime(dt, "%b %-d, %Y, %I:%M %p") <> " UTC"
 
-  # "Source page" column. Store claims show the business and role (the address on hover).
+  # "Source page" column. Store claims show the business, role and referral code (the address on
+  # hover); seat claims the restaurant, zip and their own invite code; the waitlist the zip.
   defp source_detail(%{source: "restaurant_request", data: data}), do: "zip #{data["zip"]}"
 
   defp source_detail(%{source: "store_claim", data: data}),
-    do: Enum.join(Enum.reject([data["business"], data["role"]], &(&1 in [nil, ""])), " · ")
+    do: join_detail([data["business"], data["role"], data["ref"] && "ref #{data["ref"]}"])
+
+  defp source_detail(%{source: "seat_claim", data: data}),
+    do: join_detail([data["restaurant"], data["zip"], data["ref_code"] && "code #{data["ref_code"]}"])
+
+  defp source_detail(%{source: "owner_waitlist", data: data}),
+    do: join_detail([data["zip"] && "zip #{data["zip"]}", "waitlist"])
 
   defp source_detail(%{data: data}), do: data["page"] || "—"
+
+  defp join_detail(parts), do: parts |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")
 end

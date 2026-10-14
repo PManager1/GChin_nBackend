@@ -34,4 +34,17 @@ defmodule UdoWeb.HowItWorksLiveTest do
     assert has_element?(view, ~s|#how-page[data-company="Acme"]|)
     refute has_element?(view, "#how-page", "BigShift")
   end
+
+  test "shows nothing unfinished or made up", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/howitworks")
+
+    for fake <- ["To be decided", "6 of 10", "4 more restaurants", "/join/", "Design coming",
+                 "Ben&#39;s Pho House", "Who answers when a customer complains?"] do
+      refute html =~ fake, fake
+    end
+
+    assert html =~ "Coming soon. Ask Jay."
+    assert html =~ "Your area goes live when 10 restaurants near each other join."
+    assert has_element?(view, ~s|a[href="/owner#claim"]|, "Claim your seat")
+  end
 end

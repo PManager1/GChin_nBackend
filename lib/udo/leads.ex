@@ -11,11 +11,18 @@ defmodule Udo.Leads do
   restaurant to join. Saved with source "restaurant_request"; `name` is the restaurant,
   `data` has its zip and a match key, so `top_restaurant_requests/1` can count them. No text.
 
-  Store claim (`claim_store/1`, /storeclaim): an owner or manager claims their restaurant.
+  Store claim (`claim_store/1`, /claimstore): an owner or manager claims their restaurant.
   Saved with source "store_claim"; `name` is the person, `data` has the business, address,
   role, referral code, the merchant terms version agreed to and when (`terms_version`,
   `terms_agreed_at`, ISO 8601 UTC) and, when a Google suggestion was picked, its map point.
   No text (the page also emails it).
+
+  Founding seat (`claim_seat/1`, /owner): an owner in an open area (`open_zip?/1`) claims a
+  seat. Saved with source "seat_claim"; `data` has the restaurant, zip, menu link and a new
+  invite code (`ref_code`) for /claimstore?ref=CODE. Texts the admin like Talk to Jay.
+
+  Owner waitlist (`join_waitlist/1`, /owner): an owner anywhere else in the world. Saved with
+  source "owner_waitlist"; `name` is the city, plus the email. No text.
 
   Spam / cost limits live in memory (ETS table, created at boot), so a restart
   resets them and each server counts on its own:
@@ -24,6 +31,7 @@ defmodule Udo.Leads do
     * everyone: 30 requests per hour; the first time it's hit, one alert text to the admin
     * restaurant requests: 3 per IP per 10 minutes (counted apart from Talk to Jay)
     * store claims: 3 per IP per 10 minutes (counted apart from the others)
+    * seat claims and owner waitlist: 3 per IP per 10 minutes each
 
   Never logs names, phone numbers or `data`.
   """
@@ -134,7 +142,9 @@ defmodule Udo.Leads do
   end
 
   defp call_back_text(lead) do
-    "#{Udo.SiteVariables.company_name()}: Call lead NOW: #{lead.name}, #{format_phone(lead.phone)}. From #{lead.data["page"]}. " <>
+    restaurant = if r = lead.data["restaurant"], do: " (#{r})", else: ""
+
+    "#{Udo.SiteVariables.company_name()}: Call lead NOW: #{lead.name}#{restaurant}, #{format_phone(lead.phone)}. From #{lead.data["page"]}. " <>
       "Leads: #{leads_url()}"
   end
 
@@ -265,7 +275,7 @@ defmodule Udo.Leads do
   # ── Store claim ──
 
   @doc """
-  A restaurant owner or manager claims their business on /storeclaim. The page checks the
+  A restaurant owner or manager claims their business on /claimstore. The page checks the
   fields first; this cleans and saves them. `attrs`: `name`, `phone`, `email`, `business`,
   `address`, `role`, `ref`, `place` (picked Google suggestion or nil), `ip`.
   Returns `{:ok, lead}`, `{:error, :limited}` or `{:error, :unavailable}`.
@@ -293,7 +303,7 @@ defmodule Udo.Leads do
         "terms_version" => clip(attrs[:terms_version], 10),
         "terms_agreed_at" =>
           attrs[:terms_agreed_at] && DateTime.to_iso8601(attrs[:terms_agreed_at]),
-        "page" => "/storeclaim",
+        "page" => "/claimstore",
         "lat" => place[:lat],
         "lng" => place[:lng],
         "city" => place[:city] && clip(place[:city], 80),
@@ -318,6 +328,159 @@ defmodule Udo.Leads do
 
       {:error, _changeset} ->
         Logger.error("[leads] store_claim save failed")
+        {:error, :unavailable}
+    end
+  end
+
+  # ── Founding seat claim (/owner) ──
+
+  # Zip prefixes where founding seats are open: DC (200–205), nearby Maryland (206–209),
+  # nearby Virginia (220–223). Add a prefix here when a new area opens.
+  @open_zip_prefixes ~w(200 201 202 203 204 205 206 207 208 209 220 221 222 223)
+
+  def open_zip_prefixes, do: @open_zip_prefixes
+
+  @doc "True for a 5-digit zip in an area where founding seats are open."
+  def open_zip?(zip) do
+    zip = zip |> to_string() |> String.trim()
+    Regex.match?(~r/^\d{5}$/, zip) and String.slice(zip, 0, 3) in @open_zip_prefixes
+  end
+
+  @doc """
+  A restaurant owner claims a founding seat on /owner. `attrs`: `name`, `phone`, `restaurant`,
+  `zip` (must be open, see `open_zip?/1`), `menu_url` (optional), `ip`. Saved with source
+  "seat_claim" and a new invite code (`data.ref_code`, from Udo.Referrals) the owner can share
+  as /claimstore?ref=CODE. Texts the admin like Talk to Jay. Returns `{:ok, %{lead, ref_code}}`,
+  `{:error, :invalid, message}`, `{:error, :limited}` or `{:error, :unavailable}`.
+  """
+  def claim_seat(attrs) do
+    with {:ok, fields} <- validate_seat(attrs),
+         :ok <- hit_ip(attrs[:ip], :seat_claim) do
+      save_seat(fields)
+    else
+      :limited ->
+        Logger.info("[leads] seat_claim limited")
+        {:error, :limited}
+
+      error ->
+        error
+    end
+  end
+
+  defp validate_seat(attrs) do
+    name = clean_name(attrs[:name])
+    restaurant = clean_name(attrs[:restaurant])
+    phone = phone_digits(attrs[:phone])
+    zip = attrs[:zip] |> to_string() |> String.trim()
+    menu_url = attrs[:menu_url] |> to_string() |> String.trim()
+
+    cond do
+      name == "" -> {:error, :invalid, "Please add your name."}
+      restaurant == "" -> {:error, :invalid, "Add your restaurant's name."}
+      is_nil(phone) -> {:error, :invalid, "Please enter a 10-digit phone number."}
+      not Regex.match?(~r/^\d{5}$/, zip) -> {:error, :invalid, "Enter a 5-digit zip code."}
+      not open_zip?(zip) -> {:error, :invalid, "Founding seats aren't open in #{zip} yet."}
+      menu_url != "" and not Regex.match?(~r/^https?:\/\/\S+$/i, menu_url) ->
+        {:error, :invalid, "The menu link should start with https://"}
+      String.length(menu_url) > 300 -> {:error, :invalid, "The menu link is too long."}
+      true -> {:ok, %{name: name, restaurant: restaurant, phone: phone, zip: zip, menu_url: menu_url}}
+    end
+  end
+
+  defp save_seat(fields) do
+    ref_code = Udo.Referrals.generate_code()
+
+    attrs = %{
+      source: "seat_claim",
+      kind: "restaurant",
+      name: fields.name,
+      phone: fields.phone,
+      data:
+        %{
+          "restaurant" => fields.restaurant,
+          "zip" => fields.zip,
+          "menu_url" => fields.menu_url,
+          "ref_code" => ref_code,
+          "page" => "/owner",
+          "text" => "pending"
+        }
+        |> Map.reject(fn {_k, v} -> v == "" end)
+    }
+
+    case %Lead{} |> Lead.changeset(attrs) |> Repo.insert() do
+      {:ok, lead} ->
+        Logger.info("[leads] seat_claim saved")
+
+        case SiteVariables.admin_phone() do
+          phone when phone in [nil, ""] -> set_text_status(lead.id, "failed")
+          admin_phone -> Task.Supervisor.start_child(Udo.TaskSupervisor, fn -> text_admin(lead, admin_phone) end)
+        end
+
+        {:ok, %{lead: lead, ref_code: ref_code}}
+
+      {:error, _changeset} ->
+        Logger.error("[leads] seat_claim save failed")
+        {:error, :unavailable}
+    end
+  end
+
+  # ── Owner waitlist (/owner, areas not open yet) ──
+
+  @doc """
+  An owner outside the open areas joins the waitlist. Works for any country: `email`, `city`
+  (free text, "Toronto" or "London, UK"), `zip` (optional, whatever they typed), `ip`.
+  Saved with source "owner_waitlist", `name` = the city. No text. Returns `{:ok, lead}`,
+  `{:error, :invalid, message}`, `{:error, :limited}` or `{:error, :unavailable}`.
+  """
+  def join_waitlist(attrs) do
+    with {:ok, fields} <- validate_waitlist(attrs),
+         :ok <- hit_ip(attrs[:ip], :owner_waitlist) do
+      save_waitlist(fields)
+    else
+      :limited ->
+        Logger.info("[leads] owner_waitlist limited")
+        {:error, :limited}
+
+      error ->
+        error
+    end
+  end
+
+  defp validate_waitlist(attrs) do
+    email = attrs[:email] |> to_string() |> String.trim()
+    city = attrs[:city] |> clean_name() |> String.slice(0, 80)
+    zip = attrs[:zip] |> clean_name() |> String.slice(0, 12)
+
+    cond do
+      not (String.length(email) <= 160 and Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, email)) ->
+        {:error, :invalid, "Enter a valid email."}
+
+      city == "" ->
+        {:error, :invalid, "Add your city."}
+
+      true ->
+        {:ok, %{email: email, city: city, zip: zip}}
+    end
+  end
+
+  defp save_waitlist(fields) do
+    attrs = %{
+      source: "owner_waitlist",
+      kind: "restaurant",
+      name: fields.city,
+      email: fields.email,
+      data:
+        %{"city" => fields.city, "zip" => fields.zip, "page" => "/owner"}
+        |> Map.reject(fn {_k, v} -> v == "" end)
+    }
+
+    case %Lead{} |> Lead.changeset(attrs) |> Repo.insert() do
+      {:ok, lead} ->
+        Logger.info("[leads] owner_waitlist saved")
+        {:ok, lead}
+
+      {:error, _changeset} ->
+        Logger.error("[leads] owner_waitlist save failed")
         {:error, :unavailable}
     end
   end

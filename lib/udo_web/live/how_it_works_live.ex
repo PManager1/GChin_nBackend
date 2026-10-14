@@ -2,8 +2,8 @@ defmodule UdoWeb.HowItWorksLive do
   use UdoWeb, :live_view
 
   # /howitworks — how it works for restaurant owners. Design copied from testPages/New/bigshift-how-it-works-page.html
-  # (same way as OwnerLive). The fee calculator, invite button and sample QR run in the browser
-  # (.HowPage hook); nothing is saved or sent. The company name comes from Udo.SiteVariables.
+  # (same way as OwnerLive). The fee calculator and sample QR run in the browser
+  # (.HowPage hook); nothing is saved or sent. No made-up counts; invites start on /owner. The company name comes from Udo.SiteVariables.
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #how-page.
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
@@ -54,7 +54,6 @@ defmodule UdoWeb.HowItWorksLive do
       #how-page .seg[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
       #how-page .tier[aria-checked="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
       #how-page input[type=range] { accent-color: var(--accent); }
-      #how-page .tbd { display: inline-block; border: 1px dashed var(--hot); color: var(--hot); border-radius: 999px; padding: 0 .5rem; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: .04em; vertical-align: middle; white-space: nowrap; }
       #how-page details > summary { list-style: none; cursor: pointer; }
       #how-page details > summary::-webkit-details-marker { display: none; }
       #how-page details[open] .plus { transform: rotate(45deg); }
@@ -63,7 +62,7 @@ defmodule UdoWeb.HowItWorksLive do
       @media (prefers-reduced-motion: reduce) { #how-page .plus { transition: none; } }
     </style>
 
-    <div id="how-page" data-company={@company} data-domain={UdoWeb.Endpoint.host()} phx-hook=".HowPage" phx-update="ignore">
+    <div id="how-page" data-company={@company} phx-hook=".HowPage" phx-update="ignore">
       <div class="px-4 sm:px-6">
         <header class="max-w-5xl mx-auto flex items-center justify-between py-6">
           <a href="#top" class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></a>
@@ -167,11 +166,11 @@ defmodule UdoWeb.HowItWorksLive do
             <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight">Six steps, start to finish.</h2>
             <ol class="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-8">
               <li><div class="font-o-mono text-xs text-o-muted">01</div><h3 class="font-semibold text-lg mt-1">Sign up</h3><p class="text-o-muted mt-1">Paste your DoorDash or Uber Eats link. We import your menu in about a minute.</p></li>
-              <li><div class="font-o-mono text-xs text-o-muted">02</div><h3 class="font-semibold text-lg mt-1">A customer orders</h3><p class="text-o-muted mt-1">The order shows up on your phone or tablet with a sound alert. <span class="tbd">To be decided: app or tablet</span></p></li>
+              <li><div class="font-o-mono text-xs text-o-muted">02</div><h3 class="font-semibold text-lg mt-1">A customer orders</h3><p class="text-o-muted mt-1">The order shows up on your phone or tablet with a sound alert.</p></li>
               <li><div class="font-o-mono text-xs text-o-muted">03</div><h3 class="font-semibold text-lg mt-1">You accept and cook</h3><p class="text-o-muted mt-1">You set the prep time. Busy? Pause orders with one tap.</p></li>
               <li><div class="font-o-mono text-xs text-o-muted">04</div><h3 class="font-semibold text-lg mt-1">A driver picks it up</h3><p class="text-o-muted mt-1">Drivers you recruited see your orders first.</p></li>
               <li><div class="font-o-mono text-xs text-o-muted">05</div><h3 class="font-semibold text-lg mt-1">The customer gets it</h3><p class="text-o-muted mt-1">They track the driver live on a map.</p></li>
-              <li><div class="font-o-mono text-xs text-o-muted">06</div><h3 class="font-semibold text-lg mt-1">You get paid</h3><p class="text-o-muted mt-1">Money goes to your bank account. <span class="tbd">To be decided: weekly or daily</span></p></li>
+              <li><div class="font-o-mono text-xs text-o-muted">06</div><h3 class="font-semibold text-lg mt-1">You get paid</h3><p class="text-o-muted mt-1">Money goes to your bank account. How often: <span class="text-o-muted">Coming soon. Ask Jay.</span></p></li>
             </ol>
           </section>
 
@@ -186,8 +185,6 @@ defmodule UdoWeb.HowItWorksLive do
               <li><span class="font-semibold">We send you the rest.</span> <span class="text-o-muted">We take out card processing only, then pay you. Customers pay our $1.</span></li>
               <li><span class="font-semibold">Every order on one statement.</span> <span class="text-o-muted">What the customer paid, what came out, and what you got.</span></li>
               <li><span class="font-semibold">Tips go to the driver.</span> <span class="text-o-muted">All of it.</span></li>
-              <li><span class="font-semibold">Refunds and bank disputes.</span> <span class="tbd">To be decided: who pays</span></li>
-              <li><span class="font-semibold">Sales tax.</span> <span class="tbd">To be decided: who collects it</span></li>
             </ul>
           </section>
 
@@ -199,7 +196,7 @@ defmodule UdoWeb.HowItWorksLive do
             </div>
             <div class="grid gap-6">
               <div><h3 class="font-semibold text-lg">Wrong or cold food from your kitchen</h3><p class="text-o-muted mt-1">You cover it. That's how we keep you at 0% instead of 30%.</p></div>
-              <div><h3 class="font-semibold text-lg">Late or damaged on the way</h3><p class="text-o-muted mt-1"><span class="tbd">To be decided: who pays when the driver causes it</span></p></div>
+              <div><h3 class="font-semibold text-lg">Late or damaged on the way</h3><p class="text-o-muted mt-1">Coming soon. Ask Jay.</p></div>
               <div class="rounded-2xl bg-o-tint p-5">
                 <h3 class="font-semibold">Why it's still worth it</h3>
                 <p class="mt-1 text-[15px]" id="badExample"></p>
@@ -216,11 +213,9 @@ defmodule UdoWeb.HowItWorksLive do
                 <p class="mt-5 opacity-80 max-w-lg">Drivers need steady orders, or they go back to DoorDash. That's why your neighborhood goes live when 10 restaurants join. Every owner you bring in means more orders, more drivers, and faster delivery for you. If we stay split up, the billion-dollar apps keep taking up to 30% of every order.</p>
               </div>
               <div class="rounded-2xl p-6" style="background: color-mix(in srgb, var(--bg) 8%, transparent)">
-                <div class="flex justify-between text-sm"><span class="font-semibold">Capitol Hill</span><span class="font-o-mono tnum opacity-80">6 of 10 joined</span></div>
-                <div class="h-2.5 rounded-full mt-3 overflow-hidden" style="background: color-mix(in srgb, var(--bg) 15%, transparent)"><div class="h-full rounded-full bg-o-accent" style="width:60%"></div></div>
-                <p class="text-sm opacity-75 mt-3">4 more restaurants and your area goes live.</p>
-                <button id="inviteBtn" class="cursor-pointer mt-5 w-full rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Invite a restaurant owner</button>
-                <p id="inviteMsg" class="text-sm mt-3 font-o-mono break-all" hidden></p>
+                <p class="font-semibold">Your area goes live when 10 restaurants near each other join.</p>
+                <p class="text-sm opacity-75 mt-2">Claim your seat to get your own invite link for owners near you.</p>
+                <a href={~p"/owner" <> "#claim"} class="mt-5 block text-center w-full rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim your seat</a>
               </div>
             </div>
           </section>
@@ -232,22 +227,19 @@ defmodule UdoWeb.HowItWorksLive do
               <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight"> Every bag you send out can bring a customer to you via {@company}. (you lose $0) </h2>
               <p class="mt-4 text-o-muted max-w-lg">Put a {@company} slip in your takeout and dine-in bags. Each slip has a QR code tied to your restaurant, so we can count your referrals.</p>
               <p class="mt-3 text-sm text-o-muted max-w-lg">Before you add slips to DoorDash or Uber Eats orders, check your agreement with them. Some apps have rules about this.</p>
-              <button class="cursor-pointer mt-6 rounded-full border border-o-line bg-o-surface px-5 py-3 font-semibold inline-flex items-center gap-2" disabled>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-                Download your slip (PDF) <span class="tbd ml-1">Design coming</span>
-              </button>
             </div>
             <!-- Slip preview -->
             <div class="justify-self-center w-full max-w-[18rem] rotate-[-2deg]">
               <div class="ticket rounded-b-xl px-6 pt-8 pb-6 text-center">
                 <div class="font-o-mono text-[10px] uppercase tracking-[0.2em] text-o-muted">Thanks for ordering from</div>
-                <div class="font-o-display font-extrabold text-xl mt-1">Ben's Pho House</div>
+                <div class="font-o-display font-extrabold text-xl mt-1">Your Restaurant</div>
                 <div class="perf my-4"></div>
                 <div class="font-o-display font-bold text-lg leading-tight">Order direct next time.</div>
                 <p class="text-xs text-o-muted mt-1">Same food. More of your money stays with us.</p>
                 <div class="mx-auto mt-4 w-24 h-24 rounded-lg bg-o-surface border border-o-line p-1.5"><canvas id="qr" width="84" height="84" class="w-full h-full"></canvas></div>
                 <div class="font-o-display font-extrabold text-sm mt-3"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></div>
               </div>
+              <div class="text-center text-[11px] text-o-muted mt-2">Example</div>
             </div>
           </section>
 
@@ -287,7 +279,6 @@ defmodule UdoWeb.HowItWorksLive do
               <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Can your fee go up later?<span class="plus text-2xl text-o-accentink leading-none">+</span></summary><p class="text-o-muted mt-2">No. The rate you lock, 0%, 25¢ or 50¢, is in your contract for life. Restaurants after seat 15 never pay more than $1 an order.</p></details>
               <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">What do founding restaurants pay?<span class="plus text-2xl text-o-accentink leading-none">+</span></summary><p class="text-o-muted mt-2">Each zip code has 15 founding seats. Seats 1–5: 0% for life. Seats 6–10: 25¢ an order. Seats 11–15: 50¢ an order. To lock your seat, within 30 days: keep 5 active drivers, bring in 1 restaurant near you, and finish your first 10 deliveries.</p></details>
               <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Who pays the driver?<span class="plus text-2xl text-o-accentink leading-none">+</span></summary><p class="text-o-muted mt-2">The customer pays a delivery fee, and 100% of it goes to the driver, plus every tip.</p></details>
-              <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Who answers when a customer complains?<span class="plus text-2xl text-o-accentink leading-none">+</span></summary><p class="text-o-muted mt-2"><span class="tbd">To be decided</span></p></details>
               <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Do you take catering orders?<span class="plus text-2xl text-o-accentink leading-none">+</span></summary><p class="text-o-muted mt-2">Yes. Catering orders work the same way: 0% commission.</p></details>
               <details class="py-4"><summary class="flex justify-between items-center gap-4 font-semibold text-lg">Can I leave anytime?<span class="plus text-2xl text-o-accentink leading-none">+</span></summary><p class="text-o-muted mt-2">Yes. No cancellation fee.</p></details>
             </div>
@@ -312,7 +303,6 @@ defmodule UdoWeb.HowItWorksLive do
             const root = this.el;
           const $ = s => root.querySelector(s);
           const company = root.dataset.company;
-          const domain = root.dataset.domain;
             const usd = n => '$' + Math.round(n).toLocaleString('en-US');
             const usd2 = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             let per = 'day';
@@ -367,14 +357,6 @@ defmodule UdoWeb.HowItWorksLive do
               const orders = 100, avg = 30, big = orders * avg * 0.30, ours = 0;
               $('#badExample').innerHTML = `Say you do ${orders} orders a month at $${avg} each. A 30% app takes about <strong>$${big}</strong>. ${company} takes <strong>$${ours}</strong>. Even if one order goes wrong and you cover the full $${avg}, you still save about <strong class="text-o-accentink">$${big - ours - avg}</strong> that month.`;
             })();
-
-            // invite
-            $('#inviteBtn').addEventListener('click', () => {
-              const link = `${domain}/join/capitol-hill?ref=bens-pho-house`;
-              const m = $('#inviteMsg'); m.hidden = false;
-              const done = () => { m.textContent = 'Link copied: ' + link; };
-              try { navigator.clipboard.writeText(link).then(done, () => { m.textContent = link; }); } catch { m.textContent = link; }
-            });
 
             // sample QR on slip
             (function qr() {

@@ -1,9 +1,9 @@
-defmodule UdoWeb.StoreClaimLive do
+defmodule UdoWeb.ClaimStoreLive do
   use UdoWeb, :live_view
 
   alias Udo.Geocoding
 
-  # /storeclaim — restaurant owners claim their business. Design copied from testPages/ClaimPage.html
+  # /claimstore — restaurant owners claim their business. Design copied from testPages/ClaimPage.html
   # (same way as ContactLive). The claim is saved as a lead (source "store_claim", shown on /a/leads,
   # Udo.Leads.claim_store/1) and emailed to the Notify email from /a/sitesettings
   # (Udo.Mailer.notify_admin/4); Jay then calls the restaurant to confirm.
@@ -338,7 +338,7 @@ defmodule UdoWeb.StoreClaimLive do
                 </div>
               </li>
             </ol>
-            <p class="mt-10 text-sm text-o-muted max-w-sm">$1 flat per order. No monthly fees.</p>
+            <p class="mt-10 text-sm text-o-muted max-w-sm">0% commission for founding restaurants. Customers pay the $1. No monthly fees.</p>
           </section>
 
           <!-- Right: form -->

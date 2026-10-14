@@ -2,6 +2,7 @@ defmodule UdoWeb.Router do
   use UdoWeb, :router
 
   pipeline :browser do
+    plug :redirect_old_domain
     plug :accepts, ["html"]
     plug :fetch_session
     plug :fetch_live_flash
@@ -16,6 +17,22 @@ defmodule UdoWeb.Router do
   pipeline :api do
     plug :accepts, ["json"]
   end
+
+  # udonow.com was the old web address. Web pages there move to bigshiftco.com for good (301),
+  # same path and query. Only the :browser pipeline: the API and the app-link files
+  # (/.well-known) still answer on both domains, so old app builds keep working.
+  @old_hosts ~w(udonow.com www.udonow.com)
+
+  def redirect_old_domain(%Plug.Conn{host: host} = conn, _opts) when host in @old_hosts do
+    query = if conn.query_string == "", do: "", else: "?" <> conn.query_string
+
+    conn
+    |> put_status(:moved_permanently)
+    |> redirect(external: "https://bigshiftco.com" <> conn.request_path <> query)
+    |> halt()
+  end
+
+  def redirect_old_domain(conn, _opts), do: conn
 
   pipeline :api_auth do
     plug UdoWeb.Plugs.ApiAuth
@@ -45,6 +62,7 @@ defmodule UdoWeb.Router do
     # Old admin links (bookmarks, texts already sent) → the same page under /a.
     get "/admin", PageController, :old_admin
     get "/admin/*path", PageController, :old_admin
+    get "/storeclaim", PageController, :old_storeclaim
 
     # Place the live route here
 
@@ -70,8 +88,8 @@ defmodule UdoWeb.Router do
         live "/owner", OwnerLive, :index
         live "/contact", ContactLive, :index
         live "/journey", JourneyLive, :index
-        live "/claimstore", StoreClaimLive, :index
-        live "/merchant-terms", StoreClaimLive, :terms
+        live "/claimstore", ClaimStoreLive, :index
+        live "/merchant-terms", ClaimStoreLive, :terms
         live "/howitworks", HowItWorksLive, :index
         live "/a", AdminLive, :index
         live "/a/orders", AdminOrdersLive, :index

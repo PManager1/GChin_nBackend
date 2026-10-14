@@ -50,7 +50,7 @@ defmodule UdoWeb.AdminLeadsLiveTest do
         source: "store_claim",
         kind: "restaurant",
         name: "Maria Lopez",
-        data: %{"business" => "Maria's Tacos", "role" => "Owner", "address" => "1 Main St", "page" => "/storeclaim"}
+        data: %{"business" => "Maria's Tacos", "role" => "Owner", "address" => "1 Main St", "page" => "/claimstore"}
       })
 
     {:ok, view, _html} = live(conn, ~p"/a/leads")
@@ -58,6 +58,27 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     assert has_element?(view, "#lead-#{lead.id}", "Maria's Tacos · Owner")
     assert has_element?(view, "#lead-#{lead.id}", "restaurant · store_claim")
     assert has_element?(view, ~s|#lead-#{lead.id} td[title="1 Main St"]|)
+  end
+
+  test "seat claims show restaurant, zip and code; same phone as a store claim gets the repeat badge",
+       %{conn: conn} do
+    lead!(%{source: "store_claim", kind: "restaurant", data: %{"business" => "Pho House", "ref" => "K7M2QX4"}})
+
+    seat =
+      lead!(%{
+        source: "seat_claim",
+        kind: "restaurant",
+        data: %{"restaurant" => "Pho House", "zip" => "20003", "ref_code" => "K7M2QX4", "page" => "/owner", "text" => "sent"}
+      })
+
+    wait = lead!(%{source: "owner_waitlist", kind: "restaurant", name: "Toronto", phone: nil, email: "a@b.ca", data: %{"zip" => "M5V 2T6"}})
+
+    {:ok, view, html} = live(conn, ~p"/a/leads")
+
+    assert has_element?(view, "#lead-#{seat.id}", "Pho House · 20003 · code K7M2QX4")
+    assert has_element?(view, "#lead-#{wait.id}", "zip M5V 2T6 · waitlist")
+    assert html =~ "Pho House · ref K7M2QX4"
+    assert html =~ "2nd request"
   end
 
   test "check off, undo, delete", %{conn: conn, admin: admin} do

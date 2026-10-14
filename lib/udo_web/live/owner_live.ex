@@ -2,15 +2,74 @@ defmodule UdoWeb.OwnerLive do
   use UdoWeb, :live_view
 
   # Founding seats pitch for restaurant owners (copied from testPages/New/bigshift-owner-page.html).
-  # Seat lookup, receipt slider and claim flow run in the browser (.OwnerPage hook) on sample data;
-  # nothing is saved or sent. The company name comes from Udo.SiteVariables.
+  # Seat lookup, receipt slider and forms run in the browser (.OwnerPage hook). No made-up counts
+  # or restaurants: a zip in an open area (Udo.Leads.open_zip?/1) gets the claim form, anything
+  # else (any country) gets the waitlist. Both forms push to the server and are saved as leads
+  # (Udo.Leads.claim_seat/1, join_waitlist/1). The invite link comes from the server after a claim.
+  # The company name comes from Udo.SiteVariables.
   # Page colors use "o-" prefixed Tailwind names (see app.css) so they don't clash with the site's.
+
+  alias Udo.Leads
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, cart_count: 0, current_address: nil, full_bleed: true, show_header: false, show_footer: true, talk_to_jay_kind: "restaurant", company: Udo.SiteVariables.company_name()), layout: {UdoWeb.Layouts, :app}}
+    {:ok,
+     assign(socket,
+       cart_count: 0,
+       current_address: nil,
+       full_bleed: true,
+       show_header: false,
+       show_footer: true,
+       talk_to_jay_kind: "restaurant",
+       company: Udo.SiteVariables.company_name(),
+       ip: UdoWeb.ContactLive.visitor_ip(socket)
+     ), layout: {UdoWeb.Layouts, :app}}
+  end
+
+  # Replies go back to the hook: %{ok: true, ...} or %{error: "message for the owner"}.
+  @impl true
+  def handle_event("claim_seat", params, socket) when is_map(params) do
+    attrs = %{
+      name: params["name"],
+      phone: params["phone"],
+      restaurant: params["restaurant"],
+      zip: params["zip"],
+      menu_url: params["menu_url"],
+      ip: socket.assigns.ip
+    }
+
+    reply =
+      case Leads.claim_seat(attrs) do
+        {:ok, %{ref_code: code}} ->
+          %{ok: true, invite_url: UdoWeb.Endpoint.url() <> "/claimstore?ref=" <> code}
+
+        {:error, :invalid, message} ->
+          %{error: message}
+
+        {:error, :limited} ->
+          %{error: "Too many tries. Please wait a few minutes, or use Talk to Jay."}
+
+        {:error, _} ->
+          %{error: "Something went wrong. Please try again, or use Talk to Jay."}
+      end
+
+    {:reply, reply, socket}
+  end
+
+  def handle_event("join_waitlist", params, socket) when is_map(params) do
+    attrs = %{email: params["email"], city: params["city"], zip: params["zip"], ip: socket.assigns.ip}
+
+    reply =
+      case Leads.join_waitlist(attrs) do
+        {:ok, _lead} -> %{ok: true}
+        {:error, :invalid, message} -> %{error: message}
+        {:error, :limited} -> %{error: "Too many tries. Please wait a few minutes."}
+        {:error, _} -> %{error: "Something went wrong. Please try again."}
+      end
+
+    {:reply, reply, socket}
   end
 
   @impl true
@@ -48,7 +107,7 @@ defmodule UdoWeb.OwnerLive do
       @media (prefers-reduced-motion: reduce) { #owner-page .live-dot { animation: none; } }
     </style>
 
-    <div id="owner-page" data-company={@company} data-domain={UdoWeb.Endpoint.host()} phx-hook=".OwnerPage" phx-update="ignore">
+    <div id="owner-page" data-company={@company} data-open-zips={Enum.join(Leads.open_zip_prefixes(), ",")} phx-hook=".OwnerPage" phx-update="ignore">
       <div class="px-4 sm:px-6">
         <!-- Nav -->
         <header class="max-w-6xl mx-auto flex items-center justify-between py-5">
@@ -94,11 +153,10 @@ defmodule UdoWeb.OwnerLive do
               <form id="lookup" class="flex flex-col gap-2">
                 <label for="zip" class="font-semibold">Check founding seats near you</label>
                 <div class="flex gap-2">
-                  <input id="zip" inputmode="numeric" maxlength="5" placeholder="Zip code, e.g. 20003" value="20003"
+                  <input id="zip" maxlength="10" autocomplete="postal-code" placeholder="Zip or postal code"
                     class="min-w-0 flex-1 rounded-full border border-o-line bg-o-bg px-4 py-3 font-o-mono tnum focus:outline-none focus:border-o-accent">
                   <button class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-5 font-semibold">Check</button>
                 </div>
-                <div class="flex flex-wrap gap-2 pt-1 text-sm" id="chips"></div>
               </form>
               <div id="result" class="mt-5"></div>
             </div>
@@ -115,6 +173,7 @@ defmodule UdoWeb.OwnerLive do
             </div>
             <div class="ticket rounded-b-lg px-6 pt-8 pb-6 font-o-mono text-sm max-w-md w-full md:justify-self-end">
               <div class="text-center font-semibold tracking-widest">ORDER #4471 · CAPITOL HILL</div>
+              <div class="text-center text-[11px] text-o-muted mt-1 font-sans">Example</div>
               <div class="text-center text-o-muted text-xs mt-1">Tue 7:42 PM · 1.6 mi</div>
               <div class="perf my-4"></div>
               <div class="flex flex-col gap-2 tnum" id="receipt"></div>
@@ -191,7 +250,7 @@ defmodule UdoWeb.OwnerLive do
                 <p class="text-o-muted mt-4">Finish these within 30 days and your rate locks for life. Need more time? You get one 2-week extension. After that, the seat goes to the next owner.</p>
               </div>
               <ol class="grid gap-3">
-                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">01</span><div><div class="font-semibold">Claim your seat</div><div class="text-sm text-o-muted">We hold it for 48 hours while you sign up.</div></div></li>
+                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">01</span><div><div class="font-semibold">Claim your seat</div><div class="text-sm text-o-muted">Jay calls you to set it up.</div></div></li>
                 <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">02</span><div><div class="font-semibold">Get your menu live</div><div class="text-sm text-o-muted">Paste your link. We import it in about a minute.</div></div></li>
                 <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">03</span><div><div class="font-semibold">Keep 5 active drivers</div><div class="text-sm text-o-muted">Active means at least 1 delivery in the last 14 days. If one leaves, you have 14 days to replace them.</div></div></li>
                 <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">04</span><div><div class="font-semibold">Bring in 1 restaurant near you</div><div class="text-sm text-o-muted">Same zip or within 2 miles. Far away counts as half, so bring 2.</div></div></li>
@@ -235,7 +294,7 @@ defmodule UdoWeb.OwnerLive do
               <div class="mx-auto mt-5 w-36 h-36 rounded-xl bg-o-surface p-2" aria-label="Sample QR code">
                 <canvas id="qr" width="132" height="132" class="w-full h-full"></canvas>
               </div>
-              <div class="mt-4 text-sm">Scan to drive with {@company}. Referred by <strong>Ben's Pho House</strong>.</div>
+              <div class="mt-4 text-sm">Scan to drive with {@company}. Referred by <strong>your restaurant</strong>.</div>
               <div class="font-o-mono text-[11px] opacity-70 mt-1">Keep 100% of the delivery fee and tips</div>
             </div>
           </section>
@@ -264,11 +323,7 @@ defmodule UdoWeb.OwnerLive do
           <section id="claim" class="py-14 border-t border-o-line">
             <div class="max-w-2xl mx-auto rounded-2xl bg-o-surface border border-o-line overflow-hidden">
               <div class="bg-o-tint px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span class="flex items-center gap-2 font-semibold"><span class="live-dot inline-block w-2 h-2 rounded-full bg-o-hot"></span><span id="claimHood">Capitol Hill</span></span>
-                <span class="font-o-mono tnum" id="claimLeft">9 of 15 seats left</span>
-              </div>
-              <div class="px-5 sm:px-6 pt-5">
-                <ol class="flex gap-2 text-xs font-o-mono" id="stepper"></ol>
+                <span class="font-semibold">Claim your founding seat</span>
               </div>
               <div class="p-5 sm:p-6" id="flow"></div>
             </div>
@@ -280,91 +335,55 @@ defmodule UdoWeb.OwnerLive do
     <script :type={Phoenix.LiveView.ColocatedHook} name=".OwnerPage">
       export default {
         mounted() {
-          // ---- Sample data ----
-          const HOODS = {
-            '20003': { name: 'Capitol Hill', total: 15, liveAt: 10, joined: ["Ben's Pho House", 'Eastern Market Deli', 'Taqueria Barracas'] },
-            '60614': { name: 'Lincoln Park, Chicago', total: 15, liveAt: 10, joined: ['Clark St Tacos', 'Halsted Noodle Bar', 'Armitage Pizza Co', 'Fullerton Falafel', 'Webster Wings', 'Lakeview Thai', 'Oz Park Deli', 'Southport Sushi'] },
-            '11211': { name: 'Williamsburg, Brooklyn', total: 15, liveAt: 10, joined: ['Bedford Bagels'] }
-          };
-          const TIERS = [{ upTo: 5, label: '0%', long: '0% for life' }, { upTo: 10, label: '25¢', long: '25¢ an order for life' }, { upTo: 15, label: '50¢', long: '50¢ an order for life' }];
-          const tierFor = seatNo => TIERS.find(t => seatNo <= t.upTo);
           const root = this.el;
+          const hook = this;
           const $ = (s) => root.querySelector(s);
           const company = root.dataset.company;
-          const domain = root.dataset.domain;
+          const openPrefixes = (root.dataset.openZips || '').split(',').filter(Boolean);
           const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-          let current = '20003';
-          let claim = { step: 0, name: '', restaurant: '', phone: '', heldUntil: null };
+          const isOpen = zip => /^\d{5}$/.test(zip) && openPrefixes.includes(zip.slice(0, 3));
+          const input = 'mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5';
 
-          // chips
-          $('#chips').innerHTML = Object.entries(HOODS).map(([z, h]) =>
-            `<button type="button" data-zip="${z}" class="cursor-pointer chip rounded-full border border-o-line bg-o-surface px-3 py-1 hover:border-o-accent hover:text-o-accentink">${h.name}</button>`).join('');
-          root.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { $('#zip').value = b.dataset.zip; show(b.dataset.zip); }));
+          // ---- Seat lookup: open area → claim form, anywhere else → waitlist ----
           $('#lookup').addEventListener('submit', e => { e.preventDefault(); show($('#zip').value.trim()); });
 
-          function seatGrid(h, mine) {
-            const taken = h.joined.length;
-            return `<div class="grid grid-cols-3 gap-3">${TIERS.map((t, g) => `<div>
-              <div class="grid grid-cols-5 gap-1">${[0,1,2,3,4].map(k => { const i = g * 5 + k;
-                const cls = i < taken ? 'taken' : (mine && i === taken ? 'mine' : 'open');
-                return `<div class="seat ${cls}" title="${i < taken ? esc(h.joined[i]) : 'Open seat · ' + t.label}"></div>`; }).join('')}</div>
-              <div class="font-o-mono text-[11px] text-o-muted mt-1.5 text-center">${t.label}</div></div>`).join('')}</div>`;
-          }
-
           function show(zip) {
-            const h = HOODS[zip];
             const out = $('#result');
-            if (!/^\d{5}$/.test(zip)) {
-              out.innerHTML = `<p class="text-o-hot text-sm">Enter a 5-digit zip code, like 20003.</p>`; return;
+            if (!zip) {
+              out.innerHTML = `<p class="text-o-hot text-sm">Enter your zip or postal code.</p>`; return;
             }
-            if (!h) {
+            if (isOpen(zip)) {
               out.innerHTML = `
-                <div class="rounded-xl border border-dashed border-o-line p-5">
-                  <div class="font-o-display font-bold text-xl">Not open in ${esc(zip)} yet</div>
-                  <p class="text-o-muted text-sm mt-2">Join the waitlist and you'll be first in line when founding seats open in your area. Waitlist restaurants get a 7-day head start.</p>
-                  <form id="wait" class="mt-4 flex gap-2">
-                    <label for="waitEmail" class="sr-only">Email</label>
-                    <input id="waitEmail" type="email" required placeholder="you@restaurant.com" class="min-w-0 flex-1 rounded-lg border border-o-line bg-o-bg px-3 py-2">
-                    <button class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-4 font-semibold">Join waitlist</button>
-                  </form>
-                  <p id="waitMsg" class="text-sm text-o-accentink mt-2" hidden>You're on the list for ${esc(zip)}.</p>
-                </div>`;
-              $('#wait').addEventListener('submit', e => { e.preventDefault(); $('#waitMsg').hidden = false; e.target.hidden = true; });
+                <div class="font-o-display font-bold text-2xl">Founding seats are open in ${esc(zip)}.</div>
+                <p class="text-o-muted text-sm mt-2">Be one of the first. Seats 1–5 in each zip pay 0%, seats 6–10 pay 25¢ and seats 11–15 pay 50¢ an order, for life. Jay confirms your seat and rate on the call.</p>
+                <a href="#claim" id="claimBtn" class="cursor-pointer mt-5 block text-center rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</a>`;
+              const z = $('#cZip'); if (z) z.value = zip;
               return;
             }
-            current = zip;
-            const taken = h.joined.length;
-            const toLive = Math.max(0, h.liveAt - taken);
-            if (taken >= h.total) {
-              out.innerHTML = `<div class="font-o-display font-bold text-2xl">${esc(h.name)}</div>
-                <p class="mt-3">All 15 founding seats are taken. New restaurants here pay never more than $1 an order.</p>`;
-              return;
-            }
-            const tier = tierFor(taken + 1);
-            const leftAtTier = tier.upTo - taken;
-            const next = TIERS[TIERS.indexOf(tier) + 1];
+            const usZip = /^\d{5}$/.test(zip);
             out.innerHTML = `
-              <div class="flex items-baseline justify-between gap-3 flex-wrap">
-                <div class="font-o-display font-bold text-2xl">${esc(h.name)}</div>
-                <div class="text-sm text-o-muted font-o-mono">${esc(zip)}</div>
-              </div>
-              <div class="mt-3 flex items-end gap-3">
-                <div class="font-o-display font-extrabold text-6xl leading-none tnum ${leftAtTier <= 2 ? 'text-o-hot' : 'text-o-accentink'}">${leftAtTier}</div>
-                <div class="pb-1 text-sm leading-tight">seat${leftAtTier === 1 ? '' : 's'} left at <strong>${tier.label}</strong><br><span class="text-o-muted">Then ${next ? next.long : 'up to $1 an order'}</span></div>
-              </div>
-              <div class="mt-4">${seatGrid(h)}</div>
-              <div class="mt-4 text-sm rounded-lg bg-o-tint px-3 py-2">
-                ${toLive > 0 ? `<strong>${taken} of ${h.liveAt}</strong> restaurants joined. ${esc(h.name)} goes live when ${toLive} more sign up.`
-                              : `<strong>${esc(h.name)} is live.</strong> ${taken} restaurants are taking orders.`}
-              </div>
-              <div class="mt-4">
-                <div class="text-xs font-o-mono uppercase tracking-widest text-o-muted mb-2">Already joined</div>
-                <div class="flex flex-wrap gap-1.5 text-sm">${h.joined.map(n => `<span class="rounded-full bg-o-bg border border-o-line px-2.5 py-0.5">${esc(n)}</span>`).join('')}</div>
-              </div>
-              <a href="#claim" id="claimBtn" class="cursor-pointer mt-5 block text-center rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a ${tier.label} seat in ${esc(h.name)}</a>`;
-            $('#claimBtn').addEventListener('click', () => { if (claim.step === 0) renderFlow(); });
-            updateClaimHeader();
-            if (claim.step === 0) renderFlow();
+              <div class="rounded-xl border border-dashed border-o-line p-5">
+                <div class="font-o-display font-bold text-xl">${usZip ? `We're not in ${esc(zip)} yet` : `We're not there yet`}</div>
+                <p class="text-o-muted text-sm mt-2">Join the waitlist and you'll be first in line when founding seats open in your area.</p>
+                <form id="wait" class="mt-4 grid gap-2">
+                  <label for="waitEmail" class="sr-only">Email</label>
+                  <input id="waitEmail" type="email" required maxlength="160" placeholder="you@restaurant.com" class="min-w-0 rounded-lg border border-o-line bg-o-bg px-3 py-2">
+                  <label for="waitCity" class="sr-only">City</label>
+                  <input id="waitCity" required maxlength="80" placeholder="City, e.g. Toronto" class="min-w-0 rounded-lg border border-o-line bg-o-bg px-3 py-2">
+                  <button class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-4 py-2 font-semibold">Join waitlist</button>
+                  <p id="waitErr" class="text-sm text-o-hot" hidden></p>
+                </form>
+                <p id="waitMsg" class="text-sm text-o-accentink mt-2" hidden>You're on the list. We'll email you when seats open near you.</p>
+              </div>`;
+            $('#wait').addEventListener('submit', e => {
+              e.preventDefault();
+              const btn = e.target.querySelector('button'); btn.disabled = true;
+              hook.pushEvent('join_waitlist', { email: $('#waitEmail').value, city: $('#waitCity').value, zip }, reply => {
+                btn.disabled = false;
+                if (reply && reply.ok) { e.target.hidden = true; $('#waitMsg').hidden = false; }
+                else { const er = $('#waitErr'); er.textContent = (reply && reply.error) || 'Something went wrong.'; er.hidden = false; }
+              });
+            });
           }
 
           // ---- Open books receipt ----
@@ -386,91 +405,57 @@ defmodule UdoWeb.OwnerLive do
           }
           $('#orderAmt').addEventListener('input', receipt);
 
-          // ---- Claim flow ----
-          const STEPS = ['Hold seat', 'Menu', 'Drivers'];
-          function updateClaimHeader() {
-            const h = HOODS[current]; const left = h.total - h.joined.length - (claim.step > 0 ? 1 : 0);
-            $('#claimHood').textContent = h.name;
-            $('#claimLeft').textContent = `${left} of ${h.total} seats left`;
-          }
-          function stepper() {
-            $('#stepper').innerHTML = STEPS.map((s, i) => {
-              const on = i === Math.min(claim.step, 2), done = i < claim.step;
-              return `<li class="flex-1 rounded-md px-2 py-1.5 text-center border ${on ? 'border-o-accent text-o-accentink' : done ? 'border-o-line bg-o-tint' : 'border-o-line text-o-muted'}">${done ? '✓ ' : ''}${s}</li>`;
-            }).join('');
-          }
-          let timer;
-          function holdBanner() {
-            return `<div class="rounded-lg border border-o-hot/40 px-4 py-3 text-sm flex flex-wrap justify-between gap-2" style="border-color:var(--hot)">
-              <span><strong>Seat held for ${esc(claim.restaurant)}.</strong> Finish setup to lock it in.</span>
-              <span class="font-o-mono tnum text-o-hot" id="countdown"></span></div>`;
-          }
-          function tick() {
-            const el = $('#countdown'); if (!el || !claim.heldUntil) return;
-            const ms = Math.max(0, claim.heldUntil - Date.now());
-            const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), s = Math.floor(ms % 6e4 / 1e3);
-            el.textContent = `${h}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s left`;
-          }
+          // ---- Claim form: saved on the server (Udo.Leads.claim_seat/1) ----
           function renderFlow() {
-            stepper(); updateClaimHeader();
-            const h = HOODS[current];
             const f = $('#flow');
-            if (claim.step === 0) {
-              f.innerHTML = `
-                <h2 class="font-o-display font-bold text-2xl">Hold your seat in ${esc(h.name)}</h2>
-                <p class="text-o-muted text-sm mt-1">Takes 30 seconds. We hold it for 48 hours while you finish setup.</p>
-                <form id="f0" class="mt-5 grid gap-3">
-                  <div><label for="cName" class="text-sm font-semibold">Your name</label>
-                    <input id="cName" required class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" placeholder="Ben Nguyen"></div>
-                  <div><label for="cRest" class="text-sm font-semibold">Restaurant name</label>
-                    <input id="cRest" required class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" placeholder="Ben's Pho House"></div>
-                  <div><label for="cPhone" class="text-sm font-semibold">Mobile number</label>
-                    <input id="cPhone" type="tel" required class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" placeholder="(202) 555-0147"></div>
-                  <button class="cursor-pointer mt-2 rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Hold my seat</button>
-                </form>`;
-              $('#f0').addEventListener('submit', e => {
-                e.preventDefault();
-                claim = { step: 1, name: $('#cName').value, restaurant: $('#cRest').value, phone: $('#cPhone').value, heldUntil: Date.now() + 48 * 36e5 };
-                renderFlow();
+            f.innerHTML = `
+              <h2 class="font-o-display font-bold text-2xl">Claim a founding seat</h2>
+              <p class="text-o-muted text-sm mt-1">Takes 30 seconds. Jay usually calls within minutes and confirms your seat and rate on the call.</p>
+              <form id="f0" class="mt-5 grid gap-3">
+                <div><label for="cName" class="text-sm font-semibold">Your name</label>
+                  <input id="cName" required maxlength="60" class="${input}" placeholder="First and last name"></div>
+                <div><label for="cRest" class="text-sm font-semibold">Restaurant name</label>
+                  <input id="cRest" required maxlength="60" class="${input}" placeholder="Your restaurant"></div>
+                <div><label for="cPhone" class="text-sm font-semibold">Mobile number</label>
+                  <input id="cPhone" type="tel" required class="${input}" placeholder="(202) 555-0147"></div>
+                <div><label for="cZip" class="text-sm font-semibold">Restaurant zip code</label>
+                  <input id="cZip" required inputmode="numeric" maxlength="5" class="${input} font-o-mono" placeholder="20003"></div>
+                <div><label for="cMenu" class="text-sm font-semibold">Menu link <span class="font-normal text-o-muted">(optional)</span></label>
+                  <input id="cMenu" type="url" maxlength="300" class="${input} font-o-mono text-sm" placeholder="https://www.doordash.com/store/..."></div>
+                <p id="cErr" class="text-sm text-o-hot" hidden></p>
+                <button class="cursor-pointer mt-2 rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</button>
+              </form>`;
+            const z = $('#zip').value.trim(); if (isOpen(z)) $('#cZip').value = z;
+            $('#f0').addEventListener('submit', e => {
+              e.preventDefault();
+              const btn = e.target.querySelector('button'); btn.disabled = true;
+              const data = { name: $('#cName').value, restaurant: $('#cRest').value, phone: $('#cPhone').value, zip: $('#cZip').value.trim(), menu_url: $('#cMenu').value.trim() };
+              hook.pushEvent('claim_seat', data, reply => {
+                btn.disabled = false;
+                if (reply && reply.ok) { done(data.restaurant, reply.invite_url); }
+                else { const er = $('#cErr'); er.textContent = (reply && reply.error) || 'Something went wrong.'; er.hidden = false; }
               });
-            } else if (claim.step === 1) {
-              f.innerHTML = holdBanner() + `
-                <div class="mt-5">${seatGrid(h, true)}</div>
-                <p class="text-xs text-o-muted mt-2">Your seat is the highlighted one.</p>
-                <h2 class="font-o-display font-bold text-2xl mt-6">Add your menu</h2>
-                <p class="text-o-muted text-sm mt-1">Paste a link to your menu or your DoorDash / Uber Eats page. We import it in about a minute.</p>
-                <form id="f1" class="mt-4 grid gap-3">
-                  <label for="cMenu" class="sr-only">Menu link</label>
-                  <input id="cMenu" required type="url" class="w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 font-o-mono text-sm" placeholder="https://www.doordash.com/store/...">
-                  <button class="cursor-pointer rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Import menu</button>
-                </form>`;
-              $('#f1').addEventListener('submit', e => { e.preventDefault(); claim.step = 2; renderFlow(); });
-            } else {
-              const link = `${domain}/join/${h.name.toLowerCase().replace(/\s+/g,'-')}?ref=${claim.restaurant.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`;
-              const toLive = Math.max(0, h.liveAt - h.joined.length - 1);
-              f.innerHTML = holdBanner() + `
-                <h2 class="font-o-display font-bold text-2xl mt-6">Earn your seat in 30 days</h2>
-                <div class="mt-4 grid gap-3">
-                  ${[['Menu live', 1, 1], ['Active drivers', 0, 5], ['Restaurants you brought in', 0, 1], ['First deliveries', 0, 10]].map(([l, d, n]) => `
-                  <div><div class="flex justify-between text-sm"><span>${l}</span><span class="font-o-mono tnum">${d} of ${n}</span></div>
-                  <div class="h-2 rounded-full bg-o-tint mt-1.5 overflow-hidden"><div class="h-full bg-o-accent rounded-full" style="width:${Math.max(4, d / n * 100)}%"></div></div></div>`).join('')}
+            });
+          }
+
+          // After a saved claim: thanks + the invite link (its code comes from the server).
+          function done(restaurant, inviteUrl) {
+            $('#flow').innerHTML = `
+              <h2 class="font-o-display font-bold text-2xl">Got it, ${esc(restaurant)}.</h2>
+              <p class="text-o-muted mt-2">Jay usually calls within minutes and confirms your seat and rate on the call.</p>
+              <div class="mt-6 rounded-xl bg-o-tint p-4">
+                <div class="font-semibold">Invite an owner near you</div>
+                <p class="text-sm text-o-muted mt-1">Bringing in 1 restaurant near you is one of the steps to lock your seat. Send them your link.</p>
+                <div class="mt-3 flex gap-2">
+                  <input id="shareLink" readonly value="${esc(inviteUrl)}" aria-label="Your invite link" class="min-w-0 flex-1 rounded-lg border border-o-line bg-o-surface px-3 py-2 font-o-mono text-xs">
+                  <button id="copyBtn" type="button" class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-4 text-sm font-semibold">Copy</button>
                 </div>
-                <p class="text-sm text-o-muted mt-3">Your counter card with QR code is on its way by text to ${esc(claim.phone)}. Print it and set it by the register.</p>
-                <div class="mt-6 rounded-xl bg-o-tint p-4">
-                  <div class="font-semibold">${toLive > 0 ? `${esc(h.name)} goes live with ${toLive} more restaurants.` : `${esc(h.name)} has enough restaurants to go live.`}</div>
-                  <p class="text-sm text-o-muted mt-1">Send this to an owner near you. One restaurant locks your seat. Five makes you zone leader.</p>
-                  <div class="mt-3 flex gap-2">
-                    <input id="shareLink" readonly value="${esc(link)}" class="min-w-0 flex-1 rounded-lg border border-o-line bg-o-surface px-3 py-2 font-o-mono text-xs">
-                    <button id="copyBtn" class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-4 text-sm font-semibold">Copy</button>
-                  </div>
-                </div>`;
-              $('#copyBtn').addEventListener('click', () => {
-                const inp = $('#shareLink');
-                const done = () => { $('#copyBtn').textContent = 'Copied'; };
-                try { navigator.clipboard.writeText(inp.value).then(done, () => { inp.select(); }); } catch { inp.select(); }
-              });
-            }
-            clearInterval(timer); if (claim.heldUntil) { tick(); timer = setInterval(tick, 1000); }
+              </div>`;
+            $('#copyBtn').addEventListener('click', () => {
+              const inp = $('#shareLink');
+              const ok = () => { $('#copyBtn').textContent = 'Copied'; };
+              try { navigator.clipboard.writeText(inp.value).then(ok, () => { inp.select(); }); } catch { inp.select(); }
+            });
           }
 
           // ---- Decorative sample QR ----
@@ -489,12 +474,7 @@ defmodule UdoWeb.OwnerLive do
           }
           qr();
 
-          this.stopTimer = () => clearInterval(timer);
-
-          show('20003'); receipt(); renderFlow();
-        },
-        destroyed() {
-          this.stopTimer && this.stopTimer();
+          receipt(); renderFlow();
         }
       }
     </script>
