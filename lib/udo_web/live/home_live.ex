@@ -125,7 +125,7 @@ defmodule UdoWeb.HomeLive do
       <header class="bg-o-night text-o-nightfg px-4 sm:px-6">
 
         <section id="top" class="max-w-7xl mx-auto pt-16 sm:pt-28 pb-20 sm:pb-28">
-          <h1 class="font-o-display font-bold text-[44px] sm:text-[76px] lg:text-[104px] leading-[0.98] tracking-[-0.03em] max-w-[1100px]">
+          <h1 class="font-o-display font-bold text-[44px] sm:text-[76px] lg:text-[80px] leading-[0.98] tracking-[-0.03em] max-w-[1100px]">
             0% commission. $1 flat. <span class="text-o-nightaccent"><br/> No billionaires in the middle.</span>
           </h1>
           <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-nightmuted max-w-[620px]">

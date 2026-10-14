@@ -10,8 +10,13 @@ defmodule UdoWeb.StoreClaimLive do
   # Business address: Google suggestions from the server (Udo.Geocoding), like the address popup.
   # ?ref=CODE prefills the referral code (from a QR or link).
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #claim-page.
+  # Merchant terms: one text (merchant_terms/1) shown in a popup on the form and on /merchant-terms
+  # (live action :terms). The lead saves which version was agreed to, and when.
+  # Change the text → bump @terms_version and @terms_updated.
 
   @roles ["Owner", "Manager"]
+  @terms_version "v1"
+  @terms_updated "October 14, 2026"
   @empty %{
     "name" => "",
     "phone" => "",
@@ -26,6 +31,18 @@ defmodule UdoWeb.StoreClaimLive do
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
   @impl true
+  def mount(_params, _session, %{assigns: %{live_action: :terms}} = socket) do
+    {:ok,
+     assign(socket,
+       page_title: "Merchant terms",
+       cart_count: 0,
+       current_address: nil,
+       full_bleed: true,
+       show_header: false,
+       show_footer: :simple
+     ), layout: {UdoWeb.Layouts, :app}}
+  end
+
   def mount(params, _session, socket) do
     ref = params["ref"] |> to_string() |> String.trim() |> String.upcase() |> String.slice(0, 30)
 
@@ -59,11 +76,19 @@ defmodule UdoWeb.StoreClaimLive do
   # Any typing: keep the values. Typing in the address box asks Google for suggestions
   # (3+ letters) and drops an earlier pick, so it can't belong to a different address.
   def handle_event("change", %{"claim" => params} = all, socket) do
-    socket = assign(socket, form: to_form(Map.new(@empty, fn {k, v} -> {k, params[k] || v} end), as: :claim))
+    socket =
+      assign(socket,
+        form: to_form(Map.new(@empty, fn {k, v} -> {k, params[k] || v} end), as: :claim)
+      )
 
     if all["_target"] == ["claim", "address"] do
       q = String.trim(params["address"] || "")
-      suggestions = if String.length(q) < 3, do: [], else: Geocoding.autocomplete(q, socket.assigns.places_session)
+
+      suggestions =
+        if String.length(q) < 3,
+          do: [],
+          else: Geocoding.autocomplete(q, socket.assigns.places_session)
+
       {:noreply, assign(socket, addr_suggestions: suggestions, place: nil)}
     else
       {:noreply, socket}
@@ -102,20 +127,23 @@ defmodule UdoWeb.StoreClaimLive do
           {:noreply, sent(socket, params)}
         else
           claim = Map.put(params, "role", socket.assigns.role)
+          # One time for the lead and the email, so both show the same moment.
+          agreed_at = DateTime.utc_now() |> DateTime.truncate(:second)
 
           # The lead (/a/leads) is the record; the email is extra. Either one reaching us is enough.
-          case save_lead(claim, socket.assigns) do
+          case save_lead(claim, agreed_at, socket.assigns) do
             {:error, :limited} ->
               {:noreply,
                assign(socket, error: "Too many messages. Please try again in a few minutes.")}
 
             saved ->
-              email = send_claim_email(claim, socket.assigns.place, socket.assigns.ip)
+              email = send_claim_email(claim, agreed_at, socket.assigns.place, socket.assigns.ip)
 
               if match?({:ok, _}, saved) or email == :ok do
                 {:noreply, sent(socket, params)}
               else
-                {:noreply, assign(socket, error: "Couldn't send right now. Please try again soon.")}
+                {:noreply,
+                 assign(socket, error: "Couldn't send right now. Please try again soon.")}
               end
           end
         end
@@ -159,7 +187,7 @@ defmodule UdoWeb.StoreClaimLive do
   defp progress(nil), do: 90
   defp progress(_sent), do: 100
 
-  defp save_lead(p, assigns) do
+  defp save_lead(p, agreed_at, assigns) do
     Udo.Leads.claim_store(%{
       name: p["name"],
       phone: p["phone"],
@@ -168,12 +196,14 @@ defmodule UdoWeb.StoreClaimLive do
       address: p["address"],
       role: p["role"],
       ref: p["ref"],
+      terms_version: @terms_version,
+      terms_agreed_at: agreed_at,
       place: assigns.place,
       ip: assigns.ip
     })
   end
 
-  defp send_claim_email(p, place, ip) do
+  defp send_claim_email(p, agreed_at, place, ip) do
     Udo.Mailer.notify_admin(
       "Store claim: #{p["business"]} (#{p["role"]})",
       """
@@ -185,7 +215,7 @@ defmodule UdoWeb.StoreClaimLive do
       Address: #{p["address"]}
       Map point: #{map_point(place)}
       Referral code: #{if p["ref"] == "", do: "-", else: p["ref"]}
-      Agreed to merchant terms: yes
+      Agreed to merchant terms: yes (#{@terms_version}, #{Calendar.strftime(agreed_at, "%Y-%m-%d %H:%M UTC")})
       """,
       p["email"],
       ip
@@ -197,57 +227,51 @@ defmodule UdoWeb.StoreClaimLive do
   defp map_point(_place), do: "- (typed, not picked from the list)"
 
   @impl true
-  def render(assigns) do
+  def render(%{live_action: :terms} = assigns) do
+    assigns = assign(assigns, version: @terms_version, updated: @terms_updated)
+
     ~H"""
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap"
-    />
-    <style>
-      #claim-page {
-        --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
-        --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --tint: #E3EEE6;
-        --shadow: rgba(21,33,27,.12);
-      }
-      [data-theme="dark"] #claim-page {
-        --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
-        --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --tint: #1F3328;
-        --shadow: rgba(0,0,0,.45); color-scheme: dark;
-      }
-      #claim-page { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
-      #claim-page h1 { text-wrap: balance; }
-      #claim-page .field { width: 100%; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; padding: .7rem 0; color: var(--ink); border-radius: 0; box-shadow: none; }
-      #claim-page .field::placeholder { color: var(--muted); opacity: .7; }
-      #claim-page .field:focus { outline: none; border-bottom-color: var(--accent); }
-      #claim-page .pill[aria-checked="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-      #claim-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-      @keyframes claim-rise { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
-      #claim-page .rise { animation: claim-rise .4s cubic-bezier(.2,.8,.2,1); }
-      #claim-page .progress-track { box-shadow: inset 0 0 0 1px var(--line); }
-      #claim-page .progress-fill {
-        width: var(--pct); position: relative;
-        background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--bg)), var(--accent));
-        box-shadow: 0 0 10px -2px var(--accent);
-        transition: width .8s cubic-bezier(.2,.8,.2,1);
-        animation: claim-fill 1.1s cubic-bezier(.2,.8,.2,1);
-      }
-      #claim-page .progress-fill::after {
-        content: ""; position: absolute; inset: 0; border-radius: inherit;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
-        background-size: 200% 100%; animation: claim-shine 2.4s ease-in-out infinite;
-      }
-      @keyframes claim-fill { from { width: 0 } }
-      @keyframes claim-shine { from { background-position: 200% 0 } to { background-position: -200% 0 } }
-      @media (prefers-reduced-motion: reduce) {
-        #claim-page .rise, #claim-page .progress-fill, #claim-page .progress-fill::after { animation: none; transition: none; }
-      }
-    </style>
+    <.page_style />
+    <div id="claim-page">
+      <div class="px-4 sm:px-6">
+        <header class="max-w-3xl mx-auto py-6">
+          <.link navigate={~p"/"} class="font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo
+            first_class="text-o-accentink"
+            rest_class=""
+          /></.link>
+        </header>
+        <main id="terms-page" class="max-w-3xl mx-auto py-10 sm:py-16">
+          <h1 class="font-o-display font-extrabold text-4xl sm:text-5xl tracking-tight">
+            Merchant terms
+          </h1>
+          <p class="mt-3 text-sm text-o-muted">Version {@version} · Last updated {@updated}</p>
+          <div class="mt-8 rounded-3xl bg-o-surface border border-o-line p-6 sm:p-10">
+            <.merchant_terms />
+          </div>
+          <p class="mt-8 text-sm">
+            <.link navigate={~p"/claimstore"} class="font-semibold text-o-accent underline">
+              Back to claim your business
+            </.link>
+          </p>
+        </main>
+      </div>
+    </div>
+    """
+  end
+
+  def render(assigns) do
+    assigns = assign(assigns, terms_version: @terms_version)
+
+    ~H"""
+    <.page_style />
 
     <div id="claim-page">
       <div class="px-4 sm:px-6">
         <header class="max-w-5xl mx-auto py-6 flex items-center justify-between gap-4">
-          <.link navigate={~p"/"} class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></.link>
+          <.link
+            navigate={~p"/"}
+            class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"
+          ><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></.link>
           <%!-- Setup progress (top right). 90% while filling the form, 100% once sent. --%>
           <div
             id="claim-progress"
@@ -459,7 +483,14 @@ defmodule UdoWeb.StoreClaimLive do
                 />
                 <span>
                   I agree to the
-                  <a href="#" class="font-semibold text-o-accent underline">merchant terms</a>
+                  <button
+                    type="button"
+                    id="terms-open"
+                    phx-click={
+                      JS.show(to: "#terms-modal", display: "flex") |> JS.focus(to: "#terms-close")
+                    }
+                    class="font-semibold text-o-accent underline"
+                  >merchant terms</button>
                   and confirm I'm authorized to act for this business.
                 </span>
               </label>
@@ -511,6 +542,123 @@ defmodule UdoWeb.StoreClaimLive do
           </section>
         </main>
       </div>
+
+      <%!-- Merchant terms popup. Opens and closes in the browser (JS commands), so typed values stay. --%>
+      <div
+        id="terms-modal"
+        class="hidden fixed inset-0 z-50 items-center justify-center bg-black/60"
+        phx-window-keydown={JS.hide(to: "#terms-modal")}
+        phx-key="Escape"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="terms-title"
+          phx-click-away={JS.hide(to: "#terms-modal")}
+          class="flex flex-col w-[calc(100%-2rem)] max-w-lg max-h-[85vh] rounded-3xl bg-o-surface border border-o-line text-o-ink"
+          style="box-shadow: 0 30px 60px -20px var(--shadow)"
+        >
+          <div class="flex items-baseline justify-between gap-4 px-6 pt-6">
+            <h2 id="terms-title" class="font-o-display font-bold text-2xl">Merchant terms</h2>
+            <span class="text-xs text-o-muted">{@terms_version}</span>
+          </div>
+          <div class="overflow-y-auto px-6 py-4">
+            <.merchant_terms />
+          </div>
+          <div class="flex items-center justify-between gap-4 border-t border-o-line px-6 py-4">
+            <a
+              href={~p"/merchant-terms"}
+              target="_blank"
+              class="text-sm font-semibold text-o-accent underline"
+            >
+              Open in a new tab
+            </a>
+            <button
+              type="button"
+              id="terms-close"
+              phx-click={JS.hide(to: "#terms-modal")}
+              class="rounded-full bg-o-accent text-o-accentfg font-semibold px-6 py-2.5"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  # Fonts and the "o-" color vars (light + dark), shared by the claim form and the terms page.
+  defp page_style(assigns) do
+    ~H"""
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      #claim-page {
+        --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+        --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --tint: #E3EEE6;
+        --shadow: rgba(21,33,27,.12);
+      }
+      [data-theme="dark"] #claim-page {
+        --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+        --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --tint: #1F3328;
+        --shadow: rgba(0,0,0,.45); color-scheme: dark;
+      }
+      #claim-page { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
+      #claim-page h1 { text-wrap: balance; }
+      #claim-page .field { width: 100%; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; padding: .7rem 0; color: var(--ink); border-radius: 0; box-shadow: none; }
+      #claim-page .field::placeholder { color: var(--muted); opacity: .7; }
+      #claim-page .field:focus { outline: none; border-bottom-color: var(--accent); }
+      #claim-page .pill[aria-checked="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      #claim-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      @keyframes claim-rise { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
+      #claim-page .rise { animation: claim-rise .4s cubic-bezier(.2,.8,.2,1); }
+      #claim-page .progress-track { box-shadow: inset 0 0 0 1px var(--line); }
+      #claim-page .progress-fill {
+        width: var(--pct); position: relative;
+        background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--bg)), var(--accent));
+        box-shadow: 0 0 10px -2px var(--accent);
+        transition: width .8s cubic-bezier(.2,.8,.2,1);
+        animation: claim-fill 1.1s cubic-bezier(.2,.8,.2,1);
+      }
+      #claim-page .progress-fill::after {
+        content: ""; position: absolute; inset: 0; border-radius: inherit;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+        background-size: 200% 100%; animation: claim-shine 2.4s ease-in-out infinite;
+      }
+      @keyframes claim-fill { from { width: 0 } }
+      @keyframes claim-shine { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+      @media (prefers-reduced-motion: reduce) {
+        #claim-page .rise, #claim-page .progress-fill, #claim-page .progress-fill::after { animation: none; transition: none; }
+      }
+    </style>
+    """
+  end
+
+  # The merchant terms text. The popup and /merchant-terms both render this, so they can't differ.
+  # Placeholder until the real text is pasted in.
+  defp merchant_terms(assigns) do
+    ~H"""
+    <div class="grid gap-4 text-sm leading-relaxed">
+      <p class="rounded-xl bg-o-tint px-4 py-3 font-semibold text-o-accent">
+        Draft — final terms coming soon.
+      </p>
+      <p>
+        These terms apply to restaurants and stores that claim their business page and sell through us.
+      </p>
+      <h3 class="font-semibold text-base">1. Who can claim</h3>
+      <p>You must be the owner or a manager allowed to act for the business.</p>
+      <h3 class="font-semibold text-base">2. Fees</h3>
+      <p>$1 flat per order. No monthly fees.</p>
+      <h3 class="font-semibold text-base">3. Menus and prices</h3>
+      <p>You keep your menu, prices and opening hours correct.</p>
+      <h3 class="font-semibold text-base">4. Payouts</h3>
+      <p>Payout details and timing will be set out in the final terms.</p>
+      <h3 class="font-semibold text-base">5. Changes</h3>
+      <p>We may update these terms. We will tell you before a new version applies.</p>
     </div>
     """
   end

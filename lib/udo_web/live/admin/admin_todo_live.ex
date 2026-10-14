@@ -337,6 +337,15 @@ defmodule UdoWeb.AdminTodoLive do
               </span>
               <button
                 type="button"
+                data-copy={item["text"]}
+                class="text-gray-300 hover:text-gray-700 transition"
+                title="Copy text"
+                aria-label="Copy task text"
+              >
+                <.icon name="hero-clipboard-document" class="w-4 h-4" />
+              </button>
+              <button
+                type="button"
                 phx-click="delete"
                 phx-value-id={item["id"]}
                 data-confirm="Delete this task?"
@@ -390,6 +399,16 @@ defmodule UdoWeb.AdminTodoLive do
             } else if (!over && dragged.parentElement !== list) {
               list.appendChild(dragged)
             }
+          })
+
+          // Copy button: put the task text on the clipboard, show a check for a moment.
+          this.el.addEventListener("click", e => {
+            const btn = e.target.closest("[data-copy]")
+            if (!btn) return
+            navigator.clipboard.writeText(btn.dataset.copy).then(() => {
+              btn.classList.add("text-green-600")
+              setTimeout(() => btn.classList.remove("text-green-600"), 1000)
+            })
           })
 
           this.el.addEventListener("drop", e => e.preventDefault())

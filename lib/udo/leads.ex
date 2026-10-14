@@ -13,8 +13,9 @@ defmodule Udo.Leads do
 
   Store claim (`claim_store/1`, /storeclaim): an owner or manager claims their restaurant.
   Saved with source "store_claim"; `name` is the person, `data` has the business, address,
-  role, referral code and, when a Google suggestion was picked, its map point. No text
-  (the page also emails it).
+  role, referral code, the merchant terms version agreed to and when (`terms_version`,
+  `terms_agreed_at`, ISO 8601 UTC) and, when a Google suggestion was picked, its map point.
+  No text (the page also emails it).
 
   Spam / cost limits live in memory (ETS table, created at boot), so a restart
   resets them and each server counts on its own:
@@ -289,6 +290,9 @@ defmodule Udo.Leads do
         "address" => clip(attrs[:address], 250),
         "role" => clip(attrs[:role], 20),
         "ref" => clip(attrs[:ref], 30),
+        "terms_version" => clip(attrs[:terms_version], 10),
+        "terms_agreed_at" =>
+          attrs[:terms_agreed_at] && DateTime.to_iso8601(attrs[:terms_agreed_at]),
         "page" => "/storeclaim",
         "lat" => place[:lat],
         "lng" => place[:lng],
