@@ -322,7 +322,8 @@ defmodule UdoWeb.CheckoutPaymentTest do
         id: "cart", open: true, current_user_id: user.id, active_brand_id: "brand-1")
 
     assert html =~ "Driver tip"
-    assert html =~ "Store · 650 W Baltimore St"
+    # No made-up store address under the store name.
+    refute html =~ "Baltimore"
     # No tax number in the cart: Stripe works it out at checkout.
     assert html =~ "Tax calculated at checkout"
     assert html =~ "Total before tax"

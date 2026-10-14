@@ -45,6 +45,17 @@ defmodule UdoWeb.HomeLiveTest do
     refute has_element?(view, "#home-page", "BigShift")
   end
 
+  test "\"Five can.\" uses the ten_restaurants Content variable", %{conn: conn} do
+    {:ok, _view, html} = live(conn, ~p"/")
+    assert html =~ "keep a driver busy. Five can."
+
+    {:ok, _} =
+      SiteVariables.update(%{"content" => %{"0" => %{"name" => "ten_restaurants", "value" => "10"}}})
+
+    {:ok, _view, html} = live(conn, ~p"/")
+    assert html =~ "keep a driver busy. 10 can."
+  end
+
   test "the footer uses the company name and contact email from site variables", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"company_name" => "FastCart", "contact_email" => "help@fastcart.com"})
     {:ok, view, _html} = live(conn, ~p"/")

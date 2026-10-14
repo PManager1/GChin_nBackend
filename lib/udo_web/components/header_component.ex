@@ -294,22 +294,25 @@ def render(assigns) do
           class="flex w-full items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-orange-600 font-semibold text-base transition cursor-pointer md:hidden">
           <span class="text-xl">🕒</span><span>{assigns[:delivery_eta] || "Schedule Delivery"}</span>
         </button>
+        <%!-- Hidden for now: the site is restaurants only. Uncomment to bring them back.
         <.link navigate={~p"/"} class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-orange-50 text-orange-600 font-semibold text-base transition">
           <span class="text-xl">🏠</span><span>Home</span>
         </.link>
         <.link navigate={~p"/grocery"} class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-gray-800 font-semibold text-base transition">
           <span class="text-xl">🛒</span><span>Grocery</span>
         </.link>
-        <%!-- Retail, Convenience and Browse All have no pages yet, so they go Home for now. --%>
+        Retail and Convenience have no pages yet, so they go Home.
         <.link navigate={~p"/"} class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-gray-800 font-semibold text-base transition">
           <span class="text-xl">🛍️</span><span>Retail</span>
         </.link>
         <.link navigate={~p"/"} class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-gray-800 font-semibold text-base transition">
           <span class="text-xl">⏱️</span><span>Convenience</span>
         </.link>
+        Browse All has no page yet, so it goes Home.
         <.link navigate={~p"/"} class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-gray-100 text-gray-800 font-semibold text-base transition">
           <span class="text-xl">🔍</span><span>Browse All</span>
         </.link>
+        --%>
       </div>
     </div>
 

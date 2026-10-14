@@ -50,7 +50,9 @@ defmodule UdoWeb.HomeLive do
        request_form: to_form(@empty_request, as: :request),
        site_url: UdoWeb.Endpoint.url(),
        share_posts: share_posts(Udo.SiteVariables.company_name(), UdoWeb.Endpoint.host()),
-       company: Udo.SiteVariables.company_name()
+       company: Udo.SiteVariables.company_name(),
+       # "ten_restaurants" Content variable on /a/sitesettings (nil = the text stays "Five").
+       ten_restaurants: Udo.SiteVariables.content("ten_restaurants")
      ), layout: {UdoWeb.Layouts, :app}}
   end
 
@@ -211,12 +213,13 @@ defmodule UdoWeb.HomeLive do
         </section>
 
         <!-- 40% -->
-        <section class="px-4 sm:px-6 border-b border-o-line">
+       <section class="px-4 sm:px-6 border-b border-o-line">
           <div class="max-w-7xl mx-auto py-24 lg:py-40">
             <p class="eyebrow text-o-accentink">The real number</p>
             <h2 class="font-o-display font-bold text-[52px] sm:text-[88px] lg:text-[120px] leading-[0.95] tracking-[-0.035em] mt-8 max-w-[1150px]">They take 40% of your profit. <span class="text-o-accentink">It's time we take it back.</span></h2>
-            <p class="font-o-mono text-[15px] leading-[1.85] text-o-muted mt-10 max-w-[640px]">That's over 40% of your gross profit, what's left after food costs. On a $30 order you clear about $1.50. They take $9.</p>
+            <p class="font-o-mono text-[15px] leading-[1.85] text-o-muted mt-10 max-w-[640px]">On a $30 order, the big apps take $9. That's over 40% of what's left after food costs.</p>
             <p class="font-o-display font-bold text-[28px] sm:text-[36px] leading-[1.15] mt-10 max-w-[900px]">The chains got a discount. You got the bill.</p>
+            <a href="/owner" class="font-o-mono text-[15px] underline text-o-accentink mt-8 inline-block">See what restaurants keep with BigShift →</a>
           </div>
         </section>
 
@@ -225,11 +228,11 @@ defmodule UdoWeb.HomeLive do
           <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
             <h2 class="font-o-display text-[30px] sm:text-[34px] font-medium">Together</h2>
             <div class="min-w-0">
-              <p class="font-o-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">One restaurant can't keep a driver busy. Five can.</p>
-              <p class="text-lg sm:text-xl leading-[1.8] text-o-muted mt-10 max-w-2xl">A driver needs steady orders all night. If you're the only restaurant on {@company}, your driver waits, then goes back to DoorDash. When the restaurants on your block share the same drivers, every driver stays busy and your food goes out fast. Alone, we pay their 30%. Together, we don't. Our unity is our strength.</p>
+              <p class="font-o-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">One restaurant can't keep a driver busy. {@ten_restaurants || "Five"} can.</p>
+              <p class="text-lg sm:text-xl leading-[1.8] text-o-muted mt-10 max-w-2xl">A driver needs steady orders all night. If you're the only restaurant on {@company}, your driver waits, then goes back to DoorDash. When the restaurants in your area share the same drivers, every driver stays busy and your food goes out fast. Alone, we pay their 30%. Together, we don't. Our unity is our strength.</p>
               <div class="mt-14 border-t border-o-line pt-10 max-w-3xl">
                 <p class="font-o-mono text-sm text-o-muted">"But the apps bring us customers."</p>
-                <p class="font-o-display font-bold text-[28px] sm:text-[36px] leading-[1.15] mt-4">When everyone on social media is posting how much they saved by making the shift to {@company}, guess where people will order next?</p>
+                <p class="font-o-display font-bold text-[28px] sm:text-[36px] leading-[1.15] mt-14 max-w-3xl">When your neighbors post how much they saved on {@company}, guess where people will order next?</p>
               </div>
             </div>
           </div>
@@ -420,10 +423,6 @@ defmodule UdoWeb.HomeLive do
               <p class="font-o-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">Pay the driver. <span class="text-o-accentink">Not the billionaires.</span></p>
               <div class="mt-12 grid gap-10 max-w-2xl">
                 <div>
-                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Same drivers. Same food. Better hands.</p>
-                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Many of our drivers also drive for DoorDash and Uber Eats. The difference is where your money goes.</p>
-                </div>
-                <div>
                   <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">100% transparent.</p>
                   <p class="text-lg leading-[1.8] text-o-muted mt-3">Your receipt shows every dollar: the food at the restaurant's price, our $1, and the delivery fee and tip, which go 100% to your driver. Nothing hidden.</p>
                 </div>
@@ -545,16 +544,15 @@ defmodule UdoWeb.HomeLive do
                 <div class="py-6 px-6 border-t lg:border-t-0 border-o-line"><div class="font-o-mono text-xs text-o-muted">Seats 11–15</div><div class="font-o-display font-bold text-4xl sm:text-5xl mt-2 tnum">50¢</div><div class="text-sm text-o-muted mt-1">per order, for life</div></div>
                 <div class="py-6 px-6 border-t lg:border-t-0 border-o-line"><div class="font-o-mono text-xs text-o-muted">After that</div><div class="font-o-display font-bold text-4xl sm:text-5xl mt-2 tnum">≤ $1</div><div class="text-sm text-o-muted mt-1">never more</div></div>
               </div>
-              <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug mt-12 max-w-3xl">Don't wait. Every month you wait, the big apps keep about <span class="text-o-accentink tnum">$4,763</span> of your money.</p>
-              <p class="text-sm text-o-muted mt-2">Example: 20 orders a day, $30 average, 30% commission.</p>
-              <p class="text-lg leading-[1.8] text-o-muted mt-10 max-w-2xl"><span class="text-o-ink font-semibold">Claiming your seat is step one. Earning it is step two.</span> Within 30 days, get 5 active drivers, bring in one restaurant near you, and finish your first 10 deliveries.</p>
-              <div class="mt-12 flex flex-wrap gap-4">
-                <a href={~p"/owner"} class="cursor-pointer rounded-full bg-o-accent text-o-accentfg font-semibold px-7 py-4 text-lg">See founding seats</a>
-                <a href={~p"/contact"} class="cursor-pointer rounded-full border border-o-line bg-o-surface font-semibold px-7 py-4 text-lg">Talk to Jay</a>
-              </div>
-            </div>
+
+        <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug mt-12 max-w-3xl">Founding seats lock your rate for life. See what's open in your zip code.</p>
+          <div class="mt-8 flex flex-wrap gap-4">
+            <a href={~p"/owner"} class="cursor-pointer rounded-full bg-o-accent text-o-accentfg font-semibold px-7 py-4 text-lg">See founding seats</a>
+            <a href={~p"/contact"} class="cursor-pointer rounded-full border border-o-line bg-o-surface font-semibold px-7 py-4 text-lg">Talk to Jay</a>
           </div>
-        </section>
+          </div>
+          </div>
+          </section>
 
         <!-- RALLY -->
         <section id="rally" class="bg-o-night text-o-nightfg px-4 sm:px-6">

@@ -94,14 +94,11 @@ defmodule UdoWeb.CartComponent do
             <img :if={@cart.brand_logo_url} src={@cart.brand_logo_url} alt="" class="w-8 h-8 rounded-lg object-cover" />
             <div class="min-w-0">
               <h2 class="text-xl font-extrabold text-black truncate group-hover:text-orange-600 transition">{@cart.brand_name}</h2>
-              <%!-- Mock address for now --%>
-              <div class="text-xs text-gray-500 truncate">{@cart.brand_name} · 650 W Baltimore St</div>
             </div>
             <svg class="w-4 h-4 text-gray-400 group-hover:text-orange-600 flex-shrink-0 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
           </.link>
           <div :if={!@cart} class="min-w-0">
             <h2 class="text-xl font-extrabold text-black">Your Cart</h2>
-            <div class="text-xs text-gray-500 truncate">650 W Baltimore St</div>
           </div>
           <button phx-click="close" phx-target={@myself} class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-900 transition cursor-pointer">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
