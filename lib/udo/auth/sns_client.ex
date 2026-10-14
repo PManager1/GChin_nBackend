@@ -14,7 +14,7 @@ defmodule Udo.Auth.SnsClient do
   def send_otp(phone, otp) do
     publish(
       phone,
-      "#{Udo.company_name()}: Your verification code is #{otp}. Valid for 10 minutes. Msg & data rates may apply. Reply STOP to cancel."
+      "#{Udo.SiteVariables.company_name()}: Your verification code is #{otp}. Valid for 10 minutes. Msg & data rates may apply. Reply STOP to cancel."
     )
   end
 

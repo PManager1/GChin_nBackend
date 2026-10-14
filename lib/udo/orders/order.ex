@@ -211,7 +211,7 @@ defmodule Udo.Orders do
 
   # Status, items and money change only through Udo.Picking after an order is placed.
 
-  ## Offers: a placed order, sent to every online worker (U-DO Pro popup)
+  ## Offers: a placed order, sent to every online worker (Pro app popup)
   #
   # The order is the offer: offer_id is the order id and accepting is the normal
   # claim (Udo.Picking.claim/2). Sent live on the "offers" PubSub topic, which

@@ -10,7 +10,7 @@ end
 
 defmodule Udo.Push do
   @moduledoc """
-  Sends push notifications to U-DO Pro (providers) and U-DO (customers) devices.
+  Sends push notifications to Pro app (providers) and customer app devices.
 
   iOS goes straight to Apple (APNs) using the raw device token the app registers;
   Android goes through Firebase (FCM). Each side only runs when its keys are configured.
@@ -39,7 +39,7 @@ defmodule Udo.Push do
   end
 
   @doc """
-  Sends `body` to every provider logged into U-DO Pro (iOS + Android).
+  Sends `body` to every provider logged into the Pro app (iOS + Android).
   Returns `%{total, sent, failed, ios, android, skipped}` where `skipped` counts
   devices on a platform whose push keys aren't configured.
 
@@ -55,7 +55,7 @@ defmodule Udo.Push do
     by_platform = Enum.frequencies_by(devices, & &1.platform)
 
     Logger.info(
-      "[push] Found #{length(devices)} provider device(s) on U-DO Pro: #{inspect(by_platform)} " <>
+      "[push] Found #{length(devices)} provider device(s) on the Pro app: #{inspect(by_platform)} " <>
         "(APNs configured: #{apns_configured?()}, FCM configured: #{Application.get_env(:udo, :fcm_service_account) != nil}, " <>
         "APNs mode: #{inspect(Application.get_env(:udo, Udo.Push.APNS)[:mode])})"
     )

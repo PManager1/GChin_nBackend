@@ -83,6 +83,12 @@ defmodule UdoWeb.Layouts do
   /owner, /contact, /journey, /storeclaim, /howitworks.
   """
   def footer(assigns) do
+    assigns =
+      assign(assigns,
+        company: Udo.SiteVariables.company_name(),
+        email: Udo.SiteVariables.contact()["contact_email"]
+      )
+
     ~H"""
     <footer class="bs-footer" aria-labelledby="bs-footer-heading">
       <h2 id="bs-footer-heading" class="bs-sr">Site footer</h2>
@@ -94,17 +100,17 @@ defmodule UdoWeb.Layouts do
           </div>
           <div class="bs-cta-btns">
             <a href="/storeclaim" class="bs-btn bs-btn-primary">Claim your restaurant</a>
-            <%!-- <a href="/drive" class="bs-btn">Drive with BigShift</a> --%>
+            <%!-- <a href="/drive" class="bs-btn">Drive with {@company}</a> --%>
           </div>
         </div>
 
         <div class="bs-cols">
           <div class="bs-brand-col">
-            <a href="/" class="bs-logo"><span>Big</span>Shift</a>
+            <a href="/" class="bs-logo"><UdoWeb.HeaderComponent.logo first_class="bs-logo-first" rest_class="" /></a>
             <p class="bs-about">
               Fair local delivery for restaurants, groceries, drivers and customers. Starting in Washington, DC.
             </p>
-            <p class="bs-contact">hello@bigshiftco.com<br />Washington, DC</p>
+            <p class="bs-contact"><span :if={@email}>{@email}<br /></span>Washington, DC</p>
           </div>
 
           <nav aria-label="Order">
@@ -133,7 +139,7 @@ defmodule UdoWeb.Layouts do
           <nav aria-label="For drivers and shoppers">
             <h3 class="bs-col-title">Drivers and shoppers</h3>
             <ul class="bs-links">
-              <li><a href="/drive">Drive with BigShift</a></li>
+              <li><a href="/drive">Drive with {@company}</a></li>
               <li><a href="/drive/pay">How pay works</a></li>
               <li><a href="/drive/tips">Keep 100% of tips</a></li>
               <li><a href="/refer/driver">Refer a driver</a></li>
@@ -145,7 +151,7 @@ defmodule UdoWeb.Layouts do
           <nav aria-label="Company">
             <h3 class="bs-col-title">Company</h3>
             <ul class="bs-links">
-              <li><a href="/about">Why BigShift exists</a></li>
+              <li><a href="/about">Why {@company} exists</a></li>
               <li><a href="/contact">Contact</a></li>
               <%!-- <li><a href="/help">Help center</a></li> --%>
               <%!-- <li><a href="/terms">Terms</a></li> --%>
@@ -160,7 +166,7 @@ defmodule UdoWeb.Layouts do
         </div>
 
         <div class="bs-bottom">
-          <span>&copy; {Date.utc_today().year} BigShift. Washington, DC.</span>
+          <span>&copy; {Date.utc_today().year} {@company}. Washington, DC.</span>
           <div class="bs-bottom-links">
             <%!-- <a href="/terms">Terms</a> --%>
             <a href="/privacy">Privacy</a>

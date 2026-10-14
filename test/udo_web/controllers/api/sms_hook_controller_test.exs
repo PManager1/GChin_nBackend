@@ -1,5 +1,13 @@
 defmodule UdoWeb.Api.SmsHookControllerTest do
-  use UdoWeb.ConnCase
+  # Not async: Udo.SiteVariables keeps one in-memory copy for everyone.
+  use UdoWeb.ConnCase, async: false
+
+  alias Udo.SiteVariables
+
+  setup do
+    SiteVariables.clear_cache()
+    on_exit(&SiteVariables.clear_cache/0)
+  end
 
   @path "/api/v1/auth/sms-hook"
 
@@ -37,7 +45,7 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
     end)
   end
 
-  test "a signed hook sends the code by SMS, branded BigShift" do
+  test "a signed hook sends the code by SMS" do
     stub_sns()
 
     conn = post_hook(payload())
@@ -46,7 +54,7 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
     assert_received {:sns, form, [auth]}
     assert form["Action"] == "Publish"
     assert form["PhoneNumber"] == "+15551234567"
-    assert form["Message"] =~ ~r/^BigShift: Your verification code is 571350\./
+    assert form["Message"] =~ ~r/^U-DO: Your verification code is 571350\./
     assert form["MessageAttributes.entry.1.Value.StringValue"] == "Transactional"
     assert form["MessageAttributes.entry.2.Value.StringValue"] == "+12704861230"
     assert auth =~ "AWS4-HMAC-SHA256"
@@ -67,11 +75,9 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
     refute_received {:sns, _, _}
   end
 
-  test "the SMS uses the configured company name" do
+  test "the SMS uses the company name from /a/sitesettings" do
     stub_sns()
-    previous = Application.get_env(:udo, :company_name)
-    Application.put_env(:udo, :company_name, "Acme")
-    on_exit(fn -> Application.put_env(:udo, :company_name, previous) end)
+    {:ok, _} = SiteVariables.update(%{"company_name" => "Acme"})
 
     assert post_hook(payload()).status == 200
     assert_received {:sns, form, _}

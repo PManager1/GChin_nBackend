@@ -320,8 +320,8 @@ defmodule Udo.Messages do
 
     * system lines: nobody (the order-status push covers them)
     * the customer, before anyone claims the order: nobody (it waits in the shared inbox)
-    * the customer, after a claim: the shopper (U-DO Pro)
-    * a provider: the customer (U-DO)
+    * the customer, after a claim: the shopper (Pro app)
+    * a provider: the customer (customer app)
   """
   def push_target(%Message{kind: "system"}, _order), do: nil
   def push_target(%Message{sender_id: id}, %Order{user_id: id, shopper_id: nil}), do: nil

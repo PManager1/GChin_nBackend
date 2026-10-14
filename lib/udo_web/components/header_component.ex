@@ -461,8 +461,8 @@ end
 
   @doc """
   The company name from /a/sitesettings, two-colored like the footer logo (`.bs-logo`):
-  the first part in the brand orange, the rest gray. "BigShift" → "Big" + "Shift"
-  (split at the second capital letter), "U-DO" → "U-" + "DO". A name with neither is all gray.
+  the first part in the brand orange, the rest gray. "FastCart" → "Fast" + "Cart"
+  (split at the second capital letter), "A-B" → "A-" + "B". A name with neither is all gray.
   """
   attr :first_class, :string, default: "text-[#F47A2A]"
   attr :rest_class, :string, default: "text-gray-800"

@@ -253,7 +253,7 @@ defmodule UdoWeb.AdminPricingLive do
 
   @doc false
   # One order priced with `p`, all in cents: what the customer pays before tax, the driver
-  # earns and what U-DO keeps after the driver and Stripe's estimated cut. Tax isn't here: it
+  # earns and what the company keeps after the driver and Stripe's estimated cut. Tax isn't here: it
   # comes from Stripe Tax at checkout, for the customer's address (never a fixed rate).
   def order_quote(p, subtotal, units, miles, tip) do
     f = Checkout.fees(Payments.cents_to_money(subtotal), item_count: units, miles: miles, kind: :grocery, pricing: p)

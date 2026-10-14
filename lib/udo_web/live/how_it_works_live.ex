@@ -63,7 +63,7 @@ defmodule UdoWeb.HowItWorksLive do
       @media (prefers-reduced-motion: reduce) { #how-page .plus { transition: none; } }
     </style>
 
-    <div id="how-page" data-company={@company} phx-hook=".HowPage" phx-update="ignore">
+    <div id="how-page" data-company={@company} data-domain={UdoWeb.Endpoint.host()} phx-hook=".HowPage" phx-update="ignore">
       <div class="px-4 sm:px-6">
         <header class="max-w-5xl mx-auto flex items-center justify-between py-6">
           <a href="#top" class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></a>
@@ -312,6 +312,7 @@ defmodule UdoWeb.HowItWorksLive do
             const root = this.el;
           const $ = s => root.querySelector(s);
           const company = root.dataset.company;
+          const domain = root.dataset.domain;
             const usd = n => '$' + Math.round(n).toLocaleString('en-US');
             const usd2 = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             let per = 'day';
@@ -369,7 +370,7 @@ defmodule UdoWeb.HowItWorksLive do
 
             // invite
             $('#inviteBtn').addEventListener('click', () => {
-              const link = 'bigshiftco.com/join/capitol-hill?ref=bens-pho-house';
+              const link = `${domain}/join/capitol-hill?ref=bens-pho-house`;
               const m = $('#inviteMsg'); m.hidden = false;
               const done = () => { m.textContent = 'Link copied: ' + link; };
               try { navigator.clipboard.writeText(link).then(done, () => { m.textContent = link; }); } catch { m.textContent = link; }

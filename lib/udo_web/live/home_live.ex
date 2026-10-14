@@ -267,7 +267,7 @@ defmodule UdoWeb.HomeLive do
               <div class="frame rounded-2xl overflow-hidden">
                 <div class="flex items-center gap-2 px-4 h-10 border-b border-o-line">
                   <span class="w-2.5 h-2.5 rounded-full bg-o-line"></span><span class="w-2.5 h-2.5 rounded-full bg-o-line"></span><span class="w-2.5 h-2.5 rounded-full bg-o-line"></span>
-                  <span class="ml-3 font-o-mono text-[11px] text-o-muted truncate">bigshiftco.com/kitchen</span>
+                  <span class="ml-3 font-o-mono text-[11px] text-o-muted truncate">{UdoWeb.Endpoint.host()}/kitchen</span>
                 </div>
                 <div class="grid sm:grid-cols-[230px_1fr]">
                   <div class="border-b sm:border-b-0 sm:border-r border-o-line p-4 flex flex-col gap-3 text-[13px]">

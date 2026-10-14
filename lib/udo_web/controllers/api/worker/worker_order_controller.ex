@@ -1,6 +1,6 @@
 defmodule UdoWeb.Api.WorkerOrderController do
   @moduledoc """
-  Worker (U-DO Pro) side of live picking. Providers only.
+  Worker (Pro app) side of live picking. Providers only.
 
     GET   /api/v1/worker/orders?scope=available|mine
     GET   /api/v1/worker/orders/:id

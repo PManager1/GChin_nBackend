@@ -1,6 +1,6 @@
 defmodule Udo.Picking.Notify do
   @moduledoc """
-  Pushes to the customer (U-DO app) as their order moves. Each carries
+  Pushes to the customer (customer app) as their order moves. Each carries
   `%{"type" => "order", "order_id" => id}` so a tap opens order tracking.
 
   Sent after commit from `Udo.Picking`, in the background, and only when push

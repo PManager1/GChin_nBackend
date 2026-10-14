@@ -38,7 +38,7 @@ defmodule Udo.Devices do
   end
 
   @doc """
-  Devices running U-DO Pro, with an unexpired session, whose user is a provider
+  Devices running the Pro app, with an unexpired session, whose user is a provider
   (`is_provider` flag or a "provider" role, same rule as `Udo.Messages.provider?/1`).
   `online_only: true` keeps only providers whose Online switch is on (offers).
   """

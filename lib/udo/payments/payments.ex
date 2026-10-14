@@ -377,7 +377,7 @@ defmodule Udo.Payments do
   @doc """
   Whether tax is added on top (`"exclusive"`) or included in the price, by the address's country
   (`config :udo, :tax_behavior`). A country not in the setting can't be taxed: `{:error, :bad_address}`,
-  and Stripe isn't asked. U-DO only serves the US.
+  and Stripe isn't asked. The company only serves the US.
   """
   def tax_behavior(address) do
     country = (address[:country] || "US") |> to_string() |> String.upcase()

@@ -15,7 +15,7 @@ defmodule Udo.LeadsTest do
       Application.delete_env(:udo, :leads_retry_ms)
     end)
 
-    {:ok, _} = SiteVariables.update(%{"admin_phone" => "(555) 000-1111"})
+    {:ok, _} = SiteVariables.update(%{"admin_phone" => "(555) 000-1111", "company_name" => "Acme"})
     :ok
   end
 
@@ -75,7 +75,7 @@ defmodule Udo.LeadsTest do
 
     assert_receive {:sns, form}
     assert form["PhoneNumber"] == "+15550001111"
-    assert form["Message"] =~ "BigShift: Call lead NOW: Sam Lee, (202) 555-0147. From /contact."
+    assert form["Message"] =~ "Acme: Call lead NOW: Sam Lee, (202) 555-0147. From /contact."
     assert form["Message"] =~ "/a/leads"
     assert await_text_status(lead.id) == "sent"
   end

@@ -48,7 +48,7 @@ defmodule UdoWeb.OwnerLive do
       @media (prefers-reduced-motion: reduce) { #owner-page .live-dot { animation: none; } }
     </style>
 
-    <div id="owner-page" data-company={@company} phx-hook=".OwnerPage" phx-update="ignore">
+    <div id="owner-page" data-company={@company} data-domain={UdoWeb.Endpoint.host()} phx-hook=".OwnerPage" phx-update="ignore">
       <div class="px-4 sm:px-6">
         <!-- Nav -->
         <header class="max-w-6xl mx-auto flex items-center justify-between py-5">
@@ -269,6 +269,7 @@ defmodule UdoWeb.OwnerLive do
           const root = this.el;
           const $ = (s) => root.querySelector(s);
           const company = root.dataset.company;
+          const domain = root.dataset.domain;
           const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
           let current = '20003';
           let claim = { step: 0, name: '', restaurant: '', phone: '', heldUntil: null };
@@ -423,7 +424,7 @@ defmodule UdoWeb.OwnerLive do
                 </form>`;
               $('#f1').addEventListener('submit', e => { e.preventDefault(); claim.step = 2; renderFlow(); });
             } else {
-              const link = `bigshiftco.com/join/${h.name.toLowerCase().replace(/\s+/g,'-')}?ref=${claim.restaurant.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`;
+              const link = `${domain}/join/${h.name.toLowerCase().replace(/\s+/g,'-')}?ref=${claim.restaurant.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`;
               const toLive = Math.max(0, h.liveAt - h.joined.length - 1);
               f.innerHTML = holdBanner() + `
                 <h2 class="font-o-display font-bold text-2xl mt-6">Earn your seat in 30 days</h2>

@@ -426,7 +426,7 @@ defmodule Udo.Picking do
   @doc false
   # The real tax: Stripe's, for the picked basket. Captured right after the commit. A total over
   # the card hold (only the tax can push it there: the basket was checked above) captures the
-  # hold and records the gap as a U-DO cost.
+  # hold and records the gap as a company cost.
   def final_tax_changes(order, items, stripe, now) do
     tax = stripe.tax_cents |> Udo.Payments.cents_to_money() |> Udo.Money.new()
     totals = Totals.final(order, items, tax)

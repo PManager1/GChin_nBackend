@@ -1,6 +1,6 @@
 defmodule Udo.Geofencing do
   @moduledoc """
-  Geofences: the drawn areas where U-DO operates.
+  Geofences: the drawn areas where the company operates.
 
   Stored in the `metadata` table as rows with type = "polygon". The shape lives
   in the `data` jsonb column:

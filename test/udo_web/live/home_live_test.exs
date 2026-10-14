@@ -44,6 +44,25 @@ defmodule UdoWeb.HomeLiveTest do
     refute has_element?(view, "#home-page", "BigShift")
   end
 
+  test "the footer uses the company name and contact email from site variables", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"company_name" => "FastCart", "contact_email" => "help@fastcart.com"})
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "footer .bs-logo .bs-logo-first", "Fast")
+    assert has_element?(view, "footer .bs-logo", "Cart")
+    assert has_element?(view, "footer a[href='/about']", "Why FastCart exists")
+    assert has_element?(view, "footer .bs-bottom", "#{Date.utc_today().year} FastCart.")
+    assert has_element?(view, "footer .bs-contact", "help@fastcart.com")
+    refute has_element?(view, "footer", "BigShift")
+  end
+
+  test "the footer hides the email line when no contact email is set", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "footer .bs-contact", "Washington, DC")
+    refute has_element?(view, "footer .bs-contact span")
+  end
+
   describe "Make the shift: request a restaurant" do
     test "the section shows, and the button opens the form", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/")
