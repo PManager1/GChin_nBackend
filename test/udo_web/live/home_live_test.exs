@@ -56,6 +56,17 @@ defmodule UdoWeb.HomeLiveTest do
     assert html =~ "keep a driver busy. 10 can."
   end
 
+  test "the rally eyebrow uses the ten_restaurants Content variable", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+    assert has_element?(view, "#rally .eyebrow", "Wanted: one owner per five restaurants")
+
+    {:ok, _} =
+      SiteVariables.update(%{"content" => %{"0" => %{"name" => "ten_restaurants", "value" => "10"}}})
+
+    {:ok, view, _html} = live(conn, ~p"/")
+    assert has_element?(view, "#rally .eyebrow", "Wanted: one owner per 10 restaurants")
+  end
+
   test "the footer uses the company name and contact email from site variables", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"company_name" => "FastCart", "contact_email" => "help@fastcart.com"})
     {:ok, view, _html} = live(conn, ~p"/")
