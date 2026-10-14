@@ -35,6 +35,12 @@ defmodule UdoWeb.OwnerLiveTest do
     assert has_element?(view, ~s|#owner-page[data-company="Acme"]|)
   end
 
+  test "/owner logo goes to the home page", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/owner")
+
+    assert has_element?(view, ~s|#owner-page header a[href="/"] span.text-o-accentink|)
+  end
+
   # full_bleed: true makes the app layout skip its padded wrapper, so the page color fills the screen.
   test "/owner skips the layout padding, /about keeps it", %{conn: conn} do
     {:ok, _view, owner_html} = live(conn, ~p"/owner")

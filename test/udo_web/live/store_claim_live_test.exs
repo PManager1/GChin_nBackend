@@ -34,6 +34,12 @@ defmodule UdoWeb.StoreClaimLiveTest do
     assert has_element?(view, ~s|#fPhone[type="tel"][data-phone][phx-hook="PhoneMask"]|)
   end
 
+  test "logo goes to the home page and matches /owner", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+
+    assert has_element?(view, ~s|#claim-page header a[href="/"] span.text-o-accentink|)
+  end
+
   test "shows the design and skips the layout padding", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/storeclaim")
 

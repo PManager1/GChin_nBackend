@@ -207,12 +207,12 @@ defmodule UdoWeb.StoreClaimLive do
     <style>
       #claim-page {
         --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
-        --accent: #1E6E47; --accent-fg: #FFFFFF; --hot: #D9482B; --tint: #E3EEE6;
+        --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --tint: #E3EEE6;
         --shadow: rgba(21,33,27,.12);
       }
       [data-theme="dark"] #claim-page {
         --bg: #101713; --surface: #18221C; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
-        --accent: #4CC08A; --accent-fg: #0C1510; --hot: #FF7A5C; --tint: #1F3328;
+        --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; --hot: #FF7A5C; --tint: #1F3328;
         --shadow: rgba(0,0,0,.45); color-scheme: dark;
       }
       #claim-page { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
@@ -247,7 +247,7 @@ defmodule UdoWeb.StoreClaimLive do
     <div id="claim-page">
       <div class="px-4 sm:px-6">
         <header class="max-w-5xl mx-auto py-6 flex items-center justify-between gap-4">
-          <a href="#top" class="font-o-display font-extrabold text-2xl tracking-tight">{Udo.SiteVariables.company_name()}</a>
+          <.link navigate={~p"/"} class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></.link>
           <%!-- Setup progress (top right). 90% while filling the form, 100% once sent. --%>
           <div
             id="claim-progress"

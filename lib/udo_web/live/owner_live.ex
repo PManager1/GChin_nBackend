@@ -52,7 +52,7 @@ defmodule UdoWeb.OwnerLive do
       <div class="px-4 sm:px-6">
         <!-- Nav -->
         <header class="max-w-6xl mx-auto flex items-center justify-between py-5">
-          <a href="#top" class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></a>
+          <.link navigate={~p"/"} class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></.link>
           <nav class="flex items-center gap-3 sm:gap-5 text-sm">
             <a href="#books" class="cursor-pointer hidden sm:inline text-o-muted hover:text-o-ink">How the money splits</a>
             <a href="#promises" class="cursor-pointer hidden sm:inline text-o-muted hover:text-o-ink">Our promises</a>
