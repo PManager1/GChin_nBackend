@@ -20,6 +20,7 @@ defmodule UdoWeb.HomeLiveTest do
     {:ok, view, html} = live(conn, ~p"/")
 
     assert html =~ "0% commission. $1 flat."
+    assert html =~ "The chains got a discount. You got the bill."
     # The car animation runs as a hook on the phone mockup only, so the rest can update.
     assert has_element?(view, ~s|#track-phone[phx-hook][phx-update="ignore"]|)
     refute has_element?(view, ~s|#home-page[phx-update="ignore"]|)

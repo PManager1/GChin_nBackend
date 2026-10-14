@@ -130,7 +130,29 @@ defmodule UdoWeb.OwnerLive do
             <p class="mt-2 mb-8 text-o-muted max-w-xl">Goliath is big, slow and greedy. David only needed one good shot. Together, we're the shot.</p>
             <h2 class="font-o-display font-bold text-4xl sm:text-6xl tracking-tight leading-[1.02] max-w-3xl">They take 40% of your profit. It's time we take it back.</h2>
             <p class="mt-5 text-o-muted max-w-xl">That's over 40% of your gross profit, what's left after food costs. On a $30 order you clear about $1.50. They take $9.</p>
-            <div class="mt-10 grid md:grid-cols-2 gap-5">
+
+            <!-- Small pays more -->
+            <div class="mt-14 pt-12 border-t border-o-line">
+              <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Same app. Different price.</p>
+              <h3 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">The chains got a discount. You got the bill.</h3>
+              <p class="mt-4 text-o-muted max-w-xl">The big chains negotiated their way down to as little as 11.6%. The corner pho shop, the family taqueria, the diner that’s been open 20 years: you pay up to 30%. Same app. Same drivers. The only difference is you’re small, so they charge you more. Alone, you can’t negotiate. Together, we don’t have to. 
+              <a href="#claim" class="font-bold text-o-accentink underline underline-offset-4">Make the shift.</a>
+              </p>
+              <div class="mt-8 grid md:grid-cols-2 gap-5 max-w-3xl">
+                <div class="rounded-2xl bg-o-accent text-o-accentfg p-6">
+                  <div class="font-o-mono text-xs opacity-80">You · the corner restaurant</div>
+                  <div class="font-o-display font-bold text-6xl sm:text-7xl mt-3 tnum">up to 30%</div>
+                </div>
+                <div class="rounded-2xl border border-o-line bg-o-surface p-6">
+                  <div class="font-o-mono text-xs text-o-muted">Biggest chains</div>
+                  <div class="font-o-display font-bold text-4xl mt-3 text-o-muted tnum">as low as 11.6%</div>
+                </div>
+              </div>
+              <p class="text-xs text-o-muted mt-6 font-o-mono">Reported DoorDash terms for McDonald's on some orders. Big-app rates vary by plan and market.</p>
+              <p class="font-o-display font-bold text-xl sm:text-2xl mt-8">Alone, you can't negotiate. Together, we don't have to. <a href="#claim" class="text-o-accentink underline underline-offset-4">Make the shift.</a></p>
+            </div>
+
+            <div class="mt-14 grid md:grid-cols-2 gap-5">
               <div class="rounded-2xl border border-o-line bg-o-surface p-6">
                 <div class="font-o-mono text-xs text-o-muted">"But the apps bring us customers."</div>
                 <p class="font-o-display font-bold text-2xl mt-3 leading-snug">When everyone on social media is talking about {@company}, guess where your customers order now?</p>

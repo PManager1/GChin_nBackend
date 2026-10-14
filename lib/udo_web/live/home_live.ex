@@ -216,6 +216,7 @@ defmodule UdoWeb.HomeLive do
             <p class="eyebrow text-o-accentink">The real number</p>
             <h2 class="font-o-display font-bold text-[52px] sm:text-[88px] lg:text-[120px] leading-[0.95] tracking-[-0.035em] mt-8 max-w-[1150px]">They take 40% of your profit. <span class="text-o-accentink">It's time we take it back.</span></h2>
             <p class="font-o-mono text-[15px] leading-[1.85] text-o-muted mt-10 max-w-[640px]">That's over 40% of your gross profit, what's left after food costs. On a $30 order you clear about $1.50. They take $9.</p>
+            <p class="font-o-display font-bold text-[28px] sm:text-[36px] leading-[1.15] mt-10 max-w-[900px]">The chains got a discount. You got the bill.</p>
           </div>
         </section>
 
