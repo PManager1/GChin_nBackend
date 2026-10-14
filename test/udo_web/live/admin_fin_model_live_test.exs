@@ -28,17 +28,45 @@ defmodule UdoWeb.AdminFinModelLiveTest do
     assert has_element?(view, "#c-0-customer_pays", "$47.67")
     assert has_element?(view, "#c-0-restaurant_keeps", "$24.15")
     assert has_element?(view, "#c-0-driver_total", "$7.50")
-    assert has_element?(view, "#c-0-platform_keeps", "$16.02")
-    assert has_element?(view, "#c-0-card", "covered by app")
+    assert has_element?(view, ~s|input[name="c[0][platform]"][value="~$6.40"]|)
+
+    assert has_element?(
+             view,
+             ~s|input[name="c[0][platform_note]"][value="(13.5% of order value)"]|
+           )
+
+    assert has_element?(view, ~s|input[name="c[0][food_note]"][value="(menu marked up $4.50)"]|)
+
+    assert has_element?(
+             view,
+             ~s|input[name="c[0][driver_note]"][value="minimum, often more with distance"]|
+           )
+
+    assert has_element?(view, ~s|input[name="c[0][driver_total_note]"][value="+"]|)
+    assert has_element?(view, ~s|input[name="c[0][card_note]"][value="covered by app"]|)
+    assert has_element?(view, ~s|input[name="c[1][commission_note]"][value="flat"]|)
 
     assert has_element?(view, "#c-1-customer_pays", "$41.99")
     assert has_element?(view, "#c-1-restaurant_keeps", "$27.60")
-    assert has_element?(view, "#c-1-card", "$0.90")
+    assert has_element?(view, ~s|input[name="c[1][card]"][value="0.90"]|)
     assert has_element?(view, "#c-1-driver_total", "$12.49")
-    assert has_element?(view, "#c-1-platform_keeps", "$1.00")
+    assert has_element?(view, ~s|input[name="c[1][platform]"][value="$1.00"]|)
 
     assert has_element?(view, "#fin-customer-saved", "saves $5.68")
     assert has_element?(view, "#fin-driver-more", "$4.99 more")
+    assert has_element?(view, "#fin-restaurant-more", "$3.45 more")
+    assert has_element?(view, "#fin-platform-more", "$5.40 less")
+  end
+
+  test "restaurant and platform boxes update the summary too", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/finmodel")
+
+    view
+    |> form("#fin-model-form", c: %{"1" => %{"commission" => "15", "platform" => "$8.00"}})
+    |> render_change()
+
+    assert has_element?(view, "#fin-restaurant-more", "$10.05 less")
+    assert has_element?(view, "#fin-platform-more", "$1.60 more")
   end
 
   test "the summary flips its words when BigShift costs the customer more", %{conn: conn} do
@@ -54,6 +82,8 @@ defmodule UdoWeb.AdminFinModelLiveTest do
     view |> form("#fin-model-form", c: %{"1" => %{"tip" => "6"}}) |> render_change()
     assert has_element?(view, "#c-1-customer_pays", "$42.99")
     assert has_element?(view, "#c-1-driver_total", "$13.49")
+    assert has_element?(view, "#fin-customer-saved", "saves $4.68")
+    assert has_element?(view, "#fin-driver-more", "$5.99 more")
 
     view |> form("#fin-model-form", c: %{"1" => %{"tip" => "6"}}) |> render_submit()
 
@@ -68,6 +98,7 @@ defmodule UdoWeb.AdminFinModelLiveTest do
     assert has_element?(view, ~s|#fin-model-form[phx-hook]|)
     assert has_element?(view, ~s|input[name="c[0][tip]"][data-step]|)
     refute has_element?(view, ~s|input[name="c[0][name]"][data-step]|)
+    refute has_element?(view, ~s|input[name="c[0][driver_note]"][data-step]|)
   end
 
   test "Reset puts the default numbers back", %{conn: conn} do
@@ -80,9 +111,9 @@ defmodule UdoWeb.AdminFinModelLiveTest do
 
   test "calc/1 treats blank and bad numbers as 0" do
     result =
-      AdminFinModelLive.calc(%{"menu_price" => "$10", "markup" => "", "tip" => "abc"})
+      AdminFinModelLive.calc(%{"food" => "$10", "service" => "", "tip" => "abc"})
 
-    assert Decimal.eq?(result.food, 10)
+    assert Decimal.eq?(result.restaurant_keeps, 10)
     assert Decimal.eq?(result.customer_pays, 10)
   end
 
