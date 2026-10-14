@@ -141,6 +141,25 @@ defmodule UdoWeb.StoreClaimLiveTest do
     assert Repo.aggregate(Lead, :count) == 0
   end
 
+  test "merchant terms: full text, site-settings name and email, no blanks left", %{conn: conn} do
+    {:ok, _} =
+      SiteVariables.update(%{"company_name" => "Acme Eats", "contact_email" => "hi@acme.com"})
+
+    {:ok, _view, html} = live(conn, ~p"/merchant-terms")
+
+    assert html =~ "Version draft"
+    assert html =~ "12. Disputes and General Terms"
+    assert html =~ "on Acme Eats"
+    assert html =~ ~s|href="mailto:hi@acme.com"|
+    refute html =~ ~r/\[[A-Z][A-Za-z %]+\]/
+  end
+
+  test "merchant terms: no contact email set links to the Contact page", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+
+    assert has_element?(view, ~s|#terms-modal a[href="/contact"]|, "our Contact page")
+  end
+
   describe "business address suggestions (Google, from the server)" do
     test "3+ letters shows suggestions; fewer asks Google nothing", %{conn: conn} do
       stub_google(%{
