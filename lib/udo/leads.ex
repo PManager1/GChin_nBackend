@@ -11,12 +11,18 @@ defmodule Udo.Leads do
   restaurant to join. Saved with source "restaurant_request"; `name` is the restaurant,
   `data` has its zip and a match key, so `top_restaurant_requests/1` can count them. No text.
 
+  Store claim (`claim_store/1`, /storeclaim): an owner or manager claims their restaurant.
+  Saved with source "store_claim"; `name` is the person, `data` has the business, address,
+  role, referral code and, when a Google suggestion was picked, its map point. No text
+  (the page also emails it).
+
   Spam / cost limits live in memory (ETS table, created at boot), so a restart
   resets them and each server counts on its own:
     * same phone: one request per 10 minutes (a repeat is answered OK, nothing saved)
     * same IP: 3 requests per 10 minutes
     * everyone: 30 requests per hour; the first time it's hit, one alert text to the admin
     * restaurant requests: 3 per IP per 10 minutes (counted apart from Talk to Jay)
+    * store claims: 3 per IP per 10 minutes (counted apart from the others)
 
   Never logs names, phone numbers or `data`.
   """
@@ -254,6 +260,65 @@ defmodule Udo.Leads do
     )
     |> Repo.all()
   end
+
+  # ── Store claim ──
+
+  @doc """
+  A restaurant owner or manager claims their business on /storeclaim. The page checks the
+  fields first; this cleans and saves them. `attrs`: `name`, `phone`, `email`, `business`,
+  `address`, `role`, `ref`, `place` (picked Google suggestion or nil), `ip`.
+  Returns `{:ok, lead}`, `{:error, :limited}` or `{:error, :unavailable}`.
+  """
+  def claim_store(attrs) do
+    case hit_ip(attrs[:ip], :store_claim) do
+      :ok ->
+        save_claim(attrs)
+
+      :limited ->
+        Logger.info("[leads] store_claim limited")
+        {:error, :limited}
+    end
+  end
+
+  defp save_claim(attrs) do
+    place = attrs[:place] || %{}
+
+    data =
+      %{
+        "business" => clip(attrs[:business], 120),
+        "address" => clip(attrs[:address], 250),
+        "role" => clip(attrs[:role], 20),
+        "ref" => clip(attrs[:ref], 30),
+        "page" => "/storeclaim",
+        "lat" => place[:lat],
+        "lng" => place[:lng],
+        "city" => place[:city] && clip(place[:city], 80),
+        "zip" => place[:zip] && clip(place[:zip], 10),
+        "place_id" => place[:place_id] && clip(place[:place_id], 300)
+      }
+      |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
+
+    attrs = %{
+      source: "store_claim",
+      kind: "restaurant",
+      name: clean_name(attrs[:name]),
+      phone: phone_digits(attrs[:phone]),
+      email: clip(attrs[:email], 160),
+      data: data
+    }
+
+    case %Lead{} |> Lead.changeset(attrs) |> Repo.insert() do
+      {:ok, lead} ->
+        Logger.info("[leads] store_claim saved")
+        {:ok, lead}
+
+      {:error, _changeset} ->
+        Logger.error("[leads] store_claim save failed")
+        {:error, :unavailable}
+    end
+  end
+
+  defp clip(value, max), do: value |> to_string() |> String.trim() |> String.slice(0, max)
 
   # ── Validation ──
 

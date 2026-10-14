@@ -5,7 +5,9 @@ defmodule UdoWeb.StoreClaimLiveTest do
   import Phoenix.LiveViewTest
   import Swoosh.TestAssertions
 
-  alias Udo.SiteVariables
+  import Udo.ZoneFixtures, only: [stub_google: 1, details_body: 3, white_house: 0]
+
+  alias Udo.{Lead, Repo, SiteVariables}
 
   @good %{
     "name" => "Maria Lopez",
@@ -20,8 +22,10 @@ defmodule UdoWeb.StoreClaimLiveTest do
   setup do
     SiteVariables.clear_cache()
     Udo.Mailer.reset_limits()
+    Udo.Leads.reset_limits()
     on_exit(&SiteVariables.clear_cache/0)
     on_exit(&Udo.Mailer.reset_limits/0)
+    on_exit(&Udo.Leads.reset_limits/0)
   end
 
   test "the phone box gets the shared dash formatter", %{conn: conn} do
@@ -93,15 +97,31 @@ defmodule UdoWeb.StoreClaimLiveTest do
       assert email.text_body =~ "(202) 555-0100"
       assert email.text_body =~ "Referral code: ABC1"
     end)
+
+    assert [lead] = Repo.all(Lead)
+    assert %{source: "store_claim", kind: "restaurant", name: "Maria Lopez", phone: "2025550100"} = lead
+    assert %{"business" => "Maria's Tacos", "role" => "Manager", "ref" => "ABC1"} = lead.data
   end
 
-  test "no notify email set: shows an error and sends nothing", %{conn: conn} do
+  test "no notify email set: the claim is still saved as a lead and shows sent", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/storeclaim")
 
     html = submit(view, @good)
 
-    assert html =~ "Couldn&#39;t send right now."
+    assert html =~ "Claim received, Maria."
     assert_no_email_sent()
+    assert [%{source: "store_claim"}] = Repo.all(Lead)
+  end
+
+  test "4th claim from one IP in 10 minutes is refused", %{conn: conn} do
+    for _ <- 1..3 do
+      {:ok, view, _html} = live(conn, ~p"/storeclaim")
+      assert submit(view, @good) =~ "Claim received, Maria."
+    end
+
+    {:ok, view, _html} = live(conn, ~p"/storeclaim")
+    assert submit(view, @good) =~ "Too many messages."
+    assert Repo.aggregate(Lead, :count) == 3
   end
 
   test "filled honeypot looks sent but sends nothing", %{conn: conn} do
@@ -112,6 +132,69 @@ defmodule UdoWeb.StoreClaimLiveTest do
 
     assert html =~ "Claim received, Maria."
     assert_no_email_sent()
+    assert Repo.aggregate(Lead, :count) == 0
+  end
+
+  describe "business address suggestions (Google, from the server)" do
+    test "3+ letters shows suggestions; fewer asks Google nothing", %{conn: conn} do
+      stub_google(%{
+        "autocomplete" => fn _ ->
+          %{"status" => "OK", "predictions" => [%{"description" => "1600 Pennsylvania Ave NW, Washington, DC, USA", "place_id" => "wh"}]}
+        end
+      })
+
+      {:ok, view, _html} = live(conn, ~p"/storeclaim")
+
+      type_address(view, "16")
+      refute_received {:google_called, "autocomplete", _}
+      refute has_element?(view, "#addr-suggest")
+
+      type_address(view, "1600 Penn")
+      assert_received {:google_called, "autocomplete", %{"input" => "1600 Penn"}}
+      assert has_element?(view, "#addr-suggest button[phx-value-place_id='wh']", "1600 Pennsylvania Ave NW")
+    end
+
+    test "picking one fills the box and the lead gets the map point", %{conn: conn} do
+      stub_google(%{
+        "autocomplete" => fn _ ->
+          %{"status" => "OK", "predictions" => [%{"description" => "1600 Pennsylvania Ave NW, Washington, DC, USA", "place_id" => "wh"}]}
+        end,
+        "details" => fn _ -> details_body(white_house(), "Washington", "20500") end
+      })
+
+      {:ok, view, _html} = live(conn, ~p"/storeclaim")
+      type_address(view, "1600 Penn")
+      view |> element("#addr-suggest button[phx-value-place_id='wh']") |> render_click()
+
+      refute has_element?(view, "#addr-suggest")
+      # Google's full address replaces what was typed.
+      assert has_element?(view, ~s|#fAddr[value="Somewhere, Washington, 20500"]|)
+
+      submit(view, %{@good | "address" => "Somewhere, Washington, 20500"})
+
+      assert [lead] = Repo.all(Lead)
+
+      assert %{"lat" => 38.8977, "lng" => -77.0365, "zip" => "20500", "city" => "Washington", "place_id" => "wh"} =
+               lead.data
+    end
+
+    test "Google down: no list, and a typed address still goes through", %{conn: conn} do
+      stub_google(%{"autocomplete" => fn _ -> :timeout end})
+
+      {:ok, view, _html} = live(conn, ~p"/storeclaim")
+      type_address(view, "1 Main St")
+      refute has_element?(view, "#addr-suggest")
+
+      assert submit(view, @good) =~ "Claim received, Maria."
+      assert [%{data: data}] = Repo.all(Lead)
+      refute Map.has_key?(data, "lat")
+    end
+  end
+
+  defp type_address(view, text) do
+    view
+    |> form("#claim-form", claim: %{@good | "address" => text})
+    |> render_change(%{"_target" => ["claim", "address"]})
   end
 
   defp submit(view, fields) do

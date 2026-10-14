@@ -1,9 +1,13 @@
 defmodule UdoWeb.StoreClaimLive do
   use UdoWeb, :live_view
 
+  alias Udo.Geocoding
+
   # /storeclaim — restaurant owners claim their business. Design copied from testPages/ClaimPage.html
-  # (same way as ContactLive). The claim is emailed to the Notify email from /a/sitesettings
+  # (same way as ContactLive). The claim is saved as a lead (source "store_claim", shown on /a/leads,
+  # Udo.Leads.claim_store/1) and emailed to the Notify email from /a/sitesettings
   # (Udo.Mailer.notify_admin/4); Jay then calls the restaurant to confirm.
+  # Business address: Google suggestions from the server (Udo.Geocoding), like the address popup.
   # ?ref=CODE prefills the referral code (from a QR or link).
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #claim-page.
 
@@ -38,13 +42,52 @@ defmodule UdoWeb.StoreClaimLive do
        sent: nil,
        error: nil,
        ip: UdoWeb.ContactLive.visitor_ip(socket),
-       form: to_form(%{@empty | "ref" => ref}, as: :claim)
+       form: to_form(%{@empty | "ref" => ref}, as: :claim),
+       # Business address suggestions: Google Places through Udo.Geocoding (server key only).
+       # One session token covers the typing and the pick, so Google bills them as one.
+       places_session: Ecto.UUID.generate(),
+       addr_suggestions: [],
+       place: nil
      ), layout: {UdoWeb.Layouts, :app}}
   end
 
   @impl true
   def handle_event("pick_role", %{"role" => role}, socket) when role in @roles do
     {:noreply, assign(socket, role: role)}
+  end
+
+  # Any typing: keep the values. Typing in the address box asks Google for suggestions
+  # (3+ letters) and drops an earlier pick, so it can't belong to a different address.
+  def handle_event("change", %{"claim" => params} = all, socket) do
+    socket = assign(socket, form: to_form(Map.new(@empty, fn {k, v} -> {k, params[k] || v} end), as: :claim))
+
+    if all["_target"] == ["claim", "address"] do
+      q = String.trim(params["address"] || "")
+      suggestions = if String.length(q) < 3, do: [], else: Geocoding.autocomplete(q, socket.assigns.places_session)
+      {:noreply, assign(socket, addr_suggestions: suggestions, place: nil)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  # Picked a suggestion: Google's full address goes in the box, its map point is kept for the lead.
+  def handle_event("addr_pick", %{"place_id" => place_id, "label" => label}, socket) do
+    result = Geocoding.place_details(place_id, socket.assigns.places_session)
+    # A details call ends the Places billing session; the next search starts a new one.
+    socket = assign(socket, places_session: Ecto.UUID.generate(), addr_suggestions: [])
+
+    {address, place} =
+      case result do
+        {:ok, p} -> {p.formatted || label, Map.put(p, :place_id, place_id)}
+        {:error, _} -> {label, nil}
+      end
+
+    params = Map.put(socket.assigns.form.params, "address", address)
+    {:noreply, assign(socket, form: to_form(params, as: :claim), place: place)}
+  end
+
+  def handle_event("addr_close", _params, socket) do
+    {:noreply, assign(socket, addr_suggestions: [])}
   end
 
   def handle_event("send", %{"claim" => params}, socket) do
@@ -58,16 +101,22 @@ defmodule UdoWeb.StoreClaimLive do
         if params["website"] != "" do
           {:noreply, sent(socket, params)}
         else
-          case send_claim_email(Map.put(params, "role", socket.assigns.role), socket.assigns.ip) do
-            :ok ->
-              {:noreply, sent(socket, params)}
+          claim = Map.put(params, "role", socket.assigns.role)
 
+          # The lead (/a/leads) is the record; the email is extra. Either one reaching us is enough.
+          case save_lead(claim, socket.assigns) do
             {:error, :limited} ->
               {:noreply,
                assign(socket, error: "Too many messages. Please try again in a few minutes.")}
 
-            :error ->
-              {:noreply, assign(socket, error: "Couldn't send right now. Please try again soon.")}
+            saved ->
+              email = send_claim_email(claim, socket.assigns.place, socket.assigns.ip)
+
+              if match?({:ok, _}, saved) or email == :ok do
+                {:noreply, sent(socket, params)}
+              else
+                {:noreply, assign(socket, error: "Couldn't send right now. Please try again soon.")}
+              end
           end
         end
 
@@ -110,7 +159,21 @@ defmodule UdoWeb.StoreClaimLive do
   defp progress(nil), do: 90
   defp progress(_sent), do: 100
 
-  defp send_claim_email(p, ip) do
+  defp save_lead(p, assigns) do
+    Udo.Leads.claim_store(%{
+      name: p["name"],
+      phone: p["phone"],
+      email: p["email"],
+      business: p["business"],
+      address: p["address"],
+      role: p["role"],
+      ref: p["ref"],
+      place: assigns.place,
+      ip: assigns.ip
+    })
+  end
+
+  defp send_claim_email(p, place, ip) do
     Udo.Mailer.notify_admin(
       "Store claim: #{p["business"]} (#{p["role"]})",
       """
@@ -120,6 +183,7 @@ defmodule UdoWeb.StoreClaimLive do
       Email: #{p["email"]}
       Business: #{p["business"]}
       Address: #{p["address"]}
+      Map point: #{map_point(place)}
       Referral code: #{if p["ref"] == "", do: "-", else: p["ref"]}
       Agreed to merchant terms: yes
       """,
@@ -127,6 +191,10 @@ defmodule UdoWeb.StoreClaimLive do
       ip
     )
   end
+
+  # Only known when a Google suggestion was picked.
+  defp map_point(%{lat: lat, lng: lng}), do: "#{lat}, #{lng}"
+  defp map_point(_place), do: "- (typed, not picked from the list)"
 
   @impl true
   def render(assigns) do
@@ -250,6 +318,7 @@ defmodule UdoWeb.StoreClaimLive do
               :if={!@sent}
               for={@form}
               id="claim-form"
+              phx-change="change"
               phx-submit="send"
               class="grid gap-7"
               novalidate
@@ -326,17 +395,42 @@ defmodule UdoWeb.StoreClaimLive do
                   placeholder="As customers know it"
                 />
               </div>
-              <div>
+              <div class="relative">
                 <label for="fAddr" class="text-sm font-semibold">Business address</label>
                 <input
                   id="fAddr"
                   name={@form[:address].name}
                   value={@form[:address].value}
                   class="field"
-                  autocomplete="street-address"
+                  autocomplete="off"
+                  phx-debounce="300"
                   maxlength="250"
-                  placeholder="Street, city, ZIP"
+                  placeholder="Start typing the street address"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-controls="addr-suggest"
+                  aria-expanded={to_string(@addr_suggestions != [])}
                 />
+                <%!-- Google suggestions (Udo.Geocoding.autocomplete/2). Picking one is optional. --%>
+                <div
+                  :if={@addr_suggestions != []}
+                  id="addr-suggest"
+                  role="listbox"
+                  phx-click-away="addr_close"
+                  class="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-o-line bg-o-surface shadow-lg"
+                >
+                  <button
+                    :for={s <- @addr_suggestions}
+                    type="button"
+                    role="option"
+                    phx-click="addr_pick"
+                    phx-value-place_id={s.place_id}
+                    phx-value-label={s.description}
+                    class="block w-full px-4 py-2.5 text-left text-sm text-o-ink hover:bg-o-tint focus:bg-o-tint cursor-pointer"
+                  >
+                    {s.description}
+                  </button>
+                </div>
               </div>
               <div>
                 <label for="fRef" class="text-sm font-semibold">

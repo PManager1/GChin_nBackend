@@ -44,6 +44,22 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     assert has_element?(view, ~s|a[href="tel:+12025550147"]|)
   end
 
+  test "store claims show the business and role, tagged store_claim", %{conn: conn} do
+    lead =
+      lead!(%{
+        source: "store_claim",
+        kind: "restaurant",
+        name: "Maria Lopez",
+        data: %{"business" => "Maria's Tacos", "role" => "Owner", "address" => "1 Main St", "page" => "/storeclaim"}
+      })
+
+    {:ok, view, _html} = live(conn, ~p"/a/leads")
+
+    assert has_element?(view, "#lead-#{lead.id}", "Maria's Tacos · Owner")
+    assert has_element?(view, "#lead-#{lead.id}", "restaurant · store_claim")
+    assert has_element?(view, ~s|#lead-#{lead.id} td[title="1 Main St"]|)
+  end
+
   test "check off, undo, delete", %{conn: conn, admin: admin} do
     lead = lead!(%{})
     {:ok, view, _html} = live(conn, ~p"/a/leads")

@@ -190,7 +190,7 @@ defmodule UdoWeb.AdminLeadsLive do
                 <span :if={!l.phone && l.email}>{l.email}</span>
               </td>
               <td class="px-4 py-3 text-gray-700">{format_time(l.inserted_at)}</td>
-              <td class="px-4 py-3 text-gray-700 font-mono text-xs">{if l.source == "restaurant_request", do: "zip #{l.data["zip"]}", else: l.data["page"] || "—"}</td>
+              <td class="px-4 py-3 text-gray-700 font-mono text-xs" title={l.data["address"]}>{source_detail(l)}</td>
               <td class="px-4 py-3 text-gray-700">{l.kind} · {l.source}</td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-3">
@@ -249,4 +249,12 @@ defmodule UdoWeb.AdminLeadsLive do
   defp ordinal(n), do: "#{n}th"
 
   defp format_time(dt), do: Calendar.strftime(dt, "%b %-d, %Y, %I:%M %p") <> " UTC"
+
+  # "Source page" column. Store claims show the business and role (the address on hover).
+  defp source_detail(%{source: "restaurant_request", data: data}), do: "zip #{data["zip"]}"
+
+  defp source_detail(%{source: "store_claim", data: data}),
+    do: Enum.join(Enum.reject([data["business"], data["role"]], &(&1 in [nil, ""])), " · ")
+
+  defp source_detail(%{data: data}), do: data["page"] || "—"
 end

@@ -235,4 +235,55 @@ defmodule Udo.LeadsTest do
       assert length(rest) == 2
     end
   end
+
+  describe "claim_store/1" do
+    defp claim(overrides \\ %{}) do
+      Map.merge(
+        %{
+          name: "Maria Lopez",
+          phone: "202-555-0100",
+          email: "maria@tacos.com",
+          business: "Maria's Tacos",
+          address: "1 Main St, Washington, DC 20001",
+          role: "Owner",
+          ref: "",
+          place: nil,
+          ip: "5.6.7.8"
+        },
+        overrides
+      )
+      |> Leads.claim_store()
+    end
+
+    test "saves a restaurant lead tagged store_claim, with the business details" do
+      assert {:ok, lead} = claim()
+
+      assert %{source: "store_claim", kind: "restaurant", name: "Maria Lopez", phone: "2025550100"} = lead
+      assert lead.email == "maria@tacos.com"
+
+      assert lead.data == %{
+               "business" => "Maria's Tacos",
+               "address" => "1 Main St, Washington, DC 20001",
+               "role" => "Owner",
+               "page" => "/storeclaim"
+             }
+    end
+
+    test "a picked Google suggestion adds its map point" do
+      place = %{lat: 38.9, lng: -77.0, city: "Washington", zip: "20001", formatted: "x", place_id: "abc"}
+      assert {:ok, lead} = claim(%{place: place, ref: "jay1"})
+
+      assert %{"lat" => 38.9, "lng" => -77.0, "city" => "Washington", "zip" => "20001", "place_id" => "abc", "ref" => "jay1"} =
+               lead.data
+    end
+
+    test "more than 3 from one IP are limited, counted apart from the other forms" do
+      for _ <- 1..3, do: assert({:ok, _} = claim())
+      assert {:error, :limited} = claim()
+      assert Repo.aggregate(Lead, :count) == 3
+
+      assert Leads.hit_ip("5.6.7.8") == :ok
+      assert Leads.hit_ip("5.6.7.8", :restaurant_request) == :ok
+    end
+  end
 end
