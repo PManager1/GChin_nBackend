@@ -117,7 +117,7 @@ defmodule UdoWeb.HomeLiveTest do
 
     assert has_element?(view, ~s|#share-post-1[phx-hook][data-text*="#{host}"]|)
     refute has_element?(view, "#share-post-2")
-    assert has_element?(view, "#share-post-1", "Acme charges $1 flat.")
+    assert has_element?(view, "#share-post-1 textarea[data-text-input]", "Acme charges $1 flat.")
 
     x_text = URI.encode_query(%{"text" => "Tired of paying $5 service fees? Acme charges $1 flat. Same food, no markups. #{host} #MakeTheShift"})
     assert has_element?(view, ~s|#share-post-1 a[href="https://twitter.com/intent/tweet?#{x_text}"]|)

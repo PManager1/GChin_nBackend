@@ -222,13 +222,18 @@ defmodule UdoWeb.OwnerLive do
           <section class="py-14 border-t border-o-line">
             <div class="max-w-2xl">
               <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Who's behind this</p>
-              <p class="font-o-display text-2xl sm:text-3xl leading-snug font-medium">"We're a small team with no investors telling us to raise your fees. {@company} was started by a U.S. Army veteran worked inside the major delivery apps & saw firsthand how corporate greed drives every decision .
+              <p class="font-o-display text-2xl sm:text-3xl leading-snug font-medium">" 
+              No investors. No fee hikes. <br/><br/>
+              
+               {@company} was founded by a U.S. Army veteran who worked inside the major delivery apps and saw corporate greed drive every decision. Margins in this industry are razor-thin, but helping new restaurant entrepreneurs and hardworking drivers is worth it. We love this work.
 
-            <br/><br/>
-              We know the margins are razor-thin in this industry, but making life better for new restaurant owners and hardworking drivers is worth it. Plus, we love helping others, so it hardly feels like work.
+                    
 
                 <br/><br/>
-            Founding restaurants get the founder’s direct cell. No gatekeepers. Let’s not waste time."</p>
+            Founding restaurants get the founder’s direct cell. No gatekeepers. No wasted time.
+            <br/><br/>
+            Lets get started ?
+            "</p>
               <p class="mt-4 text-o-muted">The {@company} team</p>
             </div>
           </section>

@@ -58,7 +58,7 @@ defmodule UdoWeb.HomeLive do
   # Ready-made posts for "Help spread the word". Name and domain come from the site settings.
   defp share_posts(company, domain) do
     [
-      "Tired of paying $5 service fees? #{company} charges $1 flat. Same food, no markups. #{domain} #MakeTheShift"
+      "Tired of paying high service fees? #{company} charges $1 flat. Same food, no markups.  #MakeTheShift"
     ]
   end
 
@@ -505,12 +505,19 @@ defmodule UdoWeb.HomeLive do
                       data-text={post}
                       class="share-post rounded-2xl border border-o-line bg-o-surface p-5"
                     >
-                      <p class="text-[17px] leading-[1.7]">{post}</p>
+                      <label for={"share-text-#{i}"} class="text-sm text-o-muted">Edit it to make it yours, then share.</label>
+                      <textarea
+                        id={"share-text-#{i}"}
+                        data-text-input
+                        rows="3"
+                        maxlength="280"
+                        class="mt-2 block w-full resize-none rounded-xl border border-o-line bg-o-bg p-3 text-[17px] leading-[1.7] text-o-ink focus:border-o-accent focus:ring-0"
+                      >{post}</textarea>
                       <div class="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
                         <button type="button" data-share class="cursor-pointer hidden rounded-full bg-o-accent text-o-accentfg px-4 py-2">Share</button>
                         <button type="button" data-copy class="cursor-pointer rounded-full border border-o-line px-4 py-2">Copy</button>
                         <a href={"https://twitter.com/intent/tweet?" <> URI.encode_query(%{"text" => post})} target="_blank" rel="noopener noreferrer"
-                          class="cursor-pointer rounded-full border border-o-line px-4 py-2">X</a>
+                          data-x class="cursor-pointer rounded-full border border-o-line px-4 py-2">X</a>
                         <a href={"https://www.facebook.com/sharer/sharer.php?" <> URI.encode_query(%{"u" => @site_url})} target="_blank" rel="noopener noreferrer"
                           data-copy-first="Text copied, paste it in" class="cursor-pointer rounded-full border border-o-line px-4 py-2">Facebook</a>
                         <a href="https://www.tiktok.com/upload" target="_blank" rel="noopener noreferrer"
@@ -615,10 +622,18 @@ defmodule UdoWeb.HomeLive do
     <script :type={Phoenix.LiveView.ColocatedHook} name=".SharePost">
       export default {
         mounted() {
-          // One post card: Share (phone share menu, only where the browser has one), Copy,
-          // and Facebook / TikTok links that copy the text first (they can't be pre-filled).
-          const el = this.el, text = el.dataset.text;
-          const copy = () => navigator.clipboard ? navigator.clipboard.writeText(text).then(() => true, () => false) : Promise.resolve(false);
+          // One post card: an editable text box, Share (phone share menu, only where the browser has one),
+          // Copy, X, and Facebook / TikTok links that copy the text first (they can't be pre-filled).
+          // Every button uses what is in the box right now, so the customer's edits are what goes out.
+          const el = this.el, input = el.querySelector('[data-text-input]'), x = el.querySelector('[data-x]');
+          const text = () => input.value.trim() || el.dataset.text;
+          const grow = () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; };
+          input.addEventListener('input', () => {
+            grow();
+            x.href = 'https://twitter.com/intent/tweet?' + new URLSearchParams({ text: text() });
+          });
+          grow();
+          const copy = () => navigator.clipboard ? navigator.clipboard.writeText(text()).then(() => true, () => false) : Promise.resolve(false);
           const flash = (btn, msg) => {
             btn.dataset.label = btn.dataset.label || btn.textContent;
             btn.textContent = msg;
@@ -628,7 +643,7 @@ defmodule UdoWeb.HomeLive do
           const share = el.querySelector('[data-share]');
           if (navigator.share) {
             share.classList.remove('hidden');
-            share.addEventListener('click', () => navigator.share({ text }).catch(() => {}));
+            share.addEventListener('click', () => navigator.share({ text: text() }).catch(() => {}));
           }
           const copyBtn = el.querySelector('[data-copy]');
           copyBtn.addEventListener('click', () => copy().then(ok => flash(copyBtn, ok ? 'Copied' : 'Copy failed')));
