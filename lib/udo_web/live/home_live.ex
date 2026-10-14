@@ -58,9 +58,7 @@ defmodule UdoWeb.HomeLive do
   # Ready-made posts for "Help spread the word". Name and domain come from the site settings.
   defp share_posts(company, domain) do
     [
-      "Just ordered on #{company}. The restaurant pays 0% commission, and my driver keeps 100% of the delivery fee and tip. Make the shift. #{domain} #MakeTheShift",
-      "Tired of paying $5 service fees? #{company} charges $1 flat. Same food, no markups. #{domain} #MakeTheShift",
-      "Pay the driver, not the billionaires. I made the shift to #{company}. #{domain} #MakeTheShift"
+      "Tired of paying $5 service fees? #{company} charges $1 flat. Same food, no markups. #{domain} #MakeTheShift"
     ]
   end
 

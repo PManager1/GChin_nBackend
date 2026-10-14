@@ -110,15 +110,16 @@ defmodule UdoWeb.HomeLiveTest do
     assert html =~ "posting how much they saved by making the shift to"
   end
 
-  test "three share posts, with the company name, site address and a pre-filled X link", %{conn: conn} do
+  test "one share post, with the company name, site address and a pre-filled X link", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"company_name" => "Acme"})
     {:ok, view, _html} = live(conn, ~p"/")
     host = UdoWeb.Endpoint.host()
 
-    for i <- 1..3, do: assert(has_element?(view, ~s|#share-post-#{i}[phx-hook][data-text*="#{host}"]|))
-    assert has_element?(view, "#share-post-3", "I made the shift to Acme.")
+    assert has_element?(view, ~s|#share-post-1[phx-hook][data-text*="#{host}"]|)
+    refute has_element?(view, "#share-post-2")
+    assert has_element?(view, "#share-post-1", "Acme charges $1 flat.")
 
-    x_text = URI.encode_query(%{"text" => "Pay the driver, not the billionaires. I made the shift to Acme. #{host} #MakeTheShift"})
-    assert has_element?(view, ~s|#share-post-3 a[href="https://twitter.com/intent/tweet?#{x_text}"]|)
+    x_text = URI.encode_query(%{"text" => "Tired of paying $5 service fees? Acme charges $1 flat. Same food, no markups. #{host} #MakeTheShift"})
+    assert has_element?(view, ~s|#share-post-1 a[href="https://twitter.com/intent/tweet?#{x_text}"]|)
   end
 end
