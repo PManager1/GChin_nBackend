@@ -306,7 +306,7 @@ defmodule UdoWeb.AvailabilityLive do
             <%= if MapSet.size(@selected) > 0 do %>
               <span class="rounded-full bg-orange-100 px-3 py-1 text-sm font-semibold text-orange-700">{MapSet.size(@selected)} selected</span>
             <% end %>
-            <button phx-click="save" disabled={@saving || @loading} class="cursor-pointer rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50">
+            <button phx-click="save" disabled={@saving || @loading} class="cursor-pointer disabled:cursor-not-allowed rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50">
               {if @saving, do: "Saving...", else: "Save"}
             </button>
           </div>
