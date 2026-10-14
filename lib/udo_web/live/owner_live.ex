@@ -153,7 +153,7 @@ defmodule UdoWeb.OwnerLive do
               <form id="lookup" class="flex flex-col gap-2">
                 <label for="zip" class="font-semibold">Check founding seats near you</label>
                 <div class="flex gap-2">
-                  <input id="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="Zip code"
+                  <input id="zip" maxlength="10" autocomplete="postal-code" placeholder="Zip or postal code"
                     class="min-w-0 flex-1 rounded-full border border-o-line bg-o-bg px-4 py-3 font-o-mono tnum focus:outline-none focus:border-o-accent">
                   <button class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-5 font-semibold">Check</button>
                 </div>
@@ -344,9 +344,11 @@ defmodule UdoWeb.OwnerLive do
           const isOpen = zip => /^\d{5}$/.test(zip) && openPrefixes.includes(zip.slice(0, 3));
           const input = 'mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5';
 
-          // Zip boxes take digits only, 5 at most (also covers pasted text).
+          // Lookup box takes any US, Canada or Europe code (letters, digits, space, dash, max 10).
+          // The claim form is US-only, so its box takes 5 digits. Also covers pasted text.
           root.addEventListener('input', e => {
-            if (e.target.id === 'zip' || e.target.id === 'cZip') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5);
+            if (e.target.id === 'zip') e.target.value = e.target.value.replace(/[^A-Za-z0-9 -]/g, '').slice(0, 10);
+            if (e.target.id === 'cZip') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5);
           });
 
           // ---- Seat lookup: open area → claim form, anywhere else → waitlist ----
@@ -355,7 +357,7 @@ defmodule UdoWeb.OwnerLive do
           function show(zip) {
             const out = $('#result');
             if (!zip) {
-              out.innerHTML = `<p class="text-o-hot text-sm">Enter your zip code.</p>`; return;
+              out.innerHTML = `<p class="text-o-hot text-sm">Enter your zip or postal code.</p>`; return;
             }
             if (isOpen(zip)) {
               out.innerHTML = `

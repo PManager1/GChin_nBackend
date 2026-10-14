@@ -377,4 +377,20 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
       assert %{"error" => "rate_limited"} = conn |> authed(worker) |> post(path, %{}) |> json_response(429)
     end
   end
+
+  describe "going online links a driver card scan" do
+    test "a provider who scanned a restaurant's card is linked to it when they go online", %{conn: conn} do
+      owner = user!()
+      digits = "202" <> (System.unique_integer([:positive]) |> rem(10_000_000) |> Integer.to_string() |> String.pad_leading(7, "0"))
+      driver = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: "+1" <> digits})
+      Repo.insert!(%Udo.Admin.AdminProfile{id: driver.id, is_provider: true})
+
+      Repo.insert!(%Udo.Lead{source: "driver_ref", kind: "driver", name: "Sam", phone: digits, data: %{"ref_code" => owner.referral_code}})
+
+      assert %{"is_online" => true} =
+               conn |> authed(driver) |> post(~p"/api/v1/worker/online", %{is_online: true}) |> json_response(200)
+
+      assert Repo.get_by(Udo.Referrals.Referral, referred_id: driver.id).referrer_id == owner.id
+    end
+  end
 end

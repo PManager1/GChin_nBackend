@@ -5,7 +5,8 @@ defmodule UdoWeb.AdminLeadsLive do
   # requests and "Request a restaurant" (home page) so far. Call them (tap the phone), then
   # check them off. "Most requested restaurants" counts the restaurant requests.
   # Open leads first, newest first; done ones dimmed below. Filters live in the URL,
-  # so /a/leads?kind=restaurant can be bookmarked.
+  # so /a/leads?kind=restaurant can be bookmarked. Seat claims get "Confirm store" (after the
+  # call: city and state, then name and zip lock) and, if needed, "Link to account".
 
   alias Udo.Leads
 
@@ -20,7 +21,9 @@ defmodule UdoWeb.AdminLeadsLive do
        page_title: "Leads · Admin",
        limit: @page_size,
        kinds: Udo.Lead.kinds(),
-       sources: Leads.sources()
+       sources: Leads.sources(),
+       confirming: nil,
+       confirm_error: nil
      ), layout: {UdoWeb.Layouts, :admin}}
   end
 
@@ -63,6 +66,41 @@ defmodule UdoWeb.AdminLeadsLive do
 
         _ ->
           load(socket)
+      end
+    end)
+  end
+
+  def handle_event("confirm_open", %{"id" => id}, socket) do
+    lead = Enum.find(socket.assigns.open ++ socket.assigns.done, &(&1.id == id))
+    {:noreply, assign(socket, confirming: lead, confirm_error: nil)}
+  end
+
+  def handle_event("confirm_cancel", _params, socket),
+    do: {:noreply, assign(socket, confirming: nil, confirm_error: nil)}
+
+  def handle_event("confirm_seat", params, socket) do
+    admin_only(socket, fn admin ->
+      case Leads.confirm_seat(socket.assigns.confirming.id, admin.id, params) do
+        {:ok, lead} ->
+          msg = if lead.data["user_id"], do: "Store confirmed and linked to their account.", else: "Store confirmed. It links when they log in."
+          socket |> assign(confirming: nil) |> load() |> put_flash(:info, msg)
+
+        {:error, :invalid, message} ->
+          assign(socket, confirm_error: message)
+
+        {:error, _} ->
+          socket |> assign(confirming: nil) |> load() |> put_flash(:error, "Lead not found.")
+      end
+    end)
+  end
+
+  def handle_event("link_seat", %{"id" => id}, socket) do
+    admin_only(socket, fn _admin ->
+      case Leads.link_seat_by_phone(id) do
+        {:ok, _} -> socket |> load() |> put_flash(:info, "Linked to their account.")
+        {:error, :no_account} -> put_flash(socket, :error, "No account with this phone yet. It links when they log in.")
+        {:error, :linked_to_other} -> put_flash(socket, :error, "This seat is already linked to another account.")
+        {:error, _} -> put_flash(socket, :error, "Couldn't link this seat.")
       end
     end)
   end
@@ -124,6 +162,37 @@ defmodule UdoWeb.AdminLeadsLive do
       <div :if={@done != []} class="mt-8 opacity-60">
         <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-2">Done</h2>
         <.leads_table id="leads-done" leads={@done} repeats={@repeats} empty="" />
+      </div>
+
+      <div
+        :if={@confirming}
+        id="confirm-seat"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+        phx-window-keydown="confirm_cancel"
+        phx-key="escape"
+      >
+        <form
+          id="confirm-seat-form"
+          phx-submit="confirm_seat"
+          class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-seat-title"
+        >
+          <h2 id="confirm-seat-title" class="text-lg font-bold text-gray-900">Confirm {@confirming.data["restaurant"]}</h2>
+          <p class="mt-1 text-sm text-gray-600">
+            Zip {@confirming.data["zip"]}. After this, the name, zip, city and state are locked. The owner can still fix the street and suite.
+          </p>
+          <label class="mt-4 block text-sm font-semibold text-gray-700" for="confirm-city">City</label>
+          <input id="confirm-city" name="city" required maxlength="60" value={Leads.city_for_zip(@confirming.data["zip"])} class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <label class="mt-3 block text-sm font-semibold text-gray-700" for="confirm-state">State</label>
+          <input id="confirm-state" name="state" required maxlength="2" value={Leads.state_for_zip(@confirming.data["zip"])} class="mt-1 w-24 rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase" />
+          <p :if={@confirm_error} id="confirm-error" class="mt-3 text-sm font-semibold text-red-600">{@confirm_error}</p>
+          <div class="mt-5 flex gap-2">
+            <button class="flex-1 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-700" phx-disable-with="Confirming…">Confirm store</button>
+            <button type="button" phx-click="confirm_cancel" class="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+          </div>
+        </form>
       </div>
 
       <button
@@ -194,6 +263,26 @@ defmodule UdoWeb.AdminLeadsLive do
               <td class="px-4 py-3 text-gray-700">{l.kind} · {l.source}</td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-3">
+                  <button
+                    :if={l.source == "seat_claim" && !l.data["confirmed_at"]}
+                    type="button"
+                    phx-click="confirm_open"
+                    phx-value-id={l.id}
+                    data-role="confirm-store"
+                    class="px-3 py-1 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600 whitespace-nowrap"
+                  >
+                    Confirm store
+                  </button>
+                  <button
+                    :if={l.source == "seat_claim" && l.data["confirmed_at"] && !l.data["user_id"]}
+                    type="button"
+                    phx-click="link_seat"
+                    phx-value-id={l.id}
+                    data-role="link-seat"
+                    class="px-3 py-1 rounded-lg text-xs font-semibold border border-orange-500 text-orange-600 hover:bg-orange-50 whitespace-nowrap"
+                  >
+                    Link to account
+                  </button>
                   <%!-- Same as the checkmark: done leads move to the Done section below. --%>
                   <button
                     type="button"
@@ -258,7 +347,7 @@ defmodule UdoWeb.AdminLeadsLive do
     do: join_detail([data["business"], data["role"], data["ref"] && "ref #{data["ref"]}"])
 
   defp source_detail(%{source: "seat_claim", data: data}),
-    do: join_detail([data["restaurant"], data["zip"], data["ref_code"] && "code #{data["ref_code"]}"])
+    do: join_detail([data["restaurant"], data["zip"], data["ref_code"] && "code #{data["ref_code"]}", seat_status(data)])
 
   defp source_detail(%{source: "driver_ref", data: data}),
     do: join_detail([data["ref_code"] && "code #{data["ref_code"]}", data["restaurant"], driver_link_status(data)])
@@ -267,6 +356,11 @@ defmodule UdoWeb.AdminLeadsLive do
     do: join_detail([data["zip"] && "zip #{data["zip"]}", "waitlist"])
 
   defp source_detail(%{data: data}), do: data["page"] || "—"
+
+  # Udo.Leads.confirm_seat/3 and link_seat/2 set these.
+  defp seat_status(%{"confirmed_at" => _, "user_id" => _}), do: "confirmed · linked ✓"
+  defp seat_status(%{"confirmed_at" => _}), do: "confirmed · links when they log in"
+  defp seat_status(_), do: nil
 
   defp join_detail(parts), do: parts |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")
 

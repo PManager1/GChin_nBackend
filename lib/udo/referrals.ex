@@ -190,12 +190,54 @@ defmodule Udo.Referrals do
       if match?(%{postgres: %{code: :unique_violation}}, e), do: {:error, :taken}, else: reraise(e, __STACKTRACE__)
   end
 
-  # The user's own previous code is fine: changing back just swaps the two.
+  # The user's own previous code is fine: changing back just swaps the two. A seat claim's
+  # invite code (data.ref_code) counts too, unless that seat is linked to this user: otherwise
+  # resolve_code/1 would send the restaurant's old invite links to someone else.
   defp taken_by_other?(code, user_id) do
     Repo.exists?(
       from u in User,
         where: (u.referral_code == ^code or u.previous_code == ^code) and u.id != ^user_id
-    )
+    ) or
+      Repo.exists?(
+        from l in Udo.Lead,
+          where:
+            l.source == "seat_claim" and fragment("upper(?->>'ref_code')", l.data) == ^code and
+              (is_nil(fragment("?->>'user_id'", l.data)) or fragment("?->>'user_id'", l.data) != ^user_id)
+      )
+  end
+
+  @doc """
+  Gives a restaurant owner their seat claim's invite code (`data.ref_code`, handed out on
+  /owner) as their own code, so links already sent keep crediting them. Called once, when
+  the seat is linked (Udo.Leads.link_seat/2). The random code moves to `previous_code`.
+  Skips (`{:error, reason}`) when the user's code was already changed by them or an admin
+  (`:custom_code`), they already have referrals under it (`:has_referrals`), or another
+  account owns the code (`:taken`). resolve_code/1 still maps the lead code to them either way.
+  """
+  def adopt_code(%User{} = user, lead_code) do
+    code = lead_code |> to_string() |> String.trim() |> String.upcase()
+
+    Repo.transaction(fn ->
+      Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [code])
+      user = Repo.get!(User, user.id)
+
+      cond do
+        code == "" -> Repo.rollback(:no_code)
+        code == user.referral_code -> user
+        user.previous_code || user.referral_code_changed_at -> Repo.rollback(:custom_code)
+        Repo.exists?(from r in Referral, where: r.referrer_id == ^user.id) -> Repo.rollback(:has_referrals)
+        taken_by_other?(code, user.id) -> Repo.rollback(:taken)
+        true ->
+          from(u in User, where: u.id == ^user.id)
+          |> Repo.update_all(set: [referral_code: code, previous_code: user.referral_code])
+
+          Repo.get!(User, user.id)
+      end
+    end)
+  rescue
+    Ecto.ConstraintError -> {:error, :taken}
+    e in Postgrex.Error ->
+      if match?(%{postgres: %{code: :unique_violation}}, e), do: {:error, :taken}, else: reraise(e, __STACKTRACE__)
   end
 
   defp too_soon?(%User{referral_code_changed_at: nil}), do: false
@@ -215,6 +257,8 @@ defmodule Udo.Referrals do
   has it. Checks, in order: a user's `referral_code`, a user's `previous_code`, then a seat
   claim's `data.ref_code` (its `data.user_id`, set once the seat is confirmed and linked, is
   the owner). Trims and uppercases first, so callers can pass what they got.
+  `restaurant` is only set once Jay has confirmed the seat (`data.confirmed_at`): anyone can
+  type any name on /owner, and /drive shows it to drivers.
   """
   def resolve_code(code) when is_binary(code) do
     case code |> String.trim() |> String.upcase() do
@@ -235,7 +279,10 @@ defmodule Udo.Referrals do
         %{user: user, restaurant: seat_restaurant(user.id)}
 
       lead = seat_lead_by_code(code) ->
-        %{user: get_user(lead.data["user_id"]), restaurant: lead.data["restaurant"]}
+        %{
+          user: get_user(lead.data["user_id"]),
+          restaurant: if(lead.data["confirmed_at"], do: lead.data["restaurant"])
+        }
 
       true ->
         nil
@@ -262,7 +309,9 @@ defmodule Udo.Referrals do
   defp seat_restaurant(user_id) do
     Repo.one(
       from l in Udo.Lead,
-        where: l.source == "seat_claim" and fragment("?->>'user_id'", l.data) == ^user_id,
+        where:
+          l.source == "seat_claim" and fragment("?->>'user_id'", l.data) == ^user_id and
+            not is_nil(fragment("?->>'confirmed_at'", l.data)),
         order_by: [desc: l.inserted_at],
         limit: 1,
         select: fragment("?->>'restaurant'", l.data)

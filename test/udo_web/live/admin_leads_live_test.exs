@@ -152,4 +152,51 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     assert has_element?(view, "#top-requests", "2 requests")
     assert html =~ "zip 20003"
   end
+
+  describe "seat claims" do
+    defp seat!(data \\ %{}) do
+      lead!(%{
+        source: "seat_claim",
+        kind: "restaurant",
+        name: "Lu",
+        phone: "2025550" <> (System.unique_integer([:positive]) |> rem(1000) |> Integer.to_string() |> String.pad_leading(3, "0")),
+        data: Map.merge(%{"restaurant" => "Mama Lu's Kitchen", "zip" => "20002", "ref_code" => "LU-KITCHEN"}, data)
+      })
+    end
+
+    test "Confirm store: city and state prefilled from the zip, then locked", %{conn: conn, admin: admin} do
+      lead = seat!()
+      {:ok, view, _html} = live(conn, ~p"/a/leads")
+
+      view |> element(~s|#lead-#{lead.id} [data-role="confirm-store"]|) |> render_click()
+      assert has_element?(view, ~s|#confirm-city[value="Washington"]|)
+      assert has_element?(view, ~s|#confirm-state[value="DC"]|)
+
+      view |> form("#confirm-seat-form", %{city: " ", state: "DC"}) |> render_submit()
+      assert has_element?(view, "#confirm-error", "Add the city.")
+
+      html = view |> form("#confirm-seat-form", %{city: "Washington", state: "DC"}) |> render_submit()
+      assert html =~ "Store confirmed. It links when they log in."
+      refute has_element?(view, "#confirm-seat")
+      assert has_element?(view, "#lead-#{lead.id}", "confirmed · links when they log in")
+      refute has_element?(view, ~s|#lead-#{lead.id} [data-role="confirm-store"]|)
+
+      data = Repo.reload!(lead).data
+      assert {data["city"], data["state"], data["confirmed_by"]} == {"Washington", "DC", admin.id}
+    end
+
+    test "Link to account: only confirmed, unlinked seats; says when there's no account yet", %{conn: conn} do
+      lead = seat!(%{"confirmed_at" => "2026-10-14T12:00:00Z", "city" => "Washington", "state" => "DC"})
+      {:ok, view, _html} = live(conn, ~p"/a/leads")
+
+      html = view |> element(~s|#lead-#{lead.id} [data-role="link-seat"]|) |> render_click()
+      assert html =~ "No account with this phone yet"
+
+      owner = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: "+1" <> lead.phone})
+      html = view |> element(~s|#lead-#{lead.id} [data-role="link-seat"]|) |> render_click()
+      assert html =~ "Linked to their account."
+      assert has_element?(view, "#lead-#{lead.id}", "confirmed · linked ✓")
+      assert Repo.reload!(lead).data["user_id"] == owner.id
+    end
+  end
 end

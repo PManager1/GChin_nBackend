@@ -22,15 +22,29 @@ defmodule UdoWeb.PageController do
     |> redirect(to: "/claimstore" <> query)
   end
 
-  # GET /merchant/card.pdf: the driver card print sheet (UdoWeb.MerchantLive.card_pdf/0).
-  # Sample store for now. With real data, build it from the signed-in merchant's own code
-  # only, never a ?code= in the URL, so nobody can download someone else's card.
+  # GET /merchant/card.pdf: the driver card print sheet (UdoWeb.MerchantLive.card_pdf/2).
+  # Same store as /merchant shows (UdoWeb.MerchantLive.merchant/1): the signed-in owner's own
+  # seat and code, or the sample store. Never a ?code= in the URL, so nobody can download
+  # someone else's card. A real seat gets no card until Jay confirms it.
   def merchant_card(conn, _params) do
-    conn
-    |> put_resp_header("cache-control", "private, no-store")
-    |> send_download({:binary, UdoWeb.MerchantLive.card_pdf()},
-      filename: "driver-card-K7P2.pdf",
-      content_type: "application/pdf"
-    )
+    user =
+      case get_session(conn, "user_token") do
+        nil -> nil
+        token -> Udo.Auth.get_user_by_session_token(token)
+      end
+
+    m = UdoWeb.MerchantLive.merchant(user)
+    conn = put_resp_header(conn, "cache-control", "private, no-store")
+
+    if m.cards? do
+      send_download(conn, {:binary, UdoWeb.MerchantLive.card_pdf(m.store.name, m.code)},
+        filename: "driver-card-#{m.code}.pdf",
+        content_type: "application/pdf"
+      )
+    else
+      conn
+      |> put_resp_content_type("text/plain")
+      |> send_resp(:forbidden, "Your driver card unlocks once Jay confirms your store.")
+    end
   end
 end

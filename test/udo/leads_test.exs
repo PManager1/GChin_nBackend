@@ -378,4 +378,224 @@ defmodule Udo.LeadsTest do
       assert {:error, :limited} = wait()
     end
   end
+
+  describe "driver_ref/1 (/drive)" do
+    test "saves the driver with the code, the restaurant and the texts consent" do
+      code = Udo.Referrals.generate_code()
+
+      Repo.insert!(%Lead{
+        source: "seat_claim",
+        kind: "restaurant",
+        name: "Ben",
+        phone: "2025550100",
+        data: %{"restaurant" => "Ben's Pho House", "ref_code" => code, "confirmed_at" => "2026-10-14T12:00:00Z"}
+      })
+
+      assert {:ok, lead} = Leads.driver_ref(%{name: " Sam ", phone: "(202) 555-0199", code: String.downcase(code), ip: "1.2.3.4"})
+      assert {lead.source, lead.kind, lead.name, lead.phone} == {"driver_ref", "driver", "Sam", "2025550199"}
+      assert %{"ref_code" => ^code, "restaurant" => "Ben's Pho House", "page" => "/drive", "consent" => true} = lead.data
+      assert {:ok, _, _} = DateTime.from_iso8601(lead.data["consent_at"])
+    end
+
+    test "an unconfirmed seat's name isn't saved (Jay hasn't checked it)" do
+      code = Udo.Referrals.generate_code()
+      Repo.insert!(%Lead{source: "seat_claim", kind: "restaurant", name: "Ben", phone: "2025550100", data: %{"restaurant" => "Fake Name", "ref_code" => code}})
+
+      assert {:ok, lead} = Leads.driver_ref(%{name: "Sam", phone: "2025550196", code: code})
+      assert lead.data["ref_code"] == code
+      refute Map.has_key?(lead.data, "restaurant")
+    end
+
+    test "an unknown code still saves, without a restaurant" do
+      assert {:ok, lead} = Leads.driver_ref(%{name: "Sam", phone: "2025550198", code: "NOPE-NOT-A-CODE"})
+      refute Map.has_key?(lead.data, "restaurant")
+    end
+
+    test "name and a 10-digit phone are required" do
+      assert {:error, :invalid, "Please add your first name."} = Leads.driver_ref(%{name: " ", phone: "2025550197"})
+      assert {:error, :invalid, "Please enter a 10-digit mobile number."} = Leads.driver_ref(%{name: "Sam", phone: "555"})
+    end
+
+    test "3 per IP per 10 minutes" do
+      for i <- 1..3, do: assert({:ok, _} = Leads.driver_ref(%{name: "Sam", phone: "202555010#{i}", ip: "9.9.9.9"}))
+      assert {:error, :limited} = Leads.driver_ref(%{name: "Sam", phone: "2025550109", ip: "9.9.9.9"})
+    end
+  end
+
+  # ── Seat confirmation and the owner's account ──
+
+  defp digits, do: "202" <> (System.unique_integer([:positive]) |> rem(10_000_000) |> Integer.to_string() |> String.pad_leading(7, "0"))
+
+  defp account!(digits), do: Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: "+1" <> digits})
+
+  defp seat!(phone, data \\ %{}) do
+    Repo.insert!(%Lead{
+      source: "seat_claim",
+      kind: "restaurant",
+      name: "Ben",
+      phone: phone,
+      data: Map.merge(%{"restaurant" => "Ben's Pho House", "zip" => "20002", "ref_code" => Udo.Referrals.generate_code()}, data)
+    })
+  end
+
+  defp confirmed!(phone, data \\ %{}),
+    do: seat!(phone, Map.merge(%{"confirmed_at" => "2026-10-14T12:00:00Z", "city" => "Washington", "state" => "DC"}, data))
+
+  @place %{"city" => "Washington", "state" => "dc"}
+
+  describe "state_for_zip/1 and city_for_zip/1" do
+    test "open areas" do
+      assert {Leads.state_for_zip("20002"), Leads.city_for_zip("20002")} == {"DC", "Washington"}
+      assert {Leads.state_for_zip("20740"), Leads.city_for_zip("20740")} == {"MD", ""}
+      assert {Leads.state_for_zip("22201"), Leads.city_for_zip("22201")} == {"VA", ""}
+      assert Leads.state_for_zip("10001") == nil
+    end
+  end
+
+  describe "confirm_seat/3" do
+    test "no account yet: confirmed, city and state saved, not linked" do
+      lead = seat!(digits())
+      admin_id = Ecto.UUID.generate()
+
+      assert {:ok, lead} = Leads.confirm_seat(lead.id, admin_id, @place)
+      assert %{"city" => "Washington", "state" => "DC", "confirmed_by" => ^admin_id} = lead.data
+      assert {:ok, _, _} = DateTime.from_iso8601(lead.data["confirmed_at"])
+      refute Map.has_key?(lead.data, "user_id")
+    end
+
+    test "an account with that phone: linked now, and it takes the seat's code" do
+      phone = digits()
+      owner = account!(phone)
+      lead = seat!(phone)
+
+      assert {:ok, lead} = Leads.confirm_seat(lead.id, Ecto.UUID.generate(), @place)
+      assert lead.data["user_id"] == owner.id
+      assert Repo.reload!(owner).referral_code == lead.data["ref_code"]
+    end
+
+    test "drivers who scanned the card before are credited" do
+      phone = digits()
+      lead = seat!(phone)
+      driver_phone = digits()
+      driver = account!(driver_phone)
+      Repo.insert!(%Lead{source: "driver_ref", kind: "driver", name: "Sam", phone: driver_phone, data: %{"ref_code" => lead.data["ref_code"]}})
+      assert Udo.Referrals.attach_driver_ref(driver.id) == {:ok, "pending_owner"}
+
+      owner = account!(phone)
+      assert {:ok, _} = Leads.confirm_seat(lead.id, Ecto.UUID.generate(), @place)
+      assert Repo.get_by!(Udo.Referrals.Referral, referred_id: driver.id).referrer_id == owner.id
+    end
+
+    test "city and a 2-letter state are required; only once; only seat claims" do
+      lead = seat!(digits())
+      assert {:error, :invalid, "Add the city."} = Leads.confirm_seat(lead.id, nil, %{"city" => " ", "state" => "DC"})
+      assert {:error, :invalid, "State is two letters, like DC."} = Leads.confirm_seat(lead.id, nil, %{"city" => "Washington", "state" => "D"})
+
+      assert {:ok, _} = Leads.confirm_seat(lead.id, nil, @place)
+      assert {:error, :invalid, "This seat is already confirmed."} = Leads.confirm_seat(lead.id, nil, @place)
+
+      other = Repo.insert!(%Lead{source: "talk_to_jay", kind: "other", name: "Sam", data: %{}})
+      assert Leads.confirm_seat(other.id, nil, @place) == {:error, :not_found}
+      assert Leads.confirm_seat("nope", nil, @place) == {:error, :not_found}
+    end
+  end
+
+  describe "seat_for_user/1" do
+    test "one confirmed claim with their phone: linked at login" do
+      phone = digits()
+      lead = confirmed!(phone)
+      owner = account!(phone)
+
+      assert {:owner, linked} = Leads.seat_for_user(owner)
+      assert linked.id == lead.id and linked.data["user_id"] == owner.id
+      # Next time it's found by the link.
+      assert {:owner, %Lead{id: id}} = Leads.seat_for_user(owner)
+      assert id == lead.id
+    end
+
+    test "two confirmed claims with one phone: nothing is picked" do
+      phone = digits()
+      confirmed!(phone)
+      confirmed!(phone)
+      assert Leads.seat_for_user(account!(phone)) == nil
+    end
+
+    test "one unconfirmed claim: view only, not linked" do
+      phone = digits()
+      lead = seat!(phone)
+      assert {:view, %Lead{id: id}} = Leads.seat_for_user(account!(phone))
+      assert id == lead.id
+      refute Map.has_key?(Repo.reload!(lead).data, "user_id")
+    end
+
+    test "no claim, or nobody logged in" do
+      assert Leads.seat_for_user(account!(digits())) == nil
+      assert Leads.seat_for_user(nil) == nil
+    end
+  end
+
+  describe "update_seat/3" do
+    setup do
+      phone = digits()
+      owner = account!(phone)
+      {:ok, lead} = Leads.confirm_seat(seat!(phone).id, nil, @place)
+      %{owner: owner, lead: lead}
+    end
+
+    test "street and suite saved; zip, city, state, code and name untouched", %{owner: owner, lead: lead} do
+      attrs = %{"street" => " 412 H St NE ", "suite" => "Unit 2", "restaurant" => "Other Place", "zip" => "20009", "ref_code" => "X"}
+      assert {:ok, saved} = Leads.update_seat(lead, owner, attrs)
+
+      assert %{"street" => "412 H St NE", "suite" => "Unit 2", "restaurant" => "Ben's Pho House", "zip" => "20002"} = saved.data
+      assert saved.data["ref_code"] == lead.data["ref_code"]
+      assert Leads.seat_address(saved.data) == "412 H St NE, Unit 2 · Washington, DC 20002"
+
+      # A blank suite is removed.
+      assert {:ok, saved} = Leads.update_seat(saved, owner, %{"street" => "412 H St NE", "suite" => ""})
+      refute Map.has_key?(saved.data, "suite")
+    end
+
+    test "a street that ends in a zip is rejected", %{owner: owner, lead: lead} do
+      assert {:error, :invalid, "Leave out the city, state and zip. They come from your seat."} =
+               Leads.update_seat(lead, owner, %{"street" => "412 H St NE, Washington DC 20009"})
+
+      # A 5-digit house number is fine.
+      assert {:ok, _} = Leads.update_seat(lead, owner, %{"street" => "12345 Georgia Ave NW"})
+    end
+
+    test "only the linked owner", %{lead: lead} do
+      assert Leads.update_seat(lead, account!(digits()), %{"street" => "1 Main St"}) == {:error, :not_owner}
+    end
+
+    test "the name can change before confirmation" do
+      phone = digits()
+      owner = account!(phone)
+      lead = seat!(phone, %{"user_id" => owner.id})
+
+      assert {:ok, saved} = Leads.update_seat(lead, owner, %{"restaurant" => " Ben's Noodles ", "street" => ""})
+      assert saved.data["restaurant"] == "Ben's Noodles"
+      assert {:error, :invalid, "Add your restaurant's name."} = Leads.update_seat(saved, owner, %{"restaurant" => " "})
+    end
+  end
+
+  describe "link_seat_by_phone/1 (/a/leads)" do
+    test "links a confirmed seat to the account with its phone" do
+      phone = digits()
+      lead = confirmed!(phone)
+      assert Leads.link_seat_by_phone(lead.id) == {:error, :no_account}
+
+      owner = account!(phone)
+      assert {:ok, linked} = Leads.link_seat_by_phone(lead.id)
+      assert linked.data["user_id"] == owner.id
+    end
+
+    test "never an unconfirmed seat, or one linked to someone else" do
+      phone = digits()
+      account!(phone)
+      assert Leads.link_seat_by_phone(seat!(phone).id) == {:error, :not_confirmed}
+
+      other = account!(digits())
+      assert Leads.link_seat_by_phone(confirmed!(phone, %{"user_id" => other.id}).id) == {:error, :linked_to_other}
+    end
+  end
 end

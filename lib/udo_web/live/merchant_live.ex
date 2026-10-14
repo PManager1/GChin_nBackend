@@ -2,7 +2,11 @@ defmodule UdoWeb.MerchantLive do
   use UdoWeb, :live_view
 
   # Merchant home for a restaurant that claimed a founding seat (copied from testPages/merchant-home.html).
-  # Still a mockup: the store, savings, restaurants and drivers below are sample data, and the page says so.
+  # The store card is real for a logged-in owner (their seat claim, Udo.Leads.seat_for_user/1, and
+  # their code); everyone else sees the sample store. Savings, restaurants and drivers are still
+  # sample data, and the page says so. "Edit store details" (owner only) fixes the street and suite,
+  # and the name until Jay confirms. The code is read-only (it's printed on cards; Jay changes it on
+  # /a/refer). The driver card, PDF and invite link only show once Jay has confirmed the seat.
   # The preview switches, menu import and driver reminders are LiveView events. Copy buttons and the
   # menu file picker run in the browser (.MerchantPage hook). The driver card QR is real (EQRCode) and
   # points at /d/CODE on the live site; "Card (PDF)" downloads it as a print sheet (card_pdf/0).
@@ -26,7 +30,7 @@ defmodule UdoWeb.MerchantLive do
     %{name: "Ade B.", app: :invited, deliveries: nil},
     %{name: "Chris W.", app: :invited, deliveries: nil}
   ]
-  @store %{name: "Ben's Pho House", address: "412 H St NE, Washington, DC 20002"}
+  @store %{name: "Ben's Pho House", address: "412 H St NE, Washington, DC 20002", zip: "20002"}
   @code "K7P2"
   # Printed cards say BigShift, not Udo.SiteVariables.company_name() (its default is "U-DO"):
   # a card stays on a counter for months, so it can't follow a site setting.
@@ -50,12 +54,56 @@ defmodule UdoWeb.MerchantLive do
        savings: savings(@saved, @delivered),
        restaurants: @restaurants,
        drivers: @drivers,
-       store: @store,
-       code: @code,
-       driver_url: driver_url(@code),
-       qr_svg: qr_svg(driver_url(@code)),
-       invite_url: public_url() <> "/claimstore?ref=" <> @code
-     ), layout: {UdoWeb.Layouts, :app}}
+       editing: false,
+       store_error: nil
+     )
+     |> assign_merchant(merchant(socket.assigns[:current_user])), layout: {UdoWeb.Layouts, :app}}
+  end
+
+  @doc """
+  What /merchant and its PDF show: the user's seat (`mode` :owner, or :view for one unconfirmed
+  claim with their phone) or the sample store (`mode` :sample, also when logged out). `cards?`:
+  the driver card, PDF and invite link can show; for a real seat only once Jay confirmed it, so
+  every printed code is final.
+  """
+  def merchant(user) do
+    user = user && Udo.Referrals.ensure_code(user)
+
+    case user && Udo.Leads.seat_for_user(user) do
+      {mode, lead} ->
+        # Linking can give the owner their seat's code (Udo.Referrals.adopt_code/2), so reload.
+        user = Udo.Repo.get!(Udo.Accounts.User, user.id)
+        confirmed? = lead.data["confirmed_at"] != nil
+
+        %{
+          mode: mode,
+          lead: lead,
+          confirmed?: confirmed?,
+          cards?: mode == :owner and confirmed?,
+          store: store_from(lead),
+          code: user.referral_code
+        }
+
+      nil ->
+        %{mode: :sample, lead: nil, confirmed?: false, cards?: true, store: @store, code: @code}
+    end
+  end
+
+  defp store_from(lead),
+    do: %{name: lead.data["restaurant"], address: Udo.Leads.seat_address(lead.data), zip: lead.data["zip"]}
+
+  defp assign_merchant(socket, m) do
+    assign(socket,
+      mode: m.mode,
+      seat: m.lead,
+      confirmed?: m.confirmed?,
+      cards?: m.cards?,
+      store: m.store,
+      code: m.code,
+      driver_url: driver_url(m.code),
+      qr_svg: qr_svg(driver_url(m.code)),
+      invite_url: public_url() <> "/claimstore?ref=" <> m.code
+    )
   end
 
   # ---- Savings: same math as /howitworks (20/day, $30, 30% -> $4,763/mo) ----
@@ -105,9 +153,9 @@ defmodule UdoWeb.MerchantLive do
   @qr_box 255
   @green {0.118, 0.431, 0.278}
 
-  @doc "The driver card print sheet (PDF binary) for the sample store."
-  def card_pdf(code \\ @code) do
-    card = card_ops(@store.name, code)
+  @doc "The driver card print sheet (PDF binary). Defaults to the sample store."
+  def card_pdf(store_name \\ @store.name, code \\ @code) do
+    card = card_ops(store_name, code)
     y = (@page_h - @card_h) / 2
     left = (@page_w - 2 * @card_w) / 2
 
@@ -272,6 +320,35 @@ defmodule UdoWeb.MerchantLive do
   def handle_event("remind", %{"name" => name}, socket),
     do: {:noreply, update(socket, :reminded, &MapSet.put(&1, name))}
 
+  # ---- Edit store details (owner of a linked seat only) ----
+
+  def handle_event("edit_store", _params, %{assigns: %{mode: :owner}} = socket),
+    do: {:noreply, assign(socket, editing: true, store_error: nil)}
+
+  def handle_event("edit_store", _params, socket), do: {:noreply, socket}
+
+  def handle_event("cancel_edit", _params, socket),
+    do: {:noreply, assign(socket, editing: false, store_error: nil)}
+
+  def handle_event("save_store", params, %{assigns: %{mode: :owner, seat: seat, current_user: user}} = socket) do
+    case Udo.Leads.update_seat(seat, user, params) do
+      {:ok, _lead} ->
+        {:noreply,
+         socket
+         |> assign_merchant(merchant(user))
+         |> assign(editing: false, store_error: nil)
+         |> put_flash(:info, "Store details saved.")}
+
+      {:error, :invalid, message} ->
+        {:noreply, assign(socket, store_error: message)}
+
+      {:error, :not_owner} ->
+        {:noreply, assign(socket, editing: false) |> assign_merchant(merchant(user))}
+    end
+  end
+
+  def handle_event("save_store", _params, socket), do: {:noreply, assign(socket, editing: false)}
+
   defp steps_done(menu_done), do: 1 + if(menu_done, do: 1, else: 0)
 
   defp dollars(n) do
@@ -376,7 +453,7 @@ defmodule UdoWeb.MerchantLive do
             <div class="min-w-0 rounded-2xl bg-o-surface border border-o-line p-6 sm:p-9 flex flex-col gap-7 shadow-[0_18px_40px_-28px_rgba(0,0,0,.35)]">
               <div>
                 <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-4 flex items-center gap-2">
-                  <span class="live-dot inline-block w-2 h-2 rounded-full bg-o-hot"></span>Founding seat #3 · Zip 20002
+                  <span class="live-dot inline-block w-2 h-2 rounded-full bg-o-hot"></span>Founding seat{if @mode == :sample, do: " #3"} · Zip {@store.zip}
                 </p>
                 <h1 class="font-o-display font-extrabold text-[2.6rem] sm:text-6xl leading-[1.02] tracking-tight">{@store.name}</h1>
                 <p class="mt-3 flex items-center gap-2 text-lg text-o-muted">
@@ -397,7 +474,8 @@ defmodule UdoWeb.MerchantLive do
                     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
                   </span>
                 </a>
-                <a href="#" class="text-sm font-semibold text-o-muted hover:text-o-ink underline underline-offset-4">Edit store details</a>
+                <button :if={@mode == :owner} type="button" id="editStore" phx-click="edit_store" class="text-sm font-semibold text-o-muted hover:text-o-ink underline underline-offset-4">Edit store details</button>
+                <span :if={@mode == :view} id="seatPending" class="text-sm text-o-muted">Jay confirms your store after your call. Then you can edit it here.</span>
               </div>
 
               <div class="pt-6 border-t border-o-line flex flex-col gap-3">
@@ -417,15 +495,18 @@ defmodule UdoWeb.MerchantLive do
                 <div class="font-o-mono text-[11px] uppercase tracking-[0.2em] opacity-75">Your driver card</div>
                 <div class="font-o-display font-extrabold text-2xl sm:text-3xl leading-tight mt-2">Point drivers at your counter here.</div>
               </div>
-              <div class="w-full max-w-[240px] rounded-2xl bg-o-surface p-4 flex flex-col items-center gap-3">
+              <div :if={!@cards?} id="cardLocked" class="w-full max-w-[280px] rounded-2xl border border-dashed p-6 font-semibold" style="border-color: color-mix(in srgb, var(--accent-fg) 45%, transparent)">
+                Your driver card unlocks once Jay confirms your store.
+              </div>
+              <div :if={@cards?} class="w-full max-w-[240px] rounded-2xl bg-o-surface p-4 flex flex-col items-center gap-3">
                 <div id="qr" role="img" aria-label={"QR code for the #{@store.name} driver link"} class="w-full aspect-square rounded-lg bg-white p-[6%] [&>svg]:w-full [&>svg]:h-full">{Phoenix.HTML.raw(@qr_svg)}</div>
                 <div class="flex items-baseline gap-2 text-o-ink">
                   <span class="font-o-mono text-[11px] text-o-muted">CODE</span>
                   <span class="font-o-mono text-xl font-semibold tracking-[0.18em]">{@code}</span>
                 </div>
               </div>
-              <div class="font-o-mono text-sm opacity-90">{String.replace(@driver_url, ~r{^https?://}, "")}</div>
-              <div class="w-full flex flex-wrap gap-2">
+              <div :if={@cards?} class="font-o-mono text-sm opacity-90">{String.replace(@driver_url, ~r{^https?://}, "")}</div>
+              <div :if={@cards?} class="w-full flex flex-wrap gap-2">
                 <a id="cardPdf" href={~p"/merchant/card.pdf"} download class="flex-1 min-w-[140px] min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-o-surface text-o-accentink font-semibold">
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
                   Card (PDF)
@@ -456,7 +537,7 @@ defmodule UdoWeb.MerchantLive do
               </div>
 
               <div class="ticket rounded-b-lg px-6 pt-8 pb-6 font-o-mono text-sm w-full max-w-md md:justify-self-end">
-                <div class="text-center font-semibold tracking-widest">YOUR NUMBERS · BEN'S PHO HOUSE</div>
+                <div class="text-center font-semibold tracking-widest">YOUR NUMBERS · {String.upcase(@store.name)}</div>
                 <div class="text-center text-o-muted text-xs mt-1">Calculated {@saved.at} on How it works</div>
                 <div class="perf my-4"></div>
                 <div class="flex flex-col gap-2 tnum">
@@ -553,7 +634,8 @@ defmodule UdoWeb.MerchantLive do
                 </ul>
                 <div class="rounded-xl bg-o-tint p-4 flex flex-col gap-3">
                   <div class="text-sm"><strong>2 more joins</strong> make you zone leader: our best deal for life and a direct line to Jay.</div>
-                  <div class="flex gap-2">
+                  <div :if={!@cards?} id="inviteLocked" class="text-sm text-o-muted">Your invite link unlocks once Jay confirms your store.</div>
+                  <div :if={@cards?} class="flex gap-2">
                     <label for="inviteLink" class="sr-only">Your invite link</label>
                     <input id="inviteLink" readonly value={String.replace(@invite_url, ~r{^https?://}, "")} class="min-w-0 flex-1 rounded-full border border-o-line bg-o-surface px-4 py-2 font-o-mono text-xs" />
                     <button type="button" data-copy={@invite_url} class="copy rounded-full bg-o-accent text-o-accentfg px-4 text-sm font-semibold min-h-[44px]"><span>Copy</span></button>
@@ -636,6 +718,55 @@ defmodule UdoWeb.MerchantLive do
               </article>
             </div>
           </section>
+          <!-- Edit store details (owner only). The code is shown, never edited: it's on printed cards. -->
+          <div
+            :if={@editing}
+            id="storeModal"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+            phx-window-keydown="cancel_edit"
+            phx-key="escape"
+          >
+            <form id="storeForm" phx-submit="save_store" role="dialog" aria-modal="true" aria-labelledby="storeTitle" class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-o-surface text-o-ink border border-o-line p-6 sm:p-7 flex flex-col gap-4 shadow-xl">
+              <h2 id="storeTitle" class="font-o-display font-bold text-2xl tracking-tight">Edit store details</h2>
+
+              <div>
+                <label for="storeName" class="text-sm font-semibold">Restaurant name</label>
+                <input :if={!@confirmed?} id="storeName" name="restaurant" required maxlength="60" value={@store.name} class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
+                <div :if={@confirmed?} id="storeName" class="mt-1 rounded-lg border border-o-line bg-o-bg px-3 py-2.5 text-o-muted">{@store.name}</div>
+                <p :if={@confirmed?} class="mt-1 text-xs text-o-muted">Jay confirmed this name. <.link navigate={~p"/contact"} class="underline">Talk to Jay</.link> to change it.</p>
+              </div>
+
+              <div class="grid grid-cols-[1fr_7rem] gap-3">
+                <div class="min-w-0">
+                  <label for="storeStreet" class="text-sm font-semibold">Street address</label>
+                  <input id="storeStreet" name="street" maxlength="120" value={@seat && @seat.data["street"]} placeholder="412 H St NE" autocomplete="address-line1" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
+                </div>
+                <div>
+                  <label for="storeSuite" class="text-sm font-semibold">Suite</label>
+                  <input id="storeSuite" name="suite" maxlength="30" value={@seat && @seat.data["suite"]} placeholder="Optional" autocomplete="address-line2" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
+                </div>
+              </div>
+              <p class="-mt-2 text-xs text-o-muted">
+                City, state and zip come from your seat: {@seat && Udo.Leads.seat_address(Map.drop(@seat.data, ["street", "suite"]))}.
+              </p>
+
+              <div :if={@confirmed?}>
+                <div class="text-sm font-semibold">Referral code</div>
+                <div class="mt-1 flex gap-2">
+                  <span id="storeCode" class="flex-1 rounded-lg border border-o-line bg-o-bg px-3 py-2.5 font-o-mono tracking-[0.18em]">{@code}</span>
+                  <button type="button" data-copy={@code} class="copy rounded-lg border border-o-line px-4 text-sm font-semibold"><span>Copy</span></button>
+                </div>
+                <p class="mt-1 text-xs text-o-muted">Your code is printed on your cards, so it doesn't change here. Jay can change it if needed.</p>
+              </div>
+
+              <p :if={@store_error} id="storeError" role="alert" class="text-sm font-semibold text-o-hot">{@store_error}</p>
+
+              <div class="flex gap-2 pt-1">
+                <button class="flex-1 rounded-full bg-o-accent text-o-accentfg py-3 font-semibold" phx-disable-with="Saving…">Save</button>
+                <button type="button" phx-click="cancel_edit" class="flex-1 rounded-full border border-o-line py-3 font-semibold">Cancel</button>
+              </div>
+            </form>
+          </div>
         </main>
 
         <footer class="max-w-6xl mx-auto py-10 text-sm text-o-muted border-t border-o-line flex flex-wrap justify-between gap-3">

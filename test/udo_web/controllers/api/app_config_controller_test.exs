@@ -177,4 +177,38 @@ defmodule UdoWeb.Api.AppConfigControllerTest do
       refute html =~ ~s(id="open-app")
     end
   end
+
+  describe "GET /d/:code (driver card QR)" do
+    import ExUnit.CaptureLog
+
+    # The test log level is :warning; let this controller's :info scan line through.
+    setup do
+      Logger.put_module_level(UdoWeb.Api.AppConfigController, :info)
+      on_exit(fn -> Logger.delete_module_level(UdoWeb.Api.AppConfigController) end)
+    end
+
+    test "opens the invite page with the code, and counts a scan once per device per day", %{conn: conn} do
+      log =
+        capture_log([level: :info], fn ->
+          first = get(conn, "/d/k7p2")
+          assert redirected_to(first) == "/drive?ref=K7P2"
+          assert %{max_age: 86_400, http_only: true} = first.resp_cookies["d_seen_K7P2"]
+        end)
+
+      assert log =~ "driver_card scan code=K7P2"
+
+      # Same device again (its cookie comes back): no second scan.
+      again =
+        capture_log([level: :info], fn ->
+          conn = build_conn() |> put_req_cookie("d_seen_K7P2", "1") |> get("/d/K7P2")
+          assert redirected_to(conn) == "/drive?ref=K7P2"
+        end)
+
+      refute again =~ "driver_card scan"
+    end
+
+    test "a bad code still lands on the invite page, without it", %{conn: conn} do
+      assert redirected_to(get(conn, "/d/%3Cx%3E")) == "/drive"
+    end
+  end
 end
