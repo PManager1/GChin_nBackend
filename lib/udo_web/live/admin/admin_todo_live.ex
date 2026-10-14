@@ -5,9 +5,11 @@ defmodule UdoWeb.AdminTodoLive do
 
   alias Udo.{Metadata, Repo}
 
-  # /a/todo — the admins' todo list, under three headings: High, Mid, Low.
+  # /a/todo — the admins' todo list, under four headings: High, Mid, Low,
+  # and Pre-Launch Checklist at the bottom.
   # Saved in the `metadata` table as one row (id and type "admin_todo"):
-  #   data = %{"high" => [item, ...], "mid" => [...], "low" => [...]}
+  #   data = %{"prelaunch" => [item, ...], "high" => [...], "mid" => [...], "low" => [...]}
+  # A heading missing from an older row reads as an empty list.
   #   item = %{"id" => ..., "text" => ..., "done" => false, "at" => ISO 8601 time}
   # The order of each list is the order on screen, open tasks first and done tasks
   # at the bottom (kept that way on every save). Tasks are dragged with the
@@ -16,7 +18,7 @@ defmodule UdoWeb.AdminTodoLive do
   on_mount {UdoWeb.AdminLive, :require_admin}
 
   @row_id "admin_todo"
-  @levels ~w(high mid low)
+  @levels ~w(high mid low prelaunch)
   @text_max 500
 
   @impl true
@@ -96,7 +98,7 @@ defmodule UdoWeb.AdminTodoLive do
      end)}
   end
 
-  # Sent by the .SortableTodos hook after a drag: %{"high" => [ids], "mid" => [ids], "low" => [ids]}.
+  # Sent by the .SortableTodos hook after a drag: %{"prelaunch" => [ids], "high" => [ids], ...}.
   def handle_event("reorder", params, socket) when is_map(params) do
     {:noreply, apply_change(socket, &reorder(&1, params))}
   end
@@ -203,10 +205,12 @@ defmodule UdoWeb.AdminTodoLive do
 
   defp normalize(data), do: Map.new(@levels, &{&1, List.wrap((data || %{})[&1])})
 
+  defp label("prelaunch"), do: "Pre-Launch Checklist"
   defp label("high"), do: "High"
   defp label("mid"), do: "Mid"
   defp label("low"), do: "Low"
 
+  defp head_class("prelaunch"), do: "bg-indigo-50 text-indigo-700"
   defp head_class("high"), do: "bg-red-50 text-red-700"
   defp head_class("mid"), do: "bg-amber-50 text-amber-700"
   defp head_class("low"), do: "bg-gray-50 text-gray-700"
@@ -355,7 +359,7 @@ defmodule UdoWeb.AdminTodoLive do
       // Plain browser drag-and-drop (like .SortableCards on /a). Each heading is a
       // <section data-level>, its tasks are <li data-id> inside its [data-list].
       // A task can go up, down, or into another heading (empty ones too).
-      // After a drop, the three lists are sent to the server, which saves them.
+      // After a drop, all the lists are sent to the server, which saves them.
       export default {
         mounted() {
           let dragged = null

@@ -41,6 +41,30 @@ defmodule UdoWeb.AdminTodoLiveTest do
     assert html =~ "No tasks"
   end
 
+  test "shows the Pre-Launch Checklist heading last and saves its tasks", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/a/todo")
+
+    assert html =~ "Pre-Launch Checklist"
+    assert has_element?(view, "#todo-board > section:last-of-type#todo-prelaunch")
+
+    add(view, "prelaunch", "Test checkout on prod")
+    assert texts("prelaunch") == ["Test checkout on prod"]
+  end
+
+  test "an older saved row without the new heading still loads", %{conn: conn} do
+    Repo.insert!(%Metadata{
+      id: "admin_todo",
+      type: "admin_todo",
+      data: %{"high" => [], "mid" => [], "low" => []}
+    })
+
+    {:ok, view, _html} = live(conn, ~p"/a/todo")
+
+    assert has_element?(view, "#todo-prelaunch")
+    add(view, "prelaunch", "Check tax")
+    assert texts("prelaunch") == ["Check tax"]
+  end
+
   test "adds a task under a heading and saves it in the metadata table", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/a/todo")
 
