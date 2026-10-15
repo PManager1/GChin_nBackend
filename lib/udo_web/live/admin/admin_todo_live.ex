@@ -5,10 +5,10 @@ defmodule UdoWeb.AdminTodoLive do
 
   alias Udo.{Metadata, Repo}
 
-  # /a/todo — the admins' todo list, under four headings: High, Mid, Low,
+  # /a/todo — the admins' todo list, under five headings: High, Mid, Low, Ideas,
   # and Pre-Launch Checklist at the bottom.
   # Saved in the `metadata` table as one row (id and type "admin_todo"):
-  #   data = %{"prelaunch" => [item, ...], "high" => [...], "mid" => [...], "low" => [...]}
+  #   data = %{"prelaunch" => [item, ...], "high" => [...], "mid" => [...], "low" => [...], "ideas" => [...]}
   # A heading missing from an older row reads as an empty list.
   #   item = %{"id" => ..., "text" => ..., "done" => false, "at" => ISO 8601 time}
   # The order of each list is the order on screen, open tasks first and done tasks
@@ -18,7 +18,7 @@ defmodule UdoWeb.AdminTodoLive do
   on_mount {UdoWeb.AdminLive, :require_admin}
 
   @row_id "admin_todo"
-  @levels ~w(high mid low prelaunch)
+  @levels ~w(high mid low ideas prelaunch)
   @text_max 500
 
   @impl true
@@ -209,11 +209,13 @@ defmodule UdoWeb.AdminTodoLive do
   defp label("high"), do: "High"
   defp label("mid"), do: "Mid"
   defp label("low"), do: "Low"
+  defp label("ideas"), do: "Ideas"
 
   defp head_class("prelaunch"), do: "bg-indigo-50 text-indigo-700"
   defp head_class("high"), do: "bg-red-50 text-red-700"
   defp head_class("mid"), do: "bg-amber-50 text-amber-700"
   defp head_class("low"), do: "bg-gray-50 text-gray-700"
+  defp head_class("ideas"), do: "bg-sky-50 text-sky-700"
 
   @impl true
   def render(assigns) do

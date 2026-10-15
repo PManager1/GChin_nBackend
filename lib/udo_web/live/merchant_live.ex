@@ -106,7 +106,7 @@ defmodule UdoWeb.MerchantLive do
     )
   end
 
-  # ---- Savings: same math as /howitworks (20/day, $30, 30% -> $4,763/mo) ----
+  # ---- Savings: same math as /how (20/day, $30, 30% -> $4,763/mo) ----
   def savings(saved, delivered) do
     per = keep_per_order(saved.avg, saved.rate)
     month = per * saved.orders * 365 / 12
@@ -520,7 +520,7 @@ defmodule UdoWeb.MerchantLive do
             </aside>
           </section>
 
-          <!-- Savings (from the /howitworks calculator) -->
+          <!-- Savings (from the /how calculator) -->
           <section id="savings" class="py-14" aria-labelledby="savings-h">
             <div :if={@has_estimate} id="savingsHas" class="grid md:grid-cols-[1fr_1.05fr] gap-10 items-center">
               <div class="min-w-0">
@@ -553,7 +553,7 @@ defmodule UdoWeb.MerchantLive do
                   <div class="flex justify-between gap-4 font-semibold text-base"><span>Per month</span><span class="text-o-good">{dollars(@savings.monthly)}</span></div>
                 </div>
                 <div class="perf my-4"></div>
-                <.link navigate={~p"/howitworks" <> "#do-the-math"} class="flex items-center justify-center gap-2 rounded-full border border-o-ink py-3 font-o-body font-semibold text-base hover:bg-o-ink hover:text-o-bg">
+                <.link navigate={~p"/how" <> "#do-the-math"} class="flex items-center justify-center gap-2 rounded-full border border-o-ink py-3 font-o-body font-semibold text-base hover:bg-o-ink hover:text-o-bg">
                   Recalculate on How it works
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
                 </.link>
@@ -567,7 +567,7 @@ defmodule UdoWeb.MerchantLive do
                 <h2 id="savings-h" class="font-o-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-[1.02]">How much are the big apps keeping?</h2>
                 <p class="mt-4 text-lg opacity-80">Put in your own numbers. It takes 30 seconds, and your total shows up right here.</p>
               </div>
-              <.link navigate={~p"/howitworks" <> "#do-the-math"} class="cta inline-flex items-center gap-5 rounded-full bg-o-accent text-o-accentfg pl-7 pr-2 py-2 min-h-[64px] font-o-display font-bold text-lg">
+              <.link navigate={~p"/how" <> "#do-the-math"} class="cta inline-flex items-center gap-5 rounded-full bg-o-accent text-o-accentfg pl-7 pr-2 py-2 min-h-[64px] font-o-display font-bold text-lg">
                 Calculate my savings
                 <span class="cta-arrow w-12 h-12 rounded-full bg-o-surface text-o-accentink inline-flex items-center justify-center">
                   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>

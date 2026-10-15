@@ -7,6 +7,8 @@ defmodule UdoWeb.AdminLeadsLive do
   # Open leads first, newest first; done ones dimmed below. Filters live in the URL,
   # so /a/leads?kind=restaurant can be bookmarked. Seat claims get "Confirm store" (after the
   # call: city and state, then name and zip lock) and, if needed, "Link to account".
+  # "Add lead" adds one by hand (source "manual"); "Edit" fixes name, phone, email, kind, note,
+  # city and the other details its source has (Leads.edit_fields/1).
 
   alias Udo.Leads
 
@@ -23,7 +25,11 @@ defmodule UdoWeb.AdminLeadsLive do
        kinds: Udo.Lead.kinds(),
        sources: Leads.sources(),
        confirming: nil,
-       confirm_error: nil
+       confirm_error: nil,
+       editing: nil,
+       lead_form: %{},
+       lead_fields: [],
+       edit_error: nil
      ), layout: {UdoWeb.Layouts, :admin}}
   end
 
@@ -105,6 +111,63 @@ defmodule UdoWeb.AdminLeadsLive do
     end)
   end
 
+  def handle_event("lead_new", _params, socket) do
+    form = %{"name" => "", "phone" => "", "email" => "", "kind" => "other", "note" => "", "city" => ""}
+
+    {:noreply,
+     assign(socket, editing: :new, lead_form: form, lead_fields: Leads.edit_fields("manual"), edit_error: nil)}
+  end
+
+  def handle_event("lead_edit", %{"id" => id}, socket) do
+    case Enum.find(socket.assigns.open ++ socket.assigns.done, &(&1.id == id)) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Lead not found.")}
+
+      lead ->
+        fields = Leads.edit_fields(lead.source)
+
+        form =
+          Map.merge(
+            Map.new(fields, &{&1, to_string(lead.data[&1])}),
+            %{
+              "name" => lead.name,
+              "phone" => Leads.format_phone(lead.phone),
+              "email" => lead.email || "",
+              "kind" => lead.kind,
+              "note" => lead.data["note"] || ""
+            }
+          )
+
+        {:noreply, assign(socket, editing: lead, lead_form: form, lead_fields: fields, edit_error: nil)}
+    end
+  end
+
+  def handle_event("lead_cancel", _params, socket),
+    do: {:noreply, assign(socket, editing: nil, edit_error: nil)}
+
+  def handle_event("lead_save", %{"lead" => params}, socket) do
+    admin_only(socket, fn admin ->
+      result =
+        case socket.assigns.editing do
+          :new -> Leads.add_lead(params, admin.id)
+          %Udo.Lead{id: id} -> Leads.edit_lead(id, params)
+          nil -> {:error, :not_found}
+        end
+
+      case result do
+        {:ok, _lead} ->
+          msg = if socket.assigns.editing == :new, do: "Lead added.", else: "Lead saved."
+          socket |> assign(editing: nil) |> load() |> put_flash(:info, msg)
+
+        {:error, :invalid, message} ->
+          assign(socket, lead_form: params, edit_error: message)
+
+        {:error, _} ->
+          socket |> assign(editing: nil) |> load() |> put_flash(:error, "Lead not found.")
+      end
+    end)
+  end
+
   def handle_event("delete", %{"id" => id}, socket) do
     admin_only(socket, fn _admin ->
       Leads.delete(id)
@@ -131,6 +194,14 @@ defmodule UdoWeb.AdminLeadsLive do
           </svg>
         </.link>
         <h1 class="text-2xl font-bold text-gray-900">📇 Leads</h1>
+        <button
+          id="lead-new"
+          type="button"
+          phx-click="lead_new"
+          class="ml-auto px-4 py-2 rounded-lg text-sm font-semibold bg-orange-500 text-white hover:bg-orange-600"
+        >
+          + Add lead
+        </button>
       </div>
       <p class="text-sm text-gray-500 mb-4">
         {length(@open)} open. Tap a phone to call, then check it off.
@@ -195,6 +266,48 @@ defmodule UdoWeb.AdminLeadsLive do
         </form>
       </div>
 
+      <div
+        :if={@editing}
+        id="lead-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+        phx-window-keydown="lead_cancel"
+        phx-key="escape"
+      >
+        <form
+          id="lead-form"
+          phx-submit="lead_save"
+          class="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lead-form-title"
+        >
+          <h2 id="lead-form-title" class="text-lg font-bold text-gray-900">
+            {if @editing == :new, do: "Add lead", else: "Edit lead"}
+          </h2>
+          <label class="mt-4 block text-sm font-semibold text-gray-700" for="lead-name">Name</label>
+          <input id="lead-name" name="lead[name]" required maxlength="60" value={@lead_form["name"]} class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <label class="mt-3 block text-sm font-semibold text-gray-700" for="lead-phone">Phone</label>
+          <input id="lead-phone" name="lead[phone]" type="tel" maxlength="20" placeholder="(202) 555-0147" value={@lead_form["phone"]} class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <label class="mt-3 block text-sm font-semibold text-gray-700" for="lead-email">Email</label>
+          <input id="lead-email" name="lead[email]" type="email" maxlength="160" value={@lead_form["email"]} class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <label class="mt-3 block text-sm font-semibold text-gray-700" for="lead-kind">Kind</label>
+          <select id="lead-kind" name="lead[kind]" class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+            <option :for={k <- @kinds} value={k} selected={@lead_form["kind"] == k}>{k}</option>
+          </select>
+          <div :for={key <- @lead_fields}>
+            <label class="mt-3 block text-sm font-semibold text-gray-700" for={"lead-#{key}"}>{field_label(key)}</label>
+            <input id={"lead-#{key}"} name={"lead[#{key}]"} value={@lead_form[key]} class={["mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm", key == "state" && "uppercase"]} />
+          </div>
+          <label class="mt-3 block text-sm font-semibold text-gray-700" for="lead-note">Note</label>
+          <textarea id="lead-note" name="lead[note]" rows="3" maxlength="500" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">{@lead_form["note"]}</textarea>
+          <p :if={@edit_error} id="lead-error" class="mt-3 text-sm font-semibold text-red-600">{@edit_error}</p>
+          <div class="mt-5 flex gap-2">
+            <button class="flex-1 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-700" phx-disable-with="Saving…">Save</button>
+            <button type="button" phx-click="lead_cancel" class="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+          </div>
+        </form>
+      </div>
+
       <button
         :if={@more?}
         id="leads-more"
@@ -247,6 +360,8 @@ defmodule UdoWeb.AdminLeadsLive do
                 >
                   Text failed
                 </span>
+                <p :if={l.data["city"]} class="mt-0.5 text-xs text-gray-500">📍 {l.data["city"]}{if l.data["state"], do: ", #{l.data["state"]}"}</p>
+                <p :if={l.data["note"]} class="mt-0.5 text-xs text-gray-500 whitespace-pre-line">{l.data["note"]}</p>
               </td>
               <td class="px-4 py-3">
                 <a
@@ -299,6 +414,15 @@ defmodule UdoWeb.AdminLeadsLive do
                   </button>
                   <button
                     type="button"
+                    phx-click="lead_edit"
+                    phx-value-id={l.id}
+                    data-role="edit"
+                    class="text-xs text-gray-500 hover:text-gray-900"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
                     phx-click="delete"
                     phx-value-id={l.id}
                     data-confirm={"Delete the lead for #{l.name}? It's removed for good and can't be undone."}
@@ -331,6 +455,9 @@ defmodule UdoWeb.AdminLeadsLive do
     """
   end
 
+  defp field_label("menu_url"), do: "Menu link"
+  defp field_label(key), do: String.capitalize(key)
+
   defp ordinal(n) when rem(n, 100) in 11..13, do: "#{n}th"
   defp ordinal(n) when rem(n, 10) == 1, do: "#{n}st"
   defp ordinal(n) when rem(n, 10) == 2, do: "#{n}nd"
@@ -354,6 +481,8 @@ defmodule UdoWeb.AdminLeadsLive do
 
   defp source_detail(%{source: "owner_waitlist", data: data}),
     do: join_detail([data["zip"] && "zip #{data["zip"]}", "waitlist"])
+
+  defp source_detail(%{source: "manual"}), do: "added by hand"
 
   defp source_detail(%{data: data}), do: data["page"] || "—"
 

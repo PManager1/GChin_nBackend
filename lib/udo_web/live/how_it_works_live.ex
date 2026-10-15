@@ -1,7 +1,7 @@
 defmodule UdoWeb.HowItWorksLive do
   use UdoWeb, :live_view
 
-  # /howitworks — how it works for restaurant owners. Design copied from testPages/New/bigshift-how-it-works-page.html
+  # /how — how it works for restaurant owners. Design copied from testPages/New/bigshift-how-it-works-page.html
   # (same way as OwnerLive). The fee calculator and sample QR run in the browser
   # (.HowPage hook); nothing is saved or sent. No made-up counts; invites start on /owner. The company name comes from Udo.SiteVariables.
   # The restaurant count (headline, "goes live when ...") is the "ten_restaurants" Content variable

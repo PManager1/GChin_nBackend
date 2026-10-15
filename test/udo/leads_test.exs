@@ -189,6 +189,74 @@ defmodule Udo.LeadsTest do
     assert Leads.count_open() == 1
   end
 
+  describe "add_lead/2 and edit_lead/2 (/a/leads)" do
+    test "adds a manual lead, then edits it; other data keys stay" do
+      admin = Udo.ChatFixtures.user!()
+
+      assert {:ok, lead} =
+               Leads.add_lead(
+                 %{"name" => " Pat ", "phone" => "+1 (202) 555-0199", "email" => "", "kind" => "driver", "note" => "Called in"},
+                 admin.id
+               )
+
+      assert %{source: "manual", kind: "driver", name: "Pat", phone: "2025550199", email: nil, status: "open"} = lead
+      assert lead.data == %{"note" => "Called in", "added_by" => admin.id, "page" => "/a/leads"}
+
+      assert {:ok, lead} =
+               Leads.edit_lead(lead.id, %{"name" => "Pat Lee", "phone" => "", "email" => "pat@x.com", "kind" => "customer", "note" => ""})
+
+      assert %{name: "Pat Lee", phone: nil, email: "pat@x.com", kind: "customer"} = lead
+      assert lead.data == %{"added_by" => admin.id, "page" => "/a/leads"}
+    end
+
+    test "city on a manual lead; a seat claim's details edit, codes and links stay" do
+      assert {:ok, lead} =
+               Leads.add_lead(%{"name" => "Pat", "kind" => "other", "city" => " Arlington "}, nil)
+
+      assert lead.data["city"] == "Arlington"
+
+      seat =
+        Repo.insert!(%Lead{
+          source: "seat_claim",
+          kind: "restaurant",
+          name: "Maria",
+          phone: "2025550147",
+          data: %{"restaurant" => "Tacos", "zip" => "20001", "ref_code" => "ABC", "user_id" => "u1", "suite" => "2"}
+        })
+
+      ok = %{"name" => "Maria", "kind" => "restaurant", "restaurant" => "Maria's Tacos", "zip" => "20002",
+             "state" => "dc", "city" => "Washington", "suite" => "", "street" => "1 Main St", "ref_code" => "HACK"}
+
+      assert {:error, :invalid, "State is two letters, like DC."} = Leads.edit_lead(seat.id, %{ok | "state" => "DCX"})
+      assert {:error, :invalid, "Add the restaurant's name."} = Leads.edit_lead(seat.id, %{ok | "restaurant" => " "})
+
+      assert {:ok, %{data: data}} = Leads.edit_lead(seat.id, ok)
+
+      assert data == %{"restaurant" => "Maria's Tacos", "zip" => "20002", "state" => "DC", "city" => "Washington",
+                       "street" => "1 Main St", "ref_code" => "ABC", "user_id" => "u1"}
+    end
+
+    test "a restaurant request's match key follows its new name" do
+      {:ok, lead} = Leads.request_restaurant(%{restaurant: "Pho One", zip: "20001", contact: ""})
+
+      assert {:ok, %{data: data}} =
+               Leads.edit_lead(lead.id, %{"name" => "The Pho Two!", "kind" => "customer", "zip" => "20003"})
+
+      assert %{"restaurant_key" => "pho two", "zip" => "20003"} = data
+    end
+
+    test "checks name, phone, email and kind" do
+      ok = %{"name" => "Pat", "phone" => "", "email" => "", "kind" => "other", "note" => ""}
+
+      assert {:error, :invalid, "Add a name."} = Leads.add_lead(%{ok | "name" => " "}, nil)
+      assert {:error, :invalid, "Phone must be 10 digits."} = Leads.add_lead(%{ok | "phone" => "555"}, nil)
+      assert {:error, :invalid, "Enter a valid email."} = Leads.add_lead(%{ok | "email" => "nope"}, nil)
+      assert {:error, :invalid, "Pick a kind."} = Leads.add_lead(%{ok | "kind" => "boss"}, nil)
+      assert {:error, :not_found} = Leads.edit_lead(Ecto.UUID.generate(), ok)
+      assert {:error, :not_found} = Leads.edit_lead("junk", ok)
+    end
+  end
+
   describe "request_restaurant/1" do
     defp ask(overrides \\ %{}) do
       Map.merge(%{restaurant: "Ben's Pho House", zip: "20003", contact: "", ip: "5.6.7.8"}, overrides)

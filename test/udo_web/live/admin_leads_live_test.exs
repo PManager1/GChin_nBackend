@@ -119,6 +119,74 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     assert has_element?(view, "#leads-open #lead-#{lead.id}")
   end
 
+  test "Add lead: shows an error, then saves and lists it with its note", %{conn: conn, admin: admin} do
+    {:ok, view, _html} = live(conn, ~p"/a/leads")
+
+    view |> element("#lead-new") |> render_click()
+    assert has_element?(view, "#lead-form-title", "Add lead")
+
+    html =
+      view
+      |> form("#lead-form", lead: %{name: "Pat", phone: "555", kind: "driver"})
+      |> render_submit()
+
+    assert html =~ "Phone must be 10 digits."
+    assert has_element?(view, ~s|#lead-name[value="Pat"]|)
+
+    html =
+      view
+      |> form("#lead-form", lead: %{name: "Pat", phone: "2025550199", kind: "driver", city: "Arlington", note: "Walked in"})
+      |> render_submit()
+
+    assert html =~ "Lead added."
+    refute has_element?(view, "#lead-modal")
+
+    lead = Repo.get_by!(Lead, source: "manual")
+    assert %{name: "Pat", phone: "2025550199", kind: "driver"} = lead
+    assert lead.data["added_by"] == admin.id
+    assert has_element?(view, "#leads-open #lead-#{lead.id}", "Walked in")
+    assert has_element?(view, "#lead-#{lead.id}", "added by hand")
+    assert has_element?(view, "#lead-#{lead.id}", "Arlington")
+  end
+
+  test "Edit: prefilled, saves, keeps other data", %{conn: conn} do
+    lead = lead!(%{name: "Sam"})
+    {:ok, view, _html} = live(conn, ~p"/a/leads")
+
+    view |> element("#lead-#{lead.id} button[data-role=edit]") |> render_click()
+    assert has_element?(view, ~s|#lead-phone[value="(202) 555-0147"]|)
+
+    html =
+      view
+      |> form("#lead-form", lead: %{name: "Sam Lee", kind: "restaurant", note: "Owns a cafe"})
+      |> render_submit()
+
+    assert html =~ "Lead saved."
+    assert %{name: "Sam Lee", kind: "restaurant", phone: "2025550147", data: data} = Repo.get!(Lead, lead.id)
+    assert data == %{"page" => "/contact", "text" => "sent", "note" => "Owns a cafe"}
+
+    view |> element("#lead-#{lead.id} button[data-role=edit]") |> render_click()
+    view |> element("#lead-form button", "Cancel") |> render_click()
+    refute has_element?(view, "#lead-modal")
+  end
+
+  test "Edit shows the details a store claim has, plus city", %{conn: conn} do
+    lead =
+      lead!(%{source: "store_claim", kind: "restaurant", name: "Maria", data: %{"business" => "Tacos", "role" => "Owner"}})
+
+    {:ok, view, _html} = live(conn, ~p"/a/leads")
+    view |> element("#lead-#{lead.id} button[data-role=edit]") |> render_click()
+
+    assert has_element?(view, ~s|#lead-business[value="Tacos"]|)
+    assert has_element?(view, "#lead-address")
+    assert has_element?(view, "#lead-city")
+    refute has_element?(view, "#lead-menu_url")
+
+    view |> form("#lead-form", lead: %{business: "Maria's Tacos", city: "Reston"}) |> render_submit()
+
+    assert %{"business" => "Maria's Tacos", "role" => "Owner", "city" => "Reston"} = Repo.get!(Lead, lead.id).data
+  end
+
   test "kind filter", %{conn: conn} do
     r = lead!(%{name: "Resto", kind: "restaurant", phone: "2025550001"})
     d = lead!(%{name: "Driver", kind: "driver", phone: "2025550002"})

@@ -185,6 +185,8 @@ defmodule UdoWeb.HomeLive do
               </div>
             </div>
           </div>
+
+          
           <div id="why-drivers" class="max-w-7xl mx-auto border-b border-o-line">
             <div class="grid lg:grid-cols-2 gap-y-10 py-16 lg:py-24">
               <div class="lg:pr-16 lg:pt-10">

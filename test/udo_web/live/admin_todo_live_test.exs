@@ -51,6 +51,29 @@ defmodule UdoWeb.AdminTodoLiveTest do
     assert texts("prelaunch") == ["Test checkout on prod"]
   end
 
+  test "shows the Ideas heading after Low and saves its tasks", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/a/todo")
+
+    assert html =~ "Ideas"
+    assert has_element?(view, "#todo-low + #todo-ideas")
+
+    add(view, "ideas", "Loyalty stamps")
+    assert texts("ideas") == ["Loyalty stamps"]
+  end
+
+  test "an older saved row without Ideas still loads", %{conn: conn} do
+    Repo.insert!(%Metadata{
+      id: "admin_todo",
+      type: "admin_todo",
+      data: %{"high" => [], "mid" => [], "low" => [], "prelaunch" => []}
+    })
+
+    {:ok, view, _html} = live(conn, ~p"/a/todo")
+
+    add(view, "ideas", "Gift cards")
+    assert texts("ideas") == ["Gift cards"]
+  end
+
   test "an older saved row without the new heading still loads", %{conn: conn} do
     Repo.insert!(%Metadata{
       id: "admin_todo",

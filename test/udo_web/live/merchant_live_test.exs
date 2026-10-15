@@ -15,7 +15,7 @@ defmodule UdoWeb.MerchantLiveTest do
     assert html =~ "Ben&#39;s Pho House"
     assert html =~ "Mockup · names, counts and numbers are sample data"
     assert html =~ "Lock your founding seat."
-    # Same savings math as /howitworks: 20 orders a day, $30, 30% → $4,763 a month.
+    # Same savings math as /how: 20 orders a day, $30, 30% → $4,763 a month.
     assert has_element?(view, "#savingsHas", "$4,763")
     assert has_element?(view, "#savingsHas", "$57,159")
     assert has_element?(view, "#savingsHas", "+$7.83")
@@ -23,7 +23,7 @@ defmodule UdoWeb.MerchantLiveTest do
     assert has_element?(view, ~s|#merchant-page[phx-hook]|)
   end
 
-  test "savings math matches /howitworks" do
+  test "savings math matches /how" do
     s = UdoWeb.MerchantLive.savings(%{orders: 20, avg: 30, rate: 30}, %{count: 6, avg: 30})
     assert Float.round(s.per_order, 2) == 7.83
     assert round(s.monthly) == 4763

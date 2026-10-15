@@ -12,7 +12,7 @@ defmodule UdoWeb.HowItWorksLiveTest do
   end
 
   test "shows the design and skips the layout padding", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/howitworks")
+    {:ok, view, html} = live(conn, ~p"/how")
 
     assert html =~ "You pay 0%."
     assert has_element?(view, "#how-page")
@@ -26,7 +26,7 @@ defmodule UdoWeb.HowItWorksLiveTest do
 
   test "uses the company name from site variables", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"company_name" => "Acme"})
-    {:ok, view, html} = live(conn, ~p"/howitworks")
+    {:ok, view, html} = live(conn, ~p"/how")
 
     assert html =~ "Acme takes no commission."
     assert html =~ "Customers pay Acme by card."
@@ -36,7 +36,7 @@ defmodule UdoWeb.HowItWorksLiveTest do
   end
 
   test "restaurant count comes from the ten_restaurants Content variable", %{conn: conn} do
-    {:ok, _view, html} = live(conn, ~p"/howitworks")
+    {:ok, _view, html} = live(conn, ~p"/how")
     assert html =~ "Five on one block can."
     assert html =~ "goes live when 10 restaurants join"
 
@@ -45,7 +45,7 @@ defmodule UdoWeb.HowItWorksLiveTest do
         "content" => %{"0" => %{"name" => "ten_restaurants", "value" => "12"}}
       })
 
-    {:ok, _view, html} = live(conn, ~p"/howitworks")
+    {:ok, _view, html} = live(conn, ~p"/how")
     assert html =~ "12 on one block can."
     assert html =~ "goes live when 12 restaurants join"
     assert html =~ "Your area goes live when 12 restaurants near each other join."
@@ -53,7 +53,7 @@ defmodule UdoWeb.HowItWorksLiveTest do
   end
 
   test "shows nothing unfinished or made up", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/howitworks")
+    {:ok, view, html} = live(conn, ~p"/how")
 
     for fake <- [
           "To be decided",

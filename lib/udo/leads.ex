@@ -971,4 +971,109 @@ defmodule Udo.Leads do
       lead -> Repo.delete(lead)
     end
   end
+
+  # Details in `data` Jay can edit on /a/leads, by source. Every lead also gets "city".
+  # Codes, account links, confirmation, text status and consent are never edited here.
+  @edit_fields %{
+    "restaurant_request" => ~w(zip),
+    "store_claim" => ~w(business role address zip),
+    "seat_claim" => ~w(restaurant zip state menu_url street suite),
+    "owner_waitlist" => ~w(zip)
+  }
+  @field_max %{
+    "city" => 80, "zip" => 12, "state" => 2, "business" => 120, "role" => 20, "address" => 250,
+    "restaurant" => 60, "menu_url" => 300, "street" => 120, "suite" => 30
+  }
+
+  @doc "The `data` keys the /a/leads form can edit for a lead from `source` (city last)."
+  def edit_fields(source), do: Map.get(@edit_fields, source, []) ++ ["city"]
+
+  @doc """
+  Jay adds a lead by hand on /a/leads (someone who called or walked in). `attrs` (form params):
+  "name", "phone", "email", "kind", "city", "note". Saved with source "manual"; `data` has the
+  city, note and who added it. Returns `{:ok, lead}` or `{:error, :invalid, message}`.
+  """
+  def add_lead(attrs, admin_id) do
+    with {:ok, fields} <- validate_manual(attrs),
+         {:ok, extra} <- extra_data("manual", attrs) do
+      data =
+        %{"note" => fields.note, "added_by" => admin_id, "page" => "/a/leads"}
+        |> Map.merge(extra)
+        |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
+
+      %Lead{}
+      |> Lead.changeset(Map.merge(Map.take(fields, [:name, :phone, :email, :kind]), %{source: "manual", data: data}))
+      |> Repo.insert()
+      |> admin_saved("manual saved")
+    end
+  end
+
+  @doc """
+  Jay edits any lead on /a/leads: name, phone, email, kind, note, and the details in
+  `edit_fields/1` (a blank one is removed). Other `data` keys (codes, account link, seat
+  confirmation) stay. A restaurant request's match key follows its new name.
+  Returns `{:ok, lead}`, `{:error, :not_found}` or `{:error, :invalid, message}`.
+  """
+  def edit_lead(id, attrs) do
+    with %Lead{} = lead <- get_lead(id) || {:error, :not_found},
+         {:ok, fields} <- validate_manual(attrs),
+         {:ok, extra} <- extra_data(lead.source, attrs) do
+      data =
+        lead.data
+        |> Map.merge(extra)
+        |> Map.put("note", fields.note)
+        |> then(&if(lead.source == "restaurant_request", do: Map.put(&1, "restaurant_key", restaurant_key(fields.name)), else: &1))
+        |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
+
+      lead
+      |> Lead.changeset(Map.merge(Map.take(fields, [:name, :phone, :email, :kind]), %{data: data}))
+      |> Repo.update()
+      |> admin_saved("edited lead=#{lead.id}")
+    end
+  end
+
+  defp admin_saved({:ok, lead}, what) do
+    Logger.info("[leads] #{what}")
+    {:ok, lead}
+  end
+
+  defp admin_saved({:error, _changeset}, _what), do: {:error, :invalid, "Couldn't save. Please try again."}
+
+  # The editable details from the form, cleaned. Only keys in the form are touched.
+  defp extra_data(source, attrs) do
+    extra =
+      for key <- edit_fields(source), Map.has_key?(attrs, key), into: %{} do
+        value = if key == "restaurant", do: clean_name(attrs[key]), else: clip(attrs[key], @field_max[key])
+        {key, if(key == "state", do: String.upcase(value), else: value)}
+      end
+
+    cond do
+      extra["state"] not in [nil, ""] and not Regex.match?(~r/^[A-Z]{2}$/, extra["state"]) ->
+        {:error, :invalid, "State is two letters, like DC."}
+
+      source == "seat_claim" and Map.has_key?(extra, "restaurant") and extra["restaurant"] == "" ->
+        {:error, :invalid, "Add the restaurant's name."}
+
+      true ->
+        {:ok, extra}
+    end
+  end
+
+  # Name is required; phone and email are optional, but checked when given.
+  defp validate_manual(attrs) do
+    name = clean_name(attrs["name"])
+    phone_in = attrs["phone"] |> to_string() |> String.trim()
+    email = attrs["email"] |> to_string() |> String.trim()
+    kind = to_string(attrs["kind"])
+    note = clip(attrs["note"], 500)
+
+    cond do
+      name == "" -> {:error, :invalid, "Add a name."}
+      phone_in != "" and is_nil(phone_digits(phone_in)) -> {:error, :invalid, "Phone must be 10 digits."}
+      email != "" and not (String.length(email) <= 160 and Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, email)) ->
+        {:error, :invalid, "Enter a valid email."}
+      kind not in Lead.kinds() -> {:error, :invalid, "Pick a kind."}
+      true -> {:ok, %{name: name, phone: phone_digits(phone_in), email: if(email == "", do: nil, else: email), kind: kind, note: note}}
+    end
+  end
 end
