@@ -220,40 +220,38 @@ defmodule UdoWeb.OwnerLive do
             </div>
           </section>
 
-          <!-- Founding deal -->
+            <!-- Founding deal -->
           <section class="py-16 border-t border-o-line">
-            <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">The founding deal</p>
-            <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">The first seats cost the least. Wait, and you pay more.</h2>
-            <div class="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div class="rounded-2xl bg-o-accent text-o-accentfg p-5"><div class="font-o-mono text-xs opacity-80">Seats 1–5</div><div class="font-o-display font-bold text-4xl mt-2">0%</div><p class="text-sm opacity-85 mt-1">for life</p></div>
-              <div class="rounded-2xl border border-o-line bg-o-surface p-5"><div class="font-o-mono text-xs text-o-muted">Seats 6–10</div><div class="font-o-display font-bold text-4xl mt-2 tnum">25¢</div><p class="text-sm text-o-muted mt-1">per order, for life</p></div>
-              <div class="rounded-2xl border border-o-line bg-o-surface p-5"><div class="font-o-mono text-xs text-o-muted">Seats 11–15</div><div class="font-o-display font-bold text-4xl mt-2 tnum">50¢</div><p class="text-sm text-o-muted mt-1">per order, for life</p></div>
-              <div class="rounded-2xl border border-o-line bg-o-surface p-5"><div class="font-o-mono text-xs text-o-muted">After that</div><div class="font-o-display font-bold text-4xl mt-2 tnum">≤ $1</div><p class="text-sm text-o-muted mt-1">per order, never more</p></div>
+            <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">The founding race</p>
+            <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">Every restaurant pays 0%. The first in your zip become founding restaurants.</h2>
+            <div class="mt-8 grid sm:grid-cols-3 gap-4">
+              <div class="rounded-2xl bg-o-accent text-o-accentfg p-5"><div class="font-o-mono text-xs opacity-80">Every restaurant</div><div class="font-o-display font-bold text-4xl mt-2">0%</div><p class="text-sm opacity-85 mt-1">commission on every order</p></div>
+              <div class="rounded-2xl border border-o-line bg-o-surface p-5"><div class="font-o-mono text-xs text-o-muted">To go founding</div><div class="font-o-display font-bold text-4xl mt-2 tnum">10</div><p class="text-sm text-o-muted mt-1">deliveries, first in your zip</p></div>
+              <div class="rounded-2xl border border-o-line bg-o-surface p-5"><div class="font-o-mono text-xs text-o-muted">Founding restaurants get</div><div class="font-o-display font-bold text-4xl mt-2">Jay's cell</div><p class="text-sm text-o-muted mt-1">a direct line to the founder</p></div>
             </div>
-            <p class="font-o-display font-bold text-xl sm:text-2xl mt-8">Would you rather pay 50¢ while the restaurant next door pays 0%?</p>
+            <p class="font-o-display font-bold text-xl sm:text-2xl mt-8">Be first in your zip, not last.</p>
             <p class="font-o-display font-bold text-xl sm:text-2xl mt-4">Don't wait. Every month you wait, the big apps keep about <span class="text-o-accentink tnum">$4,763</span> of your money.</p>
             <p class="text-sm text-o-muted mt-1">Example: 20 orders a day, $30 average, 30% commission.</p>
 
             <div class="mt-14 grid gap-3 max-w-3xl text-o-muted">
               <p>We don't spend millions on ads like the big apps. That's how we keep you at 0%. Instead, restaurants help us grow by bringing in drivers and neighbors.</p>
-              <p>This deal is for owners who want it. A 0% seat for life is worth a lot. We give it to restaurants that help their block grow, not to people who sign up and disappear.</p>
+              <p>Anyone can join at 0%. Founding status is for owners who want to build their block, not people who sign up and disappear.</p>
               <p>Drivers you refer know your kitchen, get first pick of your orders, and stay. Drivers from ads leave when a better offer shows up.</p>
             </div>
 
             <div class="mt-10 grid lg:grid-cols-[1fr_1.3fr] gap-10">
               <div>
-                <h3 class="font-o-display font-bold text-3xl tracking-tight leading-tight">Claiming your seat is step one. Earning it is step two.</h3>
-                <p class="text-o-muted mt-4">Finish these within 30 days and your rate locks for life. Need more time? You get one 2-week extension. After that, the seat goes to the next owner.</p>
+                <h3 class="font-o-display font-bold text-3xl tracking-tight leading-tight">Four steps to founding restaurant.</h3>
+                <p class="text-o-muted mt-4">You pay 0% from your first order. Founding status goes to the first restaurants in your zip to finish step 3.</p>
               </div>
               <ol class="grid gap-3">
-                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">01</span><div><div class="font-semibold">Claim your seat</div><div class="text-sm text-o-muted">Jay calls you to set it up.</div></div></li>
+                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">01</span><div><div class="font-semibold">Sign up</div><div class="text-sm text-o-muted">Jay calls you to set it up.</div></div></li>
                 <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">02</span><div><div class="font-semibold">Get your menu live</div><div class="text-sm text-o-muted">Paste your link. We import it in about a minute.</div></div></li>
-                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">03</span><div><div class="font-semibold">Keep 5 active drivers</div><div class="text-sm text-o-muted">Active means at least 1 delivery in the last 14 days. If one leaves, you have 14 days to replace them.</div></div></li>
-                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">04</span><div><div class="font-semibold">Bring in 1 restaurant near you</div><div class="text-sm text-o-muted">Same zip or within 2 miles. Far away counts as half, so bring 2.</div></div></li>
-                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">05</span><div><div class="font-semibold">Finish your first 10 deliveries</div><div class="text-sm text-o-muted">Then your seat is locked.</div></div></li>
+                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">03</span><div><div class="font-semibold">Finish your first 10 deliveries</div><div class="text-sm text-o-muted">Hand drivers your counter card and put a slip in every bag. That's how the orders come.</div></div></li>
+                <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">04</span><div><div class="font-semibold">Become a founding restaurant</div><div class="text-sm text-o-muted">You get the founder's direct cell.</div></div></li>
               </ol>
             </div>
-            <div class="mt-8 rounded-2xl bg-o-tint p-5 text-[15px]">Bring in <strong>5 restaurants</strong> and you become your area's <strong>zone leader</strong>: our best deal for life, top spot in the app, and the founder's direct cell. Keep 5 active drivers and you keep <strong>first pick of drivers</strong>.</div>
+            <div class="mt-8 rounded-2xl bg-o-tint p-5 text-[15px]">Bring in <strong>5 restaurants</strong> and you become your area's <strong>zone leader</strong>: top spot in the app and the founder's direct cell. Drivers you refer get <strong>first pick of your orders</strong>.</div>
           </section>
 
           <!-- Promises -->
