@@ -19,6 +19,9 @@ config :udo, :scopes,
     schema_table: :users
   ]
 
+# Real time zones (America/New_York) for DateTime.shift_zone!/2. /a/calls shows times in ET.
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 config :udo,
   ecto_repos: [Udo.Repo],
   generators: [timestamp_type: :utc_datetime]

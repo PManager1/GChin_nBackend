@@ -117,7 +117,7 @@ if config_env() == :prod, do: config(:udo, :google_maps_browser_key, browser_key
 
 # Google Analytics tag in root.html.heex. Prod only, so local runs and tests don't
 # add fake visits. Not a secret: the ID is visible in every page's HTML.
-if config_env() == :prod, do: config(:udo, :google_analytics_id, "G-4M4D5KWNMH")
+if config_env() == :prod, do: config(:udo, :google_analytics_id, "G-CYBTY44N3D")
 
 # Client keys served to the apps by GET /api/v1/appconfig. Client-safe values only.
 # Google: one key per platform, restricted in Google Cloud to the app bundle/package ids
