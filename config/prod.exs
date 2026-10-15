@@ -21,6 +21,10 @@ config :udo, UdoWeb.Endpoint,
     ]
   ]
 
+# Hide the "Something went wrong" / "We can't find the internet" reconnect pop-ups
+# (Layouts.flash_group/1). Read at runtime, so no recompile is needed to change it.
+config :udo, :show_connection_flash, false
+
 # Configure Swoosh API Client
 config :swoosh, api_client: Swoosh.ApiClient.Req
 

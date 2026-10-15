@@ -530,15 +530,11 @@ defmodule UdoWeb.HomeLive do
             <h2 class="font-o-display text-[30px] sm:text-[34px] font-medium">Now</h2>
             <div class="min-w-0">
               <p class="font-o-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">No reviews yet. We're just getting started, and we're looking for our first restaurants.</p>
-              <p class="text-lg sm:text-xl leading-[1.8] text-o-muted mt-10 max-w-2xl">Every zip code has 15 founding seats. The first seats cost the least, and the price goes up as they fill. Whatever you lock in stays yours for life, written into your contract.</p>
-              <div class="mt-12 grid grid-cols-2 lg:grid-cols-4 border-y border-o-line divide-x divide-[var(--line)] max-w-4xl">
-                <div class="py-6 pr-6"><div class="font-o-mono text-xs text-o-muted">Seats 1–5</div><div class="font-o-display font-bold text-4xl sm:text-5xl text-o-accentink mt-2">0%</div><div class="text-sm text-o-muted mt-1">for life</div></div>
-                <div class="py-6 px-6"><div class="font-o-mono text-xs text-o-muted">Seats 6–10</div><div class="font-o-display font-bold text-4xl sm:text-5xl mt-2 tnum">25¢</div><div class="text-sm text-o-muted mt-1">per order, for life</div></div>
-                <div class="py-6 px-6 border-t lg:border-t-0 border-o-line"><div class="font-o-mono text-xs text-o-muted">Seats 11–15</div><div class="font-o-display font-bold text-4xl sm:text-5xl mt-2 tnum">50¢</div><div class="text-sm text-o-muted mt-1">per order, for life</div></div>
-                <div class="py-6 px-6 border-t lg:border-t-0 border-o-line"><div class="font-o-mono text-xs text-o-muted">After that</div><div class="font-o-display font-bold text-4xl sm:text-5xl mt-2 tnum">≤ $1</div><div class="text-sm text-o-muted mt-1">never more</div></div>
-              </div>
+              <p class="text-lg sm:text-xl leading-[1.8] text-o-muted mt-10 max-w-2xl">Every zip code has 15 founding seats. The first 5 pay 0% commission for life, and the price goes up as seats fill. Whatever you lock in is written into your contract. See what’s open in your zip code.</p>
+              
+            
 
-        <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug mt-12 max-w-3xl">Founding seats lock your rate for life. See what's open in your zip code.</p>
+
           <div class="mt-8 flex flex-wrap gap-4">
             <a href={~p"/owner"} class="cursor-pointer rounded-full bg-o-accent text-o-accentfg font-semibold px-7 py-4 text-lg">See founding seats</a>
             <a href={~p"/contact"} class="cursor-pointer rounded-full border border-o-line bg-o-surface font-semibold px-7 py-4 text-lg">Talk to Jay</a>

@@ -26,13 +26,24 @@ defmodule UdoWeb.Layouts do
   attr :flash, :map, required: true, doc: "the map of flash messages"
   attr :id, :string, default: "flash-group", doc: "the optional id of flash container"
 
+  attr :show_connection_flash, :boolean,
+    default: nil,
+    doc: "show the reconnect pop-ups; nil = :show_connection_flash config (false in config/prod.exs)"
+
   def flash_group(assigns) do
+    assigns =
+      update(assigns, :show_connection_flash, fn
+        nil -> Application.get_env(:udo, :show_connection_flash, true)
+        show -> show
+      end)
+
     ~H"""
     <div id={@id} aria-live="polite">
       <.flash kind={:info} flash={@flash} />
       <.flash kind={:error} flash={@flash} />
 
       <.flash
+        :if={@show_connection_flash}
         id="client-error"
         kind={:error}
         title={gettext("We can't find the internet")}
@@ -48,6 +59,7 @@ defmodule UdoWeb.Layouts do
       </.flash>
 
       <.flash
+        :if={@show_connection_flash}
         id="server-error"
         kind={:error}
         title={gettext("Something went wrong!")}
