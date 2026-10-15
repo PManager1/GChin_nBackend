@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Insta Padder</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--muted:#6b6b66;--card:#fff;--line:#dcdcd5;--accent:#d6336c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--fg:#f2f2ee;--muted:#a1a19a;--card:#222220;--line:#3a3a37;--accent:#ff6b9a}}
+:root[data-theme="dark"]{--bg:#161615;--fg:#f2f2ee;--muted:#a1a19a;--card:#222220;--line:#3a3a37;--accent:#ff6b9a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.4rem;margin:0 0 4px}
+p.sub{margin:0 0 16px;color:var(--muted);font-size:.95rem}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;background:var(--card);cursor:pointer}
+.drop.over{border-color:var(--accent)}
+.drop strong{color:var(--accent)}
+input[type=file]{display:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.row label{flex:1 1 140px;font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+select,input[type=color],input[type=range]{width:100%}
+select{padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:1rem}
+input[type=color]{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:2px}
+#out{display:none;margin-top:6px}
+#out img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block;-webkit-touch-callout:default}
+.btn{display:block;margin-top:12px;padding:13px;border-radius:10px;background:var(--accent);color:#fff;text-align:center;text-decoration:none;font-weight:600}
+.tip{margin-top:10px;padding:12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Insta Padder</h1>
+<p class="sub">Drop in a screenshot. It gets shrunk into a safe zone so Instagram can't cut your text off.</p>
+
+<label class="drop" id="drop">
+  <input type="file" id="file" accept="image/*">
+  <div><strong>Tap to choose a screenshot</strong></div>
+  <div style="color:var(--muted);font-size:.85rem;margin-top:4px">or drag it here, or paste (Ctrl/Cmd+V)</div>
+</label>
+
+<div class="row">
+  <label>Post size
+    <select id="size">
+      <option value="1080x1350">Feed 4:5 (best)</option>
+      <option value="1080x1080">Square 1:1</option>
+      <option value="1080x1920">Story / Reel 9:16</option>
+    </select>
+  </label>
+  <label>Margin: <span id="mv">12</span>%
+    <input type="range" id="margin" min="5" max="25" value="12">
+  </label>
+  <label>Background
+    <input type="color" id="color" value="#ffffff">
+  </label>
+</div>
+
+<div id="out">
+  <img id="result" alt="Padded result">
+  <a id="dl" class="btn" download="insta-post.png">Download image</a>
+  <div class="tip">On a phone you can also press and hold the image and choose Save / Add to Photos.</div>
+</div>
+</main>
+
+<script>
+(function(){
+  var fileIn=document.getElementById('file'),drop=document.getElementById('drop'),
+      size=document.getElementById('size'),margin=document.getElementById('margin'),
+      mv=document.getElementById('mv'),color=document.getElementById('color'),
+      out=document.getElementById('out'),result=document.getElementById('result');
+  var img=null,userPickedColor=false;
+
+  function toHex(r,g,b){return '#'+[r,g,b].map(function(v){return ('0'+Math.round(v).toString(16)).slice(-2)}).join('')}
+
+  function edgeColor(im){
+    try{
+      var c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+      var x=c.getContext('2d');x.drawImage(im,0,0);
+      var pts=[[2,2],[im.width-3,2],[2,im.height-3],[im.width-3,im.height-3]],r=0,g=0,b=0;
+      pts.forEach(function(p){var d=x.getImageData(p[0],p[1],1,1).data;r+=d[0];g+=d[1];b+=d[2]});
+      return toHex(r/4,g/4,b/4);
+    }catch(e){return '#ffffff'}
+  }
+
+  function render(){
+    if(!img)return;
+    var wh=size.value.split('x'),W=+wh[0],H=+wh[1],m=margin.value/100;
+    var c=document.createElement('canvas');c.width=W;c.height=H;
+    var x=c.getContext('2d');
+    x.fillStyle=color.value;x.fillRect(0,0,W,H);
+    var sw=W*(1-2*m),sh=H*(1-2*m);
+    var s=Math.min(sw/img.width,sh/img.height);
+    var w=img.width*s,h=img.height*s;
+    x.imageSmoothingQuality='high';
+    x.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+    result.src=c.toDataURL('image/png');
+    document.getElementById('dl').href=result.src;
+    out.style.display='block';
+  }
+
+  function load(file){
+    if(!file||file.type.indexOf('image')!==0)return;
+    var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){
+      img=im;
+      if(!userPickedColor)color.value=edgeColor(im);
+      render();
+    };
+    im.src=url;
+  }
+
+  fileIn.addEventListener('change',function(){load(fileIn.files[0])});
+  size.addEventListener('change',render);
+  margin.addEventListener('input',function(){mv.textContent=margin.value;render()});
+  color.addEventListener('input',function(){userPickedColor=true;render()});
+  ['dragenter','dragover'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove('over')})});
+  drop.addEventListener('drop',function(ev){load(ev.dataTransfer.files[0])});
+  document.addEventListener('paste',function(ev){
+    var items=(ev.clipboardData||{}).items||[];
+    for(var i=0;i<items.length;i++){if(items[i].type.indexOf('image')===0){load(items[i].getAsFile());break}}
+  });
+})();
+</script>
+</body>
+</html>
