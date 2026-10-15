@@ -126,27 +126,23 @@ defmodule UdoWeb.OwnerLive do
             <div class="min-w-0 pt-2">
               <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-4">Founding restaurants</p>
               <h1 class="font-o-display font-extrabold text-[2.6rem] sm:text-6xl leading-[1.02] tracking-tight">Keep what you cook.<br><span class="text-o-accentink">0% commission.</span> Not 30%.</h1>
-              <p class="mt-6 text-lg text-o-muted max-w-xl">{@company} is delivery built for independent restaurants. You pay <strong class="text-o-ink">no commission</strong>. Customers pay us a flat $1 per order instead. Every zip code has 15 founding seats, and <strong class="text-o-ink">the first seats cost the least</strong>. Whatever you lock in is yours for life.</p>
-              <div class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl">
+
+
+                   <p class="mt-6 text-lg text-o-muted max-w-xl">{@company} is delivery built for independent restaurants. You pay <strong class="text-o-ink">no commission</strong>. Customers pay us a flat $1 per order instead. The first restaurants in each zip code to finish 10 deliveries become <strong class="text-o-ink">founding restaurants</strong> and get the founder's direct cell.</p>
+              <div class="mt-8 grid grid-cols-2 gap-3 max-w-xs">
                 <div class="rounded-2xl border border-o-line bg-o-surface p-3">
                   <div class="text-xs text-o-muted">Big apps</div>
                   <div class="font-o-display font-bold text-2xl tnum mt-1">15–30%</div>
                 </div>
                 <div class="rounded-2xl bg-o-accent text-o-accentfg p-3">
-                  <div class="text-xs opacity-80">Seats 1–5</div>
+                  <div class="text-xs opacity-80">{@company}</div>
                   <div class="font-o-display font-bold text-2xl mt-1">0%</div>
                 </div>
-                <div class="rounded-2xl border border-o-line bg-o-surface p-3">
-                  <div class="text-xs text-o-muted">Seats 6–10</div>
-                  <div class="font-o-display font-bold text-2xl tnum mt-1">25¢</div>
-                </div>
-                <div class="rounded-2xl border border-o-line bg-o-surface p-3">
-                  <div class="text-xs text-o-muted">Seats 11–15</div>
-                  <div class="font-o-display font-bold text-2xl tnum mt-1">50¢</div>
-                </div>
               </div>
-              <p class="text-sm text-o-muted mt-3">Per order, locked for life. After seat 15: never more than $1.</p>
             </div>
+
+
+
 
             <!-- Seat lookup -->
             <div class="min-w-0 rounded-2xl bg-o-surface border border-o-line shadow-[0_18px_40px_-24px_rgba(0,0,0,.35)] p-5 sm:p-6" aria-live="polite">
