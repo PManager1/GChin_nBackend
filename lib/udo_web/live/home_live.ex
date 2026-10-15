@@ -129,7 +129,7 @@ defmodule UdoWeb.HomeLive do
             0% commission. $1 flat. <span class="text-o-nightaccent"><br/> No billionaires in the middle.</span>
           </h1>
           <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-nightmuted max-w-[620px]">
-            {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay a <span class="text-o-nightfg">flat $1</span> service fee. Drivers keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip.
+            {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay real menu prices (no markups) plus a <span class="text-o-nightfg">flat $1</span> service fee,  and drivers  keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip. 
           </p>
           <div class="mt-16 sm:mt-24 flex flex-col sm:flex-row sm:items-end gap-10 sm:gap-16">
             <a href={~p"/owner"} class="cursor-pointer arrow-link group border-t-2 border-o-nightfg pt-4 w-[260px] sm:w-[320px] flex items-center justify-between">
@@ -148,15 +148,7 @@ defmodule UdoWeb.HomeLive do
 
 
       <main>
-        <!-- WHAT -->
-        <section class="border-b border-o-line px-4 sm:px-6">
-          <div class="max-w-7xl mx-auto py-20 lg:py-36 grid lg:grid-cols-[0.22fr_0.78fr] gap-10">
-            <h2 class="font-o-display text-[30px] sm:text-[34px] font-medium">What</h2>
-            <p class="text-[24px] sm:text-[34px] leading-[1.4] tracking-[-0.01em] max-w-[1000px]">
-              {@company} is a delivery network built for the restaurants on your block, not for Wall Street. We charge a flat dollar per order and nothing else. The restaurant keeps its money, the driver keeps the delivery fee and tip, and you pay what's on the menu.
-            </p>
-          </div>
-        </section>
+       
 
         <!-- WHY -->
         <section id="why" class="px-4 sm:px-6">
