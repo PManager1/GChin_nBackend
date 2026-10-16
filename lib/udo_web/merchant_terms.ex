@@ -245,7 +245,7 @@ defmodule UdoWeb.MerchantTerms do
         <li>
           <strong>Privacy.</strong>
           We handle customer data as described in our <.link
-            navigate={~p"/privacy"}
+            href={~p"/legal/privacy-policy"}
             class="font-semibold text-o-accent underline"
           >Privacy Policy</.link>.
         </li>

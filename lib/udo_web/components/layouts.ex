@@ -84,7 +84,7 @@ defmodule UdoWeb.Layouts do
   commented out until those pages are built.
 
   A page picks its footer in its mount:
-    * `show_footer: true` (or `:main`) → this footer. On /, /grocery, /about, /privacy,
+    * `show_footer: true` (or `:main`) → this footer. On /, /grocery, /about,
       /owner, /contact, /journey, /how.
     * `show_footer: :simple` → the one-line `simple_footer/1`. On /claimstore.
     * not set → no footer.
@@ -167,7 +167,7 @@ defmodule UdoWeb.Layouts do
               <li><a href="/contact">Contact</a></li>
               <%!-- <li><a href="/help">Help center</a></li> --%>
               <%!-- <li><a href="/terms">Terms</a></li> --%>
-              <li><a href="/privacy">Privacy</a></li>
+              <li><a href="/legal/privacy-policy">Privacy</a></li>
             </ul>
           </nav>
         </div>
@@ -181,7 +181,6 @@ defmodule UdoWeb.Layouts do
           <span>&copy; {Date.utc_today().year} {@company}. Washington, DC.</span>
           <div class="bs-bottom-links">
             <%!-- <a href="/terms">Terms</a> --%>
-            <a href="/privacy">Privacy</a>
             <a href="#top" class="bs-top">
               Back to top
               <svg

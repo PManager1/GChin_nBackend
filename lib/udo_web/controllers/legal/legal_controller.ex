@@ -26,6 +26,13 @@ defmodule UdoWeb.LegalController do
   # GET /legal: start on the first section.
   def index(conn, _params), do: redirect(conn, to: ~p"/legal/#{@default_slug}")
 
+  # GET /privacy: the old privacy page. Permanent (301), so search engines move too.
+  def old_privacy(conn, _params) do
+    conn
+    |> put_status(:moved_permanently)
+    |> redirect(to: ~p"/legal/privacy-policy")
+  end
+
   # GET /legal/:section. An unknown section goes back to the first one.
   def show(conn, %{"section" => slug}) do
     case Enum.find(@sections, &(&1.slug == slug)) do

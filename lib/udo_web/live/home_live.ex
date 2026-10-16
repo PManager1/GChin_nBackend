@@ -434,7 +434,7 @@ defmodule UdoWeb.HomeLive do
                 </div>
                 <div>
                   <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Keep your money in your neighborhood, not in Silicon Valley.</p>
-                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We're a small team. We don't need billions. Few cents an order is enough.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We don't need billions. Few cents an order is enough.</p>
                 </div>
 
 

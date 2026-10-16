@@ -112,7 +112,7 @@ defmodule UdoWeb.SignupModal do
 
                 <p class="text-center text-sm text-gray-600">You'll stay signed in for faster access</p>
                 <p class="text-xs text-gray-500 text-center leading-relaxed">
-                  By continuing, I agree to the <a href="/terms/" class="text-orange-500 hover:underline">User Terms</a>, <a href="/privacy/" class="text-orange-500 hover:underline">Privacy Policy</a> and I authorize {Udo.SiteVariables.company_name()} and its partner technology companies to send me text notifications.
+                  By continuing, I agree to the <a href="/terms/" class="text-orange-500 hover:underline">User Terms</a>, <a href="/legal/privacy-policy" class="text-orange-500 hover:underline">Privacy Policy</a> and I authorize {Udo.SiteVariables.company_name()} and its partner technology companies to send me text notifications.
                 </p>
               </.form>
             <% else %>

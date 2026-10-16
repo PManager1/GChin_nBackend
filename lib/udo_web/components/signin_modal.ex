@@ -164,7 +164,7 @@ defmodule UdoWeb.SigninModal do
             <% end %>
 
             <div class="mt-6 text-center">
-              <p class="text-gray-500 text-sm leading-relaxed">By providing your details, you agree to receive a one-time verification message from {Udo.SiteVariables.company_name()}. Message and data rates may apply. View our <a href="/privacy/" class="text-blue-600 font-medium hover:text-blue-800 transition">Privacy Policy</a>.</p>
+              <p class="text-gray-500 text-sm leading-relaxed">By providing your details, you agree to receive a one-time verification message from {Udo.SiteVariables.company_name()}. Message and data rates may apply. View our <a href="/legal/privacy-policy" class="text-blue-600 font-medium hover:text-blue-800 transition">Privacy Policy</a>.</p>
             </div>
 
             <%= if @auth_stage == :entry do %>

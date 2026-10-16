@@ -47,7 +47,7 @@ defmodule UdoWeb.DriverInviteLiveTest do
 
     assert has_element?(view, "#driver-consent", "By continuing you agree to get texts from BigShift about driving.")
     assert has_element?(view, "#driver-consent", "Reply STOP to opt out.")
-    assert has_element?(view, ~s|#driver-consent a[href="/privacy"]|)
+    assert has_element?(view, ~s|#driver-consent a[href="/legal/privacy-policy"]|)
   end
 
   test "saves the driver with the code and consent, then shows the app buttons", %{conn: conn} do

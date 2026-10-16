@@ -25,6 +25,12 @@ defmodule UdoWeb.LegalControllerTest do
     end
   end
 
+  test "the old /privacy page goes to the privacy policy for good", %{conn: conn} do
+    conn = get(conn, "/privacy")
+    assert conn.status == 301
+    assert redirected_to(conn, 301) == "/legal/privacy-policy"
+  end
+
   test "an unknown section goes back to the privacy policy", %{conn: conn} do
     assert redirected_to(get(conn, "/legal/nope")) == "/legal/privacy-policy"
   end

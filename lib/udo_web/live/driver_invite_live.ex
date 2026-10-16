@@ -113,7 +113,7 @@ defmodule UdoWeb.DriverInviteLive do
               <button class="rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Continue</button>
               <p id="driver-consent" class="text-xs text-o-muted">
                 By continuing you agree to get texts from {@brand} about driving. Msg &amp; data rates may apply. Reply STOP to opt out.
-                <.link navigate={~p"/privacy"} class="underline underline-offset-2 hover:text-o-ink">Privacy</.link>
+                <.link href={~p"/legal/privacy-policy"} class="underline underline-offset-2 hover:text-o-ink">Privacy</.link>
               </p>
             </.form>
 

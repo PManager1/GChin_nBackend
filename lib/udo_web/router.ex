@@ -71,6 +71,8 @@ defmodule UdoWeb.Router do
     # Legal pages (privacy, terms, trademarks): plain controller pages, one URL per section.
     get "/legal", LegalController, :index
     get "/legal/:section", LegalController, :show
+    # The old /privacy page moved to /legal/privacy-policy (old links, texts and app builds).
+    get "/privacy", LegalController, :old_privacy
 
     # Place the live route here
 
@@ -81,7 +83,6 @@ defmodule UdoWeb.Router do
         live "/", HomeLive, :index
         live "/settings", SettingsLive, :index
         live "/profile", ProfileLive, :index
-        live "/privacy", PrivacyLive, :index
         live "/grocery", GroceryLive, :index
         live "/availability", AvailabilityLive
         live "/orders", OrderLive, :index
