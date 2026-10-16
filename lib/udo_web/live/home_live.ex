@@ -554,7 +554,7 @@ defmodule UdoWeb.HomeLive do
             </div>
             <div>
               <p class="text-lg sm:text-xl leading-[1.8] text-o-nightmuted">This is a movement, and every movement starts with one person. If other owners listen when you talk, bring five of them with you. One restaurant can't change delivery. A block of them can.</p>
-              <p class="text-lg sm:text-xl leading-[1.8] mt-6">Zone leaders get our best deal, for life, and a direct line to Jay.</p>
+              <p class="text-lg sm:text-xl leading-[1.8] mt-6">Zone leaders get a direct line to Jay..</p>
               <a href={~p"/owner"} class="cursor-pointer arrow-link mt-10 inline-flex items-center gap-4 border-t-2 border-o-nightfg pt-4 w-[280px] justify-between text-2xl font-light">Lead your block <span class="arr">→</span></a>
             </div>
           </div>
