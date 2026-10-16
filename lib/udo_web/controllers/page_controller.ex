@@ -27,6 +27,18 @@ defmodule UdoWeb.PageController do
   # seat and code, or the sample store. Never a ?code= in the URL, so nobody can download
   # someone else's card. A real seat gets no card until Jay confirms it.
   def merchant_card(conn, _params) do
+    merchant_pdf(conn, fn m -> {"driver-card-#{m.code}.pdf", UdoWeb.MerchantLive.card_pdf(m.store.name, m.code)} end)
+  end
+
+  # GET /merchant/slips.pdf: 8 order-direct bag slips (UdoWeb.MerchantLive.slips_pdf/2) with the
+  # company name from site variables. Same store and same lock as the driver card.
+  def merchant_slips(conn, _params) do
+    merchant_pdf(conn, fn m ->
+      {"order-direct-slips-#{m.code}.pdf", UdoWeb.MerchantLive.slips_pdf(m.store.name, Udo.SiteVariables.company_name())}
+    end)
+  end
+
+  defp merchant_pdf(conn, make) do
     user =
       case get_session(conn, "user_token") do
         nil -> nil
@@ -37,10 +49,8 @@ defmodule UdoWeb.PageController do
     conn = put_resp_header(conn, "cache-control", "private, no-store")
 
     if m.cards? do
-      send_download(conn, {:binary, UdoWeb.MerchantLive.card_pdf(m.store.name, m.code)},
-        filename: "driver-card-#{m.code}.pdf",
-        content_type: "application/pdf"
-      )
+      {filename, pdf} = make.(m)
+      send_download(conn, {:binary, pdf}, filename: filename, content_type: "application/pdf")
     else
       conn
       |> put_resp_content_type("text/plain")

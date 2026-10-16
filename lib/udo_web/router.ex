@@ -65,8 +65,9 @@ defmodule UdoWeb.Router do
     get "/admin", PageController, :old_admin
     get "/admin/*path", PageController, :old_admin
     get "/storeclaim", PageController, :old_storeclaim
-    # The driver card PDF on /merchant (sample store for now).
+    # The driver card and order-direct slips PDFs on /merchant.
     get "/merchant/card.pdf", PageController, :merchant_card
+    get "/merchant/slips.pdf", PageController, :merchant_slips
 
     # Place the live route here
 

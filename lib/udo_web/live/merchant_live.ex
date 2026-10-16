@@ -14,6 +14,7 @@ defmodule UdoWeb.MerchantLive do
   # The preview switches, menu import and driver reminders are LiveView events. Copy buttons and the
   # menu file picker run in the browser (.MerchantPage hook). The driver card QR is real (EQRCode) and
   # points at /d/CODE on the live site; "Card (PDF)" downloads it as a print sheet (card_pdf/0).
+  # "Order direct slips (PDF)" downloads 8 bag slips for customers (slips_pdf/2).
   # Page colors use "o-" prefixed Tailwind names (see app.css), same system as /owner.
 
   # ---- Sample data (from the server in the real page) ----
@@ -203,6 +204,61 @@ defmodule UdoWeb.MerchantLive do
     build_pdf(content)
   end
 
+  @doc "Where an order-direct slip's QR goes: the live site's home page, never localhost."
+  def home_url, do: public_url() <> "/"
+
+  # Order-direct bag slips: 8 tall tickets (4 across, 2 down) on US Letter, like the "Tell your
+  # regulars" sample on /how. Each is 135 x 342 pt (1.9 x 4.75 in) with a dashed cut line.
+  @slip_w 135
+  @slip_h 342
+  @slip_qr 125
+
+  @doc """
+  The order-direct slips print sheet (PDF binary). The company name is the site variable
+  (Udo.SiteVariables.company_name/0), passed in by the caller.
+  """
+  def slips_pdf(store_name, company) do
+    slip = slip_ops(store_name, company)
+    left = (@page_w - 4 * @slip_w) / 2
+    bottom = (@page_h - 2 * @slip_h) / 2
+    spots = for row <- 0..1, col <- 0..3, do: {left + col * @slip_w, bottom + row * @slip_h}
+
+    content =
+      IO.iodata_to_binary([
+        for({x, y} <- spots, do: place(slip, x, y, 1)),
+        "q [4 3] 0 d 0.5 w 0.6 G\n",
+        for({x, y} <- spots, do: [n(x), " ", n(y), " ", n(@slip_w), " ", n(@slip_h), " re S\n"]),
+        "Q\n",
+        text_centered("Print at Actual size / 100%. Cut along the dashed lines.", :regular, 8, @page_w / 2, 40, {0.35, 0.35, 0.35})
+      ])
+
+    build_pdf(content)
+  end
+
+  # One slip, drawn at (0, 0), top to bottom: thanks line, store, perforation, "Order direct next
+  # time.", the money line, QR to the home page, company name and site address.
+  defp slip_ops(store_name, company) do
+    cx = @slip_w / 2
+    max_w = @slip_w - 16
+    {r, g, b} = @green
+    grey = {0.35, 0.35, 0.35}
+    qr_y = 83
+    site = String.replace(home_url(), ~r{^https?://|/$}, "")
+
+    [
+      text_centered("THANKS FOR ORDERING FROM", :regular, 6.5, cx, 318, grey, max_w),
+      text_centered(store_name, :bold, 13, cx, 300, {0, 0, 0}, max_w),
+      "q [2 2] 0 d 0.5 w 0.6 G 12 286 m ", n(@slip_w - 12), " 286 l S Q\n",
+      text_centered("Order direct", :bold, 16, cx, 262, {0, 0, 0}, max_w),
+      text_centered("next time.", :bold, 16, cx, 244, {0, 0, 0}, max_w),
+      text_centered("Same food. More of your", :regular, 7.5, cx, 228, grey, max_w),
+      text_centered("money stays with us.", :regular, 7.5, cx, 219, grey, max_w),
+      qr_ops(qr(home_url()), (@slip_w - @slip_qr) / 2, qr_y, @slip_qr),
+      text_centered(company, :bold, 14, cx, qr_y - 20, {r, g, b}, max_w),
+      text_centered(site, :regular, 7, cx, qr_y - 32, grey, max_w)
+    ]
+  end
+
   # Draws ops (made at 0, 0) at (x, y), scaled up by s.
   defp place(ops, x, y, s), do: ["q ", n(s), " 0 0 ", n(s), " ", n(x), " ", n(y), " cm\n", ops, "Q\n"]
 
@@ -227,18 +283,18 @@ defmodule UdoWeb.MerchantLive do
   end
 
   # White box, then each run of dark cells in a row as one black rectangle.
-  defp qr_ops(%EQRCode.Matrix{matrix: matrix}, x0, y0) do
+  defp qr_ops(%EQRCode.Matrix{matrix: matrix}, x0, y0, box \\ @qr_box) do
     rows = Tuple.to_list(matrix)
     size = length(rows)
-    cell = @qr_box / (size + 4)
+    cell = box / (size + 4)
 
     runs =
       for {row, r} <- Enum.with_index(rows),
           {start, len} <- dark_runs(Tuple.to_list(row)) do
-        [n(x0 + (start + 2) * cell), " ", n(y0 + @qr_box - (r + 3) * cell), " ", n(len * cell), " ", n(cell), " re\n"]
+        [n(x0 + (start + 2) * cell), " ", n(y0 + box - (r + 3) * cell), " ", n(len * cell), " ", n(cell), " re\n"]
       end
 
-    ["1 1 1 rg ", n(x0), " ", n(y0), " ", n(@qr_box), " ", n(@qr_box), " re f\n0 0 0 rg\n", runs, "f\n"]
+    ["1 1 1 rg ", n(x0), " ", n(y0), " ", n(box), " ", n(box), " re f\n0 0 0 rg\n", runs, "f\n"]
   end
 
   defp dark_runs(cells) do
@@ -249,9 +305,9 @@ defmodule UdoWeb.MerchantLive do
     |> Enum.map(fn [{_, start} | _] = run -> {start, length(run)} end)
   end
 
-  # Centered text, shrunk to fit the card (9 pt at the smallest), then cut with "...".
-  defp text_centered(text, font, size, cx, y, {r, g, b}) do
-    max_w = @card_w - 32
+  # Centered text, shrunk to fit max_w (the card's width by default; 9 pt at the smallest), then
+  # cut with "...".
+  defp text_centered(text, font, size, cx, y, {r, g, b}, max_w \\ @card_w - 32) do
     text = pdf_text(text)
     size = size |> min(max_w * 1000 / max(text_units(text, font), 1)) |> max(9) |> min(size)
     text = fit(text, font, size, max_w)
@@ -598,6 +654,10 @@ defmodule UdoWeb.MerchantLive do
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
                   <span>Copy link</span>
                 </button>
+                <a id="slipsPdf" href={~p"/merchant/slips.pdf"} download class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-o-surface text-o-accentink font-semibold">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+                  Order direct slips (PDF)
+                </a>
               </div>
               <div class="font-o-mono text-[11px] opacity-75">Drivers keep 100% of the delivery fee and tips</div>
             </aside>

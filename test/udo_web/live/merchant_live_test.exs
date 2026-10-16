@@ -101,6 +101,43 @@ defmodule UdoWeb.MerchantLiveTest do
     end
   end
 
+  describe "order direct slips" do
+    test "the page shows the slips download next to the driver card", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/merchant")
+      assert has_element?(view, ~s|a#slipsPdf[href="/merchant/slips.pdf"][download]|, "Order direct slips (PDF)")
+    end
+
+    test "the QR goes to the live site's home page, never localhost" do
+      assert UdoWeb.MerchantLive.home_url() == "https://bigshiftco.com/"
+    end
+
+    test "GET /merchant/slips.pdf downloads 8 slips with the company name from site variables", %{conn: conn} do
+      {:ok, _} = Udo.SiteVariables.update(%{"company_name" => "Acme"})
+      conn = get(conn, ~p"/merchant/slips.pdf")
+      pdf = response(conn, 200)
+
+      assert get_resp_header(conn, "content-type") |> hd() =~ "application/pdf"
+      assert get_resp_header(conn, "content-disposition") |> hd() =~ ~s(attachment; filename="order-direct-slips-K7P2.pdf")
+      assert get_resp_header(conn, "cache-control") |> hd() =~ "private"
+
+      assert String.starts_with?(pdf, "%PDF-")
+      assert pdf =~ "/MediaBox [0 0 612 792]"
+      for text <- ["Ben's Pho House", "(Order direct)", "(next time.)", "(Acme)", "bigshiftco.com", "Actual size"], do: assert(pdf =~ text)
+      refute pdf =~ "(BigShift)"
+      # 8 slips on the page.
+      assert length(String.split(pdf, "(Order direct)")) == 9
+
+      [_, xref_at] = Regex.run(~r/startxref\n(\d+)\n%%EOF/, pdf)
+      xref = binary_part(pdf, String.to_integer(xref_at), byte_size(pdf) - String.to_integer(xref_at))
+      offsets = Regex.scan(~r/^(\d{10}) 00000 n $/m, xref, capture: :all_but_first) |> List.flatten()
+      assert length(offsets) == 6
+
+      for {offset, i} <- Enum.with_index(offsets, 1) do
+        assert binary_part(pdf, String.to_integer(offset), byte_size("#{i} 0 obj")) == "#{i} 0 obj"
+      end
+    end
+  end
+
   describe "a real owner" do
     defp digits, do: "202" <> (System.unique_integer([:positive]) |> rem(10_000_000) |> Integer.to_string() |> String.pad_leading(7, "0"))
 
@@ -221,10 +258,12 @@ defmodule UdoWeb.MerchantLiveTest do
       assert has_element?(view, "#menuTodo")
       assert has_element?(view, "#cardLocked", "unlocks once Jay approves")
       refute has_element?(view, "#cardPdf")
+      refute has_element?(view, "#slipsPdf")
       refute has_element?(view, "#qr")
       refute has_element?(view, "#inviteLink")
 
       assert response(get(conn, ~p"/merchant/card.pdf"), 403) =~ "unlocks once Jay approves"
+      assert response(get(conn, ~p"/merchant/slips.pdf"), 403) =~ "unlocks once Jay approves"
     end
 
     test "the menu link is saved on the claim for Jay", %{conn: conn} do
