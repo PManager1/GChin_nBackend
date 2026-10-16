@@ -11,4 +11,11 @@ defmodule UdoWeb.PageControllerTest do
     assert redirected_to(get(build_conn(), "/admin/leads?kind=restaurant")) == "/a/leads?kind=restaurant"
     assert redirected_to(get(build_conn(), "/admin/refer/42")) == "/a/refer/42"
   end
+
+  test "favicon files are served", %{conn: conn} do
+    assert get(conn, "/favicon/favicon-32x32.png").status == 200
+    assert get(build_conn(), "/favicon/favicon.svg").status == 200
+    assert get(build_conn(), "/favicon/site.webmanifest").status == 200
+    assert get(build_conn(), "/favicon.ico").status == 200
+  end
 end
