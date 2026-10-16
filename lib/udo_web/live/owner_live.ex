@@ -178,11 +178,10 @@ defmodule UdoWeb.OwnerLive do
           <!-- Hero -->
           <section class="grid lg:grid-cols-[1.1fr_1fr] gap-10 items-start pb-16">
             <div class="min-w-0 pt-2">
-              <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-4">Founding restaurants</p>
-              <h1 class="font-o-display font-extrabold text-[2.6rem] sm:text-6xl leading-[1.02] tracking-tight">Keep what you cook.<br><span class="text-o-accentink">0% commission.</span> Not 30%.</h1>
+              <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-4">For independent restaurants</p>
+              <h1 class="font-o-display font-extrabold text-[2.6rem] sm:text-6xl leading-[1.02] tracking-tight">Keep what you cook.<br><span class="text-o-accentink">0% commission.</span><br><span class="whitespace-nowrap">Not 30%.</span></h1>
 
-
-                   <p class="mt-6 text-lg text-o-muted max-w-xl">{@company} is delivery built for independent restaurants. You pay <strong class="text-o-ink">no commission</strong>. Customers pay us a flat $1 per order instead. The first restaurants in each zip code to finish 10 deliveries become <strong class="text-o-ink">founding restaurants</strong> and get the founder's direct cell.</p>
+                   <p class="mt-6 text-lg text-o-muted max-w-xl">{@company} is delivery built for independent restaurants. You pay <strong class="text-o-ink">no commission</strong>. Customers pay us a flat $1 per order instead. The first restaurants in each zip code to finish 10 deliveries become <strong class="text-o-ink"> founding restaurants</strong> and get the founder's direct cell.</p>
               <p id="owner-area" class="mt-3 text-sm text-o-muted max-w-xl">Starting in Washington, DC. Claim your restaurant anywhere in the US; we'll open your area as restaurants join.</p>
               <div class="mt-8 grid grid-cols-2 gap-3 max-w-xs">
                 <div class="rounded-2xl border border-o-line bg-o-surface p-3">
@@ -200,16 +199,25 @@ defmodule UdoWeb.OwnerLive do
 
 
             <!-- Seat lookup -->
-            <div class="min-w-0 rounded-2xl bg-o-surface border border-o-line shadow-[0_18px_40px_-24px_rgba(0,0,0,.35)] p-5 sm:p-6" aria-live="polite">
-              <form id="lookup" class="flex flex-col gap-2">
-                <label for="zip" class="font-semibold">Check founding seats near you</label>
-                <div class="flex gap-2">
-                  <input id="zip" maxlength="10" autocomplete="postal-code" placeholder="Zip or postal code"
-                    class="min-w-0 flex-1 rounded-full border border-o-line bg-o-bg px-4 py-3 font-o-mono tnum focus:outline-none focus:border-o-accent">
-                  <button class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-5 font-semibold">Check</button>
-                </div>
-              </form>
-              <div id="result" class="mt-5"></div>
+                        <!-- Join card -->
+            <div class="relative overflow-hidden min-w-0 rounded-3xl border border-o-line bg-gradient-to-br from-o-surface to-o-tint shadow-[0_24px_50px_-28px_rgba(0,0,0,.45)] p-6 sm:p-8">
+              <div class="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-o-accent opacity-10 blur-2xl" aria-hidden="true"></div>
+
+              <div class="relative">
+                <p class="inline-flex items-center gap-2 rounded-full border border-o-line bg-o-surface px-3 py-1 font-o-mono text-[11px] uppercase tracking-[0.16em] text-o-accentink">
+                  <span class="live-dot h-1.5 w-1.5 rounded-full bg-o-accent" aria-hidden="true"></span>
+                  Open to every restaurant
+                </p>
+
+                <h3 class="font-o-display font-bold text-2xl sm:text-3xl tracking-tight leading-tight mt-4">Ready to join?</h3>
+                <p class="text-o-muted mt-2">Takes 30 seconds. Jay usually calls within minutes to get your menu live.</p>
+
+                <a href="/claimstore"
+                   class="group mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-o-accent text-o-accentfg px-6 py-4 text-lg font-semibold shadow-lg transition duration-200 hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-o-accent focus-visible:ring-offset-2">
+                  Join BigShift
+                  <svg class="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+                </a>
+              </div>
             </div>
           </section>
 
