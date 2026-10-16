@@ -2,10 +2,9 @@ defmodule UdoWeb.OwnerLive do
   use UdoWeb, :live_view
 
   # Founding seats pitch for restaurant owners (copied from testPages/New/bigshift-owner-page.html).
-  # Seat lookup, fee calculator and forms run in the browser (.OwnerPage hook). No made-up counts
-  # or restaurants: any US zip gets the claim form, a code from any other country gets the
-  # waitlist. Both forms push to the server and are saved as leads (Udo.Leads.claim_restaurant/1,
-  # the same as /claimstore, and join_waitlist/1). After a claim the owner goes to
+  # Fee calculator, sample QR and claim form run in the browser (.OwnerPage hook). No made-up
+  # counts or restaurants. The claim is saved as a lead (Udo.Leads.claim_restaurant/1, the same as
+  # /claimstore). join_waitlist has no form on the page now. After a claim the owner goes to
   # /merchant?claim=TOKEN to log in and finish setup. ?ref=CODE is passed along with the claim.
   # The claim's street box gets Google address suggestions from the server (Udo.Geocoding),
   # like /claimstore, so the API key never reaches the browser. There is no zip box: the zip
@@ -198,7 +197,6 @@ defmodule UdoWeb.OwnerLive do
 
 
 
-            <!-- Seat lookup -->
                         <!-- Join card -->
             <div class="relative overflow-hidden min-w-0 rounded-3xl border border-o-line bg-gradient-to-br from-o-surface to-o-tint shadow-[0_24px_50px_-28px_rgba(0,0,0,.45)] p-6 sm:p-8">
               <div class="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-o-accent opacity-10 blur-2xl" aria-hidden="true"></div>
@@ -554,55 +552,7 @@ defmodule UdoWeb.OwnerLive do
           const $ = (s) => root.querySelector(s);
           const company = root.dataset.company;
           const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-          // Any US zip can claim. Codes from other countries get the waitlist.
-          const isUS = zip => /^\d{5}$/.test(zip);
           const input = 'mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5';
-
-          // Lookup box takes any US, Canada or Europe code (letters, digits, space, dash, max 10).
-          // Also covers pasted text.
-          root.addEventListener('input', e => {
-            if (e.target.id === 'zip') e.target.value = e.target.value.replace(/[^A-Za-z0-9 -]/g, '').slice(0, 10);
-          });
-
-          // ---- Seat lookup: US zip → claim form, anywhere else → waitlist ----
-          $('#lookup').addEventListener('submit', e => { e.preventDefault(); show($('#zip').value.trim()); });
-
-          function show(zip) {
-            const out = $('#result');
-            if (!zip) {
-              out.innerHTML = `<p class="text-o-hot text-sm">Enter your zip or postal code.</p>`; return;
-            }
-            if (isUS(zip)) {
-              out.innerHTML = `
-                <div class="font-o-display font-bold text-2xl">Founding seats are open in ${esc(zip)}.</div>
-                <p class="text-o-muted text-sm mt-2">Be one of the first. Seats 1–5 in each zip pay 0%, seats 6–10 pay 25¢ and seats 11–15 pay 50¢ an order, for life. Jay confirms your seat and rate on the call.</p>
-                <a href="#claim" id="claimBtn" class="cursor-pointer mt-5 block text-center rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</a>`;
-              return;
-            }
-            out.innerHTML = `
-              <div class="rounded-xl border border-dashed border-o-line p-5">
-                <div class="font-o-display font-bold text-xl">We're not there yet</div>
-                <p class="text-o-muted text-sm mt-2">Join the waitlist and you'll be first in line when founding seats open in your area.</p>
-                <form id="wait" class="mt-4 grid gap-2">
-                  <label for="waitEmail" class="sr-only">Email</label>
-                  <input id="waitEmail" type="email" required maxlength="160" placeholder="you@restaurant.com" class="min-w-0 rounded-lg border border-o-line bg-o-bg px-3 py-2">
-                  <label for="waitCity" class="sr-only">City</label>
-                  <input id="waitCity" required maxlength="80" placeholder="City, e.g. Toronto" class="min-w-0 rounded-lg border border-o-line bg-o-bg px-3 py-2">
-                  <button class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-4 py-2 font-semibold">Join waitlist</button>
-                  <p id="waitErr" class="text-sm text-o-hot" hidden></p>
-                </form>
-                <p id="waitMsg" class="text-sm text-o-accentink mt-2" hidden>You're on the list. We'll email you when seats open near you.</p>
-              </div>`;
-            $('#wait').addEventListener('submit', e => {
-              e.preventDefault();
-              const btn = e.target.querySelector('button'); btn.disabled = true;
-              hook.pushEvent('join_waitlist', { email: $('#waitEmail').value, city: $('#waitCity').value, zip }, reply => {
-                btn.disabled = false;
-                if (reply && reply.ok) { e.target.hidden = true; $('#waitMsg').hidden = false; }
-                else { const er = $('#waitErr'); er.textContent = (reply && reply.error) || 'Something went wrong.'; er.hidden = false; }
-              });
-            });
-          }
 
           // ---- Fee calculator (moved from /how): runs in the browser, nothing is saved ----
           const usd = n => '$' + Math.round(n).toLocaleString('en-US');

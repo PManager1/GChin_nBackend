@@ -19,7 +19,9 @@ defmodule UdoWeb.OwnerLiveTest do
 
     assert html =~ "Keep what you cook."
     assert html =~ "0% commission."
-    assert html =~ "Check founding seats near you"
+    # The old zip lookup is gone (its leftover JS broke the whole page script).
+    refute has_element?(view, "#lookup")
+    assert has_element?(view, ~s|a[href="/claimstore"]|, "Join BigShift")
     assert has_element?(view, "#calc #cOrders")
     assert has_element?(view, ~s|#calc .tier[data-fee="0.25"]|, "25¢")
     assert html =~ "Claiming your seat is step one. Earning it is step two."
@@ -36,13 +38,6 @@ defmodule UdoWeb.OwnerLiveTest do
     assert html =~ "The drivers already stand at your counter. Refer five."
     # The page JS runs as a hook on this wrapper.
     assert has_element?(view, ~s|#owner-page[phx-hook][phx-update="ignore"]|)
-  end
-
-  test "/owner zip lookup box takes US, Canada and Europe codes", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/owner")
-
-    assert has_element?(view, ~s|input#zip[maxlength="10"]|)
-    refute has_element?(view, ~s|input#zip[inputmode="numeric"]|)
   end
 
   test "/owner uses the company name from site variables", %{conn: conn} do
