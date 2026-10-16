@@ -633,7 +633,7 @@ defmodule UdoWeb.MerchantLive do
                   <div class="flex justify-between gap-4 font-semibold text-base"><span>Per month</span><span class="text-o-good">{dollars(@savings.monthly)}</span></div>
                 </div>
                 <div class="perf my-4"></div>
-                <.link navigate={~p"/how" <> "#do-the-math"} class="flex items-center justify-center gap-2 rounded-full border border-o-ink py-3 font-o-body font-semibold text-base hover:bg-o-ink hover:text-o-bg">
+                <.link navigate={~p"/owner" <> "#do-the-math"} class="flex items-center justify-center gap-2 rounded-full border border-o-ink py-3 font-o-body font-semibold text-base hover:bg-o-ink hover:text-o-bg">
                   Recalculate on How it works
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
                 </.link>
