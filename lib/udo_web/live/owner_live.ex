@@ -448,19 +448,21 @@ defmodule UdoWeb.OwnerLive do
             <div class="mt-8 rounded-2xl bg-o-tint p-5 text-[15px]">Bring in <strong>5 restaurants</strong> and you become your area's <strong>zone leader</strong>.</div>
           </section>
 
+
           <!-- Promises -->
           <section id="promises" class="py-14 border-t border-o-line">
             <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Promises in writing</p>
             <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">You don't have to trust us. It's in the contract.</h2>
             <div class="mt-8 grid sm:grid-cols-2 gap-x-10 gap-y-6 max-w-4xl">
-              <div><h3 class="font-semibold text-lg">Your rate can't go up</h3><p class="text-o-muted mt-1">Whatever seat you lock, 0%, 25¢ or 50¢, is in your signed agreement for life.</p></div>
-              <div><h3 class="font-semibold text-lg">Never more than $1</h3><p class="text-o-muted mt-1">If restaurants that join later are ever charged, it will never be more than $1 per order.</p></div>
+              <div><h3 class="font-semibold text-lg">0% commission, in writing</h3><p class="text-o-muted mt-1">Your commission rate is 0%, and it's written into your signed agreement.</p></div>
+              <div><h3 class="font-semibold text-lg">Our $1 comes from the customer</h3><p class="text-o-muted mt-1">Customers pay our flat $1 per order. It never comes out of your payout. You only cover normal card processing.</p></div>
               <div><h3 class="font-semibold text-lg">Same prices as your store</h3><p class="text-o-muted mt-1">With no commission to cover, you don't need to mark up. We ask every restaurant to keep in-store prices.</p></div>
-              <div><h3 class="font-semibold text-lg">No lock-in</h3><p class="text-o-muted mt-1">No exclusivity, no cancellation fee. Keep DoorDash and Uber Eats running—let’s take over the neighborhood together</p></div>
+              <div><h3 class="font-semibold text-lg">No lock-in</h3><p class="text-o-muted mt-1">No exclusivity, no cancellation fee. Keep DoorDash and Uber Eats running. Let's take over the neighborhood together.</p></div>
               <div><h3 class="font-semibold text-lg">Real people, no gatekeepers</h3><p class="text-o-muted mt-1">Call us. Our team answers. Founding restaurants get the founder's direct cell. Let's not waste time.</p></div>
               <div><h3 class="font-semibold text-lg">We build what you need</h3><p class="text-o-muted mt-1">Tell us what your kitchen needs. Our team builds what owners ask for.</p></div>
             </div>
-            <p class="text-xs text-o-muted mt-6 font-o-mono">Draft terms · final wording pending legal review</p>
+            
+            <p class="text-sm text-o-muted mt-6">Read the full <a href="/merchant-terms" class="text-o-accentink underline underline-offset-4">merchant terms</a>.</p>
           </section>
 
           <!-- Driver crew -->
