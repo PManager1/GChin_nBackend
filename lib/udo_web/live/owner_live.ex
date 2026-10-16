@@ -301,8 +301,8 @@ defmodule UdoWeb.OwnerLive do
                <div>
                   <div class="text-sm font-semibold">Your {@company} commission</div>
                   <div class="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-o-accent text-o-accentfg px-5 py-4">
-                    <span class="font-o-display font-bold text-3xl tnum">0%</span>
-                    <span class="text-sm opacity-85">on every order</span>
+                    <span class="font-o-display font-bold text-3xl tnum">0% </span>
+                    <span class="text-sm opacity-85">comission on every order</span>
                   </div>
                   <p class="text-xs text-o-muted mt-2">
                     Customers pay a flat $1 per order. You pay card processing, like any card sale in your store.
