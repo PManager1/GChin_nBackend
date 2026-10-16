@@ -212,7 +212,7 @@ defmodule UdoWeb.OwnerLive do
 
                 <a href="/claimstore"
                    class="group mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-o-accent text-o-accentfg px-6 py-4 text-lg font-semibold shadow-lg transition duration-200 hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-o-accent focus-visible:ring-offset-2">
-                  Join BigShift
+                  Join  {@company}
                   <svg class="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
                 </a>
               </div>

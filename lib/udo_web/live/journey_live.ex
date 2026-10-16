@@ -13,20 +13,48 @@ defmodule UdoWeb.JourneyLive do
   @video_src ""
   @video_poster ""
   @story [
+     %{
+      date: "2020",
+      tag: "California , Silicon Valley",
+      title: "Building Addiction to code",
+      text:
+        "In the 2010s I have worked on severla projects at varoius companies like Apple, Walmart Labs (ecommmerce platform not the grocery aisle, people do confuse me with that. haha ) 
+
+        "
+    },
     %{
       date: "2020",
-      tag: "Ohio",
+      tag: "Move to Miami, Florida ",
+      title: "First time outside of Silicon Valley",
+      text:
+        "They say REal estate is where its it.  I moved there not knowing what the process is going to be , <br/> 
+        I thought it woudl be like somebody will send me to the client and i will collect the payment , not knowing that , Its mostly cold calling, & pre-sale work and very little collectign the payment. 
+        <br/>
+        I had to work from the website CRM,  so i build  my own mobile app which was a big thing at then. 
+        <br/>
+        The guy does mutliple deals a day offered me to partner up with him, I dont have busienss mind and built the thing for other people to use it, only to find out later he chnaged his mind. 
+        <br/>
+        Hindsight I learned i wasn't a good businessman. 
+        
+        "
+    },
+    
+    %{
+      date: "2020",
+      tag: "Business Acquisitions -  CA -> Ohio",
       title: "Talking to business owners to sell their business to me /us",
       text:
-        "The doc wants a million more in addition to the Ebidta multiple please he spent so much money on building/ renovating his office.
-
+        "Kept doing programing jobs.  Then started looking into busienss acquisitons.
+        <br/><br/>
+        The doc wants a million more in addition to the Ebidta multiple because he spent so much money on building/ renovating his office.
+          <br/><br/>
         A dog boarding business owner wants to sell me the business but she owes more to the SBA's PPP loan  & she used the loan for  construction, business is cashflow positive but I cant own it but first i'll have to pay to the loan but the loan amount is more than the value of the business.
 
         "
     },
     %{
       date: "2022",
-      tag: "The start",
+      tag: "Moved to DC/Maryland",
       title: "Where it all started",
       text:
         "Write the moment you first got the idea or took the first leap. Keep it short and personal."
@@ -39,7 +67,7 @@ defmodule UdoWeb.JourneyLive do
         "Write the moment you first got the idea or took the first leap. Keep it short and personal."
     },
     %{
-      date: "Spring 2021",
+      date: "Spring 2024",
       tag: "On the road",
       title: "Driving Uber",
       text:
@@ -50,8 +78,40 @@ defmodule UdoWeb.JourneyLive do
         It should not be like that.
 
         <br/> I learned that so many other people are also ADHD.
+
+        <br/> At one point I even thought of selling food to students the DC area, atleast i'll be able to make decent money than what the rideshare companies pay. 
+
         "
     },
+
+    %{
+      date: "Spring 2025",
+      tag: "On the road",
+      title: "Driving Uber - 2",
+      text:
+        "I had no experience in customer service, I'd ask all riders what do you think of a this app / company name , 
+        with time i learned first get teh vibe if the person is willing to talk to you. LOL. 
+        
+        <br/>. I learned there are few jobs types that can make you $500 to $800 net a day. 
+        <br/>
+        For women its hair / beauty related enterprenuership and for men go into the trade jobs. 
+
+        "
+    },
+
+
+    %{
+      date: "Spring 2025",
+      tag: "People are special",
+      title: "AI",
+      text:
+        "This AI thing is taking jobs from so many people. I deeply worry about it, more than many others , maybe bc of my astrology planetary combination. 
+        <br/>
+        
+
+        "
+    },
+
     %{
       date: "Summer 2021",
       tag: "Listening",
@@ -244,7 +304,8 @@ defmodule UdoWeb.JourneyLive do
               Behind most delivery apps there's no face. Here's mine.
             </h2>
             <p class="mt-4 text-lg text-o-muted max-w-2xl">
-              You can't call a giant corporation and ask why it keeps 30% of your sale, or look anyone in the eye. So before you trust me with your restaurant, or your dinner order, I want you to see exactly who I am. Every chapter below is a short clip, filmed on my phone, with no script and no actors.
+            I think its super important for me to tell others who are they dealing with here,
+            Bc they are going to use the service with their credit card. .
             </p>
             <div class="mt-8 grid md:grid-cols-3 gap-4">
               <div class="rounded-xl border border-o-line bg-o-surface p-5">
