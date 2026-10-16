@@ -255,6 +255,27 @@ defmodule Udo.CallsTest do
       end
     end
 
+    test "search also matches contact, city, zip and comment text" do
+      a =
+        call!(%{
+          "restaurant_name" => "Pho 99",
+          "contact_name" => "Maria",
+          "city" => "Arlington",
+          "zip" => "22201"
+        })
+
+      {:ok, a} = Calls.add_comment(a, "Owner wants a demo Friday", nil)
+      call!(%{"restaurant_name" => "Taco Spot", "city" => "Reston", "phone" => "7035550199"})
+
+      for q <- ["maria", "arling", "22201", "demo friday"] do
+        assert {[%{id: id}], 1} = Calls.list(%{"q" => q}), q
+        assert id == a.id
+      end
+
+      # Search works together with the other filters.
+      assert {[], 0} = Calls.list(%{"q" => "maria", "city" => "Reston"})
+    end
+
     test "sorts by name, priority and follow-up; pages" do
       call!(%{"restaurant_name" => "b", "priority" => "low"})
 

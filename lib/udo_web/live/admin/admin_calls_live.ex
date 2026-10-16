@@ -114,6 +114,13 @@ defmodule UdoWeb.AdminCallsLive do
     {:noreply, push_patch(socket, to: list_path(p, 1))}
   end
 
+  # The search bar sits above the tabs; results show in All calls, so a search from
+  # Follow-ups switches tabs.
+  def handle_event("search", %{"q" => q}, socket) do
+    p = socket.assigns.params |> Map.put("q", String.trim(q)) |> Map.delete("tab")
+    {:noreply, push_patch(socket, to: list_path(p, 1))}
+  end
+
   def handle_event("sort", %{"by" => by}, socket) do
     %{sort: sort, dir: dir, params: params} = socket.assigns
     dir = if by == sort, do: flip(dir), else: Calls.default_dir(by)
@@ -498,6 +505,32 @@ defmodule UdoWeb.AdminCallsLive do
         </button>
       </div>
 
+      <form id="calls-search" phx-change="search" phx-submit="search" class="relative mb-4">
+        <svg
+          class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+          />
+        </svg>
+        <input
+          type="search"
+          name="q"
+          value={@filters["q"]}
+          placeholder="Search restaurant, contact, phone, city, zip or comments"
+          phx-debounce="300"
+          autocomplete="off"
+          aria-label="Search calls"
+          class="w-full rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-3 text-base"
+        />
+      </form>
+
       <nav class="flex gap-2 mb-4 border-b border-gray-200" aria-label="Tabs">
         <.link
           id="tab-all"
@@ -535,14 +568,6 @@ defmodule UdoWeb.AdminCallsLive do
           phx-submit="filter"
           class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 mb-4"
         >
-          <input
-            type="search"
-            name="q"
-            value={@filters["q"]}
-            placeholder="Search name or phone"
-            phx-debounce="300"
-            class="rounded-lg border border-gray-200 px-3 py-2 text-sm sm:w-56"
-          />
           <select name="status" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm">
             <option value="">All statuses</option>
             <option :for={{k, l} <- Call.statuses()} value={k} selected={@filters["status"] == k}>

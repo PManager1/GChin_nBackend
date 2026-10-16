@@ -134,6 +134,17 @@ defmodule UdoWeb.AdminCallsLiveTest do
     assert has_element?(view, "#call-#{call.id}", "Jay: said call after 3pm")
   end
 
+  test "the search bar on top finds rows and switches to All calls", %{conn: conn} do
+    pho = call!(%{"restaurant_name" => "Pho 99", "city" => "Arlington"})
+    taco = call!(%{"restaurant_name" => "Taco Spot", "city" => "Reston"})
+    {:ok, view, _html} = live(conn, ~p"/a/calls?tab=follow-ups")
+
+    view |> form("#calls-search", %{"q" => "arlington"}) |> render_change()
+    assert_patch(view, ~p"/a/calls?q=arlington")
+    assert has_element?(view, "#call-#{pho.id}")
+    refute has_element?(view, "#call-#{taco.id}")
+  end
+
   test "clicking a column header sorts and keeps it in the URL", %{conn: conn} do
     call!(%{"restaurant_name" => "Bravo"})
     call!(%{"restaurant_name" => "Alpha"})

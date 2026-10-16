@@ -53,7 +53,7 @@ defmodule Udo.Calls do
 
   @doc """
   One page of calls and the total that match. `filters` (string keys, as in the URL):
-  "status", "priority", "tag", "city", "q" (name or phone) and "deleted" ("1" = only deleted rows).
+  "status", "priority", "tag", "city", "q" (searches name, contact, phone, city, state, zip and comments) and "deleted" ("1" = only deleted rows).
   Every status shows; only deleted rows are left out (unless "deleted" is "1").
   `sort` is `{key, :asc | :desc}` with a key from `sorts/0`. `opts`: `page:`, `per_page:`.
   Returns `{rows, total}`.
@@ -100,13 +100,30 @@ defmodule Udo.Calls do
 
   defp search(q, nil), do: q
 
+  # Matches restaurant, contact, city, state, zip and comment text. Digits also match the phone
+  # (so "(202) 555-0147" finds 2025550147).
   defp search(q, text) do
-    name = "%" <> like_escape(String.trim(text)) <> "%"
+    like = "%" <> like_escape(String.trim(text)) <> "%"
 
-    case String.replace(text, ~r/\D/, "") do
-      "" -> where(q, [c], ilike(c.restaurant_name, ^name) or ilike(c.contact_name, ^name))
-      digits -> where(q, [c], ilike(c.restaurant_name, ^name) or ilike(c.phone, ^"%#{digits}%"))
-    end
+    text_match =
+      dynamic(
+        [c],
+        ilike(c.restaurant_name, ^like) or ilike(c.contact_name, ^like) or
+          ilike(c.city, ^like) or ilike(c.state, ^like) or ilike(c.zip, ^like) or
+          fragment(
+            "EXISTS (SELECT 1 FROM jsonb_array_elements(?) e WHERE e->>'text' ILIKE ?)",
+            c.comments,
+            ^like
+          )
+      )
+
+    match =
+      case String.replace(text, ~r/\D/, "") do
+        "" -> text_match
+        digits -> dynamic([c], ^text_match or ilike(c.phone, ^"%#{digits}%"))
+      end
+
+    where(q, ^match)
   end
 
   defp like_escape(s), do: String.replace(s, ~r/([\\%_])/, "\\\\\\1")

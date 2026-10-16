@@ -79,13 +79,15 @@ defmodule UdoWeb.OwnerLiveTest do
     Udo.ZoneFixtures.stub_google(%{"geocode" => fn _ -> Udo.ZoneFixtures.geocode_body({38.9, -76.99}, "Washington", "23423") end})
     {:ok, view, _html} = live(conn, ~p"/owner?ref=jay-1")
 
-    assert {:error, {:live_redirect, %{to: to}}} =
-             render_hook(view, "claim_seat", %{
-               "name" => "Ana Diaz",
-               "restaurant" => "Pho House",
-               "phone" => "202-555-0123",
-               "street" => "412 H St NE"
-             })
+    render_hook(view, "claim_seat", %{
+      "name" => "Ana Diaz",
+      "restaurant" => "Pho House",
+      "phone" => "202-555-0123",
+      "street" => "412 H St NE"
+    })
+
+    # The reply carries the link (the page goes there itself), so the browser gets ok: true.
+    assert_reply(view, %{ok: true, to: to})
 
     lead = Udo.Repo.get_by!(Udo.Lead, source: "seat_claim")
     assert %{"address" => "412 H St NE", "zip" => "23423", "page" => "/owner", "ref" => "JAY-1"} = lead.data
@@ -128,13 +130,14 @@ defmodule UdoWeb.OwnerLiveTest do
       render_hook(view, "addr_pick", %{"place_id" => "dc", "label" => "1600 Pennsylvania Ave NW, Washington, DC"})
       assert_reply(view, %{address: address})
 
-      assert {:error, {:live_redirect, _}} =
-               render_hook(view, "claim_seat", %{
-                 "name" => "Ana Diaz",
-                 "restaurant" => "Pho House",
-                 "phone" => "202-555-0123",
-                 "street" => address
-               })
+      render_hook(view, "claim_seat", %{
+        "name" => "Ana Diaz",
+        "restaurant" => "Pho House",
+        "phone" => "202-555-0123",
+        "street" => address
+      })
+
+      assert_reply(view, %{ok: true})
 
       lead = Udo.Repo.get_by!(Udo.Lead, source: "seat_claim")
       assert %{"zip" => "20500", "city" => "Washington", "place_id" => "dc", "lat" => lat} = lead.data

@@ -35,8 +35,9 @@ defmodule UdoWeb.OwnerLive do
      ), layout: {UdoWeb.Layouts, :app}}
   end
 
-  # Replies go back to the hook: %{ok: true} (and the page goes to /merchant) or
-  # %{error: "message for the owner"}.
+  # Replies go back to the hook: %{ok: true, to: "/merchant?claim=..."} (the hook goes there) or
+  # %{error: "message for the owner"}. No push_navigate here: LiveView drops a hook's reply when
+  # the same event navigates, so the hook would get null and show "Something went wrong".
   @impl true
   def handle_event("claim_seat", params, socket) when is_map(params) do
     # No pick from the list: look up the typed address to get its zip and map point.
@@ -60,7 +61,7 @@ defmodule UdoWeb.OwnerLive do
 
     case Leads.claim_restaurant(attrs) do
       {:ok, lead} ->
-        {:reply, %{ok: true}, push_navigate(socket, to: ~p"/merchant?#{[claim: Leads.claim_token(lead)]}")}
+        {:reply, %{ok: true, to: ~p"/merchant?#{[claim: Leads.claim_token(lead)]}"}, socket}
 
       # There is no zip box here, so point the owner at the list instead.
       {:error, :invalid, "Enter a 5-digit zip code."} ->
@@ -670,9 +671,9 @@ defmodule UdoWeb.OwnerLive do
               e.preventDefault();
               const btn = e.target.querySelector('button'); btn.disabled = true;
               const data = { name: $('#cName').value, restaurant: $('#cRest').value, phone: $('#cPhone').value, street: $('#cStreet').value.trim() };
-              // On success the server sends the page to /merchant, so the button stays disabled.
+              // On success go to /merchant to finish setup; the button stays disabled.
               hook.pushEvent('claim_seat', data, reply => {
-                if (reply && reply.ok) return;
+                if (reply && reply.ok) { window.location.assign(reply.to); return; }
                 btn.disabled = false;
                 const er = $('#cErr'); er.textContent = (reply && reply.error) || 'Something went wrong.'; er.hidden = false;
               });
