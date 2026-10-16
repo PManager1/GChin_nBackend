@@ -8,12 +8,14 @@ defmodule UdoWeb.JourneyLive do
   # ============ EDIT HERE ============
   # @video_src: URL of the 60 sec selfie video. @video_poster: a still photo of Jay (optional).
   # @story: one map per chapter, shown in this order. "%{company}" becomes the company name.
-  # video = short clip (10-20 sec), caption = words on the clip (defaults to title),
-  # photo = image used when there is no clip.
+  # media = list of photos/videos, swipeable left/right in the chapter's box:
+  #   %{type: :photo, src: "/images/Journey/x.jpg", alt: "..."}
+  #   %{type: :video, src: "https://...mp4", poster: "/images/Journey/x.jpg"}
+  # Old keys still work: video = clip URL, photo = image (or the clip's poster).
   @video_src ""
   @video_poster ""
   @story [
-     %{
+    %{
       date: "2020",
       tag: "California , Silicon Valley",
       title: "Building Addiction to code",
@@ -38,13 +40,11 @@ defmodule UdoWeb.JourneyLive do
         
         "
     },
-    
     %{
       date: "2020",
       tag: "Business Acquisitions -  CA -> Ohio",
       title: "Talking to business owners to sell their business to me /us",
-      text:
-        "Kept doing programing jobs.  Then started looking into busienss acquisitons.
+      text: "Kept doing programing jobs.  Then started looking into busienss acquisitons.
         <br/><br/>
         The doc wants a million more in addition to the Ebidta multiple because he spent so much money on building/ renovating his office.
           <br/><br/>
@@ -83,7 +83,6 @@ defmodule UdoWeb.JourneyLive do
 
         "
     },
-
     %{
       date: "Spring 2025",
       tag: "On the road",
@@ -98,8 +97,6 @@ defmodule UdoWeb.JourneyLive do
 
         "
     },
-
-
     %{
       date: "Spring 2025",
       tag: "People are special",
@@ -111,7 +108,6 @@ defmodule UdoWeb.JourneyLive do
 
         "
     },
-
     %{
       date: "Summer 2021",
       tag: "Listening",
@@ -145,18 +141,24 @@ defmodule UdoWeb.JourneyLive do
       title: "Coding at night ",
       text: "Nights and weekends, one tutorial at a time, until I could build the thing myself."
     },
-     %{
+    %{
       date: "2023",
       tag: "Naming",
       title: "Finding the name is hard ",
-      text: "Nights and weekends, one tutorial at a time, until I could build the thing myself."
+      text: "Nights and weekends, one tutorial at a time, until I could build the thing myself.",
+      media: [
+        %{
+          type: :photo,
+          src: "/images/Journey/NameNapkin.jpg",
+          alt: "Napkin with early name ideas: Tola, UDO, Costen"
+        }
+      ]
     },
     %{
       date: "2024",
       tag: "Building",
       title: "The first version of %{company}",
-      text:
-        "--- open books on every transaction, and drivers keeping 100% of tips."
+      text: "--- open books on every transaction, and drivers keeping 100% of tips."
     },
     %{
       date: "2024",
@@ -183,8 +185,8 @@ defmodule UdoWeb.JourneyLive do
 
     story =
       for e <- @story do
-        e = Map.merge(%{video: "", caption: "", photo: ""}, e)
-        %{e | title: String.replace(e.title, "%{company}", company)}
+        e = %{e | title: String.replace(e.title, "%{company}", company)}
+        Map.put(e, :media, media(e))
       end
 
     {:ok,
@@ -231,6 +233,9 @@ defmodule UdoWeb.JourneyLive do
       #journey-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       #journey-page dialog { border: 0; padding: 0; background: transparent; max-width: min(92vw, 520px); width: 100%; margin: auto; }
       #journey-page dialog::backdrop { background: rgba(0,0,0,.7); }
+      #journey-page #photoDlg { max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; background: #000; }
+      #journey-page .track { scrollbar-width: none; }
+      #journey-page .track::-webkit-scrollbar { display: none; }
     </style>
 
     <div
@@ -310,8 +315,8 @@ defmodule UdoWeb.JourneyLive do
               Behind most delivery apps there's no face. Here's mine.
             </h2>
             <p class="mt-4 text-lg text-o-muted max-w-2xl">
-            I think its super important for me to tell others who are they dealing with here,
-            Bc they are going to use the service with their credit card. .
+              I think its super important for me to tell others who are they dealing with here,
+              Bc they are going to use the service with their credit card. .
             </p>
             <div class="mt-8 grid md:grid-cols-3 gap-4">
               <div class="rounded-xl border border-o-line bg-o-surface p-5">
@@ -347,7 +352,7 @@ defmodule UdoWeb.JourneyLive do
               The journey
             </p>
             <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">
-              Few chapters. 
+              Few chapters.
             </h2>
             <div class="relative mt-10">
               <div class="rail" aria-hidden="true"></div>
@@ -398,7 +403,6 @@ defmodule UdoWeb.JourneyLive do
             </div>
           </section>
         </main>
-
       </div>
 
       <dialog id="vid">
@@ -416,6 +420,30 @@ defmodule UdoWeb.JourneyLive do
           <p id="noVid" class="p-5 text-sm text-o-muted" hidden>No video yet. Check back soon.</p>
         </div>
       </dialog>
+
+      <dialog id="photoDlg" aria-label="Photo">
+        <img id="photoBig" alt="" class="w-full h-full object-contain" />
+        <button
+          id="closePhoto"
+          type="button"
+          class="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/60 text-white text-lg"
+          aria-label="Close"
+        >✕</button>
+        <button
+          id="photoPrev"
+          type="button"
+          class="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 text-white text-2xl"
+          aria-label="Previous photo"
+          hidden
+        >‹</button>
+        <button
+          id="photoNext"
+          type="button"
+          class="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/60 text-white text-2xl"
+          aria-label="Next photo"
+          hidden
+        >›</button>
+      </dialog>
     </div>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".JourneyPage">
@@ -427,83 +455,176 @@ defmodule UdoWeb.JourneyLive do
           const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: .12 });
           root.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-          // chapter clips: play muted when visible, pause when not, tap for sound
-          const clips = root.querySelectorAll('.clip');
-          const cio = new IntersectionObserver(es => es.forEach(x => {
-            const v = x.target; if (x.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
-          }), { threshold: .5 });
-          clips.forEach(v => {
-            cio.observe(v);
-            const b = v.parentElement.querySelector('.snd');
-            b.addEventListener('click', () => {
-              clips.forEach(o => { if (o !== v) { o.muted = true; o.parentElement.querySelector('.snd').textContent = '🔇 Tap for sound'; } });
-              v.muted = !v.muted; b.textContent = v.muted ? '🔇 Tap for sound' : '🔊 Sound on'; v.play().catch(() => {});
-            });
-          });
-
-          // big video
-          const dlg = $('vid'), player = $('player'), noVid = $('noVid'), src = root.dataset.videoSrc;
-          $('playBtn').addEventListener('click', () => {
+          // big video (Jay's message, or a chapter clip)
+          const dlg = $('vid'), player = $('player'), noVid = $('noVid');
+          const openVideo = src => {
             dlg.showModal();
-            if (src) { player.hidden = false; noVid.hidden = true; if (!player.src) player.src = src; player.play().catch(() => {}); }
+            if (src) { player.hidden = false; noVid.hidden = true; if (player.getAttribute('src') !== src) player.src = src; player.play().catch(() => {}); }
             else { player.hidden = true; noVid.hidden = false; }
-          });
+          };
+          $('playBtn').addEventListener('click', () => openVideo(root.dataset.videoSrc));
           const closeV = () => { player.pause(); dlg.close(); };
           $('closeVid').addEventListener('click', closeV);
           dlg.addEventListener('click', e => { if (e.target === dlg) closeV(); });
 
-          this.observers = [io, cio];
+          // full-screen photo; ‹ › step through the same chapter's photos
+          const pDlg = $('photoDlg'), big = $('photoBig'), pPrev = $('photoPrev'), pNext = $('photoNext');
+          let photos = [], at = 0;
+          const showPhoto = i => {
+            at = (i + photos.length) % photos.length;
+            big.src = photos[at].src; big.alt = photos[at].alt;
+            pPrev.hidden = pNext.hidden = photos.length < 2;
+          };
+          pDlg.addEventListener('click', e => {
+            if (e.target === pPrev) showPhoto(at - 1);
+            else if (e.target === pNext) showPhoto(at + 1);
+            else pDlg.close();
+          });
+
+          // chapter carousels: one click listener for zoom, play and arrows
+          root.addEventListener('click', e => {
+            const zoom = e.target.closest('.zoom'), play = e.target.closest('.playclip');
+            const arrow = e.target.closest('.prev, .next');
+            if (zoom) {
+              photos = [...zoom.closest('.track').querySelectorAll('.zoom img')];
+              showPhoto(photos.indexOf(zoom.querySelector('img')));
+              pDlg.showModal();
+            } else if (play) openVideo(play.dataset.src);
+            else if (arrow) {
+              const track = arrow.closest('.carousel').querySelector('.track');
+              track.scrollBy({ left: (arrow.matches('.next') ? 1 : -1) * track.clientWidth, behavior: 'smooth' });
+            }
+          });
+
+          // active dot follows the swipe (scroll doesn't bubble, so listen in capture phase)
+          let ticking = false;
+          this.onScroll = e => {
+            const track = e.target;
+            if (!(track instanceof Element) || !track.matches('.track') || ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => {
+              const idx = Math.round(track.scrollLeft / track.clientWidth);
+              track.closest('.carousel').querySelectorAll('.dot').forEach((d, i) => { d.style.opacity = i === idx ? 1 : .5; });
+              ticking = false;
+            });
+          };
+          root.addEventListener('scroll', this.onScroll, true);
+
+          this.observers = [io];
         },
-        destroyed() { (this.observers || []).forEach(o => o.disconnect()); }
+        destroyed() {
+          (this.observers || []).forEach(o => o.disconnect());
+          this.el.removeEventListener('scroll', this.onScroll, true);
+        }
       }
     </script>
     """
   end
 
-  # A chapter's clip, its photo, or a striped placeholder.
+  # A chapter's photos/videos as a swipeable carousel, or a striped placeholder.
+  # Public only so the test can render it with 1 or 2 items.
+  @doc false
   attr :e, :map, required: true
   attr :i, :integer, required: true
 
-  defp chapter_media(assigns) do
+  def chapter_media(assigns) do
     ~H"""
-    <div
-      :if={@e.video != ""}
-      class="relative rounded-xl overflow-hidden bg-o-ink aspect-[4/5] w-full max-w-xs md:max-w-none order-first md:order-none"
-    >
-      <video
-        class="clip w-full h-full object-cover"
-        data-src={@e.video}
-        poster={@e.photo != "" && @e.photo}
-        muted
-        loop
-        playsinline
-        preload="none"
-      ></video>
+    <div class="carousel relative rounded-xl overflow-hidden aspect-[4/5] w-full max-w-xs md:max-w-none order-first md:order-none">
       <div
-        class="absolute inset-x-0 bottom-0 p-3 pt-10 text-white text-sm font-semibold"
-        style="background: linear-gradient(transparent, rgba(0,0,0,.75))"
+        :if={@e.media == []}
+        class="ph w-full h-full grid place-items-center text-center font-o-mono text-xs text-o-muted p-3"
       >
-        {if @e.caption != "", do: @e.caption, else: @e.title}
+        <span><span class="block text-3xl mb-1">▶</span>Clip {@i + 1}<br />add video here</span>
       </div>
-      <button
-        type="button"
-        class="snd absolute top-2 right-2 rounded-full bg-black/60 text-white text-xs font-o-mono px-3 py-1.5"
-        aria-label="Turn sound on"
-      >🔇 Tap for sound</button>
-    </div>
-    <img
-      :if={@e.video == "" && @e.photo != ""}
-      src={@e.photo}
-      alt={@e.title}
-      loading="lazy"
-      class="relative rounded-xl overflow-hidden aspect-[4/5] w-full max-w-xs md:max-w-none order-first md:order-none object-cover"
-    />
-    <div
-      :if={@e.video == "" && @e.photo == ""}
-      class="relative rounded-xl overflow-hidden aspect-[4/5] w-full max-w-xs md:max-w-none order-first md:order-none ph grid place-items-center text-center font-o-mono text-xs text-o-muted p-3"
-    >
-      <span><span class="block text-3xl mb-1">▶</span>Clip {@i + 1}<br />add video here</span>
+      <div
+        :if={@e.media != []}
+        class="track flex h-full overflow-x-auto snap-x snap-mandatory overscroll-x-contain"
+        tabindex="0"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={@e.title}
+      >
+        <div :for={m <- @e.media} class="relative shrink-0 w-full h-full snap-center">
+          <button
+            :if={m.type == :photo}
+            type="button"
+            class="zoom w-full h-full"
+            aria-label="Open photo full screen"
+          >
+            <img
+              src={m.src}
+              alt={m[:alt] || @e.title}
+              loading="lazy"
+              class="w-full h-full object-cover"
+            />
+          </button>
+          <div :if={m.type == :video} class="w-full h-full bg-o-ink">
+            <img
+              :if={m[:poster] not in [nil, ""]}
+              src={m.poster}
+              alt=""
+              loading="lazy"
+              class="w-full h-full object-cover"
+            />
+            <span :if={m[:poster] in [nil, ""]} class="absolute inset-0 ph"></span>
+            <button
+              type="button"
+              class="playclip absolute inset-0 grid place-items-center"
+              data-src={m.src}
+              aria-label="Play clip"
+            >
+              <span class="w-14 h-14 rounded-full bg-o-accent text-o-accentfg grid place-items-center shadow-lg">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              </span>
+            </button>
+            <div
+              class="absolute inset-x-0 bottom-0 p-3 pt-10 text-white text-sm font-semibold pointer-events-none"
+              style="background: linear-gradient(transparent, rgba(0,0,0,.75))"
+            >
+              {if m[:caption] not in [nil, ""], do: m.caption, else: @e.title}
+            </div>
+          </div>
+        </div>
+      </div>
+      <%= if length(@e.media) > 1 do %>
+        <button
+          type="button"
+          class="prev hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 text-white text-xl items-center justify-center"
+          aria-label="Previous"
+        >‹</button>
+        <button
+          type="button"
+          class="next hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 text-white text-xl items-center justify-center"
+          aria-label="Next"
+        >›</button>
+        <div class="absolute bottom-2 inset-x-0 flex justify-center gap-1.5 pointer-events-none">
+          <span
+            :for={{_m, j} <- Enum.with_index(@e.media)}
+            class="dot w-2 h-2 rounded-full bg-white shadow"
+            style={"opacity: #{if j == 0, do: 1, else: 0.5}"}
+          ></span>
+        </div>
+      <% end %>
     </div>
     """
+  end
+
+  # A chapter's media list. Old chapters may still use video:/photo:/caption: keys.
+  defp media(%{media: media}) when is_list(media), do: media
+
+  defp media(e) do
+    video = Map.get(e, :video, "")
+    photo = Map.get(e, :photo, "")
+
+    cond do
+      video != "" ->
+        [%{type: :video, src: video, poster: photo, caption: Map.get(e, :caption, "")}]
+
+      photo != "" ->
+        [%{type: :photo, src: photo, alt: e.title}]
+
+      true ->
+        []
+    end
   end
 end

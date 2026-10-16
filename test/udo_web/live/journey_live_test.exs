@@ -37,4 +37,46 @@ defmodule UdoWeb.JourneyLiveTest do
     assert html =~ "The first version of Acme"
     refute html =~ "%{company}"
   end
+
+  test "chapter 14 shows the napkin photo, clickable to full screen", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/journey")
+
+    assert has_element?(view, "button.zoom img[src='/images/Journey/NameNapkin.jpg']")
+    assert has_element?(view, "#photoDlg")
+    refute html =~ "Clip 14"
+  end
+
+  describe "chapter_media" do
+    defp media_html(e) do
+      e = Map.merge(%{title: "Chapter", media: []}, e)
+      render_component(&UdoWeb.JourneyLive.chapter_media/1, e: e, i: 0)
+    end
+
+    test "no media shows the placeholder" do
+      assert media_html(%{}) =~ "add video here"
+    end
+
+    test "one item has no dots or arrows" do
+      html = media_html(%{media: [%{type: :photo, src: "/a.jpg", alt: "A"}]})
+
+      assert html =~ ~s(src="/a.jpg")
+      refute html =~ "dot "
+      refute html =~ "next "
+    end
+
+    test "two items get two dots and arrows" do
+      html =
+        media_html(%{
+          media: [
+            %{type: :photo, src: "/a.jpg", alt: "A"},
+            %{type: :video, src: "/b.mp4", poster: ""}
+          ]
+        })
+
+      assert length(Regex.scan(~r/class="dot /, html)) == 2
+      assert html =~ ~s(class="prev )
+      assert html =~ ~s(class="next )
+      assert html =~ ~s(data-src="/b.mp4")
+    end
+  end
 end
