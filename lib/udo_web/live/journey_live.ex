@@ -145,6 +145,12 @@ defmodule UdoWeb.JourneyLive do
       title: "Coding at night ",
       text: "Nights and weekends, one tutorial at a time, until I could build the thing myself."
     },
+     %{
+      date: "2023",
+      tag: "Naming",
+      title: "Finding the name is hard ",
+      text: "Nights and weekends, one tutorial at a time, until I could build the thing myself."
+    },
     %{
       date: "2024",
       tag: "Building",
