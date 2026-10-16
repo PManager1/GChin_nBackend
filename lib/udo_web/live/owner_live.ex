@@ -260,7 +260,7 @@ defmodule UdoWeb.OwnerLive do
                     inputmode="numeric"
                     min="0"
                     step="1"
-                    value="20"
+                    value="100"
                   />
                 </div>
                 <div>
