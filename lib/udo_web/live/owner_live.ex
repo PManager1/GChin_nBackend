@@ -445,7 +445,7 @@ defmodule UdoWeb.OwnerLive do
                 <li class="flex gap-4 rounded-2xl border border-o-line bg-o-surface p-4"><span class="font-o-mono text-sm text-o-accentink">04</span><div><div class="font-semibold">Become a founding restaurant</div><div class="text-sm text-o-muted">You get the founder's direct cell.</div></div></li>
               </ol>
             </div>
-            <div class="mt-8 rounded-2xl bg-o-tint p-5 text-[15px]">Bring in <strong>5 restaurants</strong> and you become your area's <strong>zone leader</strong>: top spot in the app and the founder's direct cell. Drivers you refer get <strong>first pick of your orders</strong>.</div>
+            <div class="mt-8 rounded-2xl bg-o-tint p-5 text-[15px]">Bring in <strong>5 restaurants</strong> and you become your area's <strong>zone leader</strong>.</div>
           </section>
 
           <!-- Promises -->
