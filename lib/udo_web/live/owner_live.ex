@@ -7,10 +7,13 @@ defmodule UdoWeb.OwnerLive do
   # waitlist. Both forms push to the server and are saved as leads (Udo.Leads.claim_restaurant/1,
   # the same as /claimstore, and join_waitlist/1). After a claim the owner goes to
   # /merchant?claim=TOKEN to log in and finish setup. ?ref=CODE is passed along with the claim.
+  # The claim's street box gets Google address suggestions from the server (Udo.Geocoding),
+  # like /claimstore, so the API key never reaches the browser. There is no zip box: the zip
+  # comes from the picked address, or from Google's lookup of a typed one.
   # The company name comes from Udo.SiteVariables.
   # Page colors use "o-" prefixed Tailwind names (see app.css) so they don't clash with the site's.
 
-  alias Udo.Leads
+  alias Udo.{Geocoding, Leads}
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
@@ -26,6 +29,8 @@ defmodule UdoWeb.OwnerLive do
        talk_to_jay_kind: "restaurant",
        company: Udo.SiteVariables.company_name(),
        ip: UdoWeb.ContactLive.visitor_ip(socket),
+       places_session: Ecto.UUID.generate(),
+       place: nil,
        ref: params["ref"] |> to_string() |> String.trim() |> String.upcase() |> String.slice(0, 30)
      ), layout: {UdoWeb.Layouts, :app}}
   end
@@ -34,13 +39,21 @@ defmodule UdoWeb.OwnerLive do
   # %{error: "message for the owner"}.
   @impl true
   def handle_event("claim_seat", params, socket) when is_map(params) do
+    # No pick from the list: look up the typed address to get its zip and map point.
+    place =
+      socket.assigns.place ||
+        case Geocoding.geocode_text(params["street"]) do
+          {:ok, p} -> p
+          {:error, _} -> nil
+        end
+
     attrs = %{
       name: params["name"],
       phone: params["phone"],
       restaurant: params["restaurant"],
       address: params["street"],
-      zip: params["zip"],
       ref: socket.assigns.ref,
+      place: place,
       page: "/owner",
       ip: socket.assigns.ip
     }
@@ -48,6 +61,10 @@ defmodule UdoWeb.OwnerLive do
     case Leads.claim_restaurant(attrs) do
       {:ok, lead} ->
         {:reply, %{ok: true}, push_navigate(socket, to: ~p"/merchant?#{[claim: Leads.claim_token(lead)]}")}
+
+      # There is no zip box here, so point the owner at the list instead.
+      {:error, :invalid, "Enter a 5-digit zip code."} ->
+        {:reply, %{error: "We couldn't find that address. Pick it from the list as you type."}, socket}
 
       {:error, :invalid, message} ->
         {:reply, %{error: message}, socket}
@@ -57,6 +74,35 @@ defmodule UdoWeb.OwnerLive do
 
       {:error, _} ->
         {:reply, %{error: "Something went wrong. Please try again, or use Talk to Jay."}, socket}
+    end
+  end
+
+  # Typing in the street box: Google suggestions (3+ letters). Typing also drops an earlier
+  # pick, so its map point can't belong to a different address.
+  def handle_event("addr_search", %{"q" => q}, socket) when is_binary(q) do
+    q = q |> String.trim() |> String.slice(0, 120)
+
+    suggestions =
+      if String.length(q) < 3, do: [], else: Geocoding.autocomplete(q, socket.assigns.places_session)
+
+    {:reply, %{suggestions: suggestions}, assign(socket, place: nil)}
+  end
+
+  # Picked a suggestion: Google's full address goes back to the form; its map point and zip
+  # are kept for the lead.
+  def handle_event("addr_pick", %{"place_id" => place_id, "label" => label}, socket)
+      when is_binary(place_id) and is_binary(label) do
+    result = Geocoding.place_details(place_id, socket.assigns.places_session)
+    # A details call ends the Places billing session; the next search starts a new one.
+    socket = assign(socket, places_session: Ecto.UUID.generate())
+
+    case result do
+      {:ok, p} ->
+        {:reply, %{address: p.formatted || label},
+         assign(socket, place: Map.put(p, :place_id, place_id))}
+
+      {:error, _} ->
+        {:reply, %{address: label}, assign(socket, place: nil)}
     end
   end
 
@@ -504,10 +550,9 @@ defmodule UdoWeb.OwnerLive do
           const input = 'mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5';
 
           // Lookup box takes any US, Canada or Europe code (letters, digits, space, dash, max 10).
-          // The claim form is US-only, so its box takes 5 digits. Also covers pasted text.
+          // Also covers pasted text.
           root.addEventListener('input', e => {
             if (e.target.id === 'zip') e.target.value = e.target.value.replace(/[^A-Za-z0-9 -]/g, '').slice(0, 10);
-            if (e.target.id === 'cZip') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5);
           });
 
           // ---- Seat lookup: US zip → claim form, anywhere else → waitlist ----
@@ -523,7 +568,6 @@ defmodule UdoWeb.OwnerLive do
                 <div class="font-o-display font-bold text-2xl">Founding seats are open in ${esc(zip)}.</div>
                 <p class="text-o-muted text-sm mt-2">Be one of the first. Seats 1–5 in each zip pay 0%, seats 6–10 pay 25¢ and seats 11–15 pay 50¢ an order, for life. Jay confirms your seat and rate on the call.</p>
                 <a href="#claim" id="claimBtn" class="cursor-pointer mt-5 block text-center rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</a>`;
-              const z = $('#cZip'); if (z) z.value = zip;
               return;
             }
             out.innerHTML = `
@@ -614,18 +658,18 @@ defmodule UdoWeb.OwnerLive do
                   <input id="cRest" required maxlength="60" class="${input}" placeholder="Your restaurant"></div>
                 <div><label for="cPhone" class="text-sm font-semibold">Mobile number <span class="font-normal text-o-muted">(we will call you)</span></label>
                   <input id="cPhone" type="tel" required data-phone autocomplete="tel" class="${input}" placeholder="202-555-0147"></div>
-                <div><label for="cStreet" class="text-sm font-semibold">Restaurant street address</label>
-                  <input id="cStreet" required maxlength="120" autocomplete="address-line1" class="${input}" placeholder="412 H St NE"></div>
-                <div><label for="cZip" class="text-sm font-semibold">Restaurant zip code</label>
-                  <input id="cZip" required inputmode="numeric" maxlength="5" class="${input} font-o-mono" placeholder="20003"></div>
+                <div class="relative"><label for="cStreet" class="text-sm font-semibold">Restaurant street address</label>
+                  <input id="cStreet" required maxlength="120" autocomplete="off" class="${input}" placeholder="Start typing, e.g. 412 H St NE"
+                    role="combobox" aria-autocomplete="list" aria-controls="cSuggest" aria-expanded="false">
+                  <div id="cSuggest" role="listbox" hidden class="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-o-line bg-o-surface shadow-lg"></div></div>
                 <p id="cErr" class="text-sm text-o-hot" hidden></p>
                 <button class="cursor-pointer mt-2 rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</button>
               </form>`;
-            const z = $('#zip').value.trim(); if (isUS(z)) $('#cZip').value = z;
+            addressSuggestions();
             $('#f0').addEventListener('submit', e => {
               e.preventDefault();
               const btn = e.target.querySelector('button'); btn.disabled = true;
-              const data = { name: $('#cName').value, restaurant: $('#cRest').value, phone: $('#cPhone').value, street: $('#cStreet').value.trim(), zip: $('#cZip').value.trim() };
+              const data = { name: $('#cName').value, restaurant: $('#cRest').value, phone: $('#cPhone').value, street: $('#cStreet').value.trim() };
               // On success the server sends the page to /merchant, so the button stays disabled.
               hook.pushEvent('claim_seat', data, reply => {
                 if (reply && reply.ok) return;
@@ -633,6 +677,39 @@ defmodule UdoWeb.OwnerLive do
                 const er = $('#cErr'); er.textContent = (reply && reply.error) || 'Something went wrong.'; er.hidden = false;
               });
             });
+          }
+
+          // ---- Street box: Google suggestions from the server (addr_search / addr_pick) ----
+          function addressSuggestions() {
+            const box = $('#cStreet'), list = $('#cSuggest');
+            let timer, asked = 0;
+            const close = () => { list.hidden = true; list.innerHTML = ''; box.setAttribute('aria-expanded', 'false'); };
+            box.addEventListener('input', () => {
+              clearTimeout(timer);
+              timer = setTimeout(() => {
+                const n = ++asked;
+                hook.pushEvent('addr_search', { q: box.value }, reply => {
+                  // Only the newest answer counts; slower older ones are dropped.
+                  if (n !== asked) return;
+                  const items = (reply && reply.suggestions) || [];
+                  if (!items.length) return close();
+                  list.innerHTML = items.map(s =>
+                    `<button type="button" role="option" data-id="${esc(s.place_id)}" data-label="${esc(s.description)}"
+                      class="block w-full px-4 py-2.5 text-left text-sm text-o-ink hover:bg-o-tint focus:bg-o-tint">${esc(s.description)}</button>`).join('');
+                  list.hidden = false; box.setAttribute('aria-expanded', 'true');
+                });
+              }, 300);
+            });
+            list.addEventListener('click', e => {
+              const b = e.target.closest('button'); if (!b) return;
+              asked++; close();
+              box.value = b.dataset.label;
+              hook.pushEvent('addr_pick', { place_id: b.dataset.id, label: b.dataset.label }, reply => {
+                if (reply) box.value = String(reply.address).slice(0, 120);
+              });
+            });
+            box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+            root.addEventListener('click', e => { if (!e.target.closest('#cStreet, #cSuggest')) close(); });
           }
 
           // ---- Decorative sample QR ----

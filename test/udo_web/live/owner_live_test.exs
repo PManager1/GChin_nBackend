@@ -75,6 +75,8 @@ defmodule UdoWeb.OwnerLiveTest do
   end
 
   test "claim_seat saves the claim (no code, any US zip) and goes to /merchant to finish setup", %{conn: conn} do
+    # Typed, not picked: the zip comes from Google's lookup of the typed address.
+    Udo.ZoneFixtures.stub_google(%{"geocode" => fn _ -> Udo.ZoneFixtures.geocode_body({38.9, -76.99}, "Washington", "23423") end})
     {:ok, view, _html} = live(conn, ~p"/owner?ref=jay-1")
 
     assert {:error, {:live_redirect, %{to: to}}} =
@@ -82,8 +84,7 @@ defmodule UdoWeb.OwnerLiveTest do
                "name" => "Ana Diaz",
                "restaurant" => "Pho House",
                "phone" => "202-555-0123",
-               "street" => "412 H St NE",
-               "zip" => "23423"
+               "street" => "412 H St NE"
              })
 
     lead = Udo.Repo.get_by!(Udo.Lead, source: "seat_claim")
@@ -94,13 +95,78 @@ defmodule UdoWeb.OwnerLiveTest do
     assert Udo.Leads.claim_from_token(URI.decode_www_form(token)).id == lead.id
   end
 
-  test "claim_seat with bad input answers with an error, saves nothing", %{conn: conn} do
+  test "claim_seat with an address Google can't find asks for a pick from the list, saves nothing", %{conn: conn} do
+    Udo.ZoneFixtures.stub_google()
     {:ok, view, _html} = live(conn, ~p"/owner")
 
-    render_hook(view, "claim_seat", %{"name" => "Al", "restaurant" => "Deli", "phone" => "2025550123", "street" => "1 Main St", "zip" => "606"})
+    render_hook(view, "claim_seat", %{"name" => "Al", "restaurant" => "Deli", "phone" => "2025550123", "street" => "1 Main St"})
 
-    assert_reply(view, %{error: "Enter a 5-digit zip code."})
+    assert_reply(view, %{error: "We couldn't find that address. Pick it from the list as you type."})
     refute Udo.Repo.get_by(Udo.Lead, source: "seat_claim")
+  end
+
+  describe "street address suggestions (Google, from the server)" do
+    import Udo.ZoneFixtures, only: [stub_google: 0, stub_google: 1]
+
+    test "under 3 letters asks Google nothing; then the list comes back", %{conn: conn} do
+      stub_google()
+      {:ok, view, _html} = live(conn, ~p"/owner")
+
+      render_hook(view, "addr_search", %{"q" => "16"})
+      assert_reply(view, %{suggestions: []})
+      refute_received {:google_called, "autocomplete", _}
+
+      render_hook(view, "addr_search", %{"q" => "1600 Penn"})
+      assert_reply(view, %{suggestions: [%{place_id: "dc", description: "1600 Pennsylvania Ave NW, Washington, DC"} | _]})
+      assert_received {:google_called, "autocomplete", %{"input" => "1600 Penn"}}
+    end
+
+    test "a pick fills the address; its zip and map point are saved with the claim", %{conn: conn} do
+      stub_google()
+      {:ok, view, _html} = live(conn, ~p"/owner")
+
+      render_hook(view, "addr_pick", %{"place_id" => "dc", "label" => "1600 Pennsylvania Ave NW, Washington, DC"})
+      assert_reply(view, %{address: address})
+
+      assert {:error, {:live_redirect, _}} =
+               render_hook(view, "claim_seat", %{
+                 "name" => "Ana Diaz",
+                 "restaurant" => "Pho House",
+                 "phone" => "202-555-0123",
+                 "street" => address
+               })
+
+      lead = Udo.Repo.get_by!(Udo.Lead, source: "seat_claim")
+      assert %{"zip" => "20500", "city" => "Washington", "place_id" => "dc", "lat" => lat} = lead.data
+      assert is_float(lat)
+    end
+
+    test "typing again after a pick drops the old map point", %{conn: conn} do
+      stub_google()
+      {:ok, view, _html} = live(conn, ~p"/owner")
+
+      render_hook(view, "addr_pick", %{"place_id" => "dc", "label" => "1600 Pennsylvania Ave NW, Washington, DC"})
+      render_hook(view, "addr_search", %{"q" => "412 H St NE"})
+
+      # "412 H St NE" isn't in the Google stub, so the claim needs a zip and is refused.
+      render_hook(view, "claim_seat", %{
+        "name" => "Ana Diaz",
+        "restaurant" => "Pho House",
+        "phone" => "202-555-0123",
+        "street" => "412 H St NE"
+      })
+
+      assert_reply(view, %{error: "We couldn't find that address. Pick it from the list as you type."})
+      refute Udo.Repo.get_by(Udo.Lead, source: "seat_claim")
+    end
+
+    test "Google down: the pick still fills the typed label", %{conn: conn} do
+      stub_google(%{"details" => fn _ -> :timeout end})
+      {:ok, view, _html} = live(conn, ~p"/owner")
+
+      render_hook(view, "addr_pick", %{"place_id" => "dc", "label" => "1600 Pennsylvania Ave NW, Washington, DC"})
+      assert_reply(view, %{address: "1600 Pennsylvania Ave NW, Washington, DC"})
+    end
   end
 
   test "join_waitlist saves a lead from any country", %{conn: conn} do
