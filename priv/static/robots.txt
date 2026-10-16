@@ -7,7 +7,7 @@ User-agent: *
 Disallow: /a$
 Disallow: /a/
 Disallow: /api/
-Disallow: /settings
+Disallow: /journey
 Disallow: /profile
 Disallow: /orders
 Disallow: /chat

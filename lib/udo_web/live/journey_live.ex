@@ -14,6 +14,24 @@ defmodule UdoWeb.JourneyLive do
   @video_poster ""
   @story [
     %{
+      date: "2020",
+      tag: "Ohio",
+      title: "Talking to business owners to sell their business to me /us",
+      text:
+        "The doc wants a million more in addition to the Ebidta multiple please he spent so much money on building/ renovating his office.
+
+        A dog boarding business owner wants to sell me the business but she owes more to the SBA's PPP loan  & she used the loan for  construction, business is cashflow positive but I cant own it but first i'll have to pay to the loan but the loan amount is more than the value of the business.
+
+        "
+    },
+    %{
+      date: "2022",
+      tag: "The start",
+      title: "Where it all started",
+      text:
+        "Write the moment you first got the idea or took the first leap. Keep it short and personal."
+    },
+    %{
       date: "2021",
       tag: "The start",
       title: "Where it all started",
@@ -25,7 +43,14 @@ defmodule UdoWeb.JourneyLive do
       tag: "On the road",
       title: "Driving Uber",
       text:
-        "Long shifts, short margins. This is where I first saw how little the person behind the wheel keeps."
+        "0-99---Long shifts, short margins. <br/> This is where I first saw how little the person behind the wheel keeps.
+
+
+        We come to this life and a vast majority of our lives is spent running after chasing to meet live's basic financial needs.
+        It should not be like that.
+
+        <br/> I learned that so many other people are also ADHD.
+        "
     },
     %{
       date: "Summer 2021",
@@ -281,7 +306,7 @@ defmodule UdoWeb.JourneyLive do
                         >{e.tag}</span>
                       </div>
                       <h3 class="font-o-display font-bold text-2xl mt-2 leading-tight">{e.title}</h3>
-                      <p class="text-o-muted mt-2">{e.text}</p>
+                      <p class="text-o-muted mt-2">{raw(e.text)}</p>
                     </div>
                     <.chapter_media e={e} i={i} />
                   </article>

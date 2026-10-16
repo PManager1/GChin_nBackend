@@ -134,7 +134,7 @@ defmodule UdoWeb.HomeLive do
             0% commission. $1 flat. <span class="text-o-nightaccent"><br/> No billionaires in the middle.</span>
           </h1>
           <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-nightmuted max-w-[620px]">
-            {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay real menu prices (no markups) plus a <span class="text-o-nightfg">flat $1</span> service fee,  and drivers  keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip. 
+            {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay real menu prices (no markups) plus a <span class="text-o-nightfg">flat $1</span> service fee,  and drivers  keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip.
           </p>
           <div class="mt-16 sm:mt-24 flex flex-col sm:flex-row sm:items-end gap-10 sm:gap-16">
             <a href={~p"/owner"} class="cursor-pointer arrow-link group border-t-2 border-o-nightfg pt-4 w-[260px] sm:w-[320px] flex items-center justify-between">
@@ -153,7 +153,7 @@ defmodule UdoWeb.HomeLive do
 
 
       <main>
-       
+
 
         <!-- WHY -->
         <section id="why" class="px-4 sm:px-6">
@@ -191,7 +191,7 @@ defmodule UdoWeb.HomeLive do
             </div>
           </div>
 
-          
+
           <div id="why-drivers" class="max-w-7xl mx-auto border-b border-o-line">
             <div class="grid lg:grid-cols-2 gap-y-10 py-16 lg:py-24">
               <div class="lg:pr-16 lg:pt-10">
@@ -538,8 +538,8 @@ defmodule UdoWeb.HomeLive do
             <div class="min-w-0">
               <p class="font-o-display font-bold text-[40px] sm:text-[64px] lg:text-[80px] leading-[1.02] tracking-[-0.03em] max-w-[1000px]">No reviews yet. We're just getting started, and we're looking for our first restaurants.</p>
               <p class="text-lg sm:text-xl leading-[1.8] text-o-muted mt-10 max-w-2xl">Every restaurant pays 0% commission. The first restaurants in each zip code to finish 10 deliveries become founding restaurants and get the founder’s direct cell. Be first in your zip.</p>
-              
-            
+
+
 
 
           <div class="mt-8 flex flex-wrap gap-4">
