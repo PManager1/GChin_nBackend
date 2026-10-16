@@ -180,7 +180,7 @@ defmodule UdoWeb.OwnerLive do
               <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-4">For independent restaurants</p>
               <h1 class="font-o-display font-extrabold text-[2.6rem] sm:text-6xl leading-[1.02] tracking-tight">Keep what you cook.<br><span class="text-o-accentink">0% commission.</span><br><span class="whitespace-nowrap">Not 30%.</span></h1>
 
-                   <p class="mt-6 text-lg text-o-muted max-w-xl">{@company} is delivery built for independent restaurants. You pay <strong class="text-o-ink">no commission</strong>. Customers pay us a flat $1 per order instead. The first restaurants in each zip code to finish 10 deliveries become <strong class="text-o-ink"> founding restaurants</strong> and get the founder's direct cell.</p>
+                   <p class="mt-6 text-lg text-o-muted max-w-xl">{@company} is delivery built for independent restaurants. You pay <strong class="text-o-ink">no commission</strong>. Customers pay us a flat $1 per order instead. And the first restaurants in each zip code to hit 10 deliveries become <strong class="text-o-ink">founding restaurants</strong>.</p>
               <p id="owner-area" class="mt-3 text-sm text-o-muted max-w-xl">Starting in Washington, DC. Claim your restaurant anywhere in the US; we'll open your area as restaurants join.</p>
               <div class="mt-8 grid grid-cols-2 gap-3 max-w-xs">
                 <div class="rounded-2xl border border-o-line bg-o-surface p-3">
@@ -297,46 +297,22 @@ defmodule UdoWeb.OwnerLive do
                     <span>10%</span><span>35%</span>
                   </div>
                 </div>
-                <div>
-                  <div class="text-sm font-semibold" id="seatLabel">Your {@company} seat</div>
-                  <div
-                    class="grid grid-cols-4 gap-2 mt-3"
-                    role="radiogroup"
-                    aria-labelledby="seatLabel"
-                  >
-                    <button
-                      type="button"
-                      class="cursor-pointer tier rounded-full border border-o-line py-2 text-sm font-semibold"
-                      data-fee="0"
-                      aria-checked="true"
-                      role="radio"
-                    >0%</button>
-                    <button
-                      type="button"
-                      class="cursor-pointer tier rounded-full border border-o-line py-2 text-sm font-semibold"
-                      data-fee="0.25"
-                      aria-checked="false"
-                      role="radio"
-                    >25¢</button>
-                    <button
-                      type="button"
-                      class="cursor-pointer tier rounded-full border border-o-line py-2 text-sm font-semibold"
-                      data-fee="0.5"
-                      aria-checked="false"
-                      role="radio"
-                    >50¢</button>
-                    <button
-                      type="button"
-                      class="cursor-pointer tier rounded-full border border-o-line py-2 text-sm font-semibold"
-                      data-fee="1"
-                      aria-checked="false"
-                      role="radio"
-                    >$1</button>
+
+               <div>
+                  <div class="text-sm font-semibold">Your {@company} commission</div>
+                  <div class="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-o-accent text-o-accentfg px-5 py-4">
+                    <span class="font-o-display font-bold text-3xl tnum">0%</span>
+                    <span class="text-sm opacity-85">on every order</span>
                   </div>
                   <p class="text-xs text-o-muted mt-2">
-                    Seats 1–5 in your zip: 0%. Seats 6–10: 25¢. Seats 11–15: 50¢. After that: never more than $1.
+                    Customers pay a flat $1 per order. You pay card processing, like any card sale in your store.
                   </p>
+
+                  <!-- Keeps the calculator script working: it still finds a selected fee of 0 -->
+                  <span class="tier hidden" data-fee="0" aria-checked="true" role="radio" aria-hidden="true"></span>
                 </div>
+
+
               </div>
 
               <!-- Receipt -->
