@@ -11,18 +11,20 @@ defmodule UdoWeb.DriverInviteLiveTest do
     on_exit(fn -> Leads.reset_limits() end)
   end
 
+  # The code of an owner whose restaurant Jay approved (only approved names are shown to drivers).
   defp seat_code!(restaurant) do
-    code = Udo.Referrals.generate_code()
+    owner = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: "+12025550100"})
 
-    Repo.insert!(%Lead{
-      source: "seat_claim",
-      kind: "restaurant",
-      name: "Ben",
-      phone: "2025550100",
-      data: %{"restaurant" => restaurant, "ref_code" => code}
+    Repo.insert!(%Udo.Brands.Brand{
+      id: Udo.Brands.Brand.new_id(),
+      name: restaurant,
+      brand_type: "restaurant",
+      is_active: false,
+      owner_user_id: owner.id,
+      owner_approved_at: DateTime.utc_now() |> DateTime.truncate(:second)
     })
 
-    code
+    owner.referral_code
   end
 
   test "names the restaurant that invited the driver", %{conn: conn} do

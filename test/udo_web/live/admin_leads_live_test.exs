@@ -1,6 +1,7 @@
 defmodule UdoWeb.AdminLeadsLiveTest do
   use UdoWeb.ConnCase, async: true
 
+  import Ecto.Query, only: [from: 2]
   import Phoenix.LiveViewTest
   import Udo.ChatFixtures, only: [user!: 0]
 
@@ -60,7 +61,7 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     assert has_element?(view, ~s|#lead-#{lead.id} td[title="1 Main St"]|)
   end
 
-  test "seat claims show restaurant, zip and code; same phone as a store claim gets the repeat badge",
+  test "restaurant claims show restaurant, zip, page and setup; same phone as a store claim gets the repeat badge",
        %{conn: conn} do
     lead!(%{source: "store_claim", kind: "restaurant", data: %{"business" => "Pho House", "ref" => "K7M2QX4"}})
 
@@ -75,7 +76,7 @@ defmodule UdoWeb.AdminLeadsLiveTest do
 
     {:ok, view, html} = live(conn, ~p"/a/leads")
 
-    assert has_element?(view, "#lead-#{seat.id}", "Pho House · 20003 · code K7M2QX4")
+    assert has_element?(view, "#lead-#{seat.id}", "Pho House · 20003 · /owner · setup not started")
     assert has_element?(view, "#lead-#{wait.id}", "zip M5V 2T6 · waitlist")
     assert html =~ "Pho House · ref K7M2QX4"
     assert html =~ "2nd request"
@@ -221,50 +222,116 @@ defmodule UdoWeb.AdminLeadsLiveTest do
     assert html =~ "zip 20003"
   end
 
-  describe "seat claims" do
-    defp seat!(data \\ %{}) do
-      lead!(%{
-        source: "seat_claim",
-        kind: "restaurant",
-        name: "Lu",
-        phone: "2025550" <> (System.unique_integer([:positive]) |> rem(1000) |> Integer.to_string() |> String.pad_leading(3, "0")),
-        data: Map.merge(%{"restaurant" => "Mama Lu's Kitchen", "zip" => "20002", "ref_code" => "LU-KITCHEN"}, data)
-      })
+  describe "restaurant owners" do
+    defp digits, do: "202" <> (System.unique_integer([:positive]) |> rem(10_000_000) |> Integer.to_string() |> String.pad_leading(7, "0"))
+
+    # An owner who finished setup on /merchant: waiting for approval.
+    defp waiting_owner!(name \\ "Mama Lu's Kitchen", data \\ %{}) do
+      phone = digits()
+      user = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: "+1" <> phone})
+
+      lead =
+        lead!(%{
+          source: "seat_claim",
+          kind: "restaurant",
+          name: "Lu Chen",
+          phone: phone,
+          data: Map.merge(%{"restaurant" => name, "zip" => "20002", "page" => "/claimstore", "role" => "Manager"}, data)
+        })
+
+      code = "LU-#{System.unique_integer([:positive])}"
+      {:ok, brand} = Udo.Brands.create_owner_brand(user, lead, %{"street" => "412 H St NE", "code" => code, "terms" => "true"})
+      {user, Repo.reload!(lead), brand}
     end
 
-    test "Confirm store: city and state prefilled from the zip, then locked", %{conn: conn, admin: admin} do
-      lead = seat!()
-      {:ok, view, _html} = live(conn, ~p"/a/leads")
+    test "Waiting for approval: newest first, with role, page, referral note and menu", %{conn: conn} do
+      friend = user!()
+      {_old_user, _lead, old} = waiting_owner!("Old Diner")
+      Repo.update_all(from(b in Udo.Brands.Brand, where: b.id == ^old.id), set: [inserted_at: ~N[2026-01-01 00:00:00]])
+      {user, lead, brand} = waiting_owner!("Mama Lu's Kitchen", %{"ref" => friend.referral_code})
+      Udo.Leads.update_claim(lead, %{"menu_url" => "https://www.doordash.com/store/lu"})
+      Repo.insert!(%Udo.Referrals.Referral{} |> Udo.Referrals.Referral.create_changeset(%{referrer_id: user!().id, referred_id: user.id, code_used: "X", referrer_role: :customer, referred_role: :customer, source: :link}))
 
-      view |> element(~s|#lead-#{lead.id} [data-role="confirm-store"]|) |> render_click()
-      assert has_element?(view, ~s|#confirm-city[value="Washington"]|)
-      assert has_element?(view, ~s|#confirm-state[value="DC"]|)
+      {:ok, view, html} = live(conn, ~p"/a/leads")
 
-      view |> form("#confirm-seat-form", %{city: " ", state: "DC"}) |> render_submit()
-      assert has_element?(view, "#confirm-error", "Add the city.")
-
-      html = view |> form("#confirm-seat-form", %{city: "Washington", state: "DC"}) |> render_submit()
-      assert html =~ "Store confirmed. It links when they log in."
-      refute has_element?(view, "#confirm-seat")
-      assert has_element?(view, "#lead-#{lead.id}", "confirmed · links when they log in")
-      refute has_element?(view, ~s|#lead-#{lead.id} [data-role="confirm-store"]|)
-
-      data = Repo.reload!(lead).data
-      assert {data["city"], data["state"], data["confirmed_by"]} == {"Washington", "DC", admin.id}
+      assert has_element?(view, "#waiting-#{brand.id}", "Mama Lu's Kitchen")
+      assert has_element?(view, "#waiting-#{brand.id}", "Manager")
+      assert has_element?(view, "#waiting-#{brand.id}", "/claimstore")
+      assert has_element?(view, "#waiting-#{brand.id}", "Menu received")
+      assert has_element?(view, "#waiting-#{brand.id}", "Referral won't be recorded: already referred")
+      assert has_element?(view, "#waiting-#{brand.id}", "412 H St NE · DC 20002")
+      # Newest first.
+      {newest, _} = :binary.match(html, "waiting-#{brand.id}")
+      {oldest, _} = :binary.match(html, "waiting-#{old.id}")
+      assert newest < oldest
     end
 
-    test "Link to account: only confirmed, unlinked seats; says when there's no account yet", %{conn: conn} do
-      lead = seat!(%{"confirmed_at" => "2026-10-14T12:00:00Z", "city" => "Washington", "state" => "DC"})
+    test "Approve as a new brand: city, state and a changed code; then Go live", %{conn: conn} do
+      {user, _lead, brand} = waiting_owner!()
       {:ok, view, _html} = live(conn, ~p"/a/leads")
 
-      html = view |> element(~s|#lead-#{lead.id} [data-role="link-seat"]|) |> render_click()
-      assert html =~ "No account with this phone yet"
+      view |> element(~s|#waiting-#{brand.id} [data-role="approve"]|) |> render_click()
+      assert has_element?(view, ~s|#approve-state[value="DC"]|)
+      assert has_element?(view, ~s|#approve-code[value="#{user.referral_code}"]|)
 
-      owner = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: "+1" <> lead.phone})
-      html = view |> element(~s|#lead-#{lead.id} [data-role="link-seat"]|) |> render_click()
-      assert html =~ "Linked to their account."
-      assert has_element?(view, "#lead-#{lead.id}", "confirmed · linked ✓")
-      assert Repo.reload!(lead).data["user_id"] == owner.id
+      html = view |> form("#approve-form", %{city: "Washington", state: "DC", code: "LU-KITCHEN", attach_to: ""}) |> render_submit()
+      assert html =~ "approved"
+      refute has_element?(view, "#waiting-#{brand.id}")
+      assert has_element?(view, "#owner-#{brand.id}", "Not live")
+      assert Repo.reload!(user).referral_code == "LU-KITCHEN"
+
+      view |> element(~s|#owner-#{brand.id} [data-role="go-live"]|) |> render_click()
+      assert has_element?(view, "#owner-#{brand.id}", "Live")
+      assert Repo.reload!(brand).is_active
+    end
+
+    test "the Approve screen lists similar brands, warns when one is live, shows both addresses", %{conn: conn} do
+      {_user, lead, brand} = waiting_owner!("Ben's Pho House")
+
+      existing =
+        %Udo.Brands.Brand{}
+        |> Udo.Brands.Brand.changeset(%{id: Udo.Brands.Brand.new_id(), name: "Ben's Pho", brand_type: "restaurant", is_active: true})
+        |> Repo.insert!()
+
+      %Udo.Brands.BrandLocation{}
+      |> Udo.Brands.BrandLocation.changeset(%{id: Udo.Brands.Brand.new_id(), brand_id: existing.id, name: "Ben's Pho", address: "1 Old St", zip_code: "20002", is_active: true})
+      |> Repo.insert!()
+
+      {:ok, view, _html} = live(conn, ~p"/a/leads")
+      view |> element(~s|#waiting-#{brand.id} [data-role="approve"]|) |> render_click()
+
+      assert has_element?(view, "#similar-#{existing.id}", "This brand is already live")
+      assert has_element?(view, "#similar-#{existing.id}", "1 Old St")
+      assert has_element?(view, "#similar-#{existing.id}", "412 H St NE")
+      assert has_element?(view, "#similar-#{existing.id}", "Only pick this after you've confirmed it on the call")
+
+      view
+      |> form("#approve-form", %{city: "Washington", state: "DC", attach_to: existing.id, "location_#{existing.id}": "keep"})
+      |> render_submit()
+
+      assert Repo.reload!(existing).owner_user_id
+      refute Repo.get(Udo.Brands.Brand, brand.id)
+      assert Repo.reload!(lead).data["brand_id"] == existing.id
+    end
+
+    test "Change owner: moves the brand and the code; says when there's no account", %{conn: conn} do
+      {manager, _lead, brand} = waiting_owner!()
+      {:ok, _} = Udo.Brands.approve_owner_brand(brand.id, nil, [])
+      code = Repo.reload!(manager).referral_code
+      {:ok, view, _html} = live(conn, ~p"/a/leads")
+
+      view |> element(~s|#owner-#{brand.id} [data-role="change-owner"]|) |> render_click()
+      assert has_element?(view, "#change-owner", "moves to the new owner")
+
+      view |> form("#change-owner-form", %{phone: "202-555-0000"}) |> render_submit()
+      assert has_element?(view, "#owner-error", "They need to log in once first.")
+
+      real_phone = digits()
+      real = Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: "+1" <> real_phone})
+      view |> form("#change-owner-form", %{phone: real_phone}) |> render_submit()
+      refute has_element?(view, "#change-owner")
+      assert Repo.reload!(brand).owner_user_id == real.id
+      assert Repo.reload!(real).referral_code == code
     end
   end
 end

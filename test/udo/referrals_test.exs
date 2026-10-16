@@ -188,13 +188,15 @@ defmodule Udo.ReferralsTest do
     })
   end
 
-  defp seat_lead!(code, data \\ %{}) do
-    Repo.insert!(%Udo.Lead{
-      source: "seat_claim",
-      kind: "restaurant",
-      name: "Ben",
-      phone: "2025550100",
-      data: Map.merge(%{"restaurant" => "Ben's Pho House", "ref_code" => code}, data)
+  # Gives `owner` a brand (Udo.Brands): approved or still waiting for Jay.
+  defp brand!(owner, approved?) do
+    Repo.insert!(%Udo.Brands.Brand{
+      id: Udo.Brands.Brand.new_id(),
+      name: "Ben's Pho House",
+      brand_type: "restaurant",
+      is_active: false,
+      owner_user_id: owner.id,
+      owner_approved_at: if(approved?, do: DateTime.utc_now() |> DateTime.truncate(:second))
     })
   end
 
@@ -221,41 +223,23 @@ defmodule Udo.ReferralsTest do
       assert id == owner.id
     end
 
-    test "a seat claim's code: the restaurant once confirmed, and its owner once linked" do
-      code = Referrals.generate_code()
-      seat_lead!(code, %{"confirmed_at" => "2026-10-14T12:00:00Z"})
-      assert Referrals.resolve_code(String.downcase(code)) == %{user: nil, restaurant: "Ben's Pho House"}
-      assert Referrals.restaurant_for_code(code) == "Ben's Pho House"
-
+    test "an owner's code: the restaurant name only once Jay approved them" do
       owner = user!()
-      linked = Referrals.generate_code()
-      seat_lead!(linked, %{"user_id" => owner.id, "confirmed_at" => "2026-10-14T12:00:00Z"})
-      assert %{user: %User{id: id}, restaurant: "Ben's Pho House"} = Referrals.resolve_code(linked)
-      assert id == owner.id
-      # The owner's own code gives the confirmed name too.
-      assert Referrals.restaurant_for_code(owner.referral_code) == "Ben's Pho House"
-    end
+      assert %{user: %User{}, restaurant: nil} = Referrals.resolve_code(owner.referral_code)
 
-    test "an unconfirmed seat's name is never shown: anyone can type any name on /owner" do
-      code = Referrals.generate_code()
-      seat_lead!(code)
-      assert Referrals.resolve_code(code) == %{user: nil, restaurant: nil}
-      assert Referrals.restaurant_for_code(code) == nil
-
-      owner = user!()
-      linked = Referrals.generate_code()
-      seat_lead!(linked, %{"user_id" => owner.id})
-      assert %{user: %User{}, restaurant: nil} = Referrals.resolve_code(linked)
+      brand = brand!(owner, false)
+      # Waiting for approval: anyone can type any name on /owner, so it's never shown.
       assert Referrals.restaurant_for_code(owner.referral_code) == nil
+
+      brand |> Ecto.Changeset.change(owner_approved_at: DateTime.utc_now() |> DateTime.truncate(:second)) |> Repo.update!()
+      assert %{user: %User{id: id}, restaurant: "Ben's Pho House"} = Referrals.resolve_code(String.downcase(owner.referral_code))
+      assert id == owner.id
     end
 
-    test "a linked seat's code still finds the owner when they kept their own code" do
-      owner = user!()
-      code = Referrals.generate_code()
-      seat_lead!(code, %{"user_id" => owner.id, "confirmed_at" => "2026-10-14T12:00:00Z"})
-      refute owner.referral_code == code
-      assert %{user: %User{id: id}} = Referrals.resolve_code(code)
-      assert id == owner.id
+    test "an old seat claim's code on a lead no longer resolves: codes live only on users" do
+      Repo.insert!(%Udo.Lead{source: "seat_claim", kind: "restaurant", name: "Ben", phone: "2025550100", data: %{"ref_code" => "OLD-SEAT"}})
+      assert Referrals.resolve_code("OLD-SEAT") == nil
+      refute Referrals.taken?("OLD-SEAT")
     end
 
     test "unknown or empty codes" do
@@ -265,67 +249,71 @@ defmodule Udo.ReferralsTest do
     end
   end
 
-  describe "codes are unique across users and seat claims" do
-    test "users → seat claims: a new seat code (generate_code) skips every user's code, old ones too" do
-      user = user!()
-      old = Referrals.generate_code()
-      Repo.update_all(from(u in User, where: u.id == ^user.id), set: [previous_code: old])
-
-      # claim_seat/1 takes its code from generate_code/0, which skips anything taken?/1.
-      assert Referrals.taken?(user.referral_code)
-      assert Referrals.taken?(old)
+  describe "suggest_codes/1" do
+    test "4 characters from the restaurant's name, best first, no hyphens" do
+      assert Referrals.suggest_codes("Ben's Pho House") == ["BENS", "BEPH", "BPHO"]
+      assert Referrals.suggest_codes("The Taco Stand") |> List.first() == "TACO"
     end
 
-    test "seat claims → users: nobody else can pick a seat's invite code" do
-      code = "BENS-PHO"
-      seat_lead!(code)
-      user = user!()
-      admin = user!()
+    test "skips taken codes and stays at 4 while any 4-character code is free" do
+      for code <- ["BENS", "BEPH", "BPHO"], do: {:ok, _} = Referrals.change_code(user!(), code, admin: true)
 
-      assert Referrals.change_code(user, "bens-pho") == {:error, :taken}
-      assert Referrals.change_code(user, code, admin: true) == {:error, :taken}
-      assert Referrals.admin_change_code(user.id, code, admin, "asked by phone") == {:error, :taken}
+      assert Referrals.suggest_codes("Ben's Pho House") == ["BENP", "BPHE", "BEN2"]
     end
 
-    test "the seat's own owner can take it" do
-      owner = user!()
-      seat_lead!("BENS-PHO", %{"user_id" => owner.id})
-      assert {:ok, %User{referral_code: "BENS-PHO"}} = Referrals.change_code(owner, "BENS-PHO")
+    test "only when every 4-character code is taken, 5 characters" do
+      for n <- 2..9, do: {:ok, _} = Referrals.change_code(user!(), "JO#{n}#{n}", admin: true)
+
+      assert Referrals.suggest_codes("Jo") == ["JO222", "JO333", "JO444"]
     end
   end
 
-  describe "adopt_code/2" do
-    test "the owner takes the seat's code; their random code still works" do
+  describe "move_code/2 (/a/leads Change owner)" do
+    test "the new owner takes the shop code; the old one gets a fresh code" do
+      manager = user!()
+      {:ok, manager} = Referrals.change_code(manager, "BENS-PHO", admin: true)
       owner = user!()
-      random = owner.referral_code
-      code = Referrals.generate_code()
-      seat_lead!(code, %{"user_id" => owner.id})
+      owner_old = owner.referral_code
 
-      assert {:ok, %User{referral_code: ^code, previous_code: ^random}} = Referrals.adopt_code(owner, String.downcase(code))
-      # Safe to run again.
-      assert {:ok, %User{referral_code: ^code}} = Referrals.adopt_code(owner, code)
+      assert {:ok, %{to: owner, lost: lost}} = Referrals.move_code(manager, owner)
+      assert owner.referral_code == "BENS-PHO"
+      assert owner.previous_code == owner_old
+      assert %{user: %User{id: id}} = Referrals.resolve_code("BENS-PHO")
+      assert id == owner.id
+
+      manager = Repo.reload!(manager)
+      refute manager.referral_code in ["BENS-PHO", owner_old]
+      assert manager.previous_code == nil
+      # The manager's random code from before the change is the one that's dropped.
+      assert length(lost) == 1
     end
+  end
 
-    test "keeps a code the owner or an admin already changed" do
-      owner = user!()
-      {:ok, owner} = Referrals.change_code(owner, "BENS-OWN")
-      assert Referrals.adopt_code(owner, Referrals.generate_code()) == {:error, :custom_code}
-      assert Repo.reload!(owner).referral_code == "BENS-OWN"
-    end
-
-    test "keeps a code that already has referrals" do
-      owner = user!()
+  describe "record_restaurant_referral/2" do
+    test "credits whoever's code the owner came with" do
       friend = user!()
-      Repo.insert!(%Referral{} |> Referral.create_changeset(referral_attrs(owner, friend)))
-      assert Referrals.adopt_code(owner, Referrals.generate_code()) == {:error, :has_referrals}
+      owner = user!()
+
+      assert Referrals.record_restaurant_referral(owner, " " <> String.downcase(friend.referral_code)) == :linked
+      referral = referral_for(owner)
+      assert {referral.referrer_id, referral.referred_role, referral.source} == {friend.id, :restaurant, :link}
     end
 
-    test "never takes another seat's code" do
-      owner = user!()
+    test "an earlier referral wins; own code, unknown code and no code are skipped" do
+      friend = user!()
       other = user!()
-      code = Referrals.generate_code()
-      seat_lead!(code, %{"user_id" => other.id})
-      assert Referrals.adopt_code(owner, code) == {:error, :taken}
+      owner = user!()
+      Repo.insert!(%Referral{} |> Referral.create_changeset(referral_attrs(other, owner)))
+
+      assert Referrals.restaurant_referral_problem(owner, friend.referral_code) == "already_referred"
+      assert Referrals.record_restaurant_referral(owner, friend.referral_code) == "already_referred"
+      assert referral_for(owner).referrer_id == other.id
+
+      lonely = user!()
+      assert Referrals.record_restaurant_referral(lonely, lonely.referral_code) == "self_referral"
+      assert Referrals.record_restaurant_referral(lonely, "NOPE-NOT-A-CODE") == "bad_code"
+      assert Referrals.record_restaurant_referral(lonely, "") == "no_code"
+      refute referral_for(lonely)
     end
   end
 
@@ -359,9 +347,8 @@ defmodule Udo.ReferralsTest do
       assert referral_for(driver).referrer_id == second.id
     end
 
-    test "a restaurant not confirmed yet: stamped pending_owner, no row" do
+    test "a code nobody has yet: stamped pending_owner, no row" do
       code = Referrals.generate_code()
-      seat_lead!(code)
       {driver, digits} = phone_user!()
       lead = driver_lead!(digits, code)
 
@@ -415,16 +402,14 @@ defmodule Udo.ReferralsTest do
   end
 
   describe "credit_pending_drivers/1" do
-    test "driver goes online first, restaurant is confirmed second: the referral row exists" do
-      code = Referrals.generate_code()
-      seat = seat_lead!(code)
+    test "driver goes online first, the owner gets the code second: the referral row exists" do
+      code = "BENS-PHO"
       {driver, digits} = phone_user!()
       lead = driver_lead!(digits, code)
       assert Referrals.attach_driver_ref(driver.id) == {:ok, "pending_owner"}
 
-      # Jay confirms the seat and it's linked to the owner's account.
       owner = user!()
-      seat |> Ecto.Changeset.change(data: Map.put(seat.data, "user_id", owner.id)) |> Repo.update!()
+      {:ok, owner} = Referrals.change_code(owner, code, admin: true)
 
       assert Referrals.credit_pending_drivers(owner) == 1
       assert referral_for(driver).referrer_id == owner.id
@@ -449,13 +434,12 @@ defmodule Udo.ReferralsTest do
     end
 
     test "a pending driver who turns out to be the owner is not credited" do
-      code = Referrals.generate_code()
-      seat = seat_lead!(code)
+      code = "BENS-PHO"
       {owner, digits} = phone_user!()
       lead = driver_lead!(digits, code)
       assert Referrals.attach_driver_ref(owner.id) == {:ok, "pending_owner"}
 
-      seat |> Ecto.Changeset.change(data: Map.put(seat.data, "user_id", owner.id)) |> Repo.update!()
+      {:ok, owner} = Referrals.change_code(owner, code, admin: true)
       assert Referrals.credit_pending_drivers(owner) == 0
       refute referral_for(owner)
       assert Repo.reload!(lead).data["unlinked_reason"] == "self_referral"

@@ -44,7 +44,7 @@ defmodule UdoWeb.PageController do
     else
       conn
       |> put_resp_content_type("text/plain")
-      |> send_resp(:forbidden, "Your driver card unlocks once Jay confirms your store.")
+      |> send_resp(:forbidden, "Your driver card unlocks once Jay approves your store.")
     end
   end
 end

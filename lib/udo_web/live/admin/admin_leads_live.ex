@@ -5,12 +5,15 @@ defmodule UdoWeb.AdminLeadsLive do
   # requests and "Request a restaurant" (home page) so far. Call them (tap the phone), then
   # check them off. "Most requested restaurants" counts the restaurant requests.
   # Open leads first, newest first; done ones dimmed below. Filters live in the URL,
-  # so /a/leads?kind=restaurant can be bookmarked. Seat claims get "Confirm store" (after the
-  # call: city and state, then name and zip lock) and, if needed, "Link to account".
+  # so /a/leads?kind=restaurant can be bookmarked.
+  # Restaurant owners (Udo.Brands): "Waiting for approval" lists owners who finished setup on
+  # /merchant, newest first. "Approve" (after the call) saves city and state, can change their
+  # code, and can attach them to a brand that already exists instead. "Approved restaurants"
+  # has the Go live switch (the owner's location only) and "Change owner".
   # "Add lead" adds one by hand (source "manual"); "Edit" fixes name, phone, email, kind, note,
   # city and the other details its source has (Leads.edit_fields/1).
 
-  alias Udo.Leads
+  alias Udo.{Brands, Leads}
 
   on_mount {UdoWeb.AdminLive, :require_admin}
 
@@ -24,8 +27,11 @@ defmodule UdoWeb.AdminLeadsLive do
        limit: @page_size,
        kinds: Udo.Lead.kinds(),
        sources: Leads.sources(),
-       confirming: nil,
-       confirm_error: nil,
+       approving: nil,
+       approve_error: nil,
+       similar: [],
+       changing_owner: nil,
+       owner_error: nil,
        editing: nil,
        lead_form: %{},
        lead_fields: [],
@@ -47,6 +53,8 @@ defmodule UdoWeb.AdminLeadsLive do
       done: Enum.filter(leads, &(&1.status == "done")),
       repeats: Leads.repeat_counts(leads),
       top_requests: Leads.top_restaurant_requests(),
+      waiting: Brands.owner_brands(:waiting),
+      owners: Brands.owner_brands(:approved),
       more?: length(leads) == socket.assigns.limit
     )
   end
@@ -76,37 +84,71 @@ defmodule UdoWeb.AdminLeadsLive do
     end)
   end
 
-  def handle_event("confirm_open", %{"id" => id}, socket) do
-    lead = Enum.find(socket.assigns.open ++ socket.assigns.done, &(&1.id == id))
-    {:noreply, assign(socket, confirming: lead, confirm_error: nil)}
+  # ---- Restaurant owners ----
+
+  def handle_event("approve_open", %{"id" => id}, socket) do
+    case Enum.find(socket.assigns.waiting, &(&1.brand.id == id)) do
+      nil ->
+        {:noreply, socket |> load() |> put_flash(:error, "That restaurant isn't waiting anymore.")}
+
+      row ->
+        zip = row.location && row.location.zip_code
+        similar = Brands.similar_brands(row.brand.name, zip, row.brand.id)
+        {:noreply, assign(socket, approving: row, similar: similar, approve_error: nil)}
+    end
   end
 
-  def handle_event("confirm_cancel", _params, socket),
-    do: {:noreply, assign(socket, confirming: nil, confirm_error: nil)}
+  def handle_event("approve_cancel", _params, socket),
+    do: {:noreply, assign(socket, approving: nil, similar: [], approve_error: nil)}
 
-  def handle_event("confirm_seat", params, socket) do
+  def handle_event("approve", params, socket) do
     admin_only(socket, fn admin ->
-      case Leads.confirm_seat(socket.assigns.confirming.id, admin.id, params) do
-        {:ok, lead} ->
-          msg = if lead.data["user_id"], do: "Store confirmed and linked to their account.", else: "Store confirmed. It links when they log in."
-          socket |> assign(confirming: nil) |> load() |> put_flash(:info, msg)
+      attach_to = params["attach_to"] || ""
+
+      opts = [
+        attach_to: attach_to,
+        location: params["location_" <> attach_to],
+        code: params["code"],
+        city: params["city"],
+        state: params["state"]
+      ]
+
+      case Brands.approve_owner_brand(socket.assigns.approving.brand.id, admin, opts) do
+        {:ok, brand} ->
+          socket
+          |> assign(approving: nil, similar: [])
+          |> load()
+          |> put_flash(:info, "#{brand.name} approved. Turn it on with Go live when the menu is in.")
 
         {:error, :invalid, message} ->
-          assign(socket, confirm_error: message)
-
-        {:error, _} ->
-          socket |> assign(confirming: nil) |> load() |> put_flash(:error, "Lead not found.")
+          assign(socket, approve_error: message)
       end
     end)
   end
 
-  def handle_event("link_seat", %{"id" => id}, socket) do
+  def handle_event("go_live", %{"id" => id, "live" => live}, socket) do
     admin_only(socket, fn _admin ->
-      case Leads.link_seat_by_phone(id) do
-        {:ok, _} -> socket |> load() |> put_flash(:info, "Linked to their account.")
-        {:error, :no_account} -> put_flash(socket, :error, "No account with this phone yet. It links when they log in.")
-        {:error, :linked_to_other} -> put_flash(socket, :error, "This seat is already linked to another account.")
-        {:error, _} -> put_flash(socket, :error, "Couldn't link this seat.")
+      case Brands.go_live(id, live == "true") do
+        {:ok, %{is_active: true}} when live == "true" -> socket |> load() |> put_flash(:info, "Live. Customers can order now.")
+        {:ok, _} -> socket |> load() |> put_flash(:info, "Turned off.")
+        {:error, :invalid, message} -> put_flash(socket, :error, message)
+      end
+    end)
+  end
+
+  def handle_event("owner_open", %{"id" => id}, socket) do
+    row = Enum.find(socket.assigns.owners, &(&1.brand.id == id))
+    {:noreply, assign(socket, changing_owner: row, owner_error: nil)}
+  end
+
+  def handle_event("owner_cancel", _params, socket),
+    do: {:noreply, assign(socket, changing_owner: nil, owner_error: nil)}
+
+  def handle_event("change_owner", %{"phone" => phone}, socket) do
+    admin_only(socket, fn admin ->
+      case Brands.change_brand_owner(socket.assigns.changing_owner.brand.id, phone, admin) do
+        {:ok, _brand} -> socket |> assign(changing_owner: nil) |> load() |> put_flash(:info, "Owner changed. The code moved with it.")
+        {:error, :invalid, message} -> assign(socket, owner_error: message)
       end
     end)
   end
@@ -228,6 +270,58 @@ defmodule UdoWeb.AdminLeadsLive do
         </ol>
       </div>
 
+      <div :if={@waiting != []} id="owners-waiting" class="mb-6 bg-white rounded-xl border-2 border-orange-300 overflow-hidden">
+        <h2 class="px-4 pt-4 text-sm font-semibold uppercase tracking-wide text-orange-700">Waiting for approval · {length(@waiting)}</h2>
+        <p class="px-4 text-xs text-gray-500">Owners who finished setup on /merchant. Newest first. Call them, then approve.</p>
+        <ul class="mt-2 divide-y divide-gray-100">
+          <li :for={r <- @waiting} id={"waiting-#{r.brand.id}"} class="px-4 py-3 flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 text-sm">
+              <div class="font-semibold text-gray-900">
+                {r.brand.name}
+                <span :if={menu_url(r)} class="ml-1 text-xs font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Menu received</span>
+              </div>
+              <div class="text-gray-700">
+                {r.lead && r.lead.name}{r.lead && r.lead.data["role"] && " · #{r.lead.data["role"]}"}
+                <a :if={r.lead && r.lead.phone} href={"tel:+1" <> r.lead.phone} class="ml-1 text-orange-600 font-semibold hover:underline">{Leads.format_phone(r.lead.phone)}</a>
+              </div>
+              <div class="text-xs text-gray-500">{Brands.location_address(r.location)}</div>
+              <div class="text-xs text-gray-500">
+                {join_detail([r.lead && r.lead.data["page"], r.lead && r.lead.data["ref"] && "ref #{r.lead.data["ref"]}", "claimed #{format_time(r.brand.inserted_at)}"])}
+              </div>
+              <a :if={menu_url(r)} href={menu_url(r)} target="_blank" rel="noopener" class="text-xs text-orange-600 underline break-all">{menu_url(r)}</a>
+              <div :if={r.referral_problem == "already_referred"} class="text-xs font-semibold text-amber-700">Referral won't be recorded: already referred</div>
+            </div>
+            <button type="button" phx-click="approve_open" phx-value-id={r.brand.id} data-role="approve" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600 whitespace-nowrap">Approve</button>
+          </li>
+        </ul>
+      </div>
+
+      <div :if={@owners != []} id="owners-approved" class="mb-6 bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <h2 class="px-4 pt-4 text-sm font-semibold uppercase tracking-wide text-gray-500">Approved restaurants</h2>
+        <p class="px-4 text-xs text-gray-500">Add the menu on the Brands page of the back office (/admin/brands), then Go live. Only the owner's location changes.</p>
+        <ul class="mt-2 divide-y divide-gray-100">
+          <li :for={r <- @owners} id={"owner-#{r.brand.id}"} class="px-4 py-3 flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 text-sm">
+              <div class="font-semibold text-gray-900">
+                {r.brand.name}
+                <span class={["ml-1 text-xs font-semibold px-2 py-0.5 rounded-full", if(r.state == :live, do: "text-white bg-green-600", else: "text-gray-600 bg-gray-100")]}>{if r.state == :live, do: "Live", else: "Not live"}</span>
+                <span :if={menu_url(r)} class="ml-1 text-xs font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Menu received</span>
+              </div>
+              <div class="text-gray-700">
+                {r.owner && display_owner(r)}
+                <span :if={r.owner} class="ml-1 font-mono text-xs text-gray-500">code {r.owner.referral_code}</span>
+              </div>
+              <div class="text-xs text-gray-500">{Brands.location_address(r.location)}</div>
+              <div :if={r.location && is_nil(r.location.latitude)} class="text-xs font-semibold text-red-600">No map point</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" phx-click="go_live" phx-value-id={r.brand.id} phx-value-live={to_string(r.state != :live)} data-role="go-live" data-confirm={if r.state == :live, do: "Turn #{r.brand.name} off? Customers can't order until you turn it on again."} class={["px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap", if(r.state == :live, do: "border border-gray-300 text-gray-600 hover:bg-gray-50", else: "bg-green-600 text-white hover:bg-green-700")]}>{if r.state == :live, do: "Turn off", else: "Go live"}</button>
+              <button type="button" phx-click="owner_open" phx-value-id={r.brand.id} data-role="change-owner" class="text-xs text-gray-500 hover:text-gray-900 whitespace-nowrap">Change owner</button>
+            </div>
+          </li>
+        </ul>
+      </div>
+
       <.leads_table id="leads-open" leads={@open} repeats={@repeats} empty="No open leads." />
 
       <div :if={@done != []} class="mt-8 opacity-60">
@@ -236,32 +330,101 @@ defmodule UdoWeb.AdminLeadsLive do
       </div>
 
       <div
-        :if={@confirming}
-        id="confirm-seat"
+        :if={@approving}
+        id="approve-owner"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-        phx-window-keydown="confirm_cancel"
+        phx-window-keydown="approve_cancel"
         phx-key="escape"
       >
         <form
-          id="confirm-seat-form"
-          phx-submit="confirm_seat"
-          class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
+          id="approve-form"
+          phx-submit="approve"
+          class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="confirm-seat-title"
+          aria-labelledby="approve-title"
         >
-          <h2 id="confirm-seat-title" class="text-lg font-bold text-gray-900">Confirm {@confirming.data["restaurant"]}</h2>
+          <h2 id="approve-title" class="text-lg font-bold text-gray-900">Approve {@approving.brand.name}</h2>
           <p class="mt-1 text-sm text-gray-600">
-            Zip {@confirming.data["zip"]}. After this, the name, zip, city and state are locked. The owner can still fix the street and suite.
+            {@approving.lead && @approving.lead.name}{@approving.lead && @approving.lead.data["role"] && " (#{@approving.lead.data["role"]})"} · {Brands.location_address(@approving.location)}
           </p>
-          <label class="mt-4 block text-sm font-semibold text-gray-700" for="confirm-city">City</label>
-          <input id="confirm-city" name="city" required maxlength="60" value={Leads.city_for_zip(@confirming.data["zip"])} class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-          <label class="mt-3 block text-sm font-semibold text-gray-700" for="confirm-state">State</label>
-          <input id="confirm-state" name="state" required maxlength="2" value={Leads.state_for_zip(@confirming.data["zip"])} class="mt-1 w-24 rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase" />
-          <p :if={@confirm_error} id="confirm-error" class="mt-3 text-sm font-semibold text-red-600">{@confirm_error}</p>
+          <p :if={@approving.referral_problem == "already_referred"} class="mt-1 text-xs font-semibold text-amber-700">Referral won't be recorded: already referred</p>
+
+          <div class="mt-4 grid grid-cols-[1fr_5rem] gap-3">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700" for="approve-city">City</label>
+              <input id="approve-city" name="city" required maxlength="60" value={(@approving.location && @approving.location.city) || Leads.city_for_zip(zip_of(@approving))} class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700" for="approve-state">State</label>
+              <input id="approve-state" name="state" required maxlength="2" value={(@approving.location && @approving.location.state) || Leads.state_for_zip(zip_of(@approving))} class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase" />
+            </div>
+          </div>
+
+          <label class="mt-3 block text-sm font-semibold text-gray-700" for="approve-code">Their code</label>
+          <input id="approve-code" name="code" required maxlength="30" value={@approving.owner && @approving.owner.referral_code} class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono uppercase" />
+          <p class="mt-1 text-xs text-gray-500">The owner picked this. It goes on their printed cards, so check it now.</p>
+
+          <fieldset class="mt-5">
+            <legend class="text-sm font-semibold text-gray-700">Brand</legend>
+            <label class="mt-2 flex items-start gap-2 rounded-lg border border-gray-200 p-3 text-sm">
+              <input type="radio" name="attach_to" value="" checked class="mt-1" />
+              <span><strong>Approve as new brand</strong> <span class="text-gray-500">({@approving.brand.name})</span></span>
+            </label>
+            <p :if={@similar != []} class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Similar brands already in the system</p>
+            <div :for={m <- @similar} id={"similar-#{m.brand.id}"} class="mt-2 rounded-lg border border-gray-200 p-3 text-sm">
+              <label class="flex items-start gap-2">
+                <input type="radio" name="attach_to" value={m.brand.id} disabled={m.brand.owner_user_id not in [nil, @approving.brand.owner_user_id]} class="mt-1" />
+                <span>
+                  <strong>Attach owner to {m.brand.name}</strong>
+                  <span class="text-gray-500">· {m.brand.brand_type} · {if m.locations == 0, do: "no location", else: "#{m.locations} location(s)"}</span>
+                  <span :if={m.brand.is_active} class="block text-xs font-semibold text-amber-700">This brand is already live</span>
+                  <span :if={m.brand.owner_user_id not in [nil, @approving.brand.owner_user_id]} class="block text-xs font-semibold text-red-600">Already has another owner</span>
+                </span>
+              </label>
+              <div :if={m.location} class="mt-2 grid sm:grid-cols-2 gap-2 text-xs">
+                <label class="flex items-start gap-2 rounded border border-gray-200 p-2">
+                  <input type="radio" name={"location_" <> m.brand.id} value="keep" checked class="mt-0.5" />
+                  <span><strong>Keep existing</strong><br />{Brands.location_address(m.location)}</span>
+                </label>
+                <label class="flex items-start gap-2 rounded border border-gray-200 p-2">
+                  <input type="radio" name={"location_" <> m.brand.id} value="owner" class="mt-0.5" />
+                  <span>
+                    <strong>Use owner's address</strong><br />{Brands.location_address(@approving.location)}
+                    <span :if={m.location.is_active} class="block mt-1 font-semibold text-amber-700">Customers and drivers see the new address right away. Only pick this after you've confirmed it on the call.</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </fieldset>
+
+          <p :if={@approve_error} id="approve-error" class="mt-3 text-sm font-semibold text-red-600">{@approve_error}</p>
           <div class="mt-5 flex gap-2">
-            <button class="flex-1 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-700" phx-disable-with="Confirming…">Confirm store</button>
-            <button type="button" phx-click="confirm_cancel" class="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+            <button class="flex-1 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-700" phx-disable-with="Approving…">Approve</button>
+            <button type="button" phx-click="approve_cancel" class="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div
+        :if={@changing_owner}
+        id="change-owner"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+        phx-window-keydown="owner_cancel"
+        phx-key="escape"
+      >
+        <form id="change-owner-form" phx-submit="change_owner" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="change-owner-title">
+          <h2 id="change-owner-title" class="text-lg font-bold text-gray-900">Change owner of {@changing_owner.brand.name}</h2>
+          <p class="mt-1 text-sm text-gray-600">Now: {display_owner(@changing_owner)}. The new owner needs to have logged in once.</p>
+          <label class="mt-4 block text-sm font-semibold text-gray-700" for="new-owner-phone">New owner's phone</label>
+          <input id="new-owner-phone" name="phone" type="tel" data-phone required placeholder="202-555-0147" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <p class="mt-2 text-xs text-gray-500">
+            The printed cards' code ({@changing_owner.owner && @changing_owner.owner.referral_code}) moves to the new owner. Past referrals stay with the old one.
+          </p>
+          <p :if={@owner_error} id="owner-error" class="mt-3 text-sm font-semibold text-red-600">{@owner_error}</p>
+          <div class="mt-5 flex gap-2">
+            <button class="flex-1 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-green-700" phx-disable-with="Changing…">Change owner</button>
+            <button type="button" phx-click="owner_cancel" class="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
           </div>
         </form>
       </div>
@@ -378,26 +541,6 @@ defmodule UdoWeb.AdminLeadsLive do
               <td class="px-4 py-3 text-gray-700">{l.kind} · {l.source}</td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-3">
-                  <button
-                    :if={l.source == "seat_claim" && !l.data["confirmed_at"]}
-                    type="button"
-                    phx-click="confirm_open"
-                    phx-value-id={l.id}
-                    data-role="confirm-store"
-                    class="px-3 py-1 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600 whitespace-nowrap"
-                  >
-                    Confirm store
-                  </button>
-                  <button
-                    :if={l.source == "seat_claim" && l.data["confirmed_at"] && !l.data["user_id"]}
-                    type="button"
-                    phx-click="link_seat"
-                    phx-value-id={l.id}
-                    data-role="link-seat"
-                    class="px-3 py-1 rounded-lg text-xs font-semibold border border-orange-500 text-orange-600 hover:bg-orange-50 whitespace-nowrap"
-                  >
-                    Link to account
-                  </button>
                   <%!-- Same as the checkmark: done leads move to the Done section below. --%>
                   <button
                     type="button"
@@ -466,15 +609,16 @@ defmodule UdoWeb.AdminLeadsLive do
 
   defp format_time(dt), do: Calendar.strftime(dt, "%b %-d, %Y, %I:%M %p") <> " UTC"
 
-  # "Source page" column. Store claims show the business, role and referral code (the address on
-  # hover); seat claims the restaurant, zip and their own invite code; the waitlist the zip.
+  # "Source page" column. Store claims (old /claimstore) show the business, role and referral
+  # code (the address on hover); restaurant claims the restaurant, zip, role, page, who sent
+  # them and how far setup got; the waitlist the zip.
   defp source_detail(%{source: "restaurant_request", data: data}), do: "zip #{data["zip"]}"
 
   defp source_detail(%{source: "store_claim", data: data}),
     do: join_detail([data["business"], data["role"], data["ref"] && "ref #{data["ref"]}"])
 
   defp source_detail(%{source: "seat_claim", data: data}),
-    do: join_detail([data["restaurant"], data["zip"], data["ref_code"] && "code #{data["ref_code"]}", seat_status(data)])
+    do: join_detail([data["restaurant"], data["zip"], data["role"], data["page"], data["ref"] && "ref #{data["ref"]}", seat_status(data)])
 
   defp source_detail(%{source: "driver_ref", data: data}),
     do: join_detail([data["ref_code"] && "code #{data["ref_code"]}", data["restaurant"], driver_link_status(data)])
@@ -486,16 +630,26 @@ defmodule UdoWeb.AdminLeadsLive do
 
   defp source_detail(%{data: data}), do: data["page"] || "—"
 
-  # Udo.Leads.confirm_seat/3 and link_seat/2 set these.
-  defp seat_status(%{"confirmed_at" => _, "user_id" => _}), do: "confirmed · linked ✓"
-  defp seat_status(%{"confirmed_at" => _}), do: "confirmed · links when they log in"
-  defp seat_status(_), do: nil
+  # How far the owner got on /merchant (Udo.Brands.create_owner_brand/3 sets setup_done_at).
+  defp seat_status(%{"setup_done_at" => _}), do: "setup done ✓"
+  defp seat_status(%{"phone_verified_at" => _}), do: "logged in, setup not finished"
+  defp seat_status(_), do: "setup not started"
+
+  defp menu_url(%{lead: %Udo.Lead{data: data}}), do: data["menu_url"]
+  defp menu_url(_row), do: nil
+
+  defp zip_of(%{location: %{zip_code: zip}}), do: zip
+  defp zip_of(_row), do: nil
+
+  defp display_owner(%{lead: %Udo.Lead{name: name}, owner: %{phone: phone}}), do: "#{name} · #{phone}"
+  defp display_owner(%{owner: %{phone: phone}}), do: phone
+  defp display_owner(_row), do: "—"
 
   defp join_detail(parts), do: parts |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")
 
   # Udo.Referrals.attach_driver_ref/1 stamps these once the person becomes a driver.
   defp driver_link_status(%{"linked" => true}), do: "linked ✓"
-  defp driver_link_status(%{"unlinked_reason" => "pending_owner"}), do: "not linked: restaurant not confirmed yet"
+  defp driver_link_status(%{"unlinked_reason" => "pending_owner"}), do: "not linked: no one has this code yet"
   defp driver_link_status(%{"unlinked_reason" => "already_referred"}), do: "not linked: already referred by someone else"
   defp driver_link_status(%{"unlinked_reason" => "self_referral"}), do: "not linked: own restaurant"
   defp driver_link_status(_), do: "not a driver yet"

@@ -49,6 +49,11 @@ defmodule Udo.Brands.Brand do
     field :automation_notes, :string
     field :search_aliases, {:array, :string}, default: []
 
+    # Restaurant owner (Udo.Brands.create_owner_brand/3) and Jay's approval. Not in the admin
+    # API fields: only Udo.Brands sets these.
+    field :owner_user_id, :binary_id
+    field :owner_approved_at, :utc_datetime
+
     timestamps()
   end
 

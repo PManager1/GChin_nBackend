@@ -16,8 +16,7 @@ defmodule UdoWeb.HowItWorksLiveTest do
 
     assert html =~ "You pay 0%."
     assert has_element?(view, "#how-page")
-    assert has_element?(view, "#calc #cOrders")
-    assert has_element?(view, ~s|#calc .tier[data-fee="0.25"]|, "25¢")
+    refute has_element?(view, "#calc")
     assert has_element?(view, "#faq details", "Can I leave anytime?")
     assert has_element?(view, ~s|#start a[href="/owner"]|, "Check founding seats")
     assert has_element?(view, ~s|#start a[href="/contact"]|, "Talk to Jay")

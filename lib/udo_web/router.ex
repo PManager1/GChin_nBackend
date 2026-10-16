@@ -102,6 +102,7 @@ defmodule UdoWeb.Router do
         live "/a/users", AdminUsersLive, :index
         live "/a/zone-interests", AdminZoneInterestsLive, :index
         live "/a/leads", AdminLeadsLive, :index
+        live "/a/calls", AdminCallsLive, :index
         live "/a/pricing", AdminPricingLive, :index
         live "/a/sitesettings", AdminSiteSettingsLive, :index
         live "/a/todo", AdminTodoLive, :index
@@ -186,6 +187,22 @@ end
     get "/orders", AdminOrderController, :index
     delete "/orders/:id", AdminOrderController, :delete
     patch "/orders/:id/status", AdminOrderController, :update_status
+  end
+
+  # Admin APIs under /a (the new name for /admin). Same admin lock as above.
+  scope "/api/v1/a", UdoWeb.Admin do
+    pipe_through [:api, :admin_api]
+
+    # Restaurant call log (Udo.Calls, same rules as /a/calls)
+    get "/calls", AdminCallController, :index
+    get "/calls/follow-ups", AdminCallController, :follow_ups
+    get "/calls/:id", AdminCallController, :show
+    post "/calls", AdminCallController, :create
+    patch "/calls/:id", AdminCallController, :update
+    post "/calls/:id/log", AdminCallController, :log
+    post "/calls/:id/comments", AdminCallController, :add_comment
+    delete "/calls/:id", AdminCallController, :delete
+    post "/calls/:id/restore", AdminCallController, :restore
   end
 
   # Admin tools served by UdoWeb controllers (same paths as before). Needs a signed-in admin.

@@ -11,21 +11,15 @@ defmodule Udo.Leads do
   restaurant to join. Saved with source "restaurant_request"; `name` is the restaurant,
   `data` has its zip and a match key, so `top_restaurant_requests/1` can count them. No text.
 
-  Store claim (`claim_store/1`, /claimstore): an owner or manager claims their restaurant.
-  Saved with source "store_claim"; `name` is the person, `data` has the business, address,
-  role, referral code, the merchant terms version agreed to and when (`terms_version`,
-  `terms_agreed_at`, ISO 8601 UTC) and, when a Google suggestion was picked, its map point.
-  No text (the page also emails it).
+  Restaurant claim (`claim_restaurant/1`, /owner and /claimstore): an owner or manager claims
+  their restaurant, in any US zip. Saved with source "seat_claim"; `name` is the person, `data`
+  has the restaurant, zip, address, role, who sent them (`ref`) and, when a Google suggestion
+  was picked, its map point. Texts the admin like Talk to Jay. The owner then finishes setup on
+  /merchant, which makes their brand (Udo.Brands); Jay approves it on /a/leads. Older leads
+  with source "store_claim" (the old /claimstore) are kept as records.
 
-  Founding seat (`claim_seat/1`, /owner): an owner in an open area (`open_zip?/1`) claims a
-  seat. Saved with source "seat_claim"; `data` has the restaurant, zip, menu link and a new
-  invite code (`ref_code`) for /claimstore?ref=CODE. Texts the admin like Talk to Jay.
-  After the call Jay confirms it on /a/leads (`confirm_seat/3`: adds `city`, `state`,
-  `confirmed_at`, `confirmed_by`) and it is tied to the owner's account (`link_seat/2`,
-  `data.user_id`). The owner edits `street` and `suite` on /merchant (`update_seat/3`).
-
-  Owner waitlist (`join_waitlist/1`, /owner): an owner anywhere else in the world. Saved with
-  source "owner_waitlist"; `name` is the city, plus the email. No text.
+  Owner waitlist (`join_waitlist/1`, /owner): an owner outside the US. Saved with source
+  "owner_waitlist"; `name` is the city, plus the email. No text.
 
   Driver invite (`driver_ref/1`, /drive after a card scan at /d/CODE): a driver leaves a name and
   phone. Saved with source "driver_ref", kind "driver"; `data` has the restaurant code, its name,
@@ -38,8 +32,7 @@ defmodule Udo.Leads do
     * same IP: 3 requests per 10 minutes
     * everyone: 30 requests per hour; the first time it's hit, one alert text to the admin
     * restaurant requests: 3 per IP per 10 minutes (counted apart from Talk to Jay)
-    * store claims: 3 per IP per 10 minutes (counted apart from the others)
-    * seat claims, owner waitlist and driver invites: 3 per IP per 10 minutes each
+    * restaurant claims, owner waitlist and driver invites: 3 per IP per 10 minutes each
 
   Never logs names, phone numbers or `data`.
   """
@@ -280,91 +273,36 @@ defmodule Udo.Leads do
     |> Repo.all()
   end
 
-  # ── Store claim ──
+  # ── Restaurant claim (/owner and /claimstore) ──
+  #
+  # Both pages save the claim with claim_restaurant/1 (source "seat_claim"), then send the owner to
+  # /merchant?claim=TOKEN (claim_token/1). There they log in by text code and finish setup, which
+  # creates their brand (Udo.Brands.create_owner_brand/3). Jay approves it on /a/leads. The lead
+  # stays as Jay's record of the call; these `data` keys follow the claim:
+  #   code_sent_at       first login text sent from the setup box (the phone is locked after it)
+  #   phone_verified_at  the owner logged in with the claim's phone
+  #   setup_done_at      setup finished; `brand_id` is the brand it made
+  #   terms_version, terms_agreed_at   the merchant terms they accepted (UdoWeb.MerchantTerms)
+  #   menu_url           the menu link they sent from /merchant (Jay turns it into products)
+  #   referral_note      "already_referred" when the `ref` couldn't be credited at approval
+
+  @claim_salt "restaurant claim"
+  @claim_token_age 24 * 60 * 60
+  @roles ~w(Owner Manager)
 
   @doc """
-  A restaurant owner or manager claims their business on /claimstore. The page checks the
-  fields first; this cleans and saves them. `attrs`: `name`, `phone`, `email`, `business`,
-  `address`, `role`, `ref`, `place` (picked Google suggestion or nil), `ip`.
-  Returns `{:ok, lead}`, `{:error, :limited}` or `{:error, :unavailable}`.
+  A restaurant owner or manager claims their restaurant on /owner or /claimstore. `attrs`:
+  `name`, `phone`, `restaurant`, `address` (the street; /claimstore's may be the full address),
+  and optional `email`, `role` ("Owner"/"Manager"), `zip`, `place` (a picked Google suggestion:
+  lat, lng, city, zip, place_id), `ref` (who sent them), `page` and `ip`. Any US zip. A zip is
+  needed, or an address that ends in one. The setup box on /merchant doesn't ask again.
+  Texts the admin like Talk to Jay. Returns `{:ok, lead}`, `{:error, :invalid, message}`,
+  `{:error, :limited}` or `{:error, :unavailable}`.
   """
-  def claim_store(attrs) do
-    case hit_ip(attrs[:ip], :store_claim) do
-      :ok ->
-        save_claim(attrs)
-
-      :limited ->
-        Logger.info("[leads] store_claim limited")
-        {:error, :limited}
-    end
-  end
-
-  defp save_claim(attrs) do
-    place = attrs[:place] || %{}
-
-    data =
-      %{
-        "business" => clip(attrs[:business], 120),
-        "address" => clip(attrs[:address], 250),
-        "role" => clip(attrs[:role], 20),
-        "ref" => clip(attrs[:ref], 30),
-        "terms_version" => clip(attrs[:terms_version], 10),
-        "terms_agreed_at" =>
-          attrs[:terms_agreed_at] && DateTime.to_iso8601(attrs[:terms_agreed_at]),
-        "page" => "/claimstore",
-        "lat" => place[:lat],
-        "lng" => place[:lng],
-        "city" => place[:city] && clip(place[:city], 80),
-        "zip" => place[:zip] && clip(place[:zip], 10),
-        "place_id" => place[:place_id] && clip(place[:place_id], 300)
-      }
-      |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
-
-    attrs = %{
-      source: "store_claim",
-      kind: "restaurant",
-      name: clean_name(attrs[:name]),
-      phone: phone_digits(attrs[:phone]),
-      email: clip(attrs[:email], 160),
-      data: data
-    }
-
-    case %Lead{} |> Lead.changeset(attrs) |> Repo.insert() do
-      {:ok, lead} ->
-        Logger.info("[leads] store_claim saved")
-        {:ok, lead}
-
-      {:error, _changeset} ->
-        Logger.error("[leads] store_claim save failed")
-        {:error, :unavailable}
-    end
-  end
-
-  # ── Founding seat claim (/owner) ──
-
-  # Zip prefixes where founding seats are open: DC (200–205), nearby Maryland (206–209),
-  # nearby Virginia (220–223). Add a prefix here when a new area opens.
-  @open_zip_prefixes ~w(200 201 202 203 204 205 206 207 208 209 220 221 222 223)
-
-  def open_zip_prefixes, do: @open_zip_prefixes
-
-  @doc "True for a 5-digit zip in an area where founding seats are open."
-  def open_zip?(zip) do
-    zip = zip |> to_string() |> String.trim()
-    Regex.match?(~r/^\d{5}$/, zip) and String.slice(zip, 0, 3) in @open_zip_prefixes
-  end
-
-  @doc """
-  A restaurant owner claims a founding seat on /owner. `attrs`: `name`, `phone`, `restaurant`,
-  `zip` (must be open, see `open_zip?/1`), `menu_url` (optional), `ip`. Saved with source
-  "seat_claim" and a new invite code (`data.ref_code`, from Udo.Referrals) the owner can share
-  as /claimstore?ref=CODE. Texts the admin like Talk to Jay. Returns `{:ok, %{lead, ref_code}}`,
-  `{:error, :invalid, message}`, `{:error, :limited}` or `{:error, :unavailable}`.
-  """
-  def claim_seat(attrs) do
-    with {:ok, fields} <- validate_seat(attrs),
+  def claim_restaurant(attrs) do
+    with {:ok, fields} <- validate_claim(attrs),
          :ok <- hit_ip(attrs[:ip], :seat_claim) do
-      save_seat(fields)
+      save_claim(fields)
     else
       :limited ->
         Logger.info("[leads] seat_claim limited")
@@ -375,44 +313,60 @@ defmodule Udo.Leads do
     end
   end
 
-  defp validate_seat(attrs) do
+  defp validate_claim(attrs) do
+    place = attrs[:place] || %{}
     name = clean_name(attrs[:name])
     restaurant = clean_name(attrs[:restaurant])
     phone = phone_digits(attrs[:phone])
-    zip = attrs[:zip] |> to_string() |> String.trim()
-    menu_url = attrs[:menu_url] |> to_string() |> String.trim()
+    email = clip(attrs[:email], 160)
+    address = clip(attrs[:address], 250)
+    zip = Enum.find([clip(place[:zip], 10), clip(attrs[:zip], 10), zip_in(address)], "", &(&1 != ""))
 
     cond do
       name == "" -> {:error, :invalid, "Please add your name."}
       restaurant == "" -> {:error, :invalid, "Add your restaurant's name."}
       is_nil(phone) -> {:error, :invalid, "Please enter a 10-digit phone number."}
+      address == "" -> {:error, :invalid, "Add your restaurant's street address."}
       not Regex.match?(~r/^\d{5}$/, zip) -> {:error, :invalid, "Enter a 5-digit zip code."}
-      not open_zip?(zip) -> {:error, :invalid, "Founding seats aren't open in #{zip} yet."}
-      menu_url != "" and not Regex.match?(~r/^https?:\/\/\S+$/i, menu_url) ->
-        {:error, :invalid, "The menu link should start with https://"}
-      String.length(menu_url) > 300 -> {:error, :invalid, "The menu link is too long."}
-      true -> {:ok, %{name: name, restaurant: restaurant, phone: phone, zip: zip, menu_url: menu_url}}
+      email != "" and not Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, email) -> {:error, :invalid, "Enter a valid email."}
+      true ->
+        {:ok,
+         %{
+           name: name,
+           phone: phone,
+           email: email,
+           data: %{
+             "restaurant" => restaurant,
+             "zip" => zip,
+             "address" => address,
+             "role" => if(attrs[:role] in @roles, do: attrs[:role], else: "Owner"),
+             "ref" => attrs[:ref] |> clip(30) |> String.upcase(),
+             "page" => if(attrs[:page] == "/claimstore", do: "/claimstore", else: "/owner"),
+             "city" => clip(place[:city], 80),
+             "lat" => place[:lat],
+             "lng" => place[:lng],
+             "place_id" => clip(place[:place_id], 300)
+           }
+         }}
     end
   end
 
-  defp save_seat(fields) do
-    ref_code = Udo.Referrals.generate_code()
+  # "412 H St NE, Washington, DC 20002, USA" → "20002".
+  defp zip_in(address) do
+    case Regex.run(~r/\b(\d{5})(?:-\d{4})?(?:,?\s*(?:USA|United States))?\s*$/i, address) do
+      [_, zip] -> zip
+      _ -> ""
+    end
+  end
 
+  defp save_claim(fields) do
     attrs = %{
       source: "seat_claim",
       kind: "restaurant",
       name: fields.name,
       phone: fields.phone,
-      data:
-        %{
-          "restaurant" => fields.restaurant,
-          "zip" => fields.zip,
-          "menu_url" => fields.menu_url,
-          "ref_code" => ref_code,
-          "page" => "/owner",
-          "text" => "pending"
-        }
-        |> Map.reject(fn {_k, v} -> v == "" end)
+      email: if(fields.email == "", do: nil, else: fields.email),
+      data: fields.data |> Map.put("text", "pending") |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
     }
 
     case %Lead{} |> Lead.changeset(attrs) |> Repo.insert() do
@@ -424,7 +378,7 @@ defmodule Udo.Leads do
           admin_phone -> Task.Supervisor.start_child(Udo.TaskSupervisor, fn -> text_admin(lead, admin_phone) end)
         end
 
-        {:ok, %{lead: lead, ref_code: ref_code}}
+        {:ok, lead}
 
       {:error, _changeset} ->
         Logger.error("[leads] seat_claim save failed")
@@ -432,14 +386,65 @@ defmodule Udo.Leads do
     end
   end
 
-  # ── Seat confirmation and the owner's account (/a/leads, /merchant) ──
-  #
-  # Jay confirms a seat claim after the phone call (confirm_seat/3): name, zip, city and state
-  # are then locked. The seat is tied to the owner's account by `data.user_id` (link_seat/2),
-  # either right away (an account with that phone exists) or the first time they log in
-  # (seat_for_user/1). The owner can always fix the street line and suite (update_seat/3).
+  @doc "The signed `?claim=` value for /merchant: the lead id, good for one day, can't be faked."
+  def claim_token(%Lead{id: id}), do: Phoenix.Token.sign(UdoWeb.Endpoint, @claim_salt, id)
 
-  @doc "The state for a zip in an open area (see `open_zip_prefixes/0`), or nil."
+  @doc "The claim for a `?claim=` value, or nil (bad, expired, or not a claim)."
+  def claim_from_token(token) when is_binary(token) do
+    with {:ok, id} <- Phoenix.Token.verify(UdoWeb.Endpoint, @claim_salt, token, max_age: @claim_token_age),
+         %Lead{source: "seat_claim"} = lead <- get_lead(id) do
+      lead
+    else
+      _ -> nil
+    end
+  end
+
+  def claim_from_token(_token), do: nil
+
+  @doc """
+  The newest claim with the user's phone whose setup isn't finished, or nil. Brings the setup
+  box back when the owner returns after the `?claim=` link expired.
+  """
+  def unfinished_claim_for(nil), do: nil
+
+  def unfinished_claim_for(%Udo.Accounts.User{phone: phone}) do
+    case phone_digits(phone) do
+      nil ->
+        nil
+
+      digits ->
+        Repo.one(
+          from l in Lead,
+            where:
+              l.source == "seat_claim" and l.phone == ^digits and
+                is_nil(fragment("?->>'setup_done_at'", l.data)),
+            order_by: [desc: l.inserted_at],
+            limit: 1
+        )
+    end
+  end
+
+  @doc """
+  "Wrong number? Change it" in the setup box. Only before the first login text is sent, so a
+  shared ?claim= link can't be pointed at someone else's phone. Returns `{:ok, lead}` or
+  `{:error, :invalid, message}`.
+  """
+  def change_claim_phone(%Lead{} = lead, phone) do
+    lead = Repo.reload(lead)
+
+    cond do
+      lead.data["code_sent_at"] -> {:error, :invalid, "We already texted that number. Call Jay to change it."}
+      is_nil(phone_digits(phone)) -> {:error, :invalid, "Please enter a 10-digit phone number."}
+      true -> lead |> Lead.changeset(%{phone: phone_digits(phone)}) |> Repo.update() |> admin_saved("claim phone changed lead=#{lead.id}")
+    end
+  end
+
+  @doc "Merges keys into a claim's `data` (setup steps, menu link). Blank values are removed."
+  def update_claim(%Lead{} = lead, map), do: put_data(Repo.reload(lead) || lead, stamp(map))
+
+  defp stamp(map), do: Map.new(map, fn {k, v} -> {k, if(v == :now, do: DateTime.utc_now() |> DateTime.to_iso8601(), else: v)} end)
+
+  @doc "The state for a zip in the DC area (DC, nearby Maryland and Virginia), or nil."
   def state_for_zip(zip) do
     case zip |> to_string() |> String.slice(0, 3) do
       p when p in ~w(200 201 202 203 204 205) -> "DC"
@@ -449,182 +454,11 @@ defmodule Udo.Leads do
     end
   end
 
-  @doc "City prefilled in Jay's Confirm form: Washington for DC zips. Elsewhere a zip doesn't say."
+  @doc "City prefilled in Jay's Approve form: Washington for DC zips. Elsewhere a zip doesn't say."
   def city_for_zip(zip), do: if(state_for_zip(zip) == "DC", do: "Washington", else: "")
 
-  @doc """
-  Jay confirms a seat claim, with the `city` and `state` he checked on the call (both
-  required, then locked). Links it to the account with the same phone if there is one;
-  otherwise seat_for_user/1 links it when the owner first logs in. Returns `{:ok, lead}`,
-  `{:error, :not_found}` or `{:error, :invalid, message}`.
-  """
-  def confirm_seat(lead_id, admin_id, attrs) do
-    city = clean_name(attrs["city"])
-    state = attrs["state"] |> to_string() |> String.trim() |> String.upcase()
-
-    with %Lead{source: "seat_claim"} = lead <- get_lead(lead_id),
-         :ok <- check_confirm(lead, city, state),
-         {:ok, lead} <-
-           put_data(lead, %{
-             "city" => city,
-             "state" => state,
-             "confirmed_at" => DateTime.utc_now() |> DateTime.to_iso8601(),
-             "confirmed_by" => admin_id
-           }) do
-      Logger.info("[leads] seat confirmed lead=#{lead.id}")
-
-      case lead.phone && Repo.get_by(Udo.Accounts.User, phone: "+1" <> lead.phone) do
-        %Udo.Accounts.User{} = user -> link_seat(lead, user)
-        _ -> {:ok, lead}
-      end
-    else
-      %Lead{} -> {:error, :not_found}
-      nil -> {:error, :not_found}
-      error -> error
-    end
-  end
-
-  defp check_confirm(lead, city, state) do
-    cond do
-      lead.data["confirmed_at"] -> {:error, :invalid, "This seat is already confirmed."}
-      city == "" -> {:error, :invalid, "Add the city."}
-      not Regex.match?(~r/^[A-Z]{2}$/, state) -> {:error, :invalid, "State is two letters, like DC."}
-      true -> :ok
-    end
-  end
-
-  @doc """
-  Ties a confirmed seat to the owner's account (`data.user_id`). Then: the owner takes the
-  seat's invite code (Udo.Referrals.adopt_code/2), and drivers who scanned the card before
-  are credited (Udo.Referrals.credit_pending_drivers/1). Neither can undo the link.
-  Returns `{:ok, lead}` or `{:error, :not_confirmed | :linked_to_other}`.
-  """
-  def link_seat(%Lead{} = lead, %Udo.Accounts.User{} = user) do
-    cond do
-      is_nil(lead.data["confirmed_at"]) ->
-        {:error, :not_confirmed}
-
-      lead.data["user_id"] not in [nil, user.id] ->
-        {:error, :linked_to_other}
-
-      true ->
-        with {:ok, lead} <- put_data(lead, %{"user_id" => user.id}) do
-          Logger.info("[leads] seat linked lead=#{lead.id} user=#{user.id}")
-          after_link(lead, user)
-          {:ok, lead}
-        end
-    end
-  end
-
-  @doc """
-  /a/leads "Link to account": links a confirmed seat to the account with its phone. For when
-  seat_for_user/1 can't pick (two or more claims with one phone) or the owner signed up after
-  Jay confirmed. Returns `{:ok, lead}`, `{:error, :not_found | :no_account | :not_confirmed |
-  :linked_to_other}`.
-  """
-  def link_seat_by_phone(lead_id) do
-    case get_lead(lead_id) do
-      %Lead{source: "seat_claim", phone: phone} = lead when is_binary(phone) ->
-        case Repo.get_by(Udo.Accounts.User, phone: "+1" <> phone) do
-          nil -> {:error, :no_account}
-          user -> link_seat(lead, user)
-        end
-
-      _ ->
-        {:error, :not_found}
-    end
-  end
-
-  defp after_link(lead, user) do
-    case Udo.Referrals.adopt_code(user, lead.data["ref_code"]) do
-      {:ok, _} -> :ok
-      {:error, reason} -> Logger.info("[leads] seat code kept lead=#{lead.id} reason=#{reason}")
-    end
-
-    owner = Repo.get!(Udo.Accounts.User, user.id)
-    Udo.Referrals.credit_pending_drivers(owner)
-  rescue
-    e -> Logger.error("[leads] after seat link failed lead=#{lead.id}: #{Exception.message(e)}")
-  end
-
-  @doc """
-  The user's seat for /merchant: `{:owner, lead}` (theirs, they can edit it), `{:view, lead}`
-  (one unconfirmed claim with their phone: shown, not editable), or nil. Order: the seat
-  linked to them; else exactly one confirmed, unlinked claim with their phone, which is
-  linked now (Jay checked that phone on the call); else exactly one claim with their phone,
-  view only. Two or more matches pick nothing: Jay links the right one on /a/leads.
-  """
-  def seat_for_user(nil), do: nil
-
-  def seat_for_user(%Udo.Accounts.User{} = user) do
-    linked =
-      Repo.one(
-        from l in Lead,
-          where: l.source == "seat_claim" and fragment("?->>'user_id'", l.data) == ^user.id,
-          order_by: [desc: l.inserted_at],
-          limit: 1
-      )
-
-    if linked, do: {:owner, linked}, else: seat_by_phone(user)
-  end
-
-  defp seat_by_phone(user) do
-    matches =
-      case phone_digits(user.phone) do
-        nil -> []
-        digits ->
-          Repo.all(
-            from l in Lead,
-              where:
-                l.source == "seat_claim" and l.phone == ^digits and
-                  is_nil(fragment("?->>'user_id'", l.data))
-          )
-      end
-
-    case {Enum.filter(matches, & &1.data["confirmed_at"]), matches} do
-      {[lead], _} ->
-        case link_seat(lead, user) do
-          {:ok, lead} -> {:owner, lead}
-          _ -> nil
-        end
-
-      {[], [lead]} ->
-        {:view, lead}
-
-      _ ->
-        nil
-    end
-  end
-
-  @doc """
-  The owner fixes their seat's details: `street` (120 max, no city/state/zip, those come from
-  the seat) and `suite` (30 max) any time; `restaurant` only until Jay confirms (after that it
-  is ignored). Zip, city, state, code and links never change here. Returns `{:ok, lead}`,
-  `{:error, :not_owner}` or `{:error, :invalid, message}`.
-  """
-  def update_seat(%Lead{} = lead, %Udo.Accounts.User{} = user, attrs) do
-    lead = Repo.reload(lead)
-    street = clip(attrs["street"], 120)
-    suite = clip(attrs["suite"], 30)
-    name = if lead && is_nil(lead.data["confirmed_at"]) && Map.has_key?(attrs, "restaurant"), do: clean_name(attrs["restaurant"])
-
-    cond do
-      is_nil(lead) or lead.data["user_id"] != user.id -> {:error, :not_owner}
-      name == "" -> {:error, :invalid, "Add your restaurant's name."}
-      Regex.match?(~r/\b\d{5}(-\d{4})?$/, street) -> {:error, :invalid, "Leave out the city, state and zip. They come from your seat."}
-      true -> put_data(lead, Map.merge(%{"street" => street, "suite" => suite}, if(name, do: %{"restaurant" => name}, else: %{})))
-    end
-  end
-
-  @doc "A seat's address for display: \"street, suite · city, ST zip\" (city and state once confirmed)."
-  def seat_address(data) do
-    street = [data["street"], data["suite"]] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(", ")
-    place = if data["city"] && data["state"], do: "#{data["city"]}, #{data["state"]} #{data["zip"]}", else: data["zip"]
-
-    [street, place] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")
-  end
-
-  defp get_lead(id) do
+  @doc "A lead by id, or nil (also for a malformed id)."
+  def get_lead(id) do
     case Ecto.UUID.cast(id) do
       {:ok, id} -> Repo.get(Lead, id)
       :error -> nil
@@ -641,10 +475,10 @@ defmodule Udo.Leads do
     end
   end
 
-  # ── Owner waitlist (/owner, areas not open yet) ──
+  # ── Owner waitlist (/owner, outside the US) ──
 
   @doc """
-  An owner outside the open areas joins the waitlist. Works for any country: `email`, `city`
+  An owner outside the US joins the waitlist. Works for any country: `email`, `city`
   (free text, "Toronto" or "London, UK"), `zip` (optional, whatever they typed), `ip`.
   Saved with source "owner_waitlist", `name` = the city. No text. Returns `{:ok, lead}`,
   `{:error, :invalid, message}`, `{:error, :limited}` or `{:error, :unavailable}`.
@@ -977,7 +811,7 @@ defmodule Udo.Leads do
   @edit_fields %{
     "restaurant_request" => ~w(zip),
     "store_claim" => ~w(business role address zip),
-    "seat_claim" => ~w(restaurant zip state menu_url street suite),
+    "seat_claim" => ~w(restaurant role address street suite zip state menu_url),
     "owner_waitlist" => ~w(zip)
   }
   @field_max %{

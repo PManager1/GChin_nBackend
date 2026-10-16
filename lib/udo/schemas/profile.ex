@@ -11,6 +11,8 @@ defmodule Udo.Accounts.Profile do
     field :profile_image_url, :string
     field :first_name, :string
     field :last_name, :string
+    # Contact email (from /claimstore). Not the login email: that is users.email (Supabase).
+    field :email, :string
     # Saved card (Udo.Payments.save_card/2). Not in changeset/2: only payments writes these.
     field :stripe_customer_id, :string
     field :saved_payment_method, :map

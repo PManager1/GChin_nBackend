@@ -88,16 +88,66 @@ defmodule Udo.Referrals do
     end
   end
 
-  @doc """
-  True when any user has this code as their active or previous code, or a founding seat
-  claim (lead `data.ref_code`, see Udo.Leads.claim_seat/1) already uses it.
-  """
+  @doc "True when any user has this code as their active or previous code. Codes only live on users."
   def taken?(code) do
     code = String.upcase(code)
-
-    Repo.exists?(from u in User, where: u.referral_code == ^code or u.previous_code == ^code) or
-      Repo.exists?(from l in Udo.Lead, where: fragment("?->>'ref_code'", l.data) == ^code)
+    Repo.exists?(from u in User, where: u.referral_code == ^code or u.previous_code == ^code)
   end
+
+  @doc """
+  Up to 3 free codes made from a restaurant's name, best first, for the /merchant setup box.
+  Short and simple: 4 characters, no hyphens ("Ben's Pho House" → ["BENS", "BEPH", "BPHO"]).
+  Only when every 4-character option is taken does it try 5, then 6, up to 8. Each one
+  passes validate_code/1 and nobody has it.
+  """
+  def suggest_codes(name) do
+    words =
+      name
+      |> to_string()
+      |> String.upcase()
+      |> String.replace(~r/['’`]/u, "")
+      |> String.replace(~r/[^A-Z0-9]+/, " ")
+      |> String.split()
+      |> Enum.reject(&(&1 in ~w(THE AND OF)))
+
+    Enum.find_value(4..8, [], fn size ->
+      case size |> code_shapes(words) |> Enum.uniq() |> Enum.filter(&free_code?/1) do
+        [] -> nil
+        free -> Enum.take(free, 3)
+      end
+    end)
+  end
+
+  # Codes of exactly `size` characters from the name's words: the start of the name, mixes of
+  # the first two words, initials, then the start of the name with a number on the end.
+  defp code_shapes(_size, []), do: []
+
+  defp code_shapes(size, [first | rest] = words) do
+    joined = Enum.join(words)
+    second = List.first(rest) || ""
+    initials = Enum.map_join(words, &String.first/1)
+
+    letters =
+      [
+        joined,
+        String.slice(first, 0, 2) <> second,
+        String.slice(first, 0, 1) <> second,
+        String.slice(first, 0, 3) <> second,
+        initials <> String.slice(joined, 1, size)
+      ]
+      |> Enum.map(&String.slice(&1, 0, size))
+
+    # A short name is filled up with the number: "Jo" → "JO22", "JO33".
+    numbered =
+      for n <- 2..9 do
+        d = Integer.to_string(n)
+        String.slice(joined <> String.duplicate(d, size), 0, size - 1) <> d
+      end
+
+    Enum.filter(letters ++ numbered, &(String.length(&1) == size))
+  end
+
+  defp free_code?(code), do: match?({:ok, _}, validate_code(code)) and not taken?(code)
 
   @doc """
   The user, with a code. Users made before referral codes existed (and not yet
@@ -197,47 +247,33 @@ defmodule Udo.Referrals do
     Repo.exists?(
       from u in User,
         where: (u.referral_code == ^code or u.previous_code == ^code) and u.id != ^user_id
-    ) or
-      Repo.exists?(
-        from l in Udo.Lead,
-          where:
-            l.source == "seat_claim" and fragment("upper(?->>'ref_code')", l.data) == ^code and
-              (is_nil(fragment("?->>'user_id'", l.data)) or fragment("?->>'user_id'", l.data) != ^user_id)
-      )
+    )
   end
 
   @doc """
-  Gives a restaurant owner their seat claim's invite code (`data.ref_code`, handed out on
-  /owner) as their own code, so links already sent keep crediting them. Called once, when
-  the seat is linked (Udo.Leads.link_seat/2). The random code moves to `previous_code`.
-  Skips (`{:error, reason}`) when the user's code was already changed by them or an admin
-  (`:custom_code`), they already have referrals under it (`:has_referrals`), or another
-  account owns the code (`:taken`). resolve_code/1 still maps the lead code to them either way.
+  /a/leads "Change owner": the restaurant's code moves from `from` (say, the manager who
+  claimed) to `to` (the real owner), so printed cards keep working and credit the right
+  person. `from` gets a new random code and loses its previous code (so the shop code no
+  longer points to them); `to` keeps their own old code as `previous_code`. Each user keeps
+  only one old code, so older ones are dropped: they're returned (`lost`) so they can be logged.
+  Returns `{:ok, %{to: user, lost: [code]}}` or `{:error, reason}`.
   """
-  def adopt_code(%User{} = user, lead_code) do
-    code = lead_code |> to_string() |> String.trim() |> String.upcase()
-
+  def move_code(%User{} = from, %User{} = to) do
     Repo.transaction(fn ->
+      from = Repo.get!(User, from.id)
+      to = Repo.get!(User, to.id)
+      code = from.referral_code
       Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [code])
-      user = Repo.get!(User, user.id)
 
-      cond do
-        code == "" -> Repo.rollback(:no_code)
-        code == user.referral_code -> user
-        user.previous_code || user.referral_code_changed_at -> Repo.rollback(:custom_code)
-        Repo.exists?(from r in Referral, where: r.referrer_id == ^user.id) -> Repo.rollback(:has_referrals)
-        taken_by_other?(code, user.id) -> Repo.rollback(:taken)
-        true ->
-          from(u in User, where: u.id == ^user.id)
-          |> Repo.update_all(set: [referral_code: code, previous_code: user.referral_code])
+      # Free the shop code first: both codes are unique across users.
+      from(u in User, where: u.id == ^from.id)
+      |> Repo.update_all(set: [referral_code: generate_code(), previous_code: nil])
 
-          Repo.get!(User, user.id)
-      end
+      from(u in User, where: u.id == ^to.id)
+      |> Repo.update_all(set: [referral_code: code, previous_code: to.referral_code])
+
+      %{to: Repo.get!(User, to.id), lost: Enum.reject([from.previous_code, to.previous_code], &is_nil/1)}
     end)
-  rescue
-    Ecto.ConstraintError -> {:error, :taken}
-    e in Postgrex.Error ->
-      if match?(%{postgres: %{code: :unique_violation}}, e), do: {:error, :taken}, else: reraise(e, __STACKTRACE__)
   end
 
   defp too_soon?(%User{referral_code_changed_at: nil}), do: false
@@ -253,12 +289,11 @@ defmodule Udo.Referrals do
   # ---------------------------------------------------------------------------
 
   @doc """
-  Who a code belongs to: `%{user: user | nil, restaurant: name | nil}`, or nil when nobody
-  has it. Checks, in order: a user's `referral_code`, a user's `previous_code`, then a seat
-  claim's `data.ref_code` (its `data.user_id`, set once the seat is confirmed and linked, is
-  the owner). Trims and uppercases first, so callers can pass what they got.
-  `restaurant` is only set once Jay has confirmed the seat (`data.confirmed_at`): anyone can
-  type any name on /owner, and /drive shows it to drivers.
+  Who a code belongs to: `%{user: user, restaurant: name | nil}`, or nil when nobody has it.
+  Checks a user's `referral_code`, then a user's `previous_code`. Trims and uppercases
+  first, so callers can pass what they got. `restaurant` is only set once Jay has approved
+  the user's brand (`brands.owner_approved_at`): anyone can type any name on /owner, and
+  /drive shows it to drivers.
   """
   def resolve_code(code) when is_binary(code) do
     case code |> String.trim() |> String.upcase() do
@@ -274,19 +309,7 @@ defmodule Udo.Referrals do
       Repo.one(from u in User, where: u.referral_code == ^code, limit: 1) ||
         Repo.one(from u in User, where: u.previous_code == ^code, limit: 1)
 
-    cond do
-      user ->
-        %{user: user, restaurant: seat_restaurant(user.id)}
-
-      lead = seat_lead_by_code(code) ->
-        %{
-          user: get_user(lead.data["user_id"]),
-          restaurant: if(lead.data["confirmed_at"], do: lead.data["restaurant"])
-        }
-
-      true ->
-        nil
-    end
+    if user, do: %{user: user, restaurant: seat_restaurant(user.id)}
   end
 
   @doc "The restaurant name for a code (see resolve_code/1), or nil."
@@ -297,24 +320,14 @@ defmodule Udo.Referrals do
     end
   end
 
-  defp seat_lead_by_code(code) do
-    Repo.one(
-      from l in Udo.Lead,
-        where: l.source == "seat_claim" and fragment("upper(?->>'ref_code')", l.data) == ^code,
-        order_by: [desc: l.inserted_at],
-        limit: 1
-    )
-  end
-
+  # The name of the user's approved brand (Udo.Brands), or nil.
   defp seat_restaurant(user_id) do
     Repo.one(
-      from l in Udo.Lead,
-        where:
-          l.source == "seat_claim" and fragment("?->>'user_id'", l.data) == ^user_id and
-            not is_nil(fragment("?->>'confirmed_at'", l.data)),
-        order_by: [desc: l.inserted_at],
+      from b in Udo.Brands.Brand,
+        where: b.owner_user_id == ^user_id and not is_nil(b.owner_approved_at),
+        order_by: [desc: b.owner_approved_at],
         limit: 1,
-        select: fragment("?->>'restaurant'", l.data)
+        select: b.name
     )
   end
 
@@ -338,8 +351,8 @@ defmodule Udo.Referrals do
   Links a new driver to the restaurant whose card they scanned. Finds the newest
   `driver_ref` lead with the driver's phone (last #{@driver_ref_days} days, not linked yet)
   and credits the code's owner with a `:qr` referral. The lead is stamped either way:
-  `linked: true`, or `linked: false` with an `unlinked_reason`: "pending_owner" (the
-  restaurant isn't confirmed yet; credit_pending_drivers/1 retries), "already_referred"
+  `linked: true`, or `linked: false` with an `unlinked_reason`: "pending_owner" (no user has
+  the code yet; credit_pending_drivers/1 retries), "already_referred"
   or "self_referral" (both final). Safe to call any number of times.
   Returns `{:ok, :linked | reason}` or `:skip`.
   """
@@ -377,20 +390,13 @@ defmodule Udo.Referrals do
   end
 
   @doc """
-  After a restaurant owner is linked to their seat: credits the drivers who scanned
-  their card before that (leads stamped "pending_owner"). Safe to run again.
-  Returns how many were linked.
+  When a restaurant owner gets their code (Jay approves them, or the code moves to them):
+  credits the drivers who scanned it before anyone had it (leads stamped "pending_owner").
+  Safe to run again. Returns how many were linked.
   """
   def credit_pending_drivers(%User{} = owner) do
-    seat_codes =
-      Repo.all(
-        from l in Udo.Lead,
-          where: l.source == "seat_claim" and fragment("?->>'user_id'", l.data) == ^owner.id,
-          select: fragment("upper(?->>'ref_code')", l.data)
-      )
-
     codes =
-      [owner.referral_code, owner.previous_code | seat_codes]
+      [owner.referral_code, owner.previous_code]
       |> Enum.reject(&is_nil/1)
       |> Enum.map(&String.upcase/1)
       |> Enum.uniq()
@@ -464,6 +470,50 @@ defmodule Udo.Referrals do
     end
   end
 
+  @doc """
+  Who referred a restaurant owner: the code from their claim (`?ref=` on /owner or
+  /claimstore). Called by Udo.Brands when Jay approves the owner, never before. One referral
+  per person, so an earlier one (say, as a customer) wins. Returns `:linked`, or why not:
+  "no_code", "bad_code", "self_referral" or "already_referred".
+  """
+  def record_restaurant_referral(%User{} = owner, code) do
+    code = code |> to_string() |> String.trim() |> String.upcase()
+
+    case code != "" && resolve_code(code) do
+      false -> "no_code"
+      nil -> "bad_code"
+      %{user: %User{id: id}} when id == owner.id -> "self_referral"
+      %{user: referrer} -> insert_restaurant_referral(referrer, owner, code)
+    end
+  end
+
+  @doc "Why record_restaurant_referral/2 would not credit `code` now (nil when it would)."
+  def restaurant_referral_problem(%User{} = owner, code) do
+    cond do
+      code in [nil, ""] -> nil
+      Repo.exists?(from r in Referral, where: r.referred_id == ^owner.id) -> "already_referred"
+      true -> nil
+    end
+  end
+
+  defp insert_restaurant_referral(referrer, owner, code) do
+    %Referral{}
+    |> Referral.create_changeset(%{
+      referrer_id: referrer.id,
+      referred_id: owner.id,
+      code_used: code,
+      referrer_role: role_of_user(referrer.id),
+      referred_role: :restaurant,
+      source: :link,
+      referred_at: now()
+    })
+    |> Repo.insert()
+    |> case do
+      {:ok, _} -> :linked
+      {:error, _} -> "already_referred"
+    end
+  end
+
   # ---------------------------------------------------------------------------
   # Admin (/a/refer): search, counts, detail, actions
   # ---------------------------------------------------------------------------
@@ -497,6 +547,16 @@ defmodule Udo.Referrals do
         field(unquote(p), :role),
         field(unquote(p), :roles)
       )
+    end
+  end
+
+  # The referrer's role for the row: same rule as role_of/1 above (restaurant, driver, customer).
+  defp role_of_user(user_id) do
+    from(p in AdminProfile, where: p.id == ^user_id, select: role_of(p))
+    |> Repo.one()
+    |> case do
+      nil -> :customer
+      role -> String.to_existing_atom(role)
     end
   end
 

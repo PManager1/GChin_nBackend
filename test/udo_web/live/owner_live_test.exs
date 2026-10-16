@@ -20,6 +20,8 @@ defmodule UdoWeb.OwnerLiveTest do
     assert html =~ "Keep what you cook."
     assert html =~ "0% commission."
     assert html =~ "Check founding seats near you"
+    assert has_element?(view, "#calc #cOrders")
+    assert has_element?(view, ~s|#calc .tier[data-fee="0.25"]|, "25¢")
     assert html =~ "Claiming your seat is step one. Earning it is step two."
     assert html =~ "Would you rather pay 50¢ while the restaurant next door pays 0%?"
     assert html =~ "Real people, no gatekeepers"
@@ -61,34 +63,43 @@ defmodule UdoWeb.OwnerLiveTest do
       refute html =~ fake, fake
     end
 
-    # The sample receipt is labeled, and the open areas go to the page JS.
-    assert html =~ "Example"
-    assert has_element?(view, ~s|#owner-page[data-open-zips^="200,201"]|)
+    # Any US zip can claim, so no open-area list goes to the JS.
+    refute has_element?(view, "#books")
+    refute has_element?(view, "#owner-page[data-open-zips]")
   end
 
-  test "claim_seat saves a lead and answers with an invite link for its own code", %{conn: conn} do
+  test "/owner says where we start and that any US restaurant can claim", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/owner")
 
-    render_hook(view, "claim_seat", %{
-      "name" => "Ana Diaz",
-      "restaurant" => "Pho House",
-      "phone" => "202-555-0123",
-      "zip" => "20003",
-      "menu_url" => ""
-    })
+    assert has_element?(view, "#owner-area", "Starting in Washington, DC. Claim your restaurant anywhere in the US")
+  end
+
+  test "claim_seat saves the claim (no code, any US zip) and goes to /merchant to finish setup", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/owner?ref=jay-1")
+
+    assert {:error, {:live_redirect, %{to: to}}} =
+             render_hook(view, "claim_seat", %{
+               "name" => "Ana Diaz",
+               "restaurant" => "Pho House",
+               "phone" => "202-555-0123",
+               "street" => "412 H St NE",
+               "zip" => "23423"
+             })
 
     lead = Udo.Repo.get_by!(Udo.Lead, source: "seat_claim")
-    code = lead.data["ref_code"]
-    assert_reply(view, %{ok: true, invite_url: url})
-    assert url =~ "/claimstore?ref=" <> code
+    assert %{"address" => "412 H St NE", "zip" => "23423", "page" => "/owner", "ref" => "JAY-1"} = lead.data
+    refute Map.has_key?(lead.data, "ref_code")
+
+    assert "/merchant?claim=" <> token = to
+    assert Udo.Leads.claim_from_token(URI.decode_www_form(token)).id == lead.id
   end
 
-  test "claim_seat outside the open areas answers with an error, saves nothing", %{conn: conn} do
+  test "claim_seat with bad input answers with an error, saves nothing", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/owner")
 
-    render_hook(view, "claim_seat", %{"name" => "Al", "restaurant" => "Deli", "phone" => "2025550123", "zip" => "60614"})
+    render_hook(view, "claim_seat", %{"name" => "Al", "restaurant" => "Deli", "phone" => "2025550123", "street" => "1 Main St", "zip" => "606"})
 
-    assert_reply(view, %{error: "Founding seats aren't open in 60614 yet."})
+    assert_reply(view, %{error: "Enter a 5-digit zip code."})
     refute Udo.Repo.get_by(Udo.Lead, source: "seat_claim")
   end
 

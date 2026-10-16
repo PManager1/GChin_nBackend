@@ -19,8 +19,14 @@ defmodule Udo.Auth do
 
     result =
       case mode do
-        :phone -> Udo.Auth.SupabaseClient.send_otp(normalized_id)
-        :email -> Udo.Auth.SupabaseClient.send_otp_email(normalized_id)
+        :phone ->
+          case hit_otp_limit(normalized_id) do
+            :ok -> Udo.Auth.SupabaseClient.send_otp(normalized_id)
+            :limited -> {:error, :rate_limited}
+          end
+
+        :email ->
+          Udo.Auth.SupabaseClient.send_otp_email(normalized_id)
       end
 
     case result do
@@ -34,6 +40,46 @@ defmodule Udo.Auth do
   end
 
 
+
+  # Login texts per phone, so nobody can use a login box to spam a number: 1 a minute and
+  # 5 an hour. In memory (ETS, created at boot), so a restart resets it. Never logs the phone.
+  @otp_limits :otp_phone_limits
+  @otp_per_minute 1
+  @otp_per_hour 5
+
+  @doc "Creates the in-memory login-text limits table. Called once from Udo.Application."
+  def init_otp_limits do
+    if :ets.whereis(@otp_limits) == :undefined,
+      do: :ets.new(@otp_limits, [:named_table, :public, :set, write_concurrency: true])
+
+    :ok
+  end
+
+  @doc false
+  # Tests: forget all limits.
+  def reset_otp_limits, do: :ets.delete_all_objects(@otp_limits)
+
+  @doc false
+  # Public for tests: counts one login text to `phone`, `:ok` or `:limited`.
+  def hit_otp_limit(phone) do
+    now = System.system_time(:second)
+    minute = {phone, :minute, div(now, 60)}
+    hour = {phone, :hour, div(now, 3600)}
+
+    # Old windows go first, so the table stays small.
+    :ets.select_delete(@otp_limits, [
+      {{{:_, :minute, :"$1"}, :_}, [{:<, :"$1", div(now, 60)}], [true]},
+      {{{:_, :hour, :"$1"}, :_}, [{:<, :"$1", div(now, 3600)}], [true]}
+    ])
+
+    if :ets.update_counter(@otp_limits, minute, 1, {minute, 0}) > @otp_per_minute or
+         :ets.update_counter(@otp_limits, hour, 1, {hour, 0}) > @otp_per_hour do
+      Logger.info("[auth] login text limited")
+      :limited
+    else
+      :ok
+    end
+  end
 
   # def verify_otp(mode, identifier, code) when mode in [:phone, :email] do
   #   normalized_id = normalize(mode, identifier)

@@ -2,10 +2,11 @@ defmodule UdoWeb.OwnerLive do
   use UdoWeb, :live_view
 
   # Founding seats pitch for restaurant owners (copied from testPages/New/bigshift-owner-page.html).
-  # Seat lookup, receipt slider and forms run in the browser (.OwnerPage hook). No made-up counts
-  # or restaurants: a zip in an open area (Udo.Leads.open_zip?/1) gets the claim form, anything
-  # else (any country) gets the waitlist. Both forms push to the server and are saved as leads
-  # (Udo.Leads.claim_seat/1, join_waitlist/1). The invite link comes from the server after a claim.
+  # Seat lookup, fee calculator and forms run in the browser (.OwnerPage hook). No made-up counts
+  # or restaurants: any US zip gets the claim form, a code from any other country gets the
+  # waitlist. Both forms push to the server and are saved as leads (Udo.Leads.claim_restaurant/1,
+  # the same as /claimstore, and join_waitlist/1). After a claim the owner goes to
+  # /merchant?claim=TOKEN to log in and finish setup. ?ref=CODE is passed along with the claim.
   # The company name comes from Udo.SiteVariables.
   # Page colors use "o-" prefixed Tailwind names (see app.css) so they don't clash with the site's.
 
@@ -14,7 +15,7 @@ defmodule UdoWeb.OwnerLive do
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     {:ok,
      assign(socket,
        cart_count: 0,
@@ -24,38 +25,39 @@ defmodule UdoWeb.OwnerLive do
        show_footer: true,
        talk_to_jay_kind: "restaurant",
        company: Udo.SiteVariables.company_name(),
-       ip: UdoWeb.ContactLive.visitor_ip(socket)
+       ip: UdoWeb.ContactLive.visitor_ip(socket),
+       ref: params["ref"] |> to_string() |> String.trim() |> String.upcase() |> String.slice(0, 30)
      ), layout: {UdoWeb.Layouts, :app}}
   end
 
-  # Replies go back to the hook: %{ok: true, ...} or %{error: "message for the owner"}.
+  # Replies go back to the hook: %{ok: true} (and the page goes to /merchant) or
+  # %{error: "message for the owner"}.
   @impl true
   def handle_event("claim_seat", params, socket) when is_map(params) do
     attrs = %{
       name: params["name"],
       phone: params["phone"],
       restaurant: params["restaurant"],
+      address: params["street"],
       zip: params["zip"],
-      menu_url: params["menu_url"],
+      ref: socket.assigns.ref,
+      page: "/owner",
       ip: socket.assigns.ip
     }
 
-    reply =
-      case Leads.claim_seat(attrs) do
-        {:ok, %{ref_code: code}} ->
-          %{ok: true, invite_url: UdoWeb.Endpoint.url() <> "/claimstore?ref=" <> code}
+    case Leads.claim_restaurant(attrs) do
+      {:ok, lead} ->
+        {:reply, %{ok: true}, push_navigate(socket, to: ~p"/merchant?#{[claim: Leads.claim_token(lead)]}")}
 
-        {:error, :invalid, message} ->
-          %{error: message}
+      {:error, :invalid, message} ->
+        {:reply, %{error: message}, socket}
 
-        {:error, :limited} ->
-          %{error: "Too many tries. Please wait a few minutes, or use Talk to Jay."}
+      {:error, :limited} ->
+        {:reply, %{error: "Too many tries. Please wait a few minutes, or use Talk to Jay."}, socket}
 
-        {:error, _} ->
-          %{error: "Something went wrong. Please try again, or use Talk to Jay."}
-      end
-
-    {:reply, reply, socket}
+      {:error, _} ->
+        {:reply, %{error: "Something went wrong. Please try again, or use Talk to Jay."}, socket}
+    end
   end
 
   def handle_event("join_waitlist", params, socket) when is_map(params) do
@@ -101,19 +103,24 @@ defmodule UdoWeb.OwnerLive do
       #owner-page .seat.taken { background: var(--ink); }
       #owner-page .seat.open { background: transparent; border: 2px solid var(--accent); }
       #owner-page .seat.mine { background: var(--accent); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+      #owner-page .num { width: 100%; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; padding: .35rem 0; color: var(--ink);
+        font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 2rem; font-variant-numeric: tabular-nums; border-radius: 0; box-shadow: none; }
+      #owner-page .num:focus { outline: none; border-bottom-color: var(--accent); }
+      #owner-page .seg[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+      #owner-page .tier[aria-checked="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+      #owner-page input[type=range] { accent-color: var(--accent); }
       #owner-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       @keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
       #owner-page .live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
       @media (prefers-reduced-motion: reduce) { #owner-page .live-dot { animation: none; } }
     </style>
 
-    <div id="owner-page" data-company={@company} data-open-zips={Enum.join(Leads.open_zip_prefixes(), ",")} phx-hook=".OwnerPage" phx-update="ignore">
+    <div id="owner-page" data-company={@company} phx-hook=".OwnerPage" phx-update="ignore">
       <div class="px-4 sm:px-6">
         <!-- Nav -->
         <header class="max-w-6xl mx-auto flex items-center justify-between py-5">
           <.link navigate={~p"/"} class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></.link>
           <nav class="flex items-center gap-3 sm:gap-5 text-sm">
-            <a href="#books" class="cursor-pointer hidden sm:inline text-o-muted hover:text-o-ink">How the money splits</a>
             <a href="#promises" class="cursor-pointer hidden sm:inline text-o-muted hover:text-o-ink">Our promises</a>
             <a href="#claim" class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-5 py-2.5 font-semibold shadow-sm">Claim a seat</a>
           </nav>
@@ -129,6 +136,7 @@ defmodule UdoWeb.OwnerLive do
 
 
                    <p class="mt-6 text-lg text-o-muted max-w-xl">{@company} is delivery built for independent restaurants. You pay <strong class="text-o-ink">no commission</strong>. Customers pay us a flat $1 per order instead. The first restaurants in each zip code to finish 10 deliveries become <strong class="text-o-ink">founding restaurants</strong> and get the founder's direct cell.</p>
+              <p id="owner-area" class="mt-3 text-sm text-o-muted max-w-xl">Starting in Washington, DC. Claim your restaurant anywhere in the US; we'll open your area as restaurants join.</p>
               <div class="mt-8 grid grid-cols-2 gap-3 max-w-xs">
                 <div class="rounded-2xl border border-o-line bg-o-surface p-3">
                   <div class="text-xs text-o-muted">Big apps</div>
@@ -158,24 +166,181 @@ defmodule UdoWeb.OwnerLive do
             </div>
           </section>
 
-          <!-- Open books -->
-          <section id="books" class="grid md:grid-cols-[1fr_1.1fr] gap-10 items-center py-14 border-t border-o-line">
-            <div class="min-w-0">
-              <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Open books</p>
-              <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight">Every order shows exactly where the money went.</h2>
-              <p class="mt-4 text-o-muted max-w-lg">No commission, no "marketing fees." The customer pays our $1 and the driver's delivery fee. You only pay card processing. You see this split on every order in your dashboard. Move the slider to try your own order size.</p>
-              <label for="orderAmt" class="block mt-6 text-sm font-semibold">Order subtotal: <span id="orderAmtOut" class="font-o-mono tnum">$30.00</span></label>
-              <input id="orderAmt" type="range" min="10" max="120" step="1" value="30" class="w-full max-w-md mt-2 accent-[var(--accent)]">
+          <!-- Calculator -->
+          <section id="calc" class="py-14 border-t border-o-line">
+            <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">
+              See how much the big apps take from you.
+            </h2>
+            <p class="mt-3 text-o-muted max-w-xl">
+              Put in your own numbers. Nothing is saved or sent anywhere.
+            </p>
+
+            <div class="mt-8 grid lg:grid-cols-[1fr_1.1fr] gap-8 items-start">
+              <!-- Inputs -->
+              <div class="min-w-0 grid gap-8">
+                <div>
+                  <div class="flex items-center justify-between gap-3">
+                    <label for="cOrders" class="text-sm font-semibold">Delivery orders</label>
+                    <div
+                      class="flex rounded-full border border-o-line bg-o-surface p-0.5 text-xs font-semibold"
+                      role="group"
+                      aria-label="Orders per"
+                    >
+                      <button
+                        type="button"
+                        class="cursor-pointer seg rounded-full px-3 py-1"
+                        data-per="day"
+                        aria-pressed="true"
+                      >per day</button>
+                      <button
+                        type="button"
+                        class="cursor-pointer seg rounded-full px-3 py-1"
+                        data-per="week"
+                        aria-pressed="false"
+                      >per week</button>
+                    </div>
+                  </div>
+                  <input
+                    id="cOrders"
+                    class="num mt-1"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    step="1"
+                    value="20"
+                  />
+                </div>
+                <div>
+                  <label for="cAvg" class="text-sm font-semibold">Average order size</label>
+                  <div class="flex items-baseline gap-1">
+                    <span class="font-o-display font-bold text-2xl text-o-muted">$</span><input
+                      id="cAvg"
+                      class="num mt-1"
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      step="0.5"
+                      value="30"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between items-baseline">
+                    <label for="cRate" class="text-sm font-semibold">What your app charges you</label><span
+                      class="font-o-display font-bold text-2xl tnum"
+                      id="cRateOut"
+                    >30%</span>
+                  </div>
+                  <input
+                    id="cRate"
+                    type="range"
+                    min="10"
+                    max="35"
+                    step="1"
+                    value="30"
+                    class="w-full mt-3"
+                  />
+                  <div class="flex justify-between font-o-mono text-[11px] text-o-muted mt-1">
+                    <span>10%</span><span>35%</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="text-sm font-semibold" id="seatLabel">Your {@company} seat</div>
+                  <div
+                    class="grid grid-cols-4 gap-2 mt-3"
+                    role="radiogroup"
+                    aria-labelledby="seatLabel"
+                  >
+                    <button
+                      type="button"
+                      class="cursor-pointer tier rounded-full border border-o-line py-2 text-sm font-semibold"
+                      data-fee="0"
+                      aria-checked="true"
+                      role="radio"
+                    >0%</button>
+                    <button
+                      type="button"
+                      class="cursor-pointer tier rounded-full border border-o-line py-2 text-sm font-semibold"
+                      data-fee="0.25"
+                      aria-checked="false"
+                      role="radio"
+                    >25¢</button>
+                    <button
+                      type="button"
+                      class="cursor-pointer tier rounded-full border border-o-line py-2 text-sm font-semibold"
+                      data-fee="0.5"
+                      aria-checked="false"
+                      role="radio"
+                    >50¢</button>
+                    <button
+                      type="button"
+                      class="cursor-pointer tier rounded-full border border-o-line py-2 text-sm font-semibold"
+                      data-fee="1"
+                      aria-checked="false"
+                      role="radio"
+                    >$1</button>
+                  </div>
+                  <p class="text-xs text-o-muted mt-2">
+                    Seats 1–5 in your zip: 0%. Seats 6–10: 25¢. Seats 11–15: 50¢. After that: never more than $1.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Receipt -->
+              <div class="ticket rounded-b-2xl px-6 sm:px-8 pt-9 pb-7 font-o-mono text-sm min-w-0">
+                <div class="text-center font-semibold tracking-widest">YOUR MONTH</div>
+                <div class="text-center text-o-muted text-xs mt-1 tnum" id="rOrders"></div>
+                <div class="perf my-5"></div>
+                <div class="grid gap-2.5 tnum">
+                  <div class="flex justify-between gap-3">
+                    <span>Food sales</span><span id="rSales"></span>
+                  </div>
+                  <div class="flex justify-between gap-3 text-o-hot">
+                    <span>Big app takes (<span id="rRate"></span>)</span><span id="rBig"></span>
+                  </div>
+                  <div class="flex justify-between gap-3">
+                    <span>{@company} (your seat)</span><span id="rFee"></span>
+                  </div>
+                  <div class="flex justify-between gap-3 text-o-muted">
+                    <span>Card processing (2.9% + 30¢)</span><span id="rCard"></span>
+                  </div>
+                </div>
+                <div class="perf my-5"></div>
+                <div class="font-o-body text-sm text-o-muted">
+                  Money you lose to the big app, and keep with {@company}
+                </div>
+                <div class="grid grid-cols-2 gap-4 mt-3">
+                  <div>
+                    <div class="text-xs text-o-muted">Per month</div><div
+                      class="font-o-display font-extrabold text-3xl text-o-accentink tnum"
+                      id="rMonth"
+                    >
+                    </div>
+                  </div>
+                  <div>
+                    <div class="text-xs text-o-muted">Per year</div><div
+                      class="font-o-display font-extrabold text-3xl text-o-accentink tnum"
+                      id="rYear"
+                    >
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-5 rounded-xl bg-o-tint px-4 py-4">
+                  <div class="text-xs text-o-muted">In 5 years</div>
+                  <div
+                    class="font-o-display font-extrabold text-5xl sm:text-6xl text-o-accentink tnum leading-none mt-1"
+                    id="r5"
+                  >
+                  </div>
+                </div>
+                <p class="font-o-body text-sm font-semibold mt-5" id="rWait"></p>
+                <div class="perf my-5"></div>
+                <p class="font-o-body text-sm" id="rBad"></p>
+              </div>
             </div>
-            <div class="ticket rounded-b-lg px-6 pt-8 pb-6 font-o-mono text-sm max-w-md w-full md:justify-self-end">
-              <div class="text-center font-semibold tracking-widest">ORDER #4471 · CAPITOL HILL</div>
-              <div class="text-center text-[11px] text-o-muted mt-1 font-sans">Example</div>
-              <div class="text-center text-o-muted text-xs mt-1">Tue 7:42 PM · 1.6 mi</div>
-              <div class="perf my-4"></div>
-              <div class="flex flex-col gap-2 tnum" id="receipt"></div>
-              <div class="perf my-4"></div>
-              <div class="flex justify-between text-xs text-o-muted tnum" id="compare"></div>
-            </div>
+            <p class="text-xs text-o-muted mt-4 max-w-2xl">
+              Estimate only. Big app rates depend on your plan, and some plans include card processing in their fee. A month here is 365 ÷ 12 days.
+            </p>
           </section>
 
           <!-- Why now -->
@@ -333,9 +498,9 @@ defmodule UdoWeb.OwnerLive do
           const hook = this;
           const $ = (s) => root.querySelector(s);
           const company = root.dataset.company;
-          const openPrefixes = (root.dataset.openZips || '').split(',').filter(Boolean);
           const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-          const isOpen = zip => /^\d{5}$/.test(zip) && openPrefixes.includes(zip.slice(0, 3));
+          // Any US zip can claim. Codes from other countries get the waitlist.
+          const isUS = zip => /^\d{5}$/.test(zip);
           const input = 'mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5';
 
           // Lookup box takes any US, Canada or Europe code (letters, digits, space, dash, max 10).
@@ -345,7 +510,7 @@ defmodule UdoWeb.OwnerLive do
             if (e.target.id === 'cZip') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5);
           });
 
-          // ---- Seat lookup: open area → claim form, anywhere else → waitlist ----
+          // ---- Seat lookup: US zip → claim form, anywhere else → waitlist ----
           $('#lookup').addEventListener('submit', e => { e.preventDefault(); show($('#zip').value.trim()); });
 
           function show(zip) {
@@ -353,7 +518,7 @@ defmodule UdoWeb.OwnerLive do
             if (!zip) {
               out.innerHTML = `<p class="text-o-hot text-sm">Enter your zip or postal code.</p>`; return;
             }
-            if (isOpen(zip)) {
+            if (isUS(zip)) {
               out.innerHTML = `
                 <div class="font-o-display font-bold text-2xl">Founding seats are open in ${esc(zip)}.</div>
                 <p class="text-o-muted text-sm mt-2">Be one of the first. Seats 1–5 in each zip pay 0%, seats 6–10 pay 25¢ and seats 11–15 pay 50¢ an order, for life. Jay confirms your seat and rate on the call.</p>
@@ -361,10 +526,9 @@ defmodule UdoWeb.OwnerLive do
               const z = $('#cZip'); if (z) z.value = zip;
               return;
             }
-            const usZip = /^\d{5}$/.test(zip);
             out.innerHTML = `
               <div class="rounded-xl border border-dashed border-o-line p-5">
-                <div class="font-o-display font-bold text-xl">${usZip ? `We're not in ${esc(zip)} yet` : `We're not there yet`}</div>
+                <div class="font-o-display font-bold text-xl">We're not there yet</div>
                 <p class="text-o-muted text-sm mt-2">Join the waitlist and you'll be first in line when founding seats open in your area.</p>
                 <form id="wait" class="mt-4 grid gap-2">
                   <label for="waitEmail" class="sr-only">Email</label>
@@ -387,26 +551,57 @@ defmodule UdoWeb.OwnerLive do
             });
           }
 
-          // ---- Open books receipt ----
-          const money = n => '$' + n.toFixed(2);
-          function receipt() {
-            const sub = +$('#orderAmt').value;
-            $('#orderAmtOut').textContent = money(sub);
-            const card = +(sub * 0.029 + 0.30).toFixed(2), tip = +(sub * 0.18).toFixed(2);
-            const you = sub - card;
-            $('#receipt').innerHTML = `
-              <div class="flex justify-between"><span>Customer paid (food)</span><span>${money(sub)}</span></div>
-              <div class="flex justify-between text-o-muted"><span>Card processing</span><span>−${money(card)}</span></div>
-              <div class="flex justify-between text-o-muted"><span>${company} commission</span><span>${money(0)}</span></div>
-              <div class="flex justify-between font-semibold text-base pt-1"><span>You keep</span><span class="text-o-good">${money(you)}</span></div>
-              <div class="flex justify-between text-o-muted pt-2"><span>Customer pays ${company}</span><span>${money(1)}</span></div>
-              <div class="flex justify-between text-o-muted"><span>Driver: delivery fee + tip</span><span>${money(4.99)} + ${money(tip)}</span></div>`;
-            const bigApp = sub * 0.30;
-            $('#compare').innerHTML = `<span>At 30% commission you'd keep</span><span>${money(sub - bigApp)}</span>`;
-          }
-          $('#orderAmt').addEventListener('input', receipt);
+          // ---- Fee calculator (moved from /how): runs in the browser, nothing is saved ----
+          const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+          const usd2 = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          let per = 'day';
+          let seatFee = 0;
+          const DAYS_PER_MONTH = 365 / 12;
 
-          // ---- Claim form: saved on the server (Udo.Leads.claim_seat/1) ----
+          function calc() {
+            const raw = Math.max(0, parseFloat($('#cOrders').value) || 0);
+            const avg = Math.max(0, parseFloat($('#cAvg').value) || 0);
+            const rate = +$('#cRate').value / 100;
+            const fee = seatFee;
+            const ordersMonth = per === 'day' ? raw * DAYS_PER_MONTH : raw * 52 / 12;
+            const sales = ordersMonth * avg;
+            const big = sales * rate;
+            const ours = ordersMonth * fee;
+            const card = ordersMonth * (avg * 0.029 + 0.30);
+            const lose = Math.max(0, big - ours - card);
+            $('#cRateOut').textContent = Math.round(rate * 100) + '%';
+            $('#rRate').textContent = Math.round(rate * 100) + '%';
+            $('#rOrders').textContent = `${Math.round(ordersMonth).toLocaleString('en-US')} orders × ${usd2(avg)}`;
+            $('#rSales').textContent = usd(sales);
+            $('#rBig').textContent = '−' + usd(big);
+            $('#rFee').textContent = ours ? '−' + usd(ours) : '$0';
+            $('#rCard').textContent = '−' + usd(card);
+            $('#rMonth').textContent = usd(lose);
+            $('#rYear').textContent = usd(lose * 12);
+            $('#r5').textContent = usd(lose * 60);
+            $('#rWait').innerHTML = lose > 0 ? `Every month you wait costs you about <span class="text-o-accentink">${usd(lose)}</span>. Don't wait.` : '';
+            const oneBad = Math.max(1, Math.round(ordersMonth / 100));
+            const left = lose - oneBad * avg;
+            $('#rBad').innerHTML = ordersMonth < 1 ? '' :
+              `Even if <strong>1 in 100</strong> orders goes wrong and you pay for it (${oneBad} × ${usd2(avg)}), you still keep <strong class="text-o-accentink">${usd(Math.max(0, left))}</strong> more a month.`;
+          }
+          ['#cOrders', '#cAvg', '#cRate'].forEach(s => $(s).addEventListener('input', calc));
+          root.querySelectorAll('.tier').forEach(b => b.addEventListener('click', () => {
+            seatFee = +b.dataset.fee;
+            root.querySelectorAll('.tier').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+            calc();
+          }));
+          root.querySelectorAll('.seg').forEach(b => b.addEventListener('click', () => {
+            if (b.dataset.per === per) return;
+            const v = parseFloat($('#cOrders').value) || 0;
+            per = b.dataset.per;
+            $('#cOrders').value = per === 'week' ? Math.round(v * 7) : Math.round(v / 7);
+            root.querySelectorAll('.seg').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+            calc();
+          }));
+          calc();
+
+          // ---- Claim form: saved on the server (Udo.Leads.claim_restaurant/1), then /merchant ----
           function renderFlow() {
             const f = $('#flow');
             f.innerHTML = `
@@ -417,45 +612,26 @@ defmodule UdoWeb.OwnerLive do
                   <input id="cName" required maxlength="60" class="${input}" placeholder="First and last name"></div>
                 <div><label for="cRest" class="text-sm font-semibold">Restaurant name</label>
                   <input id="cRest" required maxlength="60" class="${input}" placeholder="Your restaurant"></div>
-                <div><label for="cPhone" class="text-sm font-semibold">Mobile number</label>
-                  <input id="cPhone" type="tel" required class="${input}" placeholder="(202) 555-0147"></div>
+                <div><label for="cPhone" class="text-sm font-semibold">Mobile number <span class="font-normal text-o-muted">(we will call you)</span></label>
+                  <input id="cPhone" type="tel" required data-phone autocomplete="tel" class="${input}" placeholder="202-555-0147"></div>
+                <div><label for="cStreet" class="text-sm font-semibold">Restaurant street address</label>
+                  <input id="cStreet" required maxlength="120" autocomplete="address-line1" class="${input}" placeholder="412 H St NE"></div>
                 <div><label for="cZip" class="text-sm font-semibold">Restaurant zip code</label>
                   <input id="cZip" required inputmode="numeric" maxlength="5" class="${input} font-o-mono" placeholder="20003"></div>
-                <div><label for="cMenu" class="text-sm font-semibold">Menu link <span class="font-normal text-o-muted">(optional)</span></label>
-                  <input id="cMenu" type="url" maxlength="300" class="${input} font-o-mono text-sm" placeholder="https://www.doordash.com/store/..."></div>
                 <p id="cErr" class="text-sm text-o-hot" hidden></p>
                 <button class="cursor-pointer mt-2 rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</button>
               </form>`;
-            const z = $('#zip').value.trim(); if (isOpen(z)) $('#cZip').value = z;
+            const z = $('#zip').value.trim(); if (isUS(z)) $('#cZip').value = z;
             $('#f0').addEventListener('submit', e => {
               e.preventDefault();
               const btn = e.target.querySelector('button'); btn.disabled = true;
-              const data = { name: $('#cName').value, restaurant: $('#cRest').value, phone: $('#cPhone').value, zip: $('#cZip').value.trim(), menu_url: $('#cMenu').value.trim() };
+              const data = { name: $('#cName').value, restaurant: $('#cRest').value, phone: $('#cPhone').value, street: $('#cStreet').value.trim(), zip: $('#cZip').value.trim() };
+              // On success the server sends the page to /merchant, so the button stays disabled.
               hook.pushEvent('claim_seat', data, reply => {
+                if (reply && reply.ok) return;
                 btn.disabled = false;
-                if (reply && reply.ok) { done(data.restaurant, reply.invite_url); }
-                else { const er = $('#cErr'); er.textContent = (reply && reply.error) || 'Something went wrong.'; er.hidden = false; }
+                const er = $('#cErr'); er.textContent = (reply && reply.error) || 'Something went wrong.'; er.hidden = false;
               });
-            });
-          }
-
-          // After a saved claim: thanks + the invite link (its code comes from the server).
-          function done(restaurant, inviteUrl) {
-            $('#flow').innerHTML = `
-              <h2 class="font-o-display font-bold text-2xl">Got it, ${esc(restaurant)}.</h2>
-              <p class="text-o-muted mt-2">Jay usually calls within minutes and confirms your seat and rate on the call.</p>
-              <div class="mt-6 rounded-xl bg-o-tint p-4">
-                <div class="font-semibold">Invite an owner near you</div>
-                <p class="text-sm text-o-muted mt-1">Bringing in 1 restaurant near you is one of the steps to lock your seat. Send them your link.</p>
-                <div class="mt-3 flex gap-2">
-                  <input id="shareLink" readonly value="${esc(inviteUrl)}" aria-label="Your invite link" class="min-w-0 flex-1 rounded-lg border border-o-line bg-o-surface px-3 py-2 font-o-mono text-xs">
-                  <button id="copyBtn" type="button" class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-4 text-sm font-semibold">Copy</button>
-                </div>
-              </div>`;
-            $('#copyBtn').addEventListener('click', () => {
-              const inp = $('#shareLink');
-              const ok = () => { $('#copyBtn').textContent = 'Copied'; };
-              try { navigator.clipboard.writeText(inp.value).then(ok, () => { inp.select(); }); } catch { inp.select(); }
             });
           }
 
@@ -475,7 +651,7 @@ defmodule UdoWeb.OwnerLive do
           }
           qr();
 
-          receipt(); renderFlow();
+          renderFlow();
         }
       }
     </script>

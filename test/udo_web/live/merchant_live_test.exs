@@ -98,7 +98,7 @@ defmodule UdoWeb.MerchantLiveTest do
     end
   end
 
-  describe "a real seat" do
+  describe "a real owner" do
     defp digits, do: "202" <> (System.unique_integer([:positive]) |> rem(10_000_000) |> Integer.to_string() |> String.pad_leading(7, "0"))
 
     defp login(conn, phone) do
@@ -106,50 +106,139 @@ defmodule UdoWeb.MerchantLiveTest do
       {init_test_session(conn, %{"user_token" => Udo.Accounts.generate_user_session_token(user)}), user}
     end
 
-    defp seat!(phone) do
+    defp claim!(phone, data \\ %{}) do
       Udo.Repo.insert!(%Udo.Lead{
         source: "seat_claim",
         kind: "restaurant",
-        name: "Lu",
+        name: "Lu Chen",
         phone: phone,
-        data: %{"restaurant" => "Mama Lu's Kitchen", "zip" => "20002", "ref_code" => Udo.Referrals.generate_code()}
+        data: Map.merge(%{"restaurant" => "Mama Lu's Kitchen", "zip" => "20002", "page" => "/owner"}, data)
       })
     end
 
-    defp confirm!(lead), do: {:ok, _} = Udo.Leads.confirm_seat(lead.id, nil, %{"city" => "Washington", "state" => "DC"})
+    @setup %{"street" => "412 H St NE", "suite" => "", "code" => "LU-KITCHEN", "terms" => "true"}
 
-    test "logged out: the sample store, no edit button", %{conn: conn} do
+    # Logged in, setup finished (waiting for Jay), optionally approved.
+    defp owner!(conn, approved? \\ false) do
+      phone = digits()
+      {conn, user} = login(conn, phone)
+      lead = claim!(phone)
+      {:ok, brand} = Udo.Brands.create_owner_brand(user, lead, @setup)
+      if approved?, do: {:ok, _} = Udo.Brands.approve_owner_brand(brand.id, nil, city: "Washington", state: "DC")
+      {conn, user, Udo.Repo.reload!(lead), brand}
+    end
+
+    test "logged out: the sample store, no edit button, no setup box", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/merchant")
       refute has_element?(view, "#editStore")
+      refute has_element?(view, "#merchant-setup")
+      refute has_element?(view, "#ownerState")
       assert has_element?(view, "#cardPdf")
     end
 
-    test "not confirmed yet: shown, but no editing, no card and no invite link", %{conn: conn} do
+    test "?claim=: the setup box asks to confirm the phone; the number can be fixed", %{conn: conn} do
+      lead = claim!(digits())
+      {:ok, view, _html} = live(conn, ~p"/merchant?claim=#{Udo.Leads.claim_token(lead)}")
+
+      assert has_element?(view, "#setupTitle", "Hi Lu, let's set up Mama Lu's Kitchen")
+      assert has_element?(view, "#setupPhoneNumber", Udo.Leads.format_phone(lead.phone))
+      assert has_element?(view, "#sendCode", "Text me a code")
+
+      view |> element("#editPhone") |> render_click()
+      view |> form("#phoneForm", %{phone: "202-555-0177"}) |> render_submit()
+      assert has_element?(view, "#setupPhoneNumber", "(202) 555-0177")
+      assert Udo.Repo.reload!(lead).phone == "2025550177"
+    end
+
+    test "a bad or old link shows no box; a used link only works for its own phone", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/merchant?claim=nope")
+      refute has_element?(view, "#merchant-setup")
+
+      lead = claim!(digits(), %{"phone_verified_at" => "2026-10-15T12:00:00Z"})
+      {:ok, view, _html} = live(conn, ~p"/merchant?claim=#{Udo.Leads.claim_token(lead)}")
+      refute has_element?(view, "#merchant-setup")
+    end
+
+    test "signed in with another phone: says so, with Switch account", %{conn: conn} do
+      lead = claim!(digits())
+      {conn, _user} = login(conn, digits())
+
+      {:ok, view, _html} = live(conn, ~p"/merchant?claim=#{Udo.Leads.claim_token(lead)}")
+      assert has_element?(view, "#setupOther", "This claim is for")
+      assert has_element?(view, ~s|#switchAccount input[name="_method"][value="delete"]|)
+    end
+
+    test "logged in with the claim's phone, no link needed: step 2 makes the brand", %{conn: conn} do
       phone = digits()
-      seat!(phone)
+      {conn, user} = login(conn, phone)
+      claim!(phone, %{"street" => "412 H St NE"})
+
+      {:ok, view, _html} = live(conn, ~p"/merchant")
+      assert has_element?(view, "#setupStore")
+      # The address came with the claim: shown, not asked again. The zip is known too.
+      assert has_element?(view, "#setupAddress", "412 H St NE · 20002")
+      refute has_element?(view, "#setupStreet")
+      refute has_element?(view, "#setupZip")
+      # The code box starts with the first short suggestion from the restaurant's name.
+      assert has_element?(view, ~s|#setupCode[value="MAMA"]|)
+
+      # Terms are required.
+      view |> form("#setupStore", store: %{street: "412 H St NE", code: "LU-KITCHEN", terms: "false"}) |> render_submit()
+      assert has_element?(view, "#setupError", "Accept the merchant terms")
+
+      view |> form("#setupStore", store: %{street: "412 H St NE", code: "LU-KITCHEN", terms: "true"}) |> render_submit()
+      refute has_element?(view, "#merchant-setup")
+      assert has_element?(view, ~s|#ownerState[data-state="waiting"]|, "Jay will call you")
+      assert Udo.Brands.owned_brand(user).name == "Mama Lu's Kitchen"
+      assert Udo.Repo.reload!(user).referral_code == "LU-KITCHEN"
+    end
+
+    test "a taken code is flagged in step 2", %{conn: conn} do
+      {:ok, _} = Udo.Referrals.change_code(Udo.ChatFixtures.user!(), "LU-TAKEN", admin: true)
+      phone = digits()
       {conn, _user} = login(conn, phone)
+      claim!(phone)
+
+      {:ok, view, _html} = live(conn, ~p"/merchant")
+
+      view
+      |> form("#setupStore", store: %{street: "1 Main St", code: "lu-taken", terms: "true"})
+      |> render_change(%{"_target" => ["store", "code"]})
+
+      assert has_element?(view, "#setupCodeMsg", "That code is already taken.")
+    end
+
+    test "waiting for approval: their store, the menu step, no card and no invite link", %{conn: conn} do
+      {conn, _user, _lead, _brand} = owner!(conn)
 
       {:ok, view, html} = live(conn, ~p"/merchant")
       assert html =~ "Mama Lu&#39;s Kitchen"
-      refute has_element?(view, "#editStore")
-      assert has_element?(view, "#seatPending")
-      assert has_element?(view, "#cardLocked", "unlocks once Jay confirms")
+      assert has_element?(view, ~s|#ownerState[data-state="waiting"]|)
+      assert has_element?(view, "#editStore")
+      assert has_element?(view, "#menuTodo")
+      assert has_element?(view, "#cardLocked", "unlocks once Jay approves")
       refute has_element?(view, "#cardPdf")
       refute has_element?(view, "#qr")
       refute has_element?(view, "#inviteLink")
-      assert has_element?(view, "#inviteLocked")
 
-      assert response(get(conn, ~p"/merchant/card.pdf"), 403) =~ "unlocks once Jay confirms"
+      assert response(get(conn, ~p"/merchant/card.pdf"), 403) =~ "unlocks once Jay approves"
     end
 
-    test "confirmed: their name, address and seat code; the card is theirs", %{conn: conn} do
-      phone = digits()
-      lead = seat!(phone)
-      confirm!(lead)
-      code = lead.data["ref_code"]
-      {conn, _user} = login(conn, phone)
+    test "the menu link is saved on the claim for Jay", %{conn: conn} do
+      {conn, _user, lead, _brand} = owner!(conn)
+      {:ok, view, _html} = live(conn, ~p"/merchant")
+
+      view |> form("#menuLinkForm", %{menu_link: "https://www.doordash.com/store/lu"}) |> render_submit()
+      assert has_element?(view, "#menuDone", "Menu received")
+      assert Udo.Repo.reload!(lead).data["menu_url"] == "https://www.doordash.com/store/lu"
+    end
+
+    test "approved: their name, address and code; the card is theirs", %{conn: conn} do
+      {conn, user, _lead, _brand} = owner!(conn, true)
+      code = Udo.Repo.reload!(user).referral_code
 
       {:ok, view, html} = live(conn, ~p"/merchant")
+      assert has_element?(view, ~s|#ownerState[data-state="approved"]|, "We'll turn you on")
       assert html =~ "Mama Lu&#39;s Kitchen"
       assert html =~ "Washington, DC 20002"
       assert html =~ "/d/" <> code
@@ -159,35 +248,28 @@ defmodule UdoWeb.MerchantLiveTest do
       pdf = response(conn, 200)
       assert get_resp_header(conn, "content-disposition") |> hd() =~ "driver-card-#{code}.pdf"
       assert pdf =~ "Mama Lu's Kitchen"
-      assert pdf =~ code
     end
 
-    test "edit store details: street and suite save; name and code are read-only", %{conn: conn} do
-      phone = digits()
-      lead = seat!(phone)
-      confirm!(lead)
-      {conn, _user} = login(conn, phone)
+    test "edit store details: street and suite save; name and code read-only once approved", %{conn: conn} do
+      {conn, user, lead, _brand} = owner!(conn, true)
       {:ok, view, _html} = live(conn, ~p"/merchant")
 
       view |> element("#editStore") |> render_click()
       assert has_element?(view, "#storeForm")
       refute has_element?(view, "input#storeName")
-      assert has_element?(view, "#storeCode", lead.data["ref_code"])
+      assert has_element?(view, "#storeCode", Udo.Repo.reload!(user).referral_code)
 
-      # A street with a zip is rejected and the pop-up stays open.
       view |> form("#storeForm", %{street: "412 H St NE, DC 20009"}) |> render_submit()
       assert has_element?(view, "#storeError", "Leave out the city, state and zip")
 
-      # A crafted name change is ignored once confirmed.
-      render_submit(view, "save_store", %{"street" => "412 H St NE", "suite" => "Unit 2", "restaurant" => "Other Place"})
+      render_submit(view, "save_store", %{"street" => "412 H St NE", "suite" => "Unit 2", "name" => "Other Place"})
       refute has_element?(view, "#storeForm")
       assert render(view) =~ "412 H St NE, Unit 2 · Washington, DC 20002"
-
-      data = Udo.Repo.reload!(lead).data
-      assert {data["street"], data["suite"], data["restaurant"], data["zip"]} == {"412 H St NE", "Unit 2", "Mama Lu's Kitchen", "20002"}
+      assert Udo.Brands.owned_brand(user).name == "Mama Lu's Kitchen"
+      assert Udo.Repo.reload!(lead).data["suite"] == "Unit 2"
     end
 
-    test "someone else's seat can't be saved", %{conn: conn} do
+    test "someone without a restaurant can't save one", %{conn: conn} do
       {conn, _user} = login(conn, digits())
       {:ok, view, _html} = live(conn, ~p"/merchant")
 

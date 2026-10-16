@@ -15,8 +15,7 @@ defmodule UdoWeb.ClaimStoreLiveTest do
     "email" => "maria@tacos.com",
     "business" => "Maria's Tacos",
     "address" => "1 Main St, Washington, DC 20001",
-    "ref" => "",
-    "terms" => "true"
+    "ref" => ""
   }
 
   setup do
@@ -48,15 +47,10 @@ defmodule UdoWeb.ClaimStoreLiveTest do
     refute html =~ "sm:py-8 lg:px-8"
   end
 
-  test "progress bar shows 90% on the form and 100% once sent", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
+  test "progress bar shows how far setup is", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/claimstore")
 
-    assert has_element?(view, ~s|#claim-progress[aria-valuenow="90"]|)
-
-    submit(view, @good)
-
-    assert has_element?(view, ~s|#claim-progress[aria-valuenow="100"]|)
+    assert has_element?(view, ~s|#claim-progress[aria-valuenow="75"]|)
   end
 
   test "?ref= prefills the referral code in capitals", %{conn: conn} do
@@ -75,54 +69,35 @@ defmodule UdoWeb.ClaimStoreLiveTest do
     assert_no_email_sent()
   end
 
-  test "terms not accepted shows an error and sends nothing", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
+  test "no terms box here: they're accepted in the /merchant setup box", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/claimstore")
 
-    html = submit(view, %{@good | "terms" => "false"})
-
-    assert html =~ "Accept the merchant terms to continue."
-    assert_no_email_sent()
+    refute has_element?(view, "#fTerms")
+    assert has_element?(view, ~s|#claim-form a[href="/merchant-terms"]|, "merchant terms")
   end
 
-  test "emails the claim to the site-variables notify email", %{conn: conn} do
+  test "saves the claim the same way as /owner and goes to /merchant; no email", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
     {:ok, view, _html} = live(conn, ~p"/claimstore")
 
     view |> element("button[phx-value-role='Manager']") |> render_click()
-    html = submit(view, %{@good | "ref" => "abc1"})
-
-    assert html =~ "Claim received, Maria."
-    assert html =~ "maria@tacos.com"
-    assert html =~ "pending verification"
-
-    assert_email_sent(fn email ->
-      assert email.to == [{"", "help@acme.com"}]
-      assert email.reply_to == {"", "maria@tacos.com"}
-      assert email.subject =~ "Manager"
-      assert email.text_body =~ "(202) 555-0100"
-      assert email.text_body =~ "Referral code: ABC1"
-    end)
+    assert {:error, {:live_redirect, %{to: "/merchant?claim=" <> token}}} = submit(view, %{@good | "ref" => "abc1"})
 
     assert [lead] = Repo.all(Lead)
-    assert %{source: "store_claim", kind: "restaurant", name: "Maria Lopez", phone: "2025550100"} = lead
-    assert %{"business" => "Maria's Tacos", "role" => "Manager", "ref" => "ABC1"} = lead.data
-  end
+    assert %{source: "seat_claim", kind: "restaurant", name: "Maria Lopez", phone: "2025550100", email: "maria@tacos.com"} = lead
 
-  test "no notify email set: the claim is still saved as a lead and shows sent", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/claimstore")
+    assert %{"restaurant" => "Maria's Tacos", "role" => "Manager", "ref" => "ABC1", "zip" => "20001",
+             "address" => "1 Main St, Washington, DC 20001", "page" => "/claimstore"} = lead.data
 
-    html = submit(view, @good)
-
-    assert html =~ "Claim received, Maria."
+    assert Udo.Leads.claim_from_token(URI.decode_www_form(token)).id == lead.id
+    # One alert per claim: the text to Jay (Udo.Leads), not an email too.
     assert_no_email_sent()
-    assert [%{source: "store_claim"}] = Repo.all(Lead)
   end
 
   test "4th claim from one IP in 10 minutes is refused", %{conn: conn} do
     for _ <- 1..3 do
       {:ok, view, _html} = live(conn, ~p"/claimstore")
-      assert submit(view, @good) =~ "Claim received, Maria."
+      assert {:error, {:live_redirect, _}} = submit(view, @good)
     end
 
     {:ok, view, _html} = live(conn, ~p"/claimstore")
@@ -130,14 +105,10 @@ defmodule UdoWeb.ClaimStoreLiveTest do
     assert Repo.aggregate(Lead, :count) == 3
   end
 
-  test "filled honeypot looks sent but sends nothing", %{conn: conn} do
-    {:ok, _} = SiteVariables.update(%{"notify_email" => "help@acme.com"})
+  test "filled honeypot looks sent but saves nothing", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/claimstore")
 
-    html = submit(view, Map.put(@good, "website", "spam.com"))
-
-    assert html =~ "Claim received, Maria."
-    assert_no_email_sent()
+    assert {:error, {:live_redirect, %{to: "/merchant"}}} = submit(view, Map.put(@good, "website", "spam.com"))
     assert Repo.aggregate(Lead, :count) == 0
   end
 
@@ -155,9 +126,9 @@ defmodule UdoWeb.ClaimStoreLiveTest do
   end
 
   test "merchant terms: no contact email set links to the Contact page", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/claimstore")
+    {:ok, view, _html} = live(conn, ~p"/merchant-terms")
 
-    assert has_element?(view, ~s|#terms-modal a[href="/contact"]|, "our Contact page")
+    assert has_element?(view, ~s|#terms-page a[href="/contact"]|, "our Contact page")
   end
 
   describe "business address suggestions (Google, from the server)" do
@@ -195,7 +166,7 @@ defmodule UdoWeb.ClaimStoreLiveTest do
       # Google's full address replaces what was typed.
       assert has_element?(view, ~s|#fAddr[value="Somewhere, Washington, 20500"]|)
 
-      submit(view, %{@good | "address" => "Somewhere, Washington, 20500"})
+      assert {:error, {:live_redirect, _}} = submit(view, %{@good | "address" => "Somewhere, Washington, 20500"})
 
       assert [lead] = Repo.all(Lead)
 
@@ -210,7 +181,7 @@ defmodule UdoWeb.ClaimStoreLiveTest do
       type_address(view, "1 Main St")
       refute has_element?(view, "#addr-suggest")
 
-      assert submit(view, @good) =~ "Claim received, Maria."
+      assert {:error, {:live_redirect, _}} = submit(view, @good)
       assert [%{data: data}] = Repo.all(Lead)
       refute Map.has_key?(data, "lat")
     end

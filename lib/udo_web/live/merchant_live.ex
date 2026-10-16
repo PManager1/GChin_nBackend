@@ -2,11 +2,15 @@ defmodule UdoWeb.MerchantLive do
   use UdoWeb, :live_view
 
   # Merchant home for a restaurant that claimed a founding seat (copied from testPages/merchant-home.html).
-  # The store card is real for a logged-in owner (their seat claim, Udo.Leads.seat_for_user/1, and
-  # their code); everyone else sees the sample store. Savings, restaurants and drivers are still
-  # sample data, and the page says so. "Edit store details" (owner only) fixes the street and suite,
-  # and the name until Jay confirms. The code is read-only (it's printed on cards; Jay changes it on
-  # /a/refer). The driver card, PDF and invite link only show once Jay has confirmed the seat.
+  # The store card is real for an owner (their brand, Udo.Brands.owner_view/1, and their code);
+  # everyone else sees the sample store. Savings, restaurants and drivers are still sample data, and
+  # the page says so. The owner sees their state: waiting for Jay's approval, approved (not live
+  # yet) or live. "Edit store details" (owner only) fixes the street and suite, and the name until
+  # Jay approves. The code is read-only (it's printed on cards; Jay changes it on /a/refer). The
+  # driver card, PDF and invite link only show once Jay has approved the owner.
+  # First visit after a claim (/owner, /claimstore → ?claim=TOKEN, or a logged-in user with an
+  # unfinished claim): the setup box (UdoWeb.MerchantSetupComponent) logs them in by text code and
+  # makes their brand.
   # The preview switches, menu import and driver reminders are LiveView events. Copy buttons and the
   # menu file picker run in the browser (.MerchantPage hook). The driver card QR is real (EQRCode) and
   # points at /d/CODE on the live site; "Card (PDF)" downloads it as a print sheet (card_pdf/0).
@@ -37,7 +41,10 @@ defmodule UdoWeb.MerchantLive do
   @print_brand "BigShift"
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
+    user = socket.assigns[:current_user]
+    {setup_claim, token} = setup_claim(params["claim"], user)
+
     {:ok,
      assign(socket,
        cart_count: 0,
@@ -55,47 +62,69 @@ defmodule UdoWeb.MerchantLive do
        restaurants: @restaurants,
        drivers: @drivers,
        editing: false,
-       store_error: nil
+       store_error: nil,
+       setup_claim: setup_claim,
+       claim_token: token
      )
-     |> assign_merchant(merchant(socket.assigns[:current_user])), layout: {UdoWeb.Layouts, :app}}
+     |> assign_merchant(merchant(user)), layout: {UdoWeb.Layouts, :app}}
+  end
+
+  # Which claim the setup box is for, and the ?claim= value to come back with after logging in.
+  # The link works until the owner logs in with the claim's phone; after that only that account
+  # can use it (someone else holding the link can't take the claim over). Without a link, a
+  # logged-in user's own unfinished claim brings the box back.
+  defp setup_claim(token, user) do
+    lead = Udo.Leads.claim_from_token(token)
+    mine? = user && lead && Udo.Leads.phone_digits(user.phone) == lead.phone
+
+    cond do
+      lead && lead.data["setup_done_at"] -> {nil, nil}
+      lead && lead.data["phone_verified_at"] && !mine? -> {nil, nil}
+      lead -> {lead, token}
+      claim = Udo.Leads.unfinished_claim_for(user) -> {claim, Udo.Leads.claim_token(claim)}
+      true -> {nil, nil}
+    end
   end
 
   @doc """
-  What /merchant and its PDF show: the user's seat (`mode` :owner, or :view for one unconfirmed
-  claim with their phone) or the sample store (`mode` :sample, also when logged out). `cards?`:
-  the driver card, PDF and invite link can show; for a real seat only once Jay confirmed it, so
-  every printed code is final.
+  What /merchant and its PDF show: the user's brand (`mode` :owner, `state` :waiting, :approved
+  or :live, see Udo.Brands.owner_view/1) or the sample store (`mode` :sample, also when logged
+  out). `cards?`: the driver card, PDF and invite link can show; for a real brand only once Jay
+  approved the owner, so every printed code is final.
   """
   def merchant(user) do
-    user = user && Udo.Referrals.ensure_code(user)
-
-    case user && Udo.Leads.seat_for_user(user) do
-      {mode, lead} ->
-        # Linking can give the owner their seat's code (Udo.Referrals.adopt_code/2), so reload.
-        user = Udo.Repo.get!(Udo.Accounts.User, user.id)
-        confirmed? = lead.data["confirmed_at"] != nil
+    case user && Udo.Brands.owner_view(user) do
+      %{} = view ->
+        user = Udo.Referrals.ensure_code(user)
+        approved? = view.state != :waiting
 
         %{
-          mode: mode,
-          lead: lead,
-          confirmed?: confirmed?,
-          cards?: mode == :owner and confirmed?,
-          store: store_from(lead),
+          mode: :owner,
+          state: view.state,
+          owner: view,
+          confirmed?: approved?,
+          cards?: approved?,
+          store: store_from(view),
           code: user.referral_code
         }
 
       nil ->
-        %{mode: :sample, lead: nil, confirmed?: false, cards?: true, store: @store, code: @code}
+        %{mode: :sample, state: nil, owner: nil, confirmed?: false, cards?: true, store: @store, code: @code}
     end
   end
 
-  defp store_from(lead),
-    do: %{name: lead.data["restaurant"], address: Udo.Leads.seat_address(lead.data), zip: lead.data["zip"]}
+  defp store_from(%{brand: brand, location: location}),
+    do: %{name: brand.name, address: Udo.Brands.location_address(location), zip: location && location.zip_code}
 
   defp assign_merchant(socket, m) do
+    menu_url = m.owner && m.owner.lead && m.owner.lead.data["menu_url"]
+
     assign(socket,
       mode: m.mode,
-      seat: m.lead,
+      state: m.state,
+      owner: m.owner,
+      menu_done: if(m.mode == :owner, do: menu_url != nil, else: socket.assigns[:menu_done] || false),
+      menu_url: menu_url,
       confirmed?: m.confirmed?,
       cards?: m.cards?,
       store: m.store,
@@ -308,8 +337,24 @@ defmodule UdoWeb.MerchantLive do
   def handle_event("toggle_menu", _params, socket),
     do: {:noreply, update(socket, :menu_done, &(!&1))}
 
-  # Mockup: an upload or a pasted link flips the menu step to done.
+  # Mockup: an upload flips the menu step to done (files aren't stored yet; owners send the link).
   def handle_event("menu_uploaded", _params, socket), do: {:noreply, assign(socket, menu_done: true)}
+
+  # An owner's menu link is saved on their claim; Jay turns it into products in the back office.
+  def handle_event("import_menu", %{"menu_link" => link}, %{assigns: %{mode: :owner, owner: %{lead: %Udo.Lead{} = lead}}} = socket) do
+    link = link |> to_string() |> String.trim() |> String.slice(0, 300)
+
+    cond do
+      not Regex.match?(~r/^https?:\/\/\S+$/i, link) ->
+        {:noreply, put_flash(socket, :error, "The menu link should start with https://")}
+
+      match?({:ok, _}, Udo.Leads.update_claim(lead, %{"menu_url" => link})) ->
+        {:noreply, socket |> assign_merchant(merchant(socket.assigns.current_user)) |> put_flash(:info, "Menu link sent. Jay adds your menu.")}
+
+      true ->
+        {:noreply, put_flash(socket, :error, "Couldn't save. Please try again.")}
+    end
+  end
 
   def handle_event("import_menu", %{"menu_link" => link}, socket) do
     if String.trim(link) == "",
@@ -320,7 +365,7 @@ defmodule UdoWeb.MerchantLive do
   def handle_event("remind", %{"name" => name}, socket),
     do: {:noreply, update(socket, :reminded, &MapSet.put(&1, name))}
 
-  # ---- Edit store details (owner of a linked seat only) ----
+  # ---- Edit store details (owner only) ----
 
   def handle_event("edit_store", _params, %{assigns: %{mode: :owner}} = socket),
     do: {:noreply, assign(socket, editing: true, store_error: nil)}
@@ -330,9 +375,9 @@ defmodule UdoWeb.MerchantLive do
   def handle_event("cancel_edit", _params, socket),
     do: {:noreply, assign(socket, editing: false, store_error: nil)}
 
-  def handle_event("save_store", params, %{assigns: %{mode: :owner, seat: seat, current_user: user}} = socket) do
-    case Udo.Leads.update_seat(seat, user, params) do
-      {:ok, _lead} ->
+  def handle_event("save_store", params, %{assigns: %{mode: :owner, current_user: user}} = socket) do
+    case Udo.Brands.update_owner_store(user, params) do
+      {:ok, _location} ->
         {:noreply,
          socket
          |> assign_merchant(merchant(user))
@@ -341,15 +386,44 @@ defmodule UdoWeb.MerchantLive do
 
       {:error, :invalid, message} ->
         {:noreply, assign(socket, store_error: message)}
-
-      {:error, :not_owner} ->
-        {:noreply, assign(socket, editing: false) |> assign_merchant(merchant(user))}
     end
   end
 
   def handle_event("save_store", _params, socket), do: {:noreply, assign(socket, editing: false)}
 
+  # The setup box finished: the owner now has a brand.
+  @impl true
+  def handle_info(:setup_done, socket) do
+    user = Udo.Repo.get!(Udo.Accounts.User, socket.assigns.current_user.id)
+
+    {:noreply,
+     socket
+     |> assign(current_user: user, setup_claim: nil, claim_token: nil)
+     |> assign_merchant(merchant(user))
+     |> push_patch(to: ~p"/merchant")}
+  end
+
+  @impl true
+  def handle_params(_params, _uri, socket), do: {:noreply, socket}
+
   defp steps_done(menu_done), do: 1 + if(menu_done, do: 1, else: 0)
+
+  defp state_label(:waiting), do: "Waiting for approval"
+  defp state_label(:approved), do: "Approved"
+  defp state_label(:live), do: "Live"
+
+  defp state_text(:waiting), do: "Jay will call you to approve your store. Meanwhile, send us your menu."
+  defp state_text(:approved), do: "Approved. We'll turn you on when your menu is ready and drivers are in your area."
+  defp state_text(:live), do: "You're live. Customers can order from you now."
+
+  # Street and suite as the owner typed them (kept on their claim).
+  defp owner_data(%{lead: %Udo.Lead{data: data}}, key), do: data[key]
+  defp owner_data(_owner, _key), do: nil
+
+  defp city_state_zip(%{location: %Udo.Brands.BrandLocation{} = l}),
+    do: Udo.Brands.location_address(%{l | address: nil})
+
+  defp city_state_zip(_owner), do: ""
 
   defp dollars(n) do
     n
@@ -441,11 +515,17 @@ defmodule UdoWeb.MerchantLive do
           <!-- Mockup banner with preview switches -->
           <div class="font-o-mono text-xs uppercase tracking-widest text-o-muted border border-dashed border-o-line rounded px-3 py-2 mb-6 flex flex-wrap items-center justify-between gap-3">
             <span>Mockup · names, counts and numbers are sample data</span>
-            <span class="flex flex-wrap items-center gap-2 normal-case tracking-normal">
+            <span :if={@mode == :sample} class="flex flex-wrap items-center gap-2 normal-case tracking-normal">
               <span>Preview:</span>
               <button type="button" id="tEstimate" phx-click="toggle_estimate" class="preview-toggle rounded-full border border-o-line px-3 py-1" aria-pressed={to_string(@has_estimate)}>Savings calculated</button>
               <button type="button" id="tMenu" phx-click="toggle_menu" class="preview-toggle rounded-full border border-o-line px-3 py-1" aria-pressed={to_string(@menu_done)}>Menu uploaded</button>
             </span>
+          </div>
+
+          <!-- Where the owner is: waiting for Jay, approved (not live yet), or live -->
+          <div :if={@state} id="ownerState" data-state={@state} role="status" class={["mb-6 rounded-2xl px-5 py-4 flex flex-wrap items-center gap-3", if(@state == :live, do: "bg-o-accent text-o-accentfg", else: "bg-o-tint")]}>
+            <span class="chip chip-idle">{state_label(@state)}</span>
+            <span class="font-semibold">{state_text(@state)}</span>
           </div>
 
           <!-- Hero -->
@@ -475,7 +555,7 @@ defmodule UdoWeb.MerchantLive do
                   </span>
                 </a>
                 <button :if={@mode == :owner} type="button" id="editStore" phx-click="edit_store" class="text-sm font-semibold text-o-muted hover:text-o-ink underline underline-offset-4">Edit store details</button>
-                <span :if={@mode == :view} id="seatPending" class="text-sm text-o-muted">Jay confirms your store after your call. Then you can edit it here.</span>
+
               </div>
 
               <div class="pt-6 border-t border-o-line flex flex-col gap-3">
@@ -496,7 +576,7 @@ defmodule UdoWeb.MerchantLive do
                 <div class="font-o-display font-extrabold text-2xl sm:text-3xl leading-tight mt-2">Point drivers at your counter here.</div>
               </div>
               <div :if={!@cards?} id="cardLocked" class="w-full max-w-[280px] rounded-2xl border border-dashed p-6 font-semibold" style="border-color: color-mix(in srgb, var(--accent-fg) 45%, transparent)">
-                Your driver card unlocks once Jay confirms your store.
+                Your driver card unlocks once Jay approves your store.
               </div>
               <div :if={@cards?} class="w-full max-w-[240px] rounded-2xl bg-o-surface p-4 flex flex-col items-center gap-3">
                 <div id="qr" role="img" aria-label={"QR code for the #{@store.name} driver link"} class="w-full aspect-square rounded-lg bg-white p-[6%] [&>svg]:w-full [&>svg]:h-full">{Phoenix.HTML.raw(@qr_svg)}</div>
@@ -607,7 +687,12 @@ defmodule UdoWeb.MerchantLive do
                     </div>
                   </form>
                 </div>
-                <div :if={@menu_done} id="menuDone" class="flex flex-col gap-4">
+                <div :if={@menu_done && @mode == :owner} id="menuDone" class="flex flex-col gap-2">
+                  <div class="font-o-display font-bold text-2xl">Menu received</div>
+                  <div class="text-o-muted">Jay adds your menu at your in-store prices, then turns you on.</div>
+                  <div :if={@menu_url} class="font-o-mono text-xs text-o-muted break-all">{@menu_url}</div>
+                </div>
+                <div :if={@menu_done && @mode != :owner} id="menuDone" class="flex flex-col gap-4">
                   <div>
                     <div class="font-o-display font-extrabold text-5xl tnum leading-none">42 items</div>
                     <div class="text-o-muted mt-2">Live on {@company} at your in-store prices</div>
@@ -634,7 +719,7 @@ defmodule UdoWeb.MerchantLive do
                 </ul>
                 <div class="rounded-xl bg-o-tint p-4 flex flex-col gap-3">
                   <div class="text-sm"><strong>2 more joins</strong> make you zone leader: our best deal for life and a direct line to Jay.</div>
-                  <div :if={!@cards?} id="inviteLocked" class="text-sm text-o-muted">Your invite link unlocks once Jay confirms your store.</div>
+                  <div :if={!@cards?} id="inviteLocked" class="text-sm text-o-muted">Your invite link unlocks once Jay approves your store.</div>
                   <div :if={@cards?} class="flex gap-2">
                     <label for="inviteLink" class="sr-only">Your invite link</label>
                     <input id="inviteLink" readonly value={String.replace(@invite_url, ~r{^https?://}, "")} class="min-w-0 flex-1 rounded-full border border-o-line bg-o-surface px-4 py-2 font-o-mono text-xs" />
@@ -731,23 +816,23 @@ defmodule UdoWeb.MerchantLive do
 
               <div>
                 <label for="storeName" class="text-sm font-semibold">Restaurant name</label>
-                <input :if={!@confirmed?} id="storeName" name="restaurant" required maxlength="60" value={@store.name} class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
+                <input :if={!@confirmed?} id="storeName" name="name" required maxlength="60" value={@store.name} class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
                 <div :if={@confirmed?} id="storeName" class="mt-1 rounded-lg border border-o-line bg-o-bg px-3 py-2.5 text-o-muted">{@store.name}</div>
-                <p :if={@confirmed?} class="mt-1 text-xs text-o-muted">Jay confirmed this name. <.link navigate={~p"/contact"} class="underline">Talk to Jay</.link> to change it.</p>
+                <p :if={@confirmed?} class="mt-1 text-xs text-o-muted">Jay approved this name. <.link navigate={~p"/contact"} class="underline">Talk to Jay</.link> to change it.</p>
               </div>
 
               <div class="grid grid-cols-[1fr_7rem] gap-3">
                 <div class="min-w-0">
                   <label for="storeStreet" class="text-sm font-semibold">Street address</label>
-                  <input id="storeStreet" name="street" maxlength="120" value={@seat && @seat.data["street"]} placeholder="412 H St NE" autocomplete="address-line1" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
+                  <input id="storeStreet" name="street" maxlength="120" value={owner_data(@owner, "street")} placeholder="412 H St NE" autocomplete="address-line1" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
                 </div>
                 <div>
                   <label for="storeSuite" class="text-sm font-semibold">Suite</label>
-                  <input id="storeSuite" name="suite" maxlength="30" value={@seat && @seat.data["suite"]} placeholder="Optional" autocomplete="address-line2" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
+                  <input id="storeSuite" name="suite" maxlength="30" value={owner_data(@owner, "suite")} placeholder="Optional" autocomplete="address-line2" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5 focus:outline-none focus:border-o-accent" />
                 </div>
               </div>
               <p class="-mt-2 text-xs text-o-muted">
-                City, state and zip come from your seat: {@seat && Udo.Leads.seat_address(Map.drop(@seat.data, ["street", "suite"]))}.
+                City, state and zip are saved: {city_state_zip(@owner)}.
               </p>
 
               <div :if={@confirmed?}>
@@ -768,6 +853,15 @@ defmodule UdoWeb.MerchantLive do
             </form>
           </div>
         </main>
+
+        <.live_component
+          :if={@setup_claim}
+          module={UdoWeb.MerchantSetupComponent}
+          id="merchant-setup"
+          lead={@setup_claim}
+          token={@claim_token}
+          current_user={@current_user}
+        />
 
         <footer class="max-w-6xl mx-auto py-10 text-sm text-o-muted border-t border-o-line flex flex-wrap justify-between gap-3">
           <span class="font-o-display font-bold text-o-ink"><UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" /></span>
