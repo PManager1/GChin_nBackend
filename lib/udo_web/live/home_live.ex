@@ -35,6 +35,9 @@ defmodule UdoWeb.HomeLive do
         "Select Location"
       end
 
+    # Read the /a/sitesettings values once for this page.
+    settings = Udo.SiteVariables.get()
+
     {:ok,
      assign(socket,
        cart_count: 0,
@@ -48,9 +51,11 @@ defmodule UdoWeb.HomeLive do
        request_error: nil,
        ip: UdoWeb.ContactLive.visitor_ip(socket),
        request_form: to_form(@empty_request, as: :request),
-       site_url: UdoWeb.Endpoint.url(),
-       share_posts: share_posts(Udo.SiteVariables.company_name(), UdoWeb.Endpoint.host()),
-       company: Udo.SiteVariables.company_name(),
+       site_url: Udo.SiteVariables.site_url(settings),
+       site_domain: Udo.SiteVariables.site_domain(settings),
+       share_posts:
+         share_posts(settings["company_name"], Udo.SiteVariables.site_domain(settings)),
+       company: settings["company_name"],
        # "ten_restaurants" Content variable on /a/sitesettings (nil = the text stays "Five").
        ten_restaurants: Udo.SiteVariables.content("ten_restaurants")
      ), layout: {UdoWeb.Layouts, :app}}
@@ -265,7 +270,7 @@ defmodule UdoWeb.HomeLive do
               <div class="frame rounded-2xl overflow-hidden">
                 <div class="flex items-center gap-2 px-4 h-10 border-b border-o-line">
                   <span class="w-2.5 h-2.5 rounded-full bg-o-line"></span><span class="w-2.5 h-2.5 rounded-full bg-o-line"></span><span class="w-2.5 h-2.5 rounded-full bg-o-line"></span>
-                  <span class="ml-3 font-o-mono text-[11px] text-o-muted truncate">{UdoWeb.Endpoint.host()}/kitchen</span>
+                  <span class="ml-3 font-o-mono text-[11px] text-o-muted truncate">{@site_domain}/kitchen</span>
                 </div>
                 <div class="grid sm:grid-cols-[230px_1fr]">
                   <div class="border-b sm:border-b-0 sm:border-r border-o-line p-4 flex flex-col gap-3 text-[13px]">

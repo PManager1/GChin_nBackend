@@ -167,4 +167,57 @@ defmodule Udo.SiteVariablesTest do
 
     assert SiteVariables.content() == %{"footer-note" => "Bye"}
   end
+
+  describe "site_domain (Website Address)" do
+    test "not set: falls back to the server's own host and URL" do
+      assert SiteVariables.site_domain() == UdoWeb.Endpoint.host()
+      assert SiteVariables.site_url() == UdoWeb.Endpoint.url()
+      # nil, a missing key and "" all mean "not set".
+      for values <- [%{"site_domain" => nil}, %{}, %{"site_domain" => ""}] do
+        assert SiteVariables.site_domain(values) == UdoWeb.Endpoint.host()
+        assert SiteVariables.site_url(values) == UdoWeb.Endpoint.url()
+      end
+    end
+
+    test "a pasted URL is cleaned down to the domain" do
+      assert {:ok, _} =
+               SiteVariables.update(%{"site_domain" => "  https://BigShiftCo.com/menu?x=1#a "})
+
+      assert SiteVariables.site_domain() == "bigshiftco.com"
+      assert SiteVariables.site_url() == "https://bigshiftco.com"
+
+      assert {:ok, _} = SiteVariables.update(%{"site_domain" => "www.bigshiftco.com/"})
+      assert SiteVariables.site_domain() == "www.bigshiftco.com"
+    end
+
+    test "bad addresses are rejected and nothing is saved" do
+      for bad <- ["bad domain", "-x.com", "nodot", "https://", "x..com"] do
+        assert {:error, %{"site_domain" => "enter a website address like bigshiftco.com"}} =
+                 SiteVariables.update(%{"site_domain" => bad})
+      end
+
+      assert Repo.get(Metadata, "site_variables") == nil
+    end
+
+    test "blank clears it back to the server's host" do
+      {:ok, _} = SiteVariables.update(%{"site_domain" => "bigshiftco.com"})
+      {:ok, _} = SiteVariables.update(%{"site_domain" => ""})
+      assert SiteVariables.site_domain() == UdoWeb.Endpoint.host()
+    end
+
+    test "saving one field leaves the other alone" do
+      {:ok, _} = SiteVariables.update(%{"company_name" => "Acme"})
+      {:ok, _} = SiteVariables.update(%{"site_domain" => "bigshiftco.com"})
+      assert SiteVariables.company_name() == "Acme"
+
+      {:ok, _} = SiteVariables.update(%{"company_name" => "BigShift"})
+      assert SiteVariables.site_domain() == "bigshiftco.com"
+    end
+
+    test "referral links use it" do
+      assert Udo.Referrals.link("ABC2345") == UdoWeb.Endpoint.url() <> "/r/ABC2345"
+      {:ok, _} = SiteVariables.update(%{"site_domain" => "bigshiftco.com"})
+      assert Udo.Referrals.link("ABC2345") == "https://bigshiftco.com/r/ABC2345"
+    end
+  end
 end

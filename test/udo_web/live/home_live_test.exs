@@ -45,6 +45,20 @@ defmodule UdoWeb.HomeLiveTest do
     refute has_element?(view, "#home-page", "BigShift")
   end
 
+  test "kitchen mockup and Facebook share use the Website Address from site settings", %{conn: conn} do
+    {:ok, _} = SiteVariables.update(%{"site_domain" => "bigshiftco.com"})
+    {:ok, view, html} = live(conn, ~p"/")
+
+    assert html =~ "bigshiftco.com/kitchen"
+
+    assert has_element?(
+             view,
+             ~s|a[href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fbigshiftco.com"]|
+           )
+
+    refute html =~ "udonow"
+  end
+
   test "\"Five can.\" uses the ten_restaurants Content variable", %{conn: conn} do
     {:ok, _view, html} = live(conn, ~p"/")
     assert html =~ "keep a driver busy. Five can."

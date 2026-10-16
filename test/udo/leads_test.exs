@@ -80,6 +80,16 @@ defmodule Udo.LeadsTest do
     assert await_text_status(lead.id) == "sent"
   end
 
+  test "the leads link in the text uses the Website Address from site settings" do
+    stub_sns()
+    {:ok, _} = SiteVariables.update(%{"site_domain" => "bigshiftco.com"})
+
+    assert {:ok, lead} = request()
+    assert_receive {:sns, form}
+    assert form["Message"] =~ "Leads: https://bigshiftco.com/a/leads"
+    assert await_text_status(lead.id) == "sent"
+  end
+
   test "AWS fails twice: the lead stays, marked failed, after one retry" do
     stub_sns([500])
 

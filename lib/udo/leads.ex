@@ -149,7 +149,7 @@ defmodule Udo.Leads do
       "Leads: #{leads_url()}"
   end
 
-  defp leads_url, do: UdoWeb.Endpoint.url() <> "/a/leads"
+  defp leads_url, do: Udo.SiteVariables.site_url() <> "/a/leads"
 
   # One update that only touches data.text, so other data keys stay.
   defp set_text_status(id, status) do

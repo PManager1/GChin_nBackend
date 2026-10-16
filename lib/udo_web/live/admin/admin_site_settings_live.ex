@@ -14,7 +14,10 @@ defmodule UdoWeb.AdminSiteSettingsLive do
   # {title, about, [{key, label, input type, placeholder}]}
   @rows [
     {"All Pages", "Shown on every page: header, browser tab title, Google results.",
-     [{"company_name", "Company Name", "text", "U-DO"}]},
+     [
+       {"company_name", "Company Name", "text", "U-DO"},
+       {"site_domain", "Website Address (shown and shared on pages)", "text", "bigshiftco.com"}
+     ]},
     {"Home Page", "Fields for the home page are coming soon (tagline, headline, ...).", []},
     {"Contact Us",
      "Phone and email are shown on the /contact page (empty = hidden). " <>

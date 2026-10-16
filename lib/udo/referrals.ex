@@ -164,7 +164,7 @@ defmodule Udo.Referrals do
   end
 
   @doc "The shareable link for a code, on this site (https://<site host>/r/CODE)."
-  def link(code), do: UdoWeb.Endpoint.url() <> "/r/" <> code
+  def link(code), do: Udo.SiteVariables.site_url() <> "/r/" <> code
 
   # ---------------------------------------------------------------------------
   # Custom codes

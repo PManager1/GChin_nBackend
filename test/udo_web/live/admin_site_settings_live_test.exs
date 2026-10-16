@@ -104,6 +104,28 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
     assert SiteVariables.company_name() == "U-DO"
   end
 
+  test "Website Address saves, and a bad one shows the error in red", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a/sitesettings")
+    assert has_element?(view, ~s|input[name="v[site_domain]"]|)
+
+    html =
+      view
+      |> form("#site-settings-form", v: %{company_name: "Acme", site_domain: "not a site"})
+      |> render_submit()
+
+    assert html =~ "enter a website address like bigshiftco.com"
+    assert SiteVariables.site_domain() == UdoWeb.Endpoint.host()
+
+    view
+    |> form("#site-settings-form",
+      v: %{company_name: "Acme", site_domain: "https://BigShiftCo.com/"}
+    )
+    |> render_submit()
+
+    assert SiteVariables.site_domain() == "bigshiftco.com"
+    assert has_element?(view, ~s|input[name="v[site_domain]"][value="bigshiftco.com"]|)
+  end
+
   test "the company name is used in the browser tab title", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"company_name" => "Acme"})
     html = conn |> get(~p"/about") |> html_response(200)

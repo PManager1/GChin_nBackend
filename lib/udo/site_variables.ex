@@ -25,6 +25,8 @@ defmodule Udo.SiteVariables do
 
   @defaults %{
     "company_name" => "U-DO",
+    # Website address shown and shared on pages, like "bigshiftco.com" (nil = the server's host).
+    "site_domain" => nil,
     "contact_phone" => nil,
     "contact_email" => nil,
     # Contact messages (Udo.Mailer.notify_admin/4): sent from sender_email (a Gmail; its
@@ -47,6 +49,28 @@ defmodule Udo.SiteVariables do
 
   @doc "The company name shown on every page."
   def company_name, do: get()["company_name"]
+
+  @doc "The website address, like \"bigshiftco.com\" (not set = the server's own host)."
+  def site_domain, do: site_domain(get())
+
+  @doc "Same, from a map that `get/0` returned (so a page reads the settings once)."
+  def site_domain(values) do
+    case values["site_domain"] do
+      domain when is_binary(domain) and domain != "" -> domain
+      _ -> UdoWeb.Endpoint.host()
+    end
+  end
+
+  @doc "The website's full address, like \"https://bigshiftco.com\" (not set = the server's own URL)."
+  def site_url, do: site_url(get())
+
+  @doc "Same, from a map that `get/0` returned."
+  def site_url(values) do
+    case values["site_domain"] do
+      domain when is_binary(domain) and domain != "" -> "https://" <> domain
+      _ -> UdoWeb.Endpoint.url()
+    end
+  end
 
   @doc "The Contact Us phone and email (nil when not set)."
   def contact, do: Map.take(get(), ["contact_phone", "contact_email"])
@@ -158,6 +182,23 @@ defmodule Udo.SiteVariables do
   defp parse_value("content", _not_a_map), do: {:error, "fix the content rows"}
 
   defp parse_value(_key, ""), do: {:ok, nil}
+
+  # "https://BigShiftCo.com/menu" -> "bigshiftco.com". Scheme off first, then cut at / ? #.
+  defp parse_value("site_domain", raw) do
+    domain =
+      raw
+      |> String.downcase()
+      |> String.replace(~r/^https?:\/\//, "")
+      |> String.split(["/", "?", "#"], parts: 2)
+      |> hd()
+
+    labels = String.split(domain, ".")
+
+    if String.length(domain) <= 253 and length(labels) >= 2 and
+         Enum.all?(labels, &Regex.match?(~r/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/, &1)),
+       do: {:ok, domain},
+       else: {:error, "enter a website address like bigshiftco.com"}
+  end
 
   defp parse_value(key, phone) when key in ["contact_phone", "admin_phone"] do
     case Udo.ZoneInterest.parse_contact(phone) do
