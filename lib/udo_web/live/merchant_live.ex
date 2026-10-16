@@ -169,9 +169,10 @@ defmodule UdoWeb.MerchantLive do
     |> String.replace(~r/<\?xml[^>]*>\s*/, "")
   end
 
-  # US Letter with two identical 3.75 x 5.75 in cards side by side: half an inch of margin on each
-  # side (home printers can't print the outer quarter inch), dashed cut lines, and a note to print
-  # at 100%. Hand-written PDF: one page, the built-in Helvetica fonts, nothing embedded.
+  # US Letter with one big card in the middle: the 3.75 x 5.75 in card drawn at 1.6x (6 x 9.2 in,
+  # QR about 5.7 in), over half an inch of margin all round (home printers can't print the outer
+  # quarter inch), a dashed cut line, and a note to print at 100%. Hand-written PDF: one page, the
+  # built-in Helvetica fonts, nothing embedded.
   @page_w 612
   @page_h 792
   @card_w 270
@@ -181,19 +182,20 @@ defmodule UdoWeb.MerchantLive do
   # more cells, and the QR itself stays over 180 pt.
   @qr_box 255
   @green {0.118, 0.431, 0.278}
+  @scale 1.6
 
   @doc "The driver card print sheet (PDF binary). Defaults to the sample store."
   def card_pdf(store_name \\ @store.name, code \\ @code) do
-    card = card_ops(store_name, code)
-    y = (@page_h - @card_h) / 2
-    left = (@page_w - 2 * @card_w) / 2
+    w = @card_w * @scale
+    h = @card_h * @scale
+    x = (@page_w - w) / 2
+    y = (@page_h - h) / 2
 
     content =
       IO.iodata_to_binary([
-        place(card, left, y),
-        place(card, left + @card_w, y),
+        place(card_ops(store_name, code), x, y, @scale),
         "q [4 3] 0 d 0.5 w 0.6 G\n",
-        for(x <- [left, left + @card_w], do: [n(x), " ", n(y), " ", n(@card_w), " ", n(@card_h), " re S\n"]),
+        n(x), " ", n(y), " ", n(w), " ", n(h), " re S\n",
         "Q\n",
         text_centered("Print at Actual size / 100%. Cut along the dashed lines.", :regular, 8, @page_w / 2, 40, {0.35, 0.35, 0.35})
       ])
@@ -201,7 +203,8 @@ defmodule UdoWeb.MerchantLive do
     build_pdf(content)
   end
 
-  defp place(ops, x, y), do: ["q 1 0 0 1 ", n(x), " ", n(y), " cm\n", ops, "Q\n"]
+  # Draws ops (made at 0, 0) at (x, y), scaled up by s.
+  defp place(ops, x, y, s), do: ["q ", n(s), " 0 0 ", n(s), " ", n(x), " ", n(y), " cm\n", ops, "Q\n"]
 
   # One card, drawn at (0, 0). Height budget (414): header 36, gap 8, title 16, store 20, gap 4,
   # QR box 255, gap 4, code + link 16, footer 14, bottom padding 10 = 383.

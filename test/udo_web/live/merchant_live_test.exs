@@ -85,6 +85,9 @@ defmodule UdoWeb.MerchantLiveTest do
       for text <- ["(BigShift)", "K7P2", "Ben's Pho House", "Actual size"], do: assert(pdf =~ text)
       # The QR is drawn as black boxes, not left out.
       assert pdf =~ " re\n"
+      # One big card on the page, not two side by side.
+      assert length(String.split(pdf, "(BigShift)")) == 2
+      assert pdf =~ "q 1.60 0 0 1.60 "
 
       # Every xref offset points at the start of its object (catches a broken hand-written PDF).
       [_, xref_at] = Regex.run(~r/startxref\n(\d+)\n%%EOF/, pdf)

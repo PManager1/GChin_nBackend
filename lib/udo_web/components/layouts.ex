@@ -108,7 +108,7 @@ defmodule UdoWeb.Layouts do
         <div class="bs-cta">
           <div>
             <p class="bs-cta-title">Own a restaurant? Keep more of every order.</p>
-            <p class="bs-cta-sub">0% commission for founding restaurants. Customers pay the $1. No monthly fees.</p>
+            <p class="bs-cta-sub">0% commission for the restaurants. Customers pay the $1 flat fee. <br/> No monthly fees.</p>
           </div>
           <div class="bs-cta-btns">
             <a href="/claimstore" class="bs-btn bs-btn-primary">Claim your restaurant</a>
