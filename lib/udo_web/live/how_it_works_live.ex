@@ -378,14 +378,14 @@ defmodule UdoWeb.HowItWorksLive do
                 <summary class="flex justify-between items-center gap-4 font-semibold text-lg">
                   Can your fee go up later?<span class="plus text-2xl text-o-accentink leading-none">+</span>
                 </summary><p class="text-o-muted mt-2">
-                  No. The rate you lock, 0%, 25¢ or 50¢, is in your contract for life. Restaurants after seat 15 never pay more than $1 an order.
+                  Your commission rate is 0%, and it’s written into your signed agreement. Customers pay our $1 fee, not you.
                 </p>
               </details>
               <details class="py-4">
                 <summary class="flex justify-between items-center gap-4 font-semibold text-lg">
-                  What do founding restaurants pay?<span class="plus text-2xl text-o-accentink leading-none">+</span>
+                  What’s a founding restaurant?<span class="plus text-2xl text-o-accentink leading-none">+</span>
                 </summary><p class="text-o-muted mt-2">
-                  Each zip code has 15 founding seats. Seats 1–5: 0% for life. Seats 6–10: 25¢ an order. Seats 11–15: 50¢ an order. To lock your seat, within 30 days: keep 5 active drivers, bring in 1 restaurant near you, and finish your first 10 deliveries.
+                  Every restaurant pays 0% commission. Founding restaurants are the first in each zip code to finish 10 deliveries, and they get the founder’s direct cell.
                 </p>
               </details>
               <details class="py-4">
