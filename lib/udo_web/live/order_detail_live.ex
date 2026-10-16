@@ -124,7 +124,7 @@ defmodule UdoWeb.OrderDetailLive do
                   Waiting for the shopper's first location…
                 </p>
                 <div
-                  id={"tracking-map-#{@order.id}"}
+                   id={"tracking-map-#{@order.id}"}
                   phx-hook=".TrackingMap"
                   phx-update="ignore"
                   data-path={Jason.encode!(@path)}
@@ -190,7 +190,8 @@ defmodule UdoWeb.OrderDetailLive do
               this.redraw(false)
               this.fit()
             })
-          }).catch(() => {
+          }).catch((err) => {
+            console.error("Tracking map failed:", err)
             this.el.textContent = "The map couldn't be loaded."
           })
         },
