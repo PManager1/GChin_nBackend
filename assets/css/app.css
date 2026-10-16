@@ -143,8 +143,8 @@
   --shadow-lift: 0 2px 4px rgb(26 26 26 / 0.05), 0 16px 32px rgb(26 26 26 / 0.1);
 }
 
-/* / (HomeLive), /owner (OwnerLive), /merchant (MerchantLive), /contact (ContactLive), /journey (JourneyLive), /claimstore (ClaimStoreLive) and /howitworks (HowItWorksLive) page tokens. "o-" prefix so they don't clash with the names above or daisyUI.
-   The --bg/--ink/... vars only have values inside #home-page, #owner-page, #merchant-page, #contact-page, #journey-page, #claim-page and #how-page. */
+/* / (HomeLive), /owner (OwnerLive), /merchant (MerchantLive), /contact (ContactLive), /journey (JourneyLive), /claimstore (ClaimStoreLive), /howitworks (HowItWorksLive) and /legal (LegalController) page tokens. "o-" prefix so they don't clash with the names above or daisyUI.
+   The --bg/--ink/... vars only have values inside #home-page, #owner-page, #merchant-page, #contact-page, #journey-page, #claim-page, #how-page and #legal-page. */
 @theme inline {
   --color-o-bg: var(--bg);
   --color-o-surface: var(--surface);
@@ -291,3 +291,22 @@ body {
 [data-theme="dark"] .bs-footer-simple { --bs-s-bg: #101713; --bs-s-muted: #9AABA1; --bs-s-line: #2C3A32; }
 .bs-simple-row { max-width: 64rem; margin: 0 auto; padding: 2rem 0; border-top: 1px solid var(--bs-s-line);
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+
+/* The /legal pages (UdoWeb.LegalController): same "o-" palette as /owner and the other public pages
+   (light and dark values copied from OwnerLive), so bg-o-bg, text-o-ink, text-o-muted and
+   border-o-line work inside #legal-page. */
+#legal-page { --bg: #F3F5EF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3; --accent-ink: #1E6E47; }
+[data-theme="dark"] #legal-page { --bg: #101713; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32; --accent-ink: #4CC08A; color-scheme: dark; }
+
+/* Text of the /legal pages (priv/legal/*.md). Markdown output has no styling, so this gives every
+   section the same headings, lists, bold notices and links. Colors are the page tokens above. */
+.legal-prose { color: var(--ink); font-size: 1rem; line-height: 1.75; }
+.legal-prose > * + * { margin-top: 1.25em; }
+.legal-prose h2 { margin-top: 2em; font-size: 1.375rem; font-weight: 700; line-height: 1.3; }
+.legal-prose h3 { margin-top: 1.6em; font-size: 1.125rem; font-weight: 700; }
+.legal-prose strong { font-weight: 700; }
+.legal-prose ol { list-style: decimal; padding-left: 1.5rem; }
+.legal-prose ul { list-style: disc; padding-left: 1.5rem; }
+.legal-prose li + li { margin-top: .5em; }
+.legal-prose a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+.legal-prose em { color: var(--muted); }

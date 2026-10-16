@@ -68,6 +68,9 @@ defmodule UdoWeb.Router do
     # The driver card and order-direct slips PDFs on /merchant.
     get "/merchant/card.pdf", PageController, :merchant_card
     get "/merchant/slips.pdf", PageController, :merchant_slips
+    # Legal pages (privacy, terms, trademarks): plain controller pages, one URL per section.
+    get "/legal", LegalController, :index
+    get "/legal/:section", LegalController, :show
 
     # Place the live route here
 

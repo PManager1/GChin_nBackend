@@ -139,7 +139,10 @@ defmodule UdoWeb.JourneyLive do
       date: "2023",
       tag: "Building",
       title: "Coding at night ",
-      text: "Nights and weekends, one tutorial at a time, until I could build the thing myself."
+      text: "Nights and weekends, one tutorial at a time, until I could build the thing myself.
+      <br/>
+      I now think that God exists, he has his own plans. 
+      "
     },
     %{
       date: "2023",

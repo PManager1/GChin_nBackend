@@ -1,0 +1,42 @@
+<%!-- #legal-page: the /owner page colors (tokens in app.css), light and dark. --%>
+<main id="page">
+  <div id="legal-page" class="bg-o-bg text-o-ink">
+    <div class="max-w-6xl mx-auto px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-o-ink uppercase">
+        Legal
+      </h1>
+      <hr class="mt-6 border-o-line" />
+
+      <div class="mt-6 md:mt-10 md:flex md:gap-10">
+        <%!-- Menu: a scrolling row on phones, a sticky column on desktop. --%>
+        <nav id="legal-menu" aria-label="Legal" class="md:w-1/4 md:shrink-0">
+          <ul class="flex gap-6 overflow-x-auto whitespace-nowrap pb-3 border-b border-o-line md:block md:space-y-4 md:overflow-visible md:pb-0 md:border-0 md:sticky md:top-24">
+            <li :for={s <- @sections}>
+              <.link
+                href={~p"/legal/#{s.slug}"}
+                aria-current={s.slug == @section.slug && "page"}
+                class={[
+                  "block py-2 md:py-0 text-sm font-semibold uppercase tracking-wide",
+                  if(s.slug == @section.slug,
+                    do: "text-o-ink",
+                    else: "text-o-muted hover:text-o-ink"
+                  )
+                ]}
+              >
+                {s.title}
+              </.link>
+            </li>
+          </ul>
+        </nav>
+
+        <article class="mt-6 md:mt-0 md:w-3/4 min-w-0">
+          <h2 id="legal-title" class="text-3xl sm:text-4xl font-bold text-o-ink">
+            {@section.title}
+          </h2>
+          <div class="legal-prose mt-6">{@content}</div>
+        </article>
+      </div>
+    </div>
+  </div>
+</main>
+<UdoWeb.Layouts.footer />

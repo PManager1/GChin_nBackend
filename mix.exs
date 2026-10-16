@@ -81,7 +81,9 @@ defmodule Udo.MixProject do
       {:bandit, "~> 1.5"},
       {:eqrcode, "~> 0.2"},
       # Time zones (America/New_York on /a/calls)
-      {:tz, "~> 0.28"}
+      {:tz, "~> 0.28"},
+      # Markdown → HTML for the /legal pages (priv/legal/*.md), at compile time
+      {:earmark, "~> 1.4"}
     ]
   end
 
