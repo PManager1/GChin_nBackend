@@ -280,7 +280,7 @@ defmodule UdoWeb.JourneyLive do
               The journey
             </p>
             <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">
-              Ten chapters, ten short clips. More coming.
+              Few chapters. 
             </h2>
             <div class="relative mt-10">
               <div class="rail" aria-hidden="true"></div>
