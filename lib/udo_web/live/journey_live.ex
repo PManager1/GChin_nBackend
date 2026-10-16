@@ -142,7 +142,7 @@ defmodule UdoWeb.JourneyLive do
     %{
       date: "2023",
       tag: "Building",
-      title: "Learning to code",
+      title: "Coding at night ",
       text: "Nights and weekends, one tutorial at a time, until I could build the thing myself."
     },
     %{

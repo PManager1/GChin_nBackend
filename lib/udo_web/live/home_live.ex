@@ -434,13 +434,15 @@ defmodule UdoWeb.HomeLive do
                 </div>
                 <div>
                   <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Keep your money in your neighborhood, not in Silicon Valley.</p>
-                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We're a small team. We don't need billions. A dollar an order is enough.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We're a small team. We don't need billions. Few cents an order is enough.</p>
                 </div>
 
 
                 <div id="request">
                   <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Call your favorite restaurant.</p>
                   <p class="text-lg leading-[1.8] text-o-muted mt-3">Tell them to join {@company} and stop paying up to 30% to the apps. They'll thank you.</p>
+
+                  
                   <p class="text-lg leading-[1.8] text-o-muted mt-6">Next time you eat out, tell the owner or manager. Just say:</p>
                   <p id="owner-script" class="mt-3 border-l-4 border-o-accent pl-5 font-o-display font-bold text-2xl leading-snug">"Have you heard of {@company}? Zero commission. You should check it out."</p>
 

@@ -1,6 +1,7 @@
 defmodule UdoWeb.OwnerLive do
   use UdoWeb, :live_view
 
+
   # Founding seats pitch for restaurant owners (copied from testPages/New/bigshift-owner-page.html).
   # Fee calculator, sample QR and claim form run in the browser (.OwnerPage hook). No made-up
   # counts or restaurants. The claim is saved as a lead (Udo.Leads.claim_restaurant/1, the same as
