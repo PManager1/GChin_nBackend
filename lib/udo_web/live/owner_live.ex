@@ -608,7 +608,7 @@ defmodule UdoWeb.OwnerLive do
               <%!-- In the first HTML so the box isn't empty until the socket connects; the hook wires it up. --%>
               <div class="p-5 sm:p-6" id="flow">
                 <h2 class="font-o-display font-bold text-2xl">Claim a founding seat</h2>
-                <p class="text-o-muted text-sm mt-1">Takes 30 seconds. Jay usually calls within minutes and confirms your seat and rate on the call.</p>
+                <p class="text-o-muted text-sm mt-1">Takes 30 seconds. Jay usually calls within minutes and confirms your details on the call.</p>
                 <form id="f0" class="mt-5 grid gap-3">
                   <div><label for="cName" class="text-sm font-semibold">Your name</label>
                     <input id="cName" required maxlength="60" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" placeholder="First and last name" /></div>

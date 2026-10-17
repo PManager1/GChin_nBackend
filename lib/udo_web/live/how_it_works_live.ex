@@ -66,7 +66,7 @@ defmodule UdoWeb.HowItWorksLive do
             <a
               href={~p"/owner"}
               class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-4 py-2 font-semibold"
-            >Check founding seats</a>
+            >Join BigShift</a>
           </nav>
         </header>
 
@@ -87,7 +87,7 @@ defmodule UdoWeb.HowItWorksLive do
             <div class="mt-10 rounded-2xl border border-o-line bg-o-surface grid sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 lg:divide-x divide-[var(--line)]">
               <div class="p-5">
                 <div class="font-o-display font-bold text-2xl tnum">0%</div><div class="text-sm text-o-muted mt-1">
-                  commission. Founding seats lock it for life.
+                  commission. Written into your signed agreement.
                 </div>
               </div>
               <div class="p-5">
@@ -250,7 +250,7 @@ defmodule UdoWeb.HowItWorksLive do
                 <a
                   href={~p"/owner" <> "#claim"}
                   class="mt-5 block text-center w-full rounded-full bg-o-accent text-o-accentfg font-semibold py-3"
-                >Claim your seat</a>
+                >Join BigShift</a>
               </div>
             </div>
           </section>
@@ -415,7 +415,7 @@ defmodule UdoWeb.HowItWorksLive do
               <a
                 href={~p"/owner"}
                 class="cursor-pointer rounded-full bg-o-accent text-o-accentfg font-semibold px-6 py-3"
-              >Check founding seats</a>
+              >Join BigShift</a>
               <a
                 href={~p"/contact"}
                 class="cursor-pointer rounded-full border border-o-line bg-o-surface font-semibold px-6 py-3"

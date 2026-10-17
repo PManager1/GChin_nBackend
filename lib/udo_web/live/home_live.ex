@@ -258,7 +258,9 @@ defmodule UdoWeb.HomeLive do
             <div class="min-w-0">
               <p class="eyebrow text-o-accentink">For restaurants</p>
               <h3 class="font-o-display font-bold text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.02em] mt-5">You're in control.</h3>
-              <p class="text-lg leading-[1.8] text-o-muted mt-6 max-w-md">Every order and every driver on one live map. Pause orders when the kitchen is slammed. Choose who carries your food.</p>
+              <p class="text-lg leading-[1.8] text-o-muted mt-6 max-w-md">
+              Every order and every driver on one live map. Pause orders when the kitchen is slammed. Choose your drivers by rating and block anyone who keeps causing problems.
+              </p>
             </div>
             <!-- Dashboard mockup -->
             <div class="min-w-0">
