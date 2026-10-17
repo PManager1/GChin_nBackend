@@ -3,8 +3,7 @@ defmodule UdoWeb.ContactLive do
 
   # /contact — design copied from testPages/contact.html (same way as OwnerLive).
   # Phone and email come from Udo.SiteVariables (set on /a/sitesettings).
-  # They load after the page shows (assign_async): grey placeholders until then.
-  # An empty value, or a failed load, hides that line.
+  # They are in the first HTML (in-memory read, no placeholders). An empty value hides that line.
   # The form emails the message to the Notify email (Udo.Mailer.notify_admin/4: Gmail,
   # spam limits, header cleaning).
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #contact-page.
@@ -33,7 +32,7 @@ defmodule UdoWeb.ContactLive do
        ip: visitor_ip(socket),
        form: to_form(@empty, as: :contact)
      )
-     |> assign_async(:contact, fn -> {:ok, %{contact: Udo.SiteVariables.contact()}} end),
+     |> assign_contact(),
      layout: {UdoWeb.Layouts, :app}}
   end
 
@@ -142,14 +141,16 @@ defmodule UdoWeb.ContactLive do
     end
   end
 
+  # Phone and email are an in-memory read (Udo.SiteVariables), so they go in the first HTML:
+  # no placeholders that change when the socket connects.
+  defp assign_contact(socket) do
+    contact = Udo.SiteVariables.contact()
+    assign(socket, contact_phone: contact["contact_phone"], contact_email: contact["contact_email"])
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
-    />
     <style>
       #contact-page {
         --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
@@ -197,57 +198,45 @@ defmodule UdoWeb.ContactLive do
             </p>
 
             <div id="contact-info">
-              <.async_result
-                :let={%{"contact_phone" => phone, "contact_email" => email}}
-                assign={@contact}
-              >
-                <:loading>
-                  <div id="contact-loading" class="mt-10 space-y-5" aria-busy="true">
-                    <div class="h-6 w-56 rounded bg-o-tint animate-pulse"></div>
-                    <div class="h-6 w-44 rounded bg-o-tint animate-pulse"></div>
-                  </div>
-                </:loading>
-                <:failed></:failed>
-                <dl :if={phone || email} class="mt-10 grid gap-5">
-                  <div :if={email}>
-                    <dt class="text-xs font-o-mono uppercase tracking-[0.16em] text-o-muted">
-                      Email
-                    </dt>
-                    <dd class="mt-1 flex items-center gap-3">
-                      <a
-                        id="lineEmail"
-                        href={"mailto:" <> email}
-                        class="font-o-display font-bold text-xl select-all break-all"
-                      >{email}</a>
-                      <button
-                        type="button"
-                        id="copy-email"
-                        phx-hook=".CopyText"
-                        data-copy="lineEmail"
-                        class="text-sm font-semibold text-o-accent"
-                      >Copy</button>
-                    </dd>
-                  </div>
-                  <div :if={phone}>
-                    <dt class="text-xs font-o-mono uppercase tracking-[0.16em] text-o-muted">Text</dt>
-                    <dd class="mt-1 flex items-center gap-3">
-                      <a
-                        id="linePhone"
-                        href={"tel:" <> tel(phone)}
-                        class="font-o-display font-bold text-xl select-all"
-                        style="font-variant-numeric: tabular-nums"
-                      >{phone}</a>
-                      <button
-                        type="button"
-                        id="copy-phone"
-                        phx-hook=".CopyText"
-                        data-copy="linePhone"
-                        class="text-sm font-semibold text-o-accent"
-                      >Copy</button>
-                    </dd>
-                  </div>
-                </dl>
-              </.async_result>
+              <dl :if={@contact_phone || @contact_email} class="mt-10 grid gap-5">
+                <div :if={@contact_email}>
+                  <dt class="text-xs font-o-mono uppercase tracking-[0.16em] text-o-muted">
+                    Email
+                  </dt>
+                  <dd class="mt-1 flex items-center gap-3">
+                    <a
+                      id="lineEmail"
+                      href={"mailto:" <> @contact_email}
+                      class="font-o-display font-bold text-xl select-all break-all"
+                    >{@contact_email}</a>
+                    <button
+                      type="button"
+                      id="copy-email"
+                      phx-hook=".CopyText"
+                      data-copy="lineEmail"
+                      class="text-sm font-semibold text-o-accent"
+                    >Copy</button>
+                  </dd>
+                </div>
+                <div :if={@contact_phone}>
+                  <dt class="text-xs font-o-mono uppercase tracking-[0.16em] text-o-muted">Text</dt>
+                  <dd class="mt-1 flex items-center gap-3">
+                    <a
+                      id="linePhone"
+                      href={"tel:" <> tel(@contact_phone)}
+                      class="font-o-display font-bold text-xl select-all"
+                      style="font-variant-numeric: tabular-nums"
+                    >{@contact_phone}</a>
+                    <button
+                      type="button"
+                      id="copy-phone"
+                      phx-hook=".CopyText"
+                      data-copy="linePhone"
+                      class="text-sm font-semibold text-o-accent"
+                    >Copy</button>
+                  </dd>
+                </div>
+              </dl>
             </div>
           </section>
 

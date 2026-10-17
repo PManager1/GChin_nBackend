@@ -14,29 +14,22 @@ defmodule UdoWeb.ContactLiveTest do
     on_exit(&Udo.Mailer.reset_limits/0)
   end
 
-  test "shows placeholders first, then the phone and email", %{conn: conn} do
+  # No placeholders: the first HTML already has them, so nothing changes when the socket connects.
+  test "phone and email are in the first HTML", %{conn: conn} do
     {:ok, _} =
       SiteVariables.update(%{
         "contact_phone" => "(555) 123-4567",
         "contact_email" => "help@acme.com"
       })
 
-    # First HTML the browser gets: the page, with grey placeholders.
     html = conn |> get(~p"/contact") |> html_response(200)
-    assert html =~ "contact-loading"
-    refute html =~ "help@acme.com"
-
-    {:ok, view, _html} = live(conn, ~p"/contact")
-    html = render_async(view)
-
     assert html =~ ~s|href="tel:5551234567"|
     assert html =~ ~s|href="mailto:help@acme.com"|
-    refute has_element?(view, "#contact-loading")
+    refute html =~ "contact-loading"
   end
 
   test "empty values are hidden", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/contact")
-    html = render_async(view)
+    {:ok, _view, html} = live(conn, ~p"/contact")
 
     refute html =~ "tel:"
     refute html =~ "mailto:"

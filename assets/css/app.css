@@ -2,7 +2,7 @@
    https://tailwindcss.com/docs/configuration */
 
 
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Figtree:wght@400;500;600;700;800&display=swap');
+/* Fonts load in root.html.heex only (one early <link>), not here: an @import is found late and the text jumps. */
 @import "tailwindcss";
 
 /* @import "tailwindcss" source(none); */
@@ -194,6 +194,11 @@ body {
 #page {
   transition: margin-right 300ms ease-out;
 }
+
+/* Header "Open App" pill after 3 taps: the head script in root.html.heex sets the attribute before the first paint. */
+[data-hide-open-app] #open-app { display: none; }
+/* Share buttons start hidden; shown when the browser has a share menu (set by the same head script). */
+[data-can-share] [data-share] { display: inline-block; }
 
 @media (min-width: 1024px) {
   body:has(#cart-drawer[data-open]) #page {

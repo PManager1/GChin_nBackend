@@ -260,4 +260,59 @@ defmodule UdoWeb.OwnerLiveTest do
       refute has_element?(view, "footer.bs-footer"), path
     end
   end
+
+  # Flicker on reload: the .OwnerPage hook only runs after the socket connects, so the calculator,
+  # sample QR and claim form must already be in the first HTML, with the exact text calc() writes.
+  test "/owner draws the calculator, QR and claim form in the first HTML", %{conn: conn} do
+    html = conn |> get(~p"/owner") |> html_response(200)
+    {:ok, view, _html} = live(conn, ~p"/owner")
+
+    # Expected text = what calc() in the hook writes for the defaults (100/day, $30, 30%), run once in node.
+    for {id, text} <- [
+          {"rOrders", "3,042 orders × $30.00"},
+          {"rSales", "$91,250"},
+          {"rRate", "30%"},
+          {"rBig", "−$27,375"},
+          {"rFee", "$0"},
+          {"rCard", "−$3,559"},
+          {"rMonth", "$23,816"},
+          {"rYear", "$285,795"},
+          {"r5", "$1,428,975"}
+        ] do
+      assert view |> element("##{id}") |> render() =~ ~r/>\s*#{Regex.escape(text)}\s*</, id
+    end
+
+    assert view |> element("#rWait") |> render() =~
+             ~s(Every month you wait costs you about <span class="text-o-accentink">$23,816</span>. Don&#39;t wait.)
+
+    assert view |> element("#rBad") |> render() =~
+             ~s{Even if <strong>1 in 100</strong> orders goes wrong and you pay for it (30 × $30.00), you still keep <strong class="text-o-accentink">$22,916</strong> more a month.}
+
+    assert html =~ ~s(id="cRateOut">30%</span>)
+    assert has_element?(view, ~s|#cOrders[value="100"]|)
+    assert has_element?(view, "#flow form#f0 #cName")
+    assert has_element?(view, "#flow #cStreet[role=combobox]")
+    assert has_element?(view, ~s|#owner-page svg[viewBox="0 0 25 25"]|)
+    refute html =~ "<canvas"
+  end
+
+  # Same cells the old canvas code drew (count, sum of i * n + j, first six), from node.
+  test "sample_qr matches the old canvas pattern on /owner and /how" do
+    for {n, seed, fill, count, sum, first} <- [
+          {25, 7, 0.52, 179, 61930, [9, 15, 16, 35, 36, 40]},
+          {21, 11, 0.5, 128, 32704, [8, 9, 29, 32, 50, 51]}
+        ] do
+      cells = UdoWeb.OwnerLive.qr_cells(n, seed, fill)
+      assert {length(cells), Enum.sum(cells), Enum.take(cells, 6)} == {count, sum, first}
+    end
+  end
+
+  # Fonts load once, early, from root.html.heex. Per-page font links load late and make text jump.
+  test "public pages load fonts only from the root layout", %{conn: conn} do
+    for path <- ~w(/ /about /owner /merchant /drive /contact /journey /claimstore /merchant-terms /how /legal) do
+      html = conn |> get(path) |> html_response(200)
+      assert length(String.split(html, "fonts.googleapis.com/css2")) == 2, path
+      refute html =~ "@import url(", path
+    end
+  end
 end

@@ -72,11 +72,6 @@ defmodule UdoWeb.HomeLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
-    />
     <style>
       #home-page {
         --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
@@ -345,7 +340,7 @@ defmodule UdoWeb.HomeLive do
                     <!-- home -->
                     <g transform="translate(240 370)"><circle class="m-pin-ring pulse" r="16"/><circle class="m-ink" r="12"/><path d="M-5 1 L0 -4 L5 1 V5 H-5Z" fill="var(--bg)"/></g>
                     <!-- driver -->
-                    <g id="car"><circle class="m-pin" r="13"/><path d="M-5 2 h10 v-3 l-2 -3 h-6 l-2 3z" class="m-fg"/></g>
+                    <g id="car" transform="translate(88 110)"><circle class="m-pin" r="13"/><path d="M-5 2 h10 v-3 l-2 -3 h-6 l-2 3z" class="m-fg"/></g>
                   </svg>
                   <!-- status bar -->
                   <div class="absolute top-0 inset-x-0 flex justify-between items-center px-7 pt-3 text-[11px] font-semibold text-o-ink"><span class="tnum">7:42</span><span class="w-20 h-5 rounded-full bg-black/90"></span><span>5G</span></div>
@@ -434,7 +429,7 @@ defmodule UdoWeb.HomeLive do
                 </div>
                 <div>
                   <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Keep your money in your neighborhood, not in Silicon Valley.</p>
-                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We don't need billions. Few cents an order is enough.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We don't need billions. A $1 an order is enough.</p>
                 </div>
 
 
@@ -513,7 +508,7 @@ defmodule UdoWeb.HomeLive do
                         data-text-input
                         rows="3"
                         maxlength="280"
-                        class="mt-2 block w-full resize-none rounded-xl border border-o-line bg-o-bg p-3 text-[17px] leading-[1.7] text-o-ink focus:border-o-accent focus:ring-0"
+                        class="mt-2 block w-full resize-none field-sizing-content rounded-xl border border-o-line bg-o-bg p-3 text-[17px] leading-[1.7] text-o-ink focus:border-o-accent focus:ring-0"
                       >{post}</textarea>
                       <div class="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
                         <button type="button" data-share class="cursor-pointer hidden rounded-full bg-o-accent text-o-accentfg px-4 py-2">Share</button>
@@ -598,7 +593,8 @@ defmodule UdoWeb.HomeLive do
           const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           const place = t => { const p = path.getPointAtLength(len * t); car.setAttribute('transform', `translate(${p.x} ${p.y})`); };
           const trimRoute = t => { path.style.strokeDasharray = len; path.style.strokeDashoffset = -len * t; };
-          if (still) { place(0.55); trimRoute(0.55); eta.textContent = 3; return; }
+          // Reduced motion: keep the still frame the HTML already shows (car at the start), so nothing jumps.
+          if (still) return;
           const DURATION = 14000; let start = null;
           const frame = ts => {
             if (start === null) start = ts;

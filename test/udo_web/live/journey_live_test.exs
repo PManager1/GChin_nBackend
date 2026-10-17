@@ -20,6 +20,17 @@ defmodule UdoWeb.JourneyLiveTest do
     refute html =~ "sm:py-8 lg:px-8"
   end
 
+  # Flicker on reload: the hook runs only after the socket connects, so the chapters must not
+  # start hidden. Only sections the hook marks "pending" (well below the screen) are faded out.
+  test "chapters are visible in the first HTML", %{conn: conn} do
+    html = conn |> get(~p"/journey") |> html_response(200)
+
+    assert html =~ ~r/class="reveal /
+    refute html =~ ~r/class="[^"]*\breveal\b[^"]*\b(pending|in)\b/
+    assert html =~ "#journey-page .reveal.pending:not(.in) { opacity: 0;"
+    refute html =~ "#journey-page .reveal { opacity: 0"
+  end
+
   test "shows all ten chapters, numbered", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/journey")
 

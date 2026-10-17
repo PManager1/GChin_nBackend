@@ -111,9 +111,27 @@ defmodule UdoWeb.JourneyLive do
     %{
       date: "Summer 2021",
       tag: "Listening",
-      title: "Talking with everyone",
+      title: "I gave up in Mid 2026",
       text:
-        "Riders, drivers, shop owners. I asked questions and wrote down every complaint I heard."
+        " My long time investor who offered funding left me, Not havin someone to talk to who understand business was isolating expeirence. 
+          <br/><br/>
+          Looking at how the large firms are using robots & flying robots for delivery is depressing, if they have done in it in one city they will be able to do it in other cities as well.
+          <br/><br/>
+          Yes they are profiting on the backs of people by exploiting them because economy is tough. 
+          <br/><br/>
+          Why I'm putting so much work into this when nobody may may not ues it at all. 
+          <br/><br/>
+          The silicon valley companies have Billions or dollars and im nothing they can crush me. 
+          <br/><br/>
+
+          By this time i hvae figured out some decent jobs / work that im confident that will put decent food on the table. 
+          <br/><br/>
+          Even if this is build it wont significatly make a change in someone (driver's ) life. 
+          Yes it could make a change in the restaurant owners life , and the customer's life. 
+          <br/><br/>
+          I almost gave up , but then I had to keep going bc who knows that few dollars extra in someones pocket could make a differnce in his / her life.  Some single mom who can only work few hours in the evening when his /her kid is not awake. 
+
+"
     },
     %{
       date: "2022",
@@ -169,6 +187,23 @@ defmodule UdoWeb.JourneyLive do
       title: "Knocking on restaurant doors",
       text: "First conversations with owners across DC. Add a story or a quote from one of them."
     },
+
+    %{
+      date: "2024",
+      tag: "Community",
+      title: "-",
+      text: " Thanks following drivers for their comments online:
+      <br/><br/>
+      https://www.youtube.com/@Mr.Betonyou
+      <br/><br/>
+      <br/><br/>
+      <br/><br/>
+
+      First conversations with owners across DC. Add a story or a quote from one of them."
+    },
+
+    
+
     %{
       date: "Today",
       tag: "Now",
@@ -210,11 +245,6 @@ defmodule UdoWeb.JourneyLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap"
-    />
     <style>
       #journey-page {
         --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
@@ -227,8 +257,10 @@ defmodule UdoWeb.JourneyLive do
       #journey-page { background: var(--bg); color: var(--ink); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; font-size: 16px; }
       #journey-page h1, #journey-page h2, #journey-page h3 { text-wrap: balance; }
       #journey-page .rail { position: absolute; left: 19px; top: 0; bottom: 0; width: 2px; background: repeating-linear-gradient(var(--line) 0 6px, transparent 6px 12px); }
-      #journey-page .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s, transform .6s; }
-      #journey-page .reveal.in { opacity: 1; transform: none; }
+      /* Visible by default, so the page looks complete before the socket connects. The hook marks only
+         sections well below the screen as "pending"; they fade in when scrolled to. */
+      #journey-page .reveal { transition: opacity .6s, transform .6s; }
+      #journey-page .reveal.pending:not(.in) { opacity: 0; transform: translateY(18px); }
       @keyframes journey-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent) } 100% { box-shadow: 0 0 0 22px transparent } }
       #journey-page .ring { animation: journey-ring 2s infinite; }
       @media (prefers-reduced-motion: reduce) { #journey-page .reveal { opacity: 1; transform: none; transition: none; } #journey-page .ring { animation: none; } }
@@ -454,9 +486,14 @@ defmodule UdoWeb.JourneyLive do
         mounted() {
           const root = this.el, $ = id => root.querySelector('#' + id);
 
-          // scroll reveal
+          // scroll reveal: only sections more than 100px below the screen fade in. Anything on (or near) the
+          // screen stays visible, so nothing blinks when the socket connects, even after a reload halfway down.
           const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: .12 });
-          root.querySelectorAll('.reveal').forEach(el => io.observe(el));
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            root.querySelectorAll('.reveal').forEach(el => {
+              if (el.getBoundingClientRect().top > window.innerHeight + 100) { el.classList.add('pending'); io.observe(el); }
+            });
+          }
 
           // big video (Jay's message, or a chapter clip)
           const dlg = $('vid'), player = $('player'), noVid = $('noVid');

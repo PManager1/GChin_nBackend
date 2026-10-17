@@ -18,6 +18,14 @@
     <meta name="description" content={company <> " - 0% commission. Every order."} />
     <meta property="og:site_name" content={company} />
     <meta property="og:title" content={assigns[:page_title] || company} />
+    <%!-- The only place fonts load (no per-page font links or @imports): found early here, so text
+         doesn't jump when fonts arrive. Figtree = body, Bricolage = "font-o-display", JetBrains = "font-o-mono". --%>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
@@ -36,22 +44,35 @@
          so the API key never reaches the browser. --%>
     <script>
       (() => {
+        // Storage can be blocked (private mode, in-app browsers): never let that stop this script.
+        const store = {
+          get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+          set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} },
+          remove: (k) => { try { localStorage.removeItem(k); } catch (_) {} }
+        };
         const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
         const setTheme = (theme) => {
           if (theme === "system") {
-            localStorage.removeItem("phx:theme");
+            store.remove("phx:theme");
             document.documentElement.setAttribute("data-theme", systemTheme());
             document.documentElement.setAttribute("data-theme-source", "system");
           } else {
-            localStorage.setItem("phx:theme", theme);
+            store.set("phx:theme", theme);
             document.documentElement.setAttribute("data-theme", theme);
             document.documentElement.setAttribute("data-theme-source", "user");
           }
         };
         if (!document.documentElement.hasAttribute("data-theme")) {
-          setTheme(localStorage.getItem("phx:theme") || "light");
+          setTheme(store.get("phx:theme") || "light");
         }
+        // Header "Open App" pill: hidden after 3 taps (counted by the OpenApp hook in app.js).
+        // Set here, before the first paint, so it doesn't show and then vanish when the socket connects.
+        if (parseInt(store.get("udo:open-app-taps") || "0", 10) >= 3) {
+          document.documentElement.setAttribute("data-hide-open-app", "");
+        }
+        // Phone share menu available: Share buttons ([data-share]) show from the first paint, not after connect.
+        if (navigator.share) document.documentElement.setAttribute("data-can-share", "");
         window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
         window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
 

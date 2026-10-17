@@ -23,14 +23,25 @@ defmodule UdoWeb.HowItWorksLiveTest do
     refute html =~ "sm:py-8 lg:px-8"
   end
 
+  # Flicker on reload: the example and the sample QR used to be filled by JS after the socket connected.
+  test "example and sample QR are in the first HTML", %{conn: conn} do
+    html = conn |> get(~p"/how") |> html_response(200)
+
+    assert html =~
+             ~s{A 30% app takes about <strong>$900</strong>. BigShift takes <strong>$0</strong>. Even if one order goes wrong and you cover the full $30, you still save about <strong class="text-o-accentink">$870</strong> that month.}
+
+    assert html =~ ~s(viewBox="0 0 21 21")
+    refute html =~ "<canvas"
+  end
+
   test "uses the company name from site variables", %{conn: conn} do
     {:ok, _} = SiteVariables.update(%{"company_name" => "Acme"})
     {:ok, view, html} = live(conn, ~p"/how")
 
     assert html =~ "Acme takes no commission."
     assert html =~ "Customers pay Acme by card."
-    # The page JS reads the name from here for the text it builds.
-    assert has_element?(view, ~s|#how-page[data-company="Acme"]|)
+    # The "goes wrong" example is in the first HTML (no page JS), with the company name.
+    assert has_element?(view, "#badExample", "Acme takes $0.")
     refute has_element?(view, "#how-page", "BigShift")
   end
 

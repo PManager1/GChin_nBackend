@@ -55,6 +55,12 @@
   individual links or buttons.
 - Only add a cursor class when an element needs something different
   (e.g. `cursor-not-allowed`, `cursor-grab`).
+- No flicker on reload: the first HTML from the server must look complete. Hooks run only after
+  the socket connects, so a hook may add interactivity but never the first visible content
+  (no empty boxes filled by JS, no `opacity: 0` until JS). Regions a hook writes into get
+  `phx-update="ignore"`. Boxes filled later (maps, iframes, images) get a fixed size
+  (`aspect-ratio`, `min-height`, or width/height).
+- Fonts load only from `root.html.heex`. No per-page Google Fonts `<link>` or `@import`.
 
 
 

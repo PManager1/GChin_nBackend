@@ -124,11 +124,6 @@ defmodule UdoWeb.AboutLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
-    />
     <style>
       #owner-page {
         --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
@@ -162,7 +157,9 @@ defmodule UdoWeb.AboutLive do
       @media (prefers-reduced-motion: reduce) { #owner-page .live-dot { animation: none; } }
     </style>
 
-    <div id="owner-page" data-company={@company} phx-hook=".OwnerPage" phx-update="ignore">
+    <%!-- No page hook here: /about has no calculator, claim form or QR. The .OwnerPage hook copied
+         from /owner crashed on the missing elements and left the page stuck "loading". --%>
+    <div id="owner-page" phx-update="ignore">
       <div class="px-4 sm:px-6">
         <!-- Nav -->
         <header class="max-w-6xl mx-auto flex items-center justify-between py-5">
@@ -211,153 +208,6 @@ defmodule UdoWeb.AboutLive do
       </div>
     </div>
 
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".OwnerPage">
-      export default {
-        mounted() {
-          const root = this.el;
-          const hook = this;
-          const $ = (s) => root.querySelector(s);
-          const company = root.dataset.company;
-          const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-          const input = 'mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5';
-
-          // ---- Fee calculator (moved from /how): runs in the browser, nothing is saved ----
-          const usd = n => '$' + Math.round(n).toLocaleString('en-US');
-          const usd2 = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          let per = 'day';
-          let seatFee = 0;
-          const DAYS_PER_MONTH = 365 / 12;
-
-          function calc() {
-            const raw = Math.max(0, parseFloat($('#cOrders').value) || 0);
-            const avg = Math.max(0, parseFloat($('#cAvg').value) || 0);
-            const rate = +$('#cRate').value / 100;
-            const fee = seatFee;
-            const ordersMonth = per === 'day' ? raw * DAYS_PER_MONTH : raw * 52 / 12;
-            const sales = ordersMonth * avg;
-            const big = sales * rate;
-            const ours = ordersMonth * fee;
-            const card = ordersMonth * (avg * 0.029 + 0.30);
-            const lose = Math.max(0, big - ours - card);
-            $('#cRateOut').textContent = Math.round(rate * 100) + '%';
-            $('#rRate').textContent = Math.round(rate * 100) + '%';
-            $('#rOrders').textContent = `${Math.round(ordersMonth).toLocaleString('en-US')} orders × ${usd2(avg)}`;
-            $('#rSales').textContent = usd(sales);
-            $('#rBig').textContent = '−' + usd(big);
-            $('#rFee').textContent = ours ? '−' + usd(ours) : '$0';
-            $('#rCard').textContent = '−' + usd(card);
-            $('#rMonth').textContent = usd(lose);
-            $('#rYear').textContent = usd(lose * 12);
-            $('#r5').textContent = usd(lose * 60);
-            $('#rWait').innerHTML = lose > 0 ? `Every month you wait costs you about <span class="text-o-accentink">${usd(lose)}</span>. Don't wait.` : '';
-            const oneBad = Math.max(1, Math.round(ordersMonth / 100));
-            const left = lose - oneBad * avg;
-            $('#rBad').innerHTML = ordersMonth < 1 ? '' :
-              `Even if <strong>1 in 100</strong> orders goes wrong and you pay for it (${oneBad} × ${usd2(avg)}), you still keep <strong class="text-o-accentink">${usd(Math.max(0, left))}</strong> more a month.`;
-          }
-          ['#cOrders', '#cAvg', '#cRate'].forEach(s => $(s).addEventListener('input', calc));
-          root.querySelectorAll('.tier').forEach(b => b.addEventListener('click', () => {
-            seatFee = +b.dataset.fee;
-            root.querySelectorAll('.tier').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-            calc();
-          }));
-          root.querySelectorAll('.seg').forEach(b => b.addEventListener('click', () => {
-            if (b.dataset.per === per) return;
-            const v = parseFloat($('#cOrders').value) || 0;
-            per = b.dataset.per;
-            $('#cOrders').value = per === 'week' ? Math.round(v * 7) : Math.round(v / 7);
-            root.querySelectorAll('.seg').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-            calc();
-          }));
-          calc();
-
-          // ---- Claim form: saved on the server (Udo.Leads.claim_restaurant/1), then /merchant ----
-          function renderFlow() {
-            const f = $('#flow');
-            f.innerHTML = `
-              <h2 class="font-o-display font-bold text-2xl">Claim a founding seat</h2>
-              <p class="text-o-muted text-sm mt-1">Takes 30 seconds. Jay usually calls within minutes and confirms your seat and rate on the call.</p>
-              <form id="f0" class="mt-5 grid gap-3">
-                <div><label for="cName" class="text-sm font-semibold">Your name</label>
-                  <input id="cName" required maxlength="60" class="${input}" placeholder="First and last name"></div>
-                <div><label for="cRest" class="text-sm font-semibold">Restaurant name</label>
-                  <input id="cRest" required maxlength="60" class="${input}" placeholder="Your restaurant"></div>
-                <div><label for="cPhone" class="text-sm font-semibold">Mobile number <span class="font-normal text-o-muted">(we will call you)</span></label>
-                  <input id="cPhone" type="tel" required data-phone autocomplete="tel" class="${input}" placeholder="202-555-0147"></div>
-                <div class="relative"><label for="cStreet" class="text-sm font-semibold">Restaurant street address</label>
-                  <input id="cStreet" required maxlength="120" autocomplete="off" class="${input}" placeholder="Start typing, e.g. 412 H St NE"
-                    role="combobox" aria-autocomplete="list" aria-controls="cSuggest" aria-expanded="false">
-                  <div id="cSuggest" role="listbox" hidden class="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-o-line bg-o-surface shadow-lg"></div></div>
-                <p id="cErr" class="text-sm text-o-hot" hidden></p>
-                <button class="cursor-pointer mt-2 rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</button>
-              </form>`;
-            addressSuggestions();
-            $('#f0').addEventListener('submit', e => {
-              e.preventDefault();
-              const btn = e.target.querySelector('button'); btn.disabled = true;
-              const data = { name: $('#cName').value, restaurant: $('#cRest').value, phone: $('#cPhone').value, street: $('#cStreet').value.trim() };
-              // On success go to /merchant to finish setup; the button stays disabled.
-              hook.pushEvent('claim_seat', data, reply => {
-                if (reply && reply.ok) { window.location.assign(reply.to); return; }
-                btn.disabled = false;
-                const er = $('#cErr'); er.textContent = (reply && reply.error) || 'Something went wrong.'; er.hidden = false;
-              });
-            });
-          }
-
-          // ---- Street box: Google suggestions from the server (addr_search / addr_pick) ----
-          function addressSuggestions() {
-            const box = $('#cStreet'), list = $('#cSuggest');
-            let timer, asked = 0;
-            const close = () => { list.hidden = true; list.innerHTML = ''; box.setAttribute('aria-expanded', 'false'); };
-            box.addEventListener('input', () => {
-              clearTimeout(timer);
-              timer = setTimeout(() => {
-                const n = ++asked;
-                hook.pushEvent('addr_search', { q: box.value }, reply => {
-                  // Only the newest answer counts; slower older ones are dropped.
-                  if (n !== asked) return;
-                  const items = (reply && reply.suggestions) || [];
-                  if (!items.length) return close();
-                  list.innerHTML = items.map(s =>
-                    `<button type="button" role="option" data-id="${esc(s.place_id)}" data-label="${esc(s.description)}"
-                      class="block w-full px-4 py-2.5 text-left text-sm text-o-ink hover:bg-o-tint focus:bg-o-tint">${esc(s.description)}</button>`).join('');
-                  list.hidden = false; box.setAttribute('aria-expanded', 'true');
-                });
-              }, 300);
-            });
-            list.addEventListener('click', e => {
-              const b = e.target.closest('button'); if (!b) return;
-              asked++; close();
-              box.value = b.dataset.label;
-              hook.pushEvent('addr_pick', { place_id: b.dataset.id, label: b.dataset.label }, reply => {
-                if (reply) box.value = String(reply.address).slice(0, 120);
-              });
-            });
-            box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-            root.addEventListener('click', e => { if (!e.target.closest('#cStreet, #cSuggest')) close(); });
-          }
-
-          // ---- Decorative sample QR ----
-          function qr() {
-            const c = $('#qr'), x = c.getContext('2d'), n = 25, s = c.width / n;
-            x.clearRect(0, 0, c.width, c.height);
-            const ink = getComputedStyle(root).getPropertyValue('--ink').trim() || '#15211B';
-            let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-            x.fillStyle = ink;
-            const finder = (cx, cy) => { x.fillRect(cx*s, cy*s, 7*s, 7*s); x.clearRect((cx+1)*s, (cy+1)*s, 5*s, 5*s); x.fillRect((cx+2)*s, (cy+2)*s, 3*s, 3*s); };
-            for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-              const inF = (i < 8 && j < 8) || (i > n-9 && j < 8) || (i < 8 && j > n-9);
-              if (!inF && rnd() > 0.52) x.fillRect(i*s, j*s, s, s);
-            }
-            finder(0,0); finder(n-7,0); finder(0,n-7);
-          }
-          qr();
-
-          renderFlow();
-        }
-      }
-    </script>
     """
   end
 end

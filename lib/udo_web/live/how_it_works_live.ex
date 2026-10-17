@@ -2,8 +2,8 @@ defmodule UdoWeb.HowItWorksLive do
   use UdoWeb, :live_view
 
   # /how — how it works for restaurant owners. Design copied from testPages/New/bigshift-how-it-works-page.html
-  # (same way as OwnerLive). The sample QR and "goes wrong" example run in the browser
-  # (.HowPage hook; the fee calculator moved to /owner); nothing is saved or sent. No made-up counts; invites start on /owner. The company name comes from Udo.SiteVariables.
+  # (same way as OwnerLive). No page JS: the sample QR (OwnerLive.sample_qr/1) and the "goes wrong"
+  # example are plain HTML (the fee calculator moved to /owner). No made-up counts; invites start on /owner. The company name comes from Udo.SiteVariables.
   # The restaurant count (headline, "goes live when ...") is the "ten_restaurants" Content variable
   # on /a/sitesettings; when it's not set the text stays as written ("Five", "10").
   # Page colors use the "o-" Tailwind names (see app.css); their vars are set on #how-page.
@@ -28,11 +28,6 @@ defmodule UdoWeb.HowItWorksLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
-    />
     <style>
       #how-page {
         --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
@@ -59,7 +54,7 @@ defmodule UdoWeb.HowItWorksLive do
       @media (prefers-reduced-motion: reduce) { #how-page .plus { transition: none; } }
     </style>
 
-    <div id="how-page" data-company={@company} phx-hook=".HowPage" phx-update="ignore">
+    <div id="how-page" phx-update="ignore">
       <div class="px-4 sm:px-6">
         <header class="max-w-5xl mx-auto flex items-center justify-between py-6">
           <a href="#top" class="cursor-pointer font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo
@@ -222,7 +217,7 @@ defmodule UdoWeb.HowItWorksLive do
               </div>
               <div class="rounded-2xl bg-o-tint p-5">
                 <h3 class="font-semibold">Why it's still worth it</h3>
-                <p class="mt-1 text-[15px]" id="badExample"></p>
+                <p class="mt-1 text-[15px]" id="badExample">Say you do 100 orders a month at $30 each. A 30% app takes about <strong>$900</strong>. {@company} takes <strong>$0</strong>. Even if one order goes wrong and you cover the full $30, you still save about <strong class="text-o-accentink">$870</strong> that month.</p>
               </div>
             </div>
           </section>
@@ -289,7 +284,7 @@ defmodule UdoWeb.HowItWorksLive do
                 </div>
                 <p class="text-xs text-o-muted mt-1">Same food. More of your money stays with us.</p>
                 <div class="mx-auto mt-4 w-24 h-24 rounded-lg bg-o-surface border border-o-line p-1.5">
-                  <canvas id="qr" width="84" height="84" class="w-full h-full"></canvas>
+                  <UdoWeb.OwnerLive.sample_qr n={21} seed={11} fill={0.5} class="w-full h-full" />
                 </div>
                 <div class="font-o-display font-extrabold text-sm mt-3">
                   <UdoWeb.HeaderComponent.logo first_class="text-o-accentink" rest_class="" />
@@ -431,33 +426,6 @@ defmodule UdoWeb.HowItWorksLive do
       </div>
     </div>
 
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".HowPage">
-      export default {
-        mounted() {
-            const root = this.el;
-          const $ = s => root.querySelector(s);
-          const company = root.dataset.company;
-            // fixed example for the "goes wrong" section
-            (() => {
-              const orders = 100, avg = 30, big = orders * avg * 0.30, ours = 0;
-              $('#badExample').innerHTML = `Say you do ${orders} orders a month at $${avg} each. A 30% app takes about <strong>$${big}</strong>. ${company} takes <strong>$${ours}</strong>. Even if one order goes wrong and you cover the full $${avg}, you still save about <strong class="text-o-accentink">$${big - ours - avg}</strong> that month.`;
-            })();
-
-            // sample QR on slip
-            (function qr() {
-              const c = $('#qr'), x = c.getContext('2d'), n = 21, s = c.width / n;
-              x.fillStyle = getComputedStyle(root).getPropertyValue('--ink').trim() || '#15211B';
-              let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-              for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-                const inF = (i < 8 && j < 8) || (i > n-9 && j < 8) || (i < 8 && j > n-9);
-                if (!inF && rnd() > 0.5) x.fillRect(i*s, j*s, s, s);
-              }
-              const f = (cx, cy) => { x.fillRect(cx*s, cy*s, 7*s, 7*s); x.clearRect((cx+1)*s, (cy+1)*s, 5*s, 5*s); x.fillRect((cx+2)*s, (cy+2)*s, 3*s, 3*s); };
-              f(0,0); f(n-7,0); f(0,n-7);
-            })();
-        }
-      }
-    </script>
     """
   end
 end

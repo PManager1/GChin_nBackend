@@ -118,7 +118,8 @@ defmodule UdoWeb.GStoreLive do
           >
             <div class="flex items-center justify-between mb-3">
               <h2 class="text-xl font-bold text-gray-900">{aisle.category}</h2>
-              <div data-controls class="flex gap-2">
+              <%!-- Starts hidden: AisleScroller shows the arrows only when the row can scroll. --%>
+              <div data-controls class="invisible flex gap-2">
                 <button
                   type="button"
                   data-prev

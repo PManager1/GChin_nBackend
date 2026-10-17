@@ -3,7 +3,8 @@ defmodule UdoWeb.OwnerLive do
 
 
   # Founding seats pitch for restaurant owners (copied from testPages/New/bigshift-owner-page.html).
-  # Fee calculator, sample QR and claim form run in the browser (.OwnerPage hook). No made-up
+  # Fee calculator, sample QR and claim form are in the first HTML (so nothing pops in when the
+  # socket connects); the .OwnerPage hook makes the calculator and form work. No made-up
   # counts or restaurants. The claim is saved as a lead (Udo.Leads.claim_restaurant/1, the same as
   # /claimstore). join_waitlist has no form on the page now. After a claim the owner goes to
   # /merchant?claim=TOKEN to log in and finish setup. ?ref=CODE is passed along with the claim.
@@ -14,6 +15,11 @@ defmodule UdoWeb.OwnerLive do
   # Page colors use "o-" prefixed Tailwind names (see app.css) so they don't clash with the site's.
 
   alias Udo.{Geocoding, Leads}
+
+  # Fee calculator defaults (see calc_text/3).
+  @calc_orders_per_day 100
+  @calc_avg 30
+  @calc_rate_pct 30
 
   on_mount {UdoWeb.UserAuth, :mount_current_user}
 
@@ -31,6 +37,7 @@ defmodule UdoWeb.OwnerLive do
        ip: UdoWeb.ContactLive.visitor_ip(socket),
        places_session: Ecto.UUID.generate(),
        place: nil,
+       calc: calc_text(@calc_orders_per_day, @calc_avg, @calc_rate_pct),
        ref: params["ref"] |> to_string() |> String.trim() |> String.upcase() |> String.slice(0, 30)
      ), layout: {UdoWeb.Layouts, :app}}
   end
@@ -121,14 +128,89 @@ defmodule UdoWeb.OwnerLive do
     {:reply, reply, socket}
   end
 
+  # ---- First state of the fee calculator, drawn on the server ----
+  # The .OwnerPage hook starts only after the socket connects. Until then these strings fill the
+  # receipt, so it doesn't pop in. Same inputs (@calc_* at the top), math and text as calc() in the
+  # hook: change both together.
+  @doc false
+  def calc_text(orders_per_day, avg, rate_pct) do
+    rate = rate_pct / 100
+    orders_month = orders_per_day * (365 / 12)
+    sales = orders_month * avg
+    big = sales * rate
+    card = orders_month * (avg * 0.029 + 0.30)
+    lose = max(0, big - card)
+    one_bad = max(1, js_round(orders_month / 100))
+
+    %{
+      orders_in: orders_per_day,
+      avg_in: avg,
+      rate_in: rate_pct,
+      rate: "#{js_round(rate * 100)}%",
+      orders: "#{delimit(js_round(orders_month))} orders × #{usd2(avg)}",
+      sales: usd(sales),
+      big: "−" <> usd(big),
+      fee: "$0",
+      card: "−" <> usd(card),
+      month: usd(lose),
+      year: usd(lose * 12),
+      five: usd(lose * 60),
+      lose?: lose > 0,
+      bad?: orders_month >= 1,
+      one_bad: one_bad,
+      avg: usd2(avg),
+      left: usd(max(0, lose - one_bad * avg))
+    }
+  end
+
+  # JS Math.round (halves go up), and toLocaleString("en-US") with and without cents.
+  defp js_round(x), do: trunc(Float.floor(x + 0.5))
+  defp delimit(n), do: n |> Integer.to_string() |> String.replace(~r/\B(?=(\d{3})+$)/, ",")
+  defp usd(n), do: "$" <> delimit(js_round(n))
+
+  defp usd2(n) do
+    [whole, cents] = (n * 1.0) |> :erlang.float_to_binary(decimals: 2) |> String.split(".")
+    "$#{delimit(String.to_integer(whole))}.#{cents}"
+  end
+
+  # Decorative sample QR (here and on /how). The same seeded pattern the pages used to draw on a
+  # <canvas> after the socket connected, now an SVG in the first HTML.
+  attr :n, :integer, required: true
+  attr :seed, :integer, required: true
+  attr :fill, :float, required: true, doc: "a cell is drawn when its random number is above this"
+  attr :rest, :global
+
+  def sample_qr(assigns) do
+    ~H"""
+    <svg viewBox={"0 0 #{@n} #{@n}"} shape-rendering="crispEdges" class="fill-o-ink" aria-hidden="true" {@rest}>
+      <path d={for i <- qr_cells(@n, @seed, @fill), into: "", do: "M#{div(i, @n)} #{rem(i, @n)}h1v1h-1z"} />
+      <path
+        :for={{x, y} <- [{0, 0}, {@n - 7, 0}, {0, @n - 7}]}
+        fill-rule="evenodd"
+        d={"M#{x} #{y}h7v7h-7zM#{x + 1} #{y + 1}h5v5h-5zM#{x + 2} #{y + 2}h3v3h-3z"}
+      />
+    </svg>
+    """
+  end
+
+  # Filled cells as i * n + j (i = column, j = row), in the order the old canvas code drew them.
+  @doc false
+  def qr_cells(n, seed, fill) do
+    finder? = fn i, j -> (i < 8 and j < 8) or (i > n - 9 and j < 8) or (i < 8 and j > n - 9) end
+
+    {cells, _seed} =
+      for i <- 0..(n - 1), j <- 0..(n - 1), not finder?.(i, j), reduce: {[], seed} do
+        {acc, seed} ->
+          seed = rem(seed * 9301 + 49297, 233_280)
+          if seed / 233_280 > fill, do: {[i * n + j | acc], seed}, else: {acc, seed}
+      end
+
+    Enum.reverse(cells)
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
-    />
     <style>
       #owner-page {
         --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
@@ -261,7 +343,7 @@ defmodule UdoWeb.OwnerLive do
                     inputmode="numeric"
                     min="0"
                     step="1"
-                    value="100"
+                    value={@calc.orders_in}
                   />
                 </div>
                 <div>
@@ -274,7 +356,7 @@ defmodule UdoWeb.OwnerLive do
                       inputmode="decimal"
                       min="0"
                       step="0.5"
-                      value="30"
+                      value={@calc.avg_in}
                     />
                   </div>
                 </div>
@@ -283,7 +365,7 @@ defmodule UdoWeb.OwnerLive do
                     <label for="cRate" class="text-sm font-semibold">What your app charges you</label><span
                       class="font-o-display font-bold text-2xl tnum"
                       id="cRateOut"
-                    >30%</span>
+                    >{@calc.rate}</span>
                   </div>
                   <input
                     id="cRate"
@@ -291,7 +373,7 @@ defmodule UdoWeb.OwnerLive do
                     min="10"
                     max="35"
                     step="1"
-                    value="30"
+                    value={@calc.rate_in}
                     class="w-full mt-3"
                   />
                   <div class="flex justify-between font-o-mono text-[11px] text-o-muted mt-1">
@@ -316,23 +398,23 @@ defmodule UdoWeb.OwnerLive do
 
               </div>
 
-              <!-- Receipt -->
+              <!-- Receipt: first numbers come from the server (calc_text/3), then calc() in the hook updates them -->
               <div class="ticket rounded-b-2xl px-6 sm:px-8 pt-9 pb-7 font-o-mono text-sm min-w-0">
                 <div class="text-center font-semibold tracking-widest">YOUR MONTH</div>
-                <div class="text-center text-o-muted text-xs mt-1 tnum" id="rOrders"></div>
+                <div class="text-center text-o-muted text-xs mt-1 tnum" id="rOrders">{@calc.orders}</div>
                 <div class="perf my-5"></div>
                 <div class="grid gap-2.5 tnum">
                   <div class="flex justify-between gap-3">
-                    <span>Food sales</span><span id="rSales"></span>
+                    <span>Food sales</span><span id="rSales">{@calc.sales}</span>
                   </div>
                   <div class="flex justify-between gap-3 text-o-hot">
-                    <span>Big app takes (<span id="rRate"></span>)</span><span id="rBig"></span>
+                    <span>Big app takes (<span id="rRate">{@calc.rate}</span>)</span><span id="rBig">{@calc.big}</span>
                   </div>
                   <div class="flex justify-between gap-3">
-                    <span>{@company} (your seat)</span><span id="rFee"></span>
+                    <span>{@company} (your seat)</span><span id="rFee">{@calc.fee}</span>
                   </div>
                   <div class="flex justify-between gap-3 text-o-muted">
-                    <span>Card processing (2.9% + 30¢)</span><span id="rCard"></span>
+                    <span>Card processing (2.9% + 30¢)</span><span id="rCard">{@calc.card}</span>
                   </div>
                 </div>
                 <div class="perf my-5"></div>
@@ -344,15 +426,13 @@ defmodule UdoWeb.OwnerLive do
                     <div class="text-xs text-o-muted">Per month</div><div
                       class="font-o-display font-extrabold text-3xl text-o-accentink tnum"
                       id="rMonth"
-                    >
-                    </div>
+                    >{@calc.month}</div>
                   </div>
                   <div>
                     <div class="text-xs text-o-muted">Per year</div><div
                       class="font-o-display font-extrabold text-3xl text-o-accentink tnum"
                       id="rYear"
-                    >
-                    </div>
+                    >{@calc.year}</div>
                   </div>
                 </div>
                 <div class="mt-5 rounded-xl bg-o-tint px-4 py-4">
@@ -360,12 +440,11 @@ defmodule UdoWeb.OwnerLive do
                   <div
                     class="font-o-display font-extrabold text-5xl sm:text-6xl text-o-accentink tnum leading-none mt-1"
                     id="r5"
-                  >
-                  </div>
+                  >{@calc.five}</div>
                 </div>
-                <p class="font-o-body text-sm font-semibold mt-5" id="rWait"></p>
+                <p class="font-o-body text-sm font-semibold mt-5" id="rWait"><%= if @calc.lose? do %>Every month you wait costs you about <span class="text-o-accentink">{@calc.month}</span>. Don't wait.<% end %></p>
                 <div class="perf my-5"></div>
-                <p class="font-o-body text-sm" id="rBad"></p>
+                <p class="font-o-body text-sm" id="rBad"><%= if @calc.bad? do %>Even if <strong>1 in 100</strong> orders goes wrong and you pay for it ({@calc.one_bad} × {@calc.avg}), you still keep <strong class="text-o-accentink">{@calc.left}</strong> more a month.<% end %></p>
               </div>
             </div>
             <p class="text-xs text-o-muted mt-4 max-w-2xl">
@@ -483,7 +562,7 @@ defmodule UdoWeb.OwnerLive do
               <div class="font-o-mono text-[11px] uppercase tracking-[0.2em] opacity-70">Drivers · read this</div>
               <div class="font-o-display font-extrabold text-2xl leading-tight mt-2">Earn more on our orders.</div>
               <div class="mx-auto mt-5 w-36 h-36 rounded-xl bg-o-surface p-2" aria-label="Sample QR code">
-                <canvas id="qr" width="132" height="132" class="w-full h-full"></canvas>
+                <.sample_qr n={25} seed={7} fill={0.52} class="w-full h-full" />
               </div>
               <div class="mt-4 text-sm">Scan to drive with {@company}. Referred by <strong>your restaurant</strong>.</div>
               <div class="font-o-mono text-[11px] opacity-70 mt-1">Keep 100% of the delivery fee and tips</div>
@@ -516,7 +595,25 @@ defmodule UdoWeb.OwnerLive do
               <div class="bg-o-tint px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span class="font-semibold">Claim your founding seat</span>
               </div>
-              <div class="p-5 sm:p-6" id="flow"></div>
+              <%!-- In the first HTML so the box isn't empty until the socket connects; the hook wires it up. --%>
+              <div class="p-5 sm:p-6" id="flow">
+                <h2 class="font-o-display font-bold text-2xl">Claim a founding seat</h2>
+                <p class="text-o-muted text-sm mt-1">Takes 30 seconds. Jay usually calls within minutes and confirms your seat and rate on the call.</p>
+                <form id="f0" class="mt-5 grid gap-3">
+                  <div><label for="cName" class="text-sm font-semibold">Your name</label>
+                    <input id="cName" required maxlength="60" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" placeholder="First and last name" /></div>
+                  <div><label for="cRest" class="text-sm font-semibold">Restaurant name</label>
+                    <input id="cRest" required maxlength="60" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" placeholder="Your restaurant" /></div>
+                  <div><label for="cPhone" class="text-sm font-semibold">Mobile number <span class="font-normal text-o-muted">(we will call you)</span></label>
+                    <input id="cPhone" type="tel" required data-phone autocomplete="tel" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" placeholder="202-555-0147" /></div>
+                  <div class="relative"><label for="cStreet" class="text-sm font-semibold">Restaurant street address</label>
+                    <input id="cStreet" required maxlength="120" autocomplete="off" class="mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5" placeholder="Start typing, e.g. 412 H St NE"
+                      role="combobox" aria-autocomplete="list" aria-controls="cSuggest" aria-expanded="false" />
+                    <div id="cSuggest" role="listbox" hidden class="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-o-line bg-o-surface shadow-lg"></div></div>
+                  <p id="cErr" class="text-sm text-o-hot" hidden></p>
+                  <button class="cursor-pointer mt-2 rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</button>
+                </form>
+              </div>
             </div>
           </section>
         </main>
@@ -531,7 +628,6 @@ defmodule UdoWeb.OwnerLive do
           const $ = (s) => root.querySelector(s);
           const company = root.dataset.company;
           const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-          const input = 'mt-1 w-full rounded-lg border border-o-line bg-o-bg px-3 py-2.5';
 
           // ---- Fee calculator (moved from /how): runs in the browser, nothing is saved ----
           const usd = n => '$' + Math.round(n).toLocaleString('en-US');
@@ -584,25 +680,8 @@ defmodule UdoWeb.OwnerLive do
           calc();
 
           // ---- Claim form: saved on the server (Udo.Leads.claim_restaurant/1), then /merchant ----
-          function renderFlow() {
-            const f = $('#flow');
-            f.innerHTML = `
-              <h2 class="font-o-display font-bold text-2xl">Claim a founding seat</h2>
-              <p class="text-o-muted text-sm mt-1">Takes 30 seconds. Jay usually calls within minutes and confirms your seat and rate on the call.</p>
-              <form id="f0" class="mt-5 grid gap-3">
-                <div><label for="cName" class="text-sm font-semibold">Your name</label>
-                  <input id="cName" required maxlength="60" class="${input}" placeholder="First and last name"></div>
-                <div><label for="cRest" class="text-sm font-semibold">Restaurant name</label>
-                  <input id="cRest" required maxlength="60" class="${input}" placeholder="Your restaurant"></div>
-                <div><label for="cPhone" class="text-sm font-semibold">Mobile number <span class="font-normal text-o-muted">(we will call you)</span></label>
-                  <input id="cPhone" type="tel" required data-phone autocomplete="tel" class="${input}" placeholder="202-555-0147"></div>
-                <div class="relative"><label for="cStreet" class="text-sm font-semibold">Restaurant street address</label>
-                  <input id="cStreet" required maxlength="120" autocomplete="off" class="${input}" placeholder="Start typing, e.g. 412 H St NE"
-                    role="combobox" aria-autocomplete="list" aria-controls="cSuggest" aria-expanded="false">
-                  <div id="cSuggest" role="listbox" hidden class="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-o-line bg-o-surface shadow-lg"></div></div>
-                <p id="cErr" class="text-sm text-o-hot" hidden></p>
-                <button class="cursor-pointer mt-2 rounded-full bg-o-accent text-o-accentfg font-semibold py-3">Claim a founding seat</button>
-              </form>`;
+          // The form itself is in the page HTML (so it shows before the socket connects); this wires it up.
+          function wireFlow() {
             addressSuggestions();
             $('#f0').addEventListener('submit', e => {
               e.preventDefault();
@@ -650,23 +729,7 @@ defmodule UdoWeb.OwnerLive do
             root.addEventListener('click', e => { if (!e.target.closest('#cStreet, #cSuggest')) close(); });
           }
 
-          // ---- Decorative sample QR ----
-          function qr() {
-            const c = $('#qr'), x = c.getContext('2d'), n = 25, s = c.width / n;
-            x.clearRect(0, 0, c.width, c.height);
-            const ink = getComputedStyle(root).getPropertyValue('--ink').trim() || '#15211B';
-            let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-            x.fillStyle = ink;
-            const finder = (cx, cy) => { x.fillRect(cx*s, cy*s, 7*s, 7*s); x.clearRect((cx+1)*s, (cy+1)*s, 5*s, 5*s); x.fillRect((cx+2)*s, (cy+2)*s, 3*s, 3*s); };
-            for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-              const inF = (i < 8 && j < 8) || (i > n-9 && j < 8) || (i < 8 && j > n-9);
-              if (!inF && rnd() > 0.52) x.fillRect(i*s, j*s, s, s);
-            }
-            finder(0,0); finder(n-7,0); finder(0,n-7);
-          }
-          qr();
-
-          renderFlow();
+          wireFlow();
         }
       }
     </script>
