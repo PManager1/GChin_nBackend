@@ -220,7 +220,7 @@ defmodule UdoWeb.AdminTodoLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-6xl mx-auto">
       <div class="flex items-center gap-3 mb-1">
         <.link navigate={~p"/a"} class="text-gray-400 hover:text-gray-600 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

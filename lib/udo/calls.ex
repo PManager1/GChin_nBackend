@@ -289,6 +289,39 @@ defmodule Udo.Calls do
     end
   end
 
+  @doc """
+  The Edit modal's comment box: changes the text of the newest comment, keeping who wrote it
+  and when. `expected_at` is the newest comment's "at" when the modal opened; if a newer one
+  came in since, the text is added as a new comment so nobody's comment is overwritten.
+  No comments yet → adds one. Blank or unchanged text changes nothing.
+  """
+  def edit_latest_comment(%Call{} = call, text, expected_at, admin) do
+    locked(call, fn fresh ->
+      cs = Ecto.Changeset.change(fresh)
+
+      case fresh.comments || [] do
+        [%{"at" => ^expected_at} = latest | rest] ->
+          new_text =
+            if blank?(text), do: nil, else: text |> String.trim() |> String.slice(0, @comment_max)
+
+          if new_text in [nil, latest["text"]] do
+            cs
+          else
+            edited =
+              Map.merge(latest, %{
+                "text" => new_text,
+                "edited_at" => DateTime.utc_now() |> DateTime.to_iso8601()
+              })
+
+            Ecto.Changeset.put_change(cs, :comments, [edited | rest])
+          end
+
+        existing ->
+          put_comment(cs, existing, %{"comment" => text}, admin)
+      end
+    end)
+  end
+
   # Reads the row FOR UPDATE, so two saves at once can't drop each other's comments.
   defp locked(%Call{id: id}, build) do
     Repo.transaction(fn ->

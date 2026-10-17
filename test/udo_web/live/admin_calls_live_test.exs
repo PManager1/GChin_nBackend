@@ -58,6 +58,25 @@ defmodule UdoWeb.AdminCallsLiveTest do
     assert has_element?(view, ~s|#call-form input[name="call[restaurant_name]"][value="Pho 99"]|)
   end
 
+  test "the Edit modal loads the latest comment and saves changes to it", %{conn: conn} do
+    call = call!(%{"comment" => "Call back after lunch"})
+    {:ok, view, _html} = live(conn, ~p"/a/calls")
+
+    view |> element(~s|#call-#{call.id} button[data-role="edit"]|) |> render_click()
+
+    assert has_element?(
+             view,
+             ~s|#call-form textarea[name="call[comment]"]|,
+             "Call back after lunch"
+           )
+
+    view
+    |> form("#call-form", %{"call" => %{"comment" => "Call back after 3pm"}})
+    |> render_submit()
+
+    assert Enum.map(Repo.get!(Call, call.id).comments, & &1["text"]) == ["Call back after 3pm"]
+  end
+
   test "status shows only in the modal; priority buttons save on one click", %{conn: conn} do
     call = call!()
     {:ok, view, _html} = live(conn, ~p"/a/calls")

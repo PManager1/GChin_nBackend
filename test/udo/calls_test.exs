@@ -193,6 +193,40 @@ defmodule Udo.CallsTest do
       assert {:error, :blank} = Calls.add_comment(call, "   ", admin)
     end
 
+    test "edit_latest_comment changes the newest comment's text only", %{admin: admin} do
+      call = call!()
+      {:ok, call} = Calls.add_comment(call, "one", admin)
+      {:ok, call} = Calls.add_comment(call, "two", admin)
+      [latest, _] = call.comments
+
+      {:ok, edited} = Calls.edit_latest_comment(call, " two, fixed ", latest["at"], admin)
+      assert Enum.map(edited.comments, & &1["text"]) == ["two, fixed", "one"]
+      [new_latest, _] = edited.comments
+      assert new_latest["at"] == latest["at"]
+      assert new_latest["by"] == latest["by"]
+      assert new_latest["edited_at"]
+
+      # Blank or unchanged text changes nothing.
+      {:ok, same} = Calls.edit_latest_comment(edited, "  ", latest["at"], admin)
+      assert same.comments == edited.comments
+      {:ok, same} = Calls.edit_latest_comment(edited, "two, fixed", latest["at"], admin)
+      assert same.comments == edited.comments
+    end
+
+    test "edit_latest_comment adds when there is no comment or a newer one came in", %{
+      admin: admin
+    } do
+      call = call!()
+      {:ok, call} = Calls.edit_latest_comment(call, "first", nil, admin)
+      assert Enum.map(call.comments, & &1["text"]) == ["first"]
+
+      # The modal opened on "first", then someone logged "newer": nothing is overwritten.
+      [opened] = call.comments
+      {:ok, call} = Calls.add_comment(call, "newer", admin)
+      {:ok, call} = Calls.edit_latest_comment(call, "from modal", opened["at"], admin)
+      assert Enum.map(call.comments, & &1["text"]) == ["from modal", "newer", "first"]
+    end
+
     test "the commenter's name falls back to Admin" do
       assert Calls.admin_name(nil) == "Admin"
       assert Calls.admin_name(Udo.ChatFixtures.user!()) == "Admin"

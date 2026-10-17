@@ -300,7 +300,8 @@ defmodule UdoWeb.AdminCallsLive do
         |> Map.new(fn {k, v} -> {to_string(k), v || ""} end)
         |> Map.merge(%{
           "phone" => Udo.Leads.format_phone(call.phone),
-          "follow_up_local" => ny_local(call.follow_up_at)
+          "follow_up_local" => ny_local(call.follow_up_at),
+          "comment" => latest_comment_field(call, "text") || ""
         })
 
       assign(socket,
@@ -335,9 +336,8 @@ defmodule UdoWeb.AdminCallsLive do
           %Call{id: id} ->
             with {:ok, call} <- Calls.fetch(id),
                  {:ok, call} <- Calls.update(call, attrs) do
-              if String.trim(p["comment"] || "") == "",
-                do: {:ok, call},
-                else: Calls.add_comment(call, p["comment"], admin)
+              latest_at = latest_comment_field(socket.assigns.form, "at")
+              Calls.edit_latest_comment(call, p["comment"], latest_at, admin)
             end
         end
 
@@ -402,6 +402,10 @@ defmodule UdoWeb.AdminCallsLive do
 
   defp form_id(%Call{id: id}), do: id
   defp form_id(_), do: nil
+
+  # A field of the newest comment (comments are newest first), or nil.
+  defp latest_comment_field(%Call{comments: [latest | _]}, key), do: latest[key]
+  defp latest_comment_field(_, _key), do: nil
 
   defp form_attrs(p) do
     p
@@ -1405,7 +1409,11 @@ defmodule UdoWeb.AdminCallsLive do
           required={@params["status"] == "follow_up"}
         />
         <label class="block text-sm font-semibold text-gray-700">
-          {if @form == :new, do: "First comment", else: "Add a comment"}
+          {cond do
+            @form == :new -> "First comment"
+            @form.comments != [] -> "Latest comment"
+            true -> "Add a comment"
+          end}
           <textarea
             name="call[comment]"
             rows="2"
