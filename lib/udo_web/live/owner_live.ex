@@ -303,13 +303,22 @@ defmodule UdoWeb.OwnerLive do
           </section>
 
           <!-- Calculator -->
-          <section id="calc" class="py-14 border-t border-o-line">
-            <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">
-              See how much the big apps take from you.
-            </h2>
-            <p class="mt-3 text-o-muted max-w-xl">
-              Put in your own numbers. Nothing is saved or sent anywhere.
-            </p>
+                    <section id="calc" class="py-14 border-t border-o-line">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div>
+                <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight max-w-2xl">
+                  See how much the big apps take from you.
+                </h2>
+                <p class="mt-3 text-o-muted max-w-xl">
+                  Put in your own numbers. Nothing is saved or sent anywhere.
+                </p>
+              </div>
+           
+              <div class="shrink-0 self-start whitespace-nowrap rounded-full border border-o-line bg-o-tint px-4 py-2 sm:mr-10">
+                <span class="text-[13px] text-o-muted">Make the shift</span>
+                <span class="font-o-display font-semibold text-[15px] text-o-accentink ml-1.5">BigShiftCo.com</span>
+              </div>
+            </div>
 
             <div class="mt-8 grid lg:grid-cols-[1fr_1.1fr] gap-8 items-start">
               <!-- Inputs -->
@@ -447,8 +456,9 @@ defmodule UdoWeb.OwnerLive do
                 <p class="font-o-body text-sm" id="rBad"><%= if @calc.bad? do %>Even if <strong>1 in 100</strong> orders goes wrong and you pay for it ({@calc.one_bad} × {@calc.avg}), you still keep <strong class="text-o-accentink">{@calc.left}</strong> more a month.<% end %></p>
               </div>
             </div>
-            <p class="text-xs text-o-muted mt-4 max-w-2xl">
-              Estimate only. Big app rates depend on your plan, and some plans include card processing in their fee. A month here is 365 ÷ 12 days.
+          
+          <p class="text-xs text-o-muted mt-4 max-w-2xl">
+              Estimates only, based on the numbers you enter. Actual fees and savings vary by plan, location, and order volume, and are not guaranteed. Big app rates depend on your plan, and some plans include card processing in their fee. A month here is 365 ÷ 12 days.
             </p>
           </section>
 
