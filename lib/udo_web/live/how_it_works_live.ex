@@ -212,7 +212,7 @@ defmodule UdoWeb.HowItWorksLive do
                 <div>
                   <h3 class="font-semibold text-lg">Late or damaged on the way</h3>
                   <p class="text-o-muted mt-1">
-                    Same as any remake. If an order goes wrong on the way and the customer is refunded, the cost of the food comes out of your payout. That's the trade for 0% instead of 30%. To keep it rare, choose your drivers by rating and block anyone who keeps causing problems.
+                    Same as any remake. If an order goes wrong on the way and the customer is refunded, the cost of the food comes out of your payout. That's the trade for 0% instead of 30%. We charge the customer a flat $1 per order, and after costs we keep about 10 cents of it. That's how we keep your commission at zero, and why we can't cover refunds. To keep it rare, choose your drivers by rating and block anyone who keeps causing problems.
                   </p>
                 </div>
                 <div class="rounded-2xl bg-o-tint p-5">
