@@ -205,20 +205,23 @@ defmodule UdoWeb.HowItWorksLive do
               </h2>
             </div>
             <div class="grid gap-6">
-              <div>
-                <h3 class="font-semibold text-lg">Wrong or cold food from your kitchen</h3><p class="text-o-muted mt-1">
-                  You cover it. That's how we keep you at 0% instead of 30%.
-                </p>
-              </div>
-              <div>
-                <h3 class="font-semibold text-lg">Late or damaged on the way</h3><p class="text-o-muted mt-1">
-                  Coming soon. Ask Jay.
-                </p>
-              </div>
-              <div class="rounded-2xl bg-o-tint p-5">
-                <h3 class="font-semibold">Why it's still worth it</h3>
-                <p class="mt-1 text-[15px]" id="badExample">Say you do 100 orders a month at $30 each. A 30% app takes about <strong>$900</strong>. {@company} takes <strong>$0</strong>. Even if one order goes wrong and you cover the full $30, you still save about <strong class="text-o-accentink">$870</strong> that month.</p>
-              </div>
+              
+              
+             
+
+                <div>
+                  <h3 class="font-semibold text-lg">Late or damaged on the way</h3>
+                  <p class="text-o-muted mt-1">
+                    Same as any remake. If an order goes wrong on the way and the customer is refunded, the cost of the food comes out of your payout. That's the trade for 0% instead of 30%. To keep it rare, choose your drivers by rating and block anyone who keeps causing problems.
+                  </p>
+                </div>
+                <div class="rounded-2xl bg-o-tint p-5">
+                  <h3 class="font-semibold">Even with mistakes, you come out way ahead</h3>
+                  <p class="mt-1 text-[15px]" id="badExample">
+                    A bad order costs you about $30. A 30% app costs you far more, every single month. Say you do 20 orders a day at $30. The big apps take about <strong>$5,475</strong> a month. {@company} takes <strong>$0</strong> commission, and you pay about <strong>$712</strong> in card processing. Even if 1 in 20 orders goes wrong and you cover every one (about $912), you still keep around <strong class="text-o-accentink">$3,850 more every month</strong>. That's over <strong class="text-o-accentink">$46,000 a year</strong>.
+                  </p>
+                </div>
+
             </div>
           </section>
 
