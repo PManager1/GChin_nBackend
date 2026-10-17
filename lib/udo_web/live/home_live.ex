@@ -551,7 +551,7 @@ defmodule UdoWeb.HomeLive do
         <section id="rally" class="bg-o-night text-o-nightfg px-4 sm:px-6">
           <div class="max-w-7xl mx-auto py-24 lg:py-40 grid lg:grid-cols-[1.3fr_1fr] gap-14 items-end">
             <div>
-              <p class="eyebrow text-o-nightaccent">Wanted: {@ten_restaurants || "five"} owner per  restaurants</p>
+              <p class="eyebrow text-o-nightaccent">Wanted: {@ten_restaurants || "five"} owner per block</p>
               <h2 class="font-o-display font-bold text-[44px] sm:text-[72px] lg:text-[88px] leading-[1] tracking-[-0.03em] mt-8">Are you the owner everyone on the block calls?</h2>
             </div>
             <div>
