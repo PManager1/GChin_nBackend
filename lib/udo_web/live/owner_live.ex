@@ -420,7 +420,7 @@ defmodule UdoWeb.OwnerLive do
                     <span>Big app takes (<span id="rRate">{@calc.rate}</span>)</span><span id="rBig">{@calc.big}</span>
                   </div>
                   <div class="flex justify-between gap-3">
-                    <span>{@company} (your seat)</span><span id="rFee">{@calc.fee}</span>
+                    <span>{@company} commission</span><span id="rFee">{@calc.fee}</span>
                   </div>
                   <div class="flex justify-between gap-3 text-o-muted">
                     <span>Card processing (2.9% + 30¢)</span><span id="rCard">{@calc.card}</span>
@@ -560,11 +560,11 @@ defmodule UdoWeb.OwnerLive do
             <div class="min-w-0">
               <p class="font-o-mono text-xs uppercase tracking-[0.18em] text-o-accentink mb-3">Refer drivers</p>
               <h2 class="font-o-display font-bold text-3xl sm:text-4xl tracking-tight">The drivers already stand at your counter. Refer five.</h2>
-              <p class="mt-4 text-o-muted max-w-lg">We send you a counter card with your own QR code. When a DoorDash or Uber Eats driver is waiting on an order, point to it. Drivers you refer get first pick of your orders, so your food goes out with people who know your kitchen.</p>
+              <p class="mt-4 text-o-muted max-w-lg">You download a counter card with your own QR code. When a DoorDash or Uber Eats driver is waiting on an order, point to it. Drivers you refer get first pick of your orders, so your food goes out with people who know your kitchen.</p>
               <ul class="mt-5 flex flex-col gap-2 text-sm">
-                <li class="flex gap-3"><span class="font-o-mono text-o-accentink">→</span>5 active drivers lock your seat and keep you first pick</li>
-                <li class="flex gap-3"><span class="font-o-mono text-o-accentink">→</span>Drivers keep 100% of the delivery fee</li>
-                <li class="flex gap-3"><span class="font-o-mono text-o-accentink">→</span>Drivers keep 100% of every tip</li>
+                <li class="flex gap-3"><span class="font-o-mono text-o-accentink">→</span> 5 active drivers should be a good number to get started. </li>
+                <li class="flex gap-3"><span class="font-o-mono text-o-accentink">→</span>Drivers keep 100% of the delivery fee & tips</li>
+                
               </ul>
             </div>
             <!-- Counter card preview -->
@@ -603,7 +603,7 @@ defmodule UdoWeb.OwnerLive do
           <section id="claim" class="py-14 border-t border-o-line">
             <div class="max-w-2xl mx-auto rounded-2xl bg-o-surface border border-o-line overflow-hidden">
               <div class="bg-o-tint px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span class="font-semibold">Claim your founding seat</span>
+                <span class="font-semibold">Join {@company}</span>
               </div>
               <%!-- In the first HTML so the box isn't empty until the socket connects; the hook wires it up. --%>
               <div class="p-5 sm:p-6" id="flow">
