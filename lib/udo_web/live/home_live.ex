@@ -122,23 +122,23 @@ defmodule UdoWeb.HomeLive do
 
     <div id="home-page">
       <!-- HERO -->
-      <header class="bg-o-night text-o-nightfg px-4 sm:px-6">
+            <header class="bg-o-tint text-o-ink px-4 sm:px-6">
 
         <section id="top" class="max-w-7xl mx-auto pt-16 sm:pt-28 pb-20 sm:pb-28">
           <h1 class="font-o-display font-bold text-[44px] sm:text-[76px] lg:text-[80px] leading-[0.98] tracking-[-0.03em] max-w-[1100px]">
-            0% commission. $1 flat. <span class="text-o-nightaccent"><br/> No billionaires in the middle.</span>
+            0% commission. $1 flat. <span class="text-o-accentink"><br/> No billionaires in the middle.</span>
           </h1>
-          <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-nightmuted max-w-[620px]">
-            {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-nightfg">0% commission</span>. Customers pay real menu prices (no markups) plus a <span class="text-o-nightfg">flat $1</span> service fee,  and drivers  keep <span class="text-o-nightfg">every dollar</span> of the delivery fee and tip.
+          <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-muted max-w-[620px]">
+            {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-ink">0% commission</span>. Customers pay real menu prices (no markups) plus a <span class="text-o-ink">flat $1</span> service fee,  and drivers  keep <span class="text-o-ink">every dollar</span> of the delivery fee and tip.
           </p>
           <div class="mt-16 sm:mt-24 flex flex-col sm:flex-row sm:items-end gap-10 sm:gap-16">
-            <a href={~p"/owner"} class="cursor-pointer arrow-link group border-t-2 border-o-nightfg pt-4 w-[260px] sm:w-[320px] flex items-center justify-between">
+            <a href={~p"/owner"} class="cursor-pointer arrow-link group border-t-2 border-o-ink pt-4 w-[260px] sm:w-[320px] flex items-center justify-between">
               <span class="text-2xl sm:text-[30px] font-light">I own a restaurant</span>
               <svg class="arr w-5 h-5" viewBox="0 0 17 14" fill="currentColor"><path d="m16 7 .354-.354.353.354-.353.354zM1 7.5a.5.5 0 0 1 0-1zM10.354.646l6 6-.708.708-6-6zm6 6.708-6 6-.708-.708 6-6zM16 7.5H1v-1h15z"/></svg>
             </a>
             <div class="flex gap-10 text-lg">
-              <a href="#why-drivers" class="cursor-pointer arrow-link border-t border-o-nightline pt-3 w-[150px] flex items-center justify-between text-o-nightmuted hover:text-o-nightfg">I drive <span class="arr">→</span></a>
-              <a href="#why-customers" class="cursor-pointer arrow-link border-t border-o-nightline pt-3 w-[150px] flex items-center justify-between text-o-nightmuted hover:text-o-nightfg">I order food <span class="arr">→</span></a>
+              <a href="#why-drivers" class="cursor-pointer arrow-link border-t border-o-line pt-3 w-[150px] flex items-center justify-between text-o-muted hover:text-o-ink">I drive <span class="arr">→</span></a>
+              <a href="#why-customers" class="cursor-pointer arrow-link border-t border-o-line pt-3 w-[150px] flex items-center justify-between text-o-muted hover:text-o-ink">I order food <span class="arr">→</span></a>
             </div>
           </div>
         </section>
