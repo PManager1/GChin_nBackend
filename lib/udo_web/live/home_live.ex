@@ -367,9 +367,7 @@ defmodule UdoWeb.HomeLive do
               <p class="eyebrow text-o-accentink">For customers</p>
               <h3 class="font-o-display font-bold text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.02em] mt-5">Watch it come to your door.</h3>
               <p class="text-lg leading-[1.8] text-o-muted mt-6 max-w-md">Live tracking from the kitchen to your street. You see your driver, your time, and exactly where your money goes.</p>
-              <div class="mt-8 flex flex-wrap gap-3">
-                    <a href="YOUR_IOS_CUSTOMER_LINK" class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-6 py-3 font-semibold">Get the app</a>
-                  </div>
+              
             </div>
           </div>
        </section>
@@ -426,17 +424,14 @@ defmodule UdoWeb.HomeLive do
                   <p class="text-lg leading-[1.8] text-o-muted mt-3">Your receipt shows every dollar: the food at the restaurant's price, our $1, and the delivery fee and tip, which go 100% to your driver. Nothing hidden.</p>
                 </div>
                 <div>
-                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">No markups means more left for the tip.</p>
-                  <p class="text-lg leading-[1.8] text-o-muted mt-3">When the menu isn't marked up, you have more left over to tip the person who brought your food.</p>
+                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">The menu price is the price.</p>
+                  <p class="text-lg leading-[1.8] text-o-muted mt-3"> No markups, no percentage fees. You pay what the restaurant charges, our $1, and the delivery fee. Nothing else.</p>
                 </div>
                 <div>
                   <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Have you noticed the big apps never compete on price?</p>
                   <p class="text-lg leading-[1.8] text-o-muted mt-3">When two companies control most of food delivery, they don't have to. Drones are coming, and they'll make delivery cheaper for them. Do you think they'll charge you less? Without one more real competitor, they never will. That's us. We need your support.</p>
                 </div>
-                <div>
-                  <p class="font-o-display font-bold text-2xl sm:text-3xl leading-snug">Keep your money in your neighborhood, not in Silicon Valley.</p>
-                  <p class="text-lg leading-[1.8] text-o-muted mt-3">Their greed has no bottom. We don't need billions. A $1 an order is enough.</p>
-                </div>
+                
 
 
                 <div id="request">

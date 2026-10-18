@@ -24,3 +24,13 @@ mix deps.get --only prod && MIX_ENV=prod mix compile && MIX_ENV=prod mix assets.
 
 
 
+put the driver link in the 
+search this ( You see your driver, your time, and exactly where your money goes.</p> )
+
+ & put below it. 
+
+        <div class="mt-8 flex flex-wrap gap-3">
+  <a href="YOUR_IOS_CUSTOMER_LINK" class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-6 py-3 font-semibold">Get the app</a>
+</div>
+
+
