@@ -34,7 +34,7 @@ defmodule Udo.Payments.LogAdapter do
   end
 
   @impl true
-  def refund(id, amount, _key) do
+  def refund(id, amount, _key, _metadata) do
     log(:refund, id: id, amount: amount)
     {:ok, %{"id" => "re_log", "amount" => amount}}
   end
@@ -86,9 +86,49 @@ defmodule Udo.Payments.LogAdapter do
   @impl true
   def list_refunds(_intent_id), do: {:ok, []}
 
+  # Payouts: no worker accounts. Tests that care set expectations on `Udo.PaymentsMock`.
+  @impl true
+  def create_account(_metadata, _key) do
+    log(:create_account, [])
+    {:ok, %{id: "acct_log_" <> Integer.to_string(System.unique_integer([:positive]))}}
+  end
+
+  @impl true
+  def retrieve_account(id), do: {:ok, %{id: id, payouts_enabled: false, details_submitted: false, disabled_reason: nil}}
+
+  @impl true
+  def create_account_link(id, _refresh_url, _return_url), do: {:ok, %{url: "https://connect.stripe.com/setup/log/" <> id}}
+
+  @impl true
+  def create_login_link(id), do: {:ok, %{url: "https://connect.stripe.com/express/log/" <> id}}
+
+  @impl true
+  def create_transfer(%{amount_cents: amount} = transfer, _key) do
+    log(:create_transfer, amount: amount, group: transfer[:transfer_group])
+    {:ok, %{id: "tr_log_" <> Integer.to_string(System.unique_integer([:positive])), amount: amount}}
+  end
+
+  @impl true
+  def list_transfers(_group), do: {:ok, []}
+
+  @impl true
+  def reverse_transfer(id, amount, _key, _metadata) do
+    log(:reverse_transfer, id: id, amount: amount)
+    {:ok, %{id: "trr_log_" <> Integer.to_string(System.unique_integer([:positive])), amount: amount}}
+  end
+
+  @impl true
+  def list_reversals(_id), do: {:ok, []}
+
+  @impl true
+  def account_balance(_id), do: {:ok, %{available_cents: 0, pending_cents: 0}}
+
+  @impl true
+  def list_payouts(_id, _limit), do: {:ok, []}
+
   defp intent(id, status, amount, metadata, secret) do
     %{id: id, status: status, amount: amount, amount_received: 0, metadata: metadata, client_secret: secret,
-      created: System.os_time(:second)}
+      created: System.os_time(:second), latest_charge: nil}
   end
 
   defp log(call, details), do: Logger.debug("[payments:log] #{call} #{inspect(details)}")

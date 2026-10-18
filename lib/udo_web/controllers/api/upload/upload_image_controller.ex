@@ -16,13 +16,35 @@ defmodule UdoWeb.UploadImageController do
 
   # POST /api/v1/upload/image   form: image, folder (optional)
   # Uploads only; nothing is saved to the database. Signed-in users only (router :api_auth).
+  # Delivery photos (folder "Deliveries") go to the private bucket when it's set: the URL that
+  # comes back is a 10-minute signed link (the app can show it), and /deliver takes it as is.
   def create(conn, params) do
-    case UploadImage.upload(params["image"], params["folder"],
-           allowed_types: @image_types,
-           max_bytes: @max_bytes
-         ) do
+    opts = [allowed_types: @image_types, max_bytes: @max_bytes]
+
+    result =
+      if UploadImage.clean_folder(params["folder"]) == "Deliveries",
+        do: UploadImage.upload_delivery_photo(params["image"], opts),
+        else: UploadImage.upload(params["image"], params["folder"], opts)
+
+    case result do
       {:ok, url} -> json(conn, %{url: url})
       {:error, reason} -> upload_error(conn, reason)
+    end
+  end
+
+  # GET /api/v1/delivery_photos/*key?t=  (public route: the signed token is the permission)
+  def delivery_photo(conn, %{"key" => parts} = params) do
+    key = Enum.join(List.wrap(parts), "/")
+
+    case UploadImage.fetch_delivery_photo(key, params["t"] || "") do
+      {:ok, bytes} ->
+        conn
+        |> put_resp_content_type(MIME.from_path(key), nil)
+        |> put_resp_header("cache-control", "private, max-age=600")
+        |> send_resp(200, bytes)
+
+      _ ->
+        send_resp(conn, :not_found, "This photo link expired. Open the order again.")
     end
   end
 

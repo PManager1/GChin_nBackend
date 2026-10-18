@@ -92,9 +92,10 @@ defmodule UdoWeb.Api.OrderJSON do
       estimated_total: order.estimated_total,
       can_cancel: Udo.Picking.can_cancel?(order),
       cancel_route: Udo.Picking.cancel_route(order),
+      cancel_blocked_reason: Udo.Picking.cancel_blocked_reason(order),
       shopper_state: Udo.Picking.shopper_state(order),
       # Proof of delivery (the no-photo reason is admin only)
-      delivery_photo_url: order.delivery_photo_url,
+      delivery_photo_url: Udo.Upload.UploadImage.signed_photo_url(order.delivery_photo_url),
       delivery_proof_note: order.delivery_proof_note
     }
   end

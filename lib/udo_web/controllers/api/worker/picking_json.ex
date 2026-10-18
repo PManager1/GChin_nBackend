@@ -48,9 +48,11 @@ defmodule UdoWeb.Api.PickingJSON do
       shopper: order.shopper_id && person(order.shopper_id),
       can_cancel: Picking.can_cancel?(order),
       cancel_route: Picking.cancel_route(order),
+      # Why there's no Cancel button ("restaurant_started" shows its own message); new field.
+      cancel_blocked_reason: Picking.cancel_blocked_reason(order),
       chat: chat(order, order.user_id),
       # Proof of delivery (the no-photo reason is admin only, never sent to apps)
-      delivery_photo_url: order.delivery_photo_url,
+      delivery_photo_url: Udo.Upload.UploadImage.signed_photo_url(order.delivery_photo_url),
       delivery_proof_note: order.delivery_proof_note
     }
   end
@@ -65,8 +67,11 @@ defmodule UdoWeb.Api.PickingJSON do
       delivery_notes: order.delivery_notes,
       replacements_enabled: Picking.replacements_enabled?(),
       chat: chat(order, order.shopper_id),
-      delivery_photo_url: order.delivery_photo_url,
-      delivery_proof_note: order.delivery_proof_note
+      delivery_photo_url: Udo.Upload.UploadImage.signed_photo_url(order.delivery_photo_url),
+      delivery_proof_note: order.delivery_proof_note,
+      # The pay for this job once it's finished (Udo.Payments.Payouts), and what the worker sees.
+      worker_pay_cents: order.worker_pay_cents,
+      payout_label: Udo.Payments.Payouts.status_label(order.payout_status)
     }
   end
 

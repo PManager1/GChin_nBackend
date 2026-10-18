@@ -5,14 +5,18 @@ defmodule UdoWeb.AdminOrdersLive do
 
   # /a/orders — copy of the SUS-this page (SUS-this/src/routes/admin/orders/+page.svelte).
   # Only calls existing code: Udo.Admin.AdminOrders, Udo.Picking.admin_set_status/4, Udo.Personalize.
+  # Worker pay: only Udo.Payments.Payouts (all Stripe logic stays there). No Stripe call on page load.
 
   alias Udo.Admin.AdminOrders
   alias Udo.Orders.Status
+  alias Udo.Payments.Payouts
   import UdoWeb.OrderLive, only: [to_money: 1]
 
   on_mount {UdoWeb.AdminLive, :require_admin}
 
   # Same list and labels as the Svelte page.
+  @money_actions ~w(approve retry pay_now resolve top_up take_back refund)
+
   @statuses [
     {"pending", "Pending"},
     {"placed", "Placed"},
@@ -35,6 +39,13 @@ defmodule UdoWeb.AdminOrdersLive do
        page_title: "Orders · Admin",
        status_filter: "",
        type_filter: "",
+       payout_filter: "",
+       # "Auto-pay workers" (company-wide, Udo.SiteVariables): OFF = every payout waits for Approve.
+       autopay: Udo.SiteVariables.payout_settings().autopay,
+       # The money confirm box (approve, refund, top-up, ...) while open: %{action, order, token, ...}.
+       money_box: nil,
+       # The expanded order's money history (Udo.MoneyEvent rows).
+       history: [],
        expanded_id: nil,
        pending_change: nil,
        saving_id: nil,
@@ -55,23 +66,39 @@ defmodule UdoWeb.AdminOrdersLive do
   @impl true
   def handle_info(:tick, socket), do: {:noreply, assign(socket, now: DateTime.utc_now())}
 
-  # Driver pay is the same number the driver sees on the offer (pay + tip).
+  # Driver pay: once the order finished, the frozen pay that is actually paid (never changes);
+  # before that, the same number the driver sees on the offer (pay + tip).
   defp load_orders(socket) do
-    rows = Enum.map(AdminOrders.list_orders(), &Map.put(&1, :driver_pay, Udo.Orders.offer_pay(&1.order).total))
-    assign(socket, orders: rows)
+    rows = Enum.map(AdminOrders.list_orders(), &Map.put(&1, :driver_pay, driver_pay(&1.order)))
+
+    socket
+    |> assign(orders: rows, payout_counts: Payouts.open_counts())
+    |> load_history()
   end
+
+  defp driver_pay(%{worker_pay_cents: cents}) when is_integer(cents), do: Udo.Payments.cents_to_money(cents)
+  defp driver_pay(order), do: Udo.Orders.offer_pay(order).total
+
+  defp load_history(%{assigns: %{expanded_id: nil}} = socket), do: assign(socket, history: [])
+  defp load_history(socket), do: assign(socket, history: Payouts.history(socket.assigns.expanded_id))
 
   @impl true
   def handle_event("refresh", _params, socket), do: {:noreply, load_orders(socket)}
 
   def handle_event("filter", params, socket) do
     {:noreply,
-     assign(socket, status_filter: params["status"] || "", type_filter: params["type"] || "")}
+     assign(socket, status_filter: params["status"] || "", type_filter: params["type"] || "",
+       payout_filter: params["payout"] || "")}
   end
+
+  def handle_event("payout_filter", %{"status" => status}, socket),
+    do: {:noreply, assign(socket, payout_filter: status)}
 
   def handle_event("toggle", %{"id" => id}, socket) do
     {:noreply,
-     assign(socket, expanded_id: if(socket.assigns.expanded_id == id, do: nil, else: id))}
+     socket
+     |> assign(expanded_id: if(socket.assigns.expanded_id == id, do: nil, else: id))
+     |> load_history()}
   end
 
   def handle_event("delete", %{"id" => id}, socket) do
@@ -94,7 +121,7 @@ defmodule UdoWeb.AdminOrdersLive do
         {:noreply, socket}
 
       to in ["cancelled", "completed"] ->
-        {:noreply, assign(socket, pending_change: %{row: row, to: to, reason: ""})}
+        {:noreply, assign(socket, pending_change: %{row: row, to: to, reason: "", autopay: Udo.SiteVariables.payout_settings().autopay})}
 
       true ->
         {:noreply, save_status(socket, id, to, nil)}
@@ -210,6 +237,57 @@ defmodule UdoWeb.AdminOrdersLive do
     end
   end
 
+  # Worker pay. Each button checks the admin role again here, and every money action opens the
+  # confirm box first (amount + reason). The box's one-time token makes a second click do nothing.
+
+  def handle_event("toggle_autopay", _params, socket) do
+    admin_only(socket, fn admin ->
+      on? = !socket.assigns.autopay
+      :ok = Payouts.set_autopay(on?, admin)
+      Logger.info("[admin] auto-pay workers #{if on?, do: "ON", else: "OFF"} by admin #{admin.id}")
+
+      socket
+      |> assign(autopay: on?)
+      |> put_flash(:info, if(on?, do: "Auto-pay is ON for new jobs. Orders already on hold still need Approve.",
+                            else: "Auto-pay is OFF. New jobs' pay waits for Approve."))
+    end)
+  end
+
+  # Opens the box. Take back / top up / refund ask Stripe once here (never on page load) for
+  # the most that can be sent.
+  def handle_event("money_ask", %{"action" => action, "id" => id}, socket) when action in @money_actions do
+    admin_only(socket, fn _admin ->
+      case Enum.find(socket.assigns.orders, &(&1.order.id == id)) do
+        nil -> socket
+        row -> open_money_box(socket, action, row)
+      end
+    end)
+  end
+
+  def handle_event("money_cancel", _params, socket), do: {:noreply, assign(socket, money_box: nil)}
+
+  def handle_event("money_confirm", params, socket) do
+    admin_only(socket, fn admin ->
+      case socket.assigns.money_box do
+        nil -> socket
+        box -> socket |> assign(money_box: nil) |> money_result(box, run_money(box, params, admin))
+      end
+    end)
+  end
+
+  def handle_event("check_stripe", %{"id" => event_id}, socket) do
+    admin_only(socket, fn admin ->
+      Logger.info("[admin] check Stripe for money event #{event_id} by admin #{admin.id}")
+
+      case Payouts.check_stripe(event_id) do
+        {:ok, "ok"} -> put_flash(socket, :info, "Found it in Stripe: it went through.")
+        {:ok, "not_sent"} -> put_flash(socket, :info, "Not in Stripe: it was never sent. You can try again.")
+        {:error, :too_soon} -> put_flash(socket, :error, "Still too new to tell. Check again in a few minutes.")
+        {:error, reason} -> put_flash(socket, :error, "Couldn't check Stripe (#{reason_text(reason)}).")
+      end
+    end)
+  end
+
   def handle_event("toggle_send_text", _params, socket) do
     value = !socket.assigns.send_text_msg
 
@@ -221,6 +299,87 @@ defmodule UdoWeb.AdminOrdersLive do
         {:noreply, put_flash(socket, :error, "Failed to save the send text msg setting.")}
     end
   end
+
+  defp open_money_box(socket, action, row) do
+    o = row.order
+    box = %{action: action, order: o, worker: worker_name(row), token: Ecto.UUID.generate(), max_cents: nil, note: nil}
+
+    limit =
+      case action do
+        "take_back" -> Payouts.worker_balance(o.shopper_id)
+        "top_up" -> Payouts.platform_balance()
+        "refund" -> Payouts.refundable_cents(o)
+        _ -> nil
+      end
+
+    case limit do
+      nil -> assign(socket, money_box: box)
+      {:ok, cents} -> assign(socket, money_box: %{box | max_cents: cents, note: limit_note(action, cents)})
+      {:error, reason} -> put_flash(socket, :error, "Couldn't ask Stripe (#{reason_text(reason)}). Nothing was sent.")
+    end
+  end
+
+  defp limit_note("take_back", cents), do: "Worker has $#{Udo.Payments.cents_to_money(cents)} in Stripe."
+  defp limit_note("top_up", cents), do: "U-DO's Stripe balance: $#{Udo.Payments.cents_to_money(cents)} available."
+  defp limit_note("refund", cents), do: "Left to refund: $#{Udo.Payments.cents_to_money(cents)}."
+
+  defp run_money(%{action: action, order: o, token: token}, params, admin) do
+    reason = params["reason"] || ""
+
+    with {:ok, cents} <- money_cents(action, params["amount"]) do
+      case action do
+        "approve" -> Payouts.approve(o.id, admin, reason, token)
+        "retry" -> Payouts.retry_now(o.id, admin, reason, token)
+        "pay_now" -> Payouts.pay_now(o.id, admin, reason, token)
+        "resolve" -> Payouts.resolve(o.id, admin, reason, token)
+        "top_up" -> Payouts.top_up(o.id, cents, admin, reason, token)
+        "take_back" -> Payouts.take_back(o.id, cents, admin, reason, token)
+        "refund" -> Payouts.refund_customer(o.id, cents, admin, reason, token)
+      end
+    end
+  end
+
+  defp money_cents(action, raw) when action in ["top_up", "take_back", "refund"] do
+    case raw |> to_string() |> String.trim() |> String.replace("$", "") |> Decimal.parse() do
+      {d, ""} -> if Decimal.gt?(d, 0), do: {:ok, Udo.Payments.cents(d)}, else: {:error, :bad_amount}
+      _ -> {:error, :bad_amount}
+    end
+  end
+
+  defp money_cents(_action, _raw), do: {:ok, nil}
+
+  defp money_result(socket, box, {:ok, _}), do: put_flash(socket, :info, money_done(box.action))
+  defp money_result(socket, _box, {:error, reason}), do: put_flash(socket, :error, money_error(reason))
+
+  defp money_done("approve"), do: "Approved. The worker is being paid."
+  defp money_done("retry"), do: "Retried. See the payout state."
+  defp money_done("pay_now"), do: "Sent to Stripe. See the payout state."
+  defp money_done("resolve"), do: "Marked resolved."
+  defp money_done("top_up"), do: "Top-up sent to the worker."
+  defp money_done("take_back"), do: "Taken back from the worker."
+  defp money_done("refund"), do: "Refund sent. The customer gets it in 5–10 days."
+
+  defp money_error({:low_balance, cents}), do: "U-DO's Stripe balance is only $#{Udo.Payments.cents_to_money(cents)}. Add money in Stripe first. Nothing was sent."
+
+  defp money_error({:low_worker_balance, cents}),
+    do: "Worker has $#{Udo.Payments.cents_to_money(cents)} in Stripe. You can take back at most that. The rest was already sent to their bank."
+
+  defp money_error({:take_back_failed, _code}), do: "Take-back failed: the worker's Stripe balance is too low. Nothing was taken."
+  defp money_error({:over_charge, cents}), do: "You can refund at most $#{Udo.Payments.cents_to_money(cents)}."
+  defp money_error(:duplicate), do: "Already done (this box was used). Nothing more was sent."
+  defp money_error(:reason_required), do: "Type a reason first."
+  defp money_error(:bad_amount), do: "Type an amount above $0."
+  defp money_error({:not_in, status}), do: "The payout is #{payout_label(status) || "not set"} now. Nothing was done."
+  defp money_error(reason), do: "Couldn't do it (#{reason_text(reason)}). Nothing was sent."
+
+  defp reason_text(:no_account), do: "the worker hasn't set up payouts"
+  defp reason_text(:not_paid), do: "the worker wasn't paid yet"
+  defp reason_text(:not_charged), do: "the card wasn't charged"
+  defp reason_text(:not_found), do: "not found"
+  defp reason_text(:already_checked), do: "already checked"
+  defp reason_text({:network, _}), do: "Stripe didn't answer"
+  defp reason_text({:stripe, code, _}), do: "Stripe: #{code}"
+  defp reason_text(reason), do: inspect(reason)
 
   defp admin_only(socket, fun) do
     admin = socket.assigns[:current_user]
@@ -248,7 +407,8 @@ defmodule UdoWeb.AdminOrdersLive do
         update(socket, :orders, fn rows ->
           Enum.map(rows, fn
             %{order: %{id: ^id} = o} = row ->
-              %{row | order: %{o | status: order.status, payment_status: order.payment_status}}
+              %{row | order: %{o | status: order.status, payment_status: order.payment_status, payout_status: order.payout_status,
+                                   worker_pay_cents: order.worker_pay_cents, payout_details: order.payout_details}}
 
             row ->
               row
@@ -258,10 +418,15 @@ defmodule UdoWeb.AdminOrdersLive do
       {:error, reason} ->
         put_flash(socket, :error, "Failed to change status: #{error_text(reason)}")
     end
+    |> assign(payout_counts: Payouts.open_counts())
   end
 
   defp error_text(:not_found), do: "Order not found"
   defp error_text(:use_admin_cancel), do: "Order is in progress; cancel it before deleting"
+  defp error_text(:has_money_records), do: "This order has money records. It can't be deleted."
+
+  defp error_text(:not_charged_yet),
+    do: "The card isn't charged yet (Stripe tax pending or the charge failed). Get it charged first, then cancel."
 
   defp error_text(:needs_shopper),
     do: "No shopper on this order; a shopper must claim it in the app first"
@@ -281,8 +446,9 @@ defmodule UdoWeb.AdminOrdersLive do
     filtered =
       Enum.filter(assigns.orders, fn r ->
         (assigns.status_filter == "" or r.order.status == assigns.status_filter or
-           (assigns.status_filter == "needs_review" and needs_review?(r.order))) and
-          (assigns.type_filter == "" or r.brand_type == assigns.type_filter)
+           (assigns.status_filter == "no_photo" and no_photo?(r.order))) and
+          (assigns.type_filter == "" or r.brand_type == assigns.type_filter) and
+          (assigns.payout_filter == "" or r.order.payout_status == assigns.payout_filter)
       end)
 
     assigns =
@@ -308,6 +474,34 @@ defmodule UdoWeb.AdminOrdersLive do
           </div>
         </div>
         <div class="flex items-center gap-4">
+          <label
+            class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none"
+            title="ON: a delivered job with a photo pays the worker automatically. OFF: every payout waits for Approve."
+          >
+            <span>Auto-pay workers</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={to_string(@autopay)}
+              aria-label="Auto-pay workers"
+              phx-click="toggle_autopay"
+              data-confirm={
+                if @autopay,
+                  do: "Turn auto-pay OFF? New jobs' pay will wait for Approve.",
+                  else: "Turn auto-pay ON? New delivered jobs with a photo pay the worker automatically. Orders already on hold still need Approve."
+              }
+              class={[
+                "relative inline-flex items-center h-5 w-9 rounded-full transition-colors cursor-pointer",
+                if(@autopay, do: "bg-orange-500", else: "bg-gray-300")
+              ]}
+            >
+              <span class={[
+                "inline-block w-3.5 h-3.5 transform bg-white rounded-full transition-transform",
+                if(@autopay, do: "translate-x-4.5", else: "translate-x-0.5")
+              ]}>
+              </span>
+            </button>
+          </label>
           <label
             class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none"
             title="Text all drivers when a new order arrives"
@@ -355,14 +549,27 @@ defmodule UdoWeb.AdminOrdersLive do
         </div>
       </div>
 
+      <div :if={@payout_counts != %{}} id="payout-counts" class="mb-3 text-sm">
+        <button
+          :for={{status, label} <- [{"on_hold", "on hold"}, {"needs_review", "needs review"}]}
+          :if={@payout_counts[status]}
+          type="button"
+          phx-click="payout_filter"
+          phx-value-status={status}
+          class="mr-3 font-semibold text-orange-700 hover:underline"
+        >
+          {@payout_counts[status]} {label}
+        </button>
+      </div>
+
       <form phx-change="filter" class="flex flex-wrap gap-3 mb-6">
         <select
           name="status"
           class="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"
         >
           <option value="">All Statuses</option>
-          <option value="needs_review" selected={@status_filter == "needs_review"}>
-            No photo – needs review
+          <option value="no_photo" selected={@status_filter == "no_photo"}>
+            No photo
           </option>
           <option :for={s <- @status_options} value={s} selected={s == @status_filter}>
             {String.replace(s || "", "_", " ")}
@@ -374,6 +581,20 @@ defmodule UdoWeb.AdminOrdersLive do
         >
           <option value="">All Types</option>
           <option :for={t <- @type_options} value={t} selected={t == @type_filter}>{t}</option>
+        </select>
+        <select
+          name="payout"
+          aria-label="Payout"
+          class="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"
+        >
+          <option value="">Payout: All</option>
+          <option
+            :for={{v, label} <- [{"on_hold", "On hold"}, {"needs_review", "Needs review"}, {"failed", "Failed"}, {"waiting_for_account", "Waiting for bank"}, {"paid", "Paid"}]}
+            value={v}
+            selected={v == @payout_filter}
+          >
+            {label}
+          </option>
         </select>
         <span class="text-sm text-gray-400 self-center ml-auto">
           {length(@filtered)} order{if length(@filtered) != 1, do: "s"}
@@ -396,10 +617,12 @@ defmodule UdoWeb.AdminOrdersLive do
           now={@now}
           tax_check={@tax_checks[row.order.id]}
           tax_errors={@tax_errors[row.order.id] || %{}}
+          history={if @expanded_id == row.order.id, do: @history, else: []}
         />
       </div>
 
       <.confirm_box :if={@pending_change} change={@pending_change} />
+      <.money_box :if={@money_box} box={@money_box} />
       <.resend_box :if={@resend_counts} counts={@resend_counts} />
 
       <footer class="text-center text-xs text-gray-400 py-6 mt-6 border-t border-gray-100">
@@ -482,6 +705,7 @@ defmodule UdoWeb.AdminOrdersLive do
   attr :now, :any, required: true
   attr :tax_check, :map, default: nil
   attr :tax_errors, :map, default: %{}
+  attr :history, :list, default: []
 
   defp order_row(assigns) do
     o = assigns.row.order
@@ -524,10 +748,16 @@ defmodule UdoWeb.AdminOrdersLive do
               <h3 class="font-semibold text-gray-900 text-sm">{@o.brand_name || "Unknown Brand"}</h3>
               <span class="text-xs text-gray-400">{type_icon(@row.brand_type)} {@row.brand_type}</span>
               <span
-                :if={needs_review?(@o)}
+                :if={no_photo?(@o)}
                 class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700"
               >
-                No photo – needs review
+                No photo
+              </span>
+              <span
+                :if={payout_label(@o.payout_status)}
+                class={["text-[10px] font-semibold px-2 py-0.5 rounded-full", payout_color(@o.payout_status)]}
+              >
+                {payout_label(@o.payout_status)}
               </span>
               <span
                 :if={@no_driver}
@@ -560,6 +790,7 @@ defmodule UdoWeb.AdminOrdersLive do
             Re-send
           </button>
           <button
+            :if={!AdminOrders.money_records?(@o)}
             phx-click="delete"
             phx-value-id={@o.id}
             data-confirm={"Delete order #{@o.id}? This will remove it permanently."}
@@ -640,9 +871,9 @@ defmodule UdoWeb.AdminOrdersLive do
           :if={@o.delivery_photo_url || @o.delivery_proof_note || @o.delivery_no_photo_reason}
           title="Proof of delivery"
         >
-          <a :if={@o.delivery_photo_url} href={@o.delivery_photo_url} target="_blank" rel="noopener">
+          <a :if={@o.delivery_photo_url} href={Udo.Upload.UploadImage.signed_photo_url(@o.delivery_photo_url)} target="_blank" rel="noopener">
             <img
-              src={@o.delivery_photo_url}
+              src={Udo.Upload.UploadImage.signed_photo_url(@o.delivery_photo_url)}
               alt="Delivery photo"
               class="w-48 max-h-48 object-cover rounded-lg border border-gray-200 my-1"
             />
@@ -688,8 +919,20 @@ defmodule UdoWeb.AdminOrdersLive do
               <span>Total</span>
               <span>${to_money(@o.total_amount)}</span>
             </div>
+            <button
+              :if={@o.payment_status in ["captured", "refunded"]}
+              type="button"
+              phx-click="money_ask"
+              phx-value-action="refund"
+              phx-value-id={@o.id}
+              class="mt-2 rounded border border-red-300 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+            >
+              Refund customer
+            </button>
           </div>
         </div>
+
+        <.payout_box :if={@o.payout_status} o={@o} worker={worker_name(@row)} history={@history} />
 
         <.section title="Order Info">
           <.info label="Order ID" value={@o.id} />
@@ -757,12 +1000,38 @@ defmodule UdoWeb.AdminOrdersLive do
     """
   end
 
+  # What happens to the money, in the "Mark delivered" / "Cancel" box. After the driver shopped,
+  # a cancel keeps the charge and the worker still gets paid (Udo.Picking.admin_cancel/2).
+  defp confirm_money(%{row: row, to: to} = change) do
+    o = row.order
+    pay = "$" <> to_string(row.driver_pay)
+    shopped? = (Status.rank(o.status) || 0) >= 3
+    payout? = is_binary(o.payment_intent_id) and is_binary(o.shopper_id)
+    held = "Worker's #{pay} goes on hold for approval."
+    worker = if change.autopay and is_binary(o.delivery_photo_url), do: "Worker gets #{pay} now.", else: held
+
+    cond do
+      to == "cancelled" and shopped? and payout? ->
+        "The customer stays charged $#{to_money(o.total_amount)}. Worker still gets #{pay} (they already shopped). " <>
+          if(change.autopay, do: "", else: "It goes on hold for approval. ") <> "Use Refund customer to give money back."
+
+      to == "cancelled" ->
+        "The card hold is released."
+
+      payout? ->
+        "The card is charged for the order total. " <> worker
+
+      true ->
+        "The card is charged for the order total."
+    end
+  end
+
   attr :change, :map, required: true
 
   defp confirm_box(assigns) do
     o = assigns.change.row.order
     cancel? = assigns.change.to == "cancelled"
-    assigns = assign(assigns, o: o, cancel?: cancel?)
+    assigns = assign(assigns, o: o, cancel?: cancel?, money: confirm_money(assigns.change))
 
     ~H"""
     <div
@@ -785,7 +1054,7 @@ defmodule UdoWeb.AdminOrdersLive do
         <p class="mt-2 text-sm text-gray-600">
           {@o.brand_name || "Order"} #{@o.order_number || @o.id}:
           {String.replace(@o.status || "", "_", " ")} → {@change.to}.
-          {if @cancel?, do: "The card hold is released.", else: "The card is charged for the order total."}
+          {@money}
           The customer is notified.
         </p>
         <input
@@ -864,6 +1133,210 @@ defmodule UdoWeb.AdminOrdersLive do
     """
   end
 
+  attr :o, :map, required: true
+  attr :worker, :string, default: nil
+  attr :history, :list, default: []
+
+  # The worker's pay for this order (Udo.Payments.Payouts): the frozen amounts, the state, the
+  # Stripe transfer, retries, the buttons for its state, and the money history.
+  defp payout_box(assigns) do
+    d = assigns.o.payout_details || %{}
+    pay = assigns.o.worker_pay_cents || 0
+    tip = Udo.Payments.cents(assigns.o.tip || 0)
+    assigns = assign(assigns, d: d, pay: pay, tip: tip, base: max(pay - tip, 0))
+
+    ~H"""
+    <div id={"payout-#{@o.id}"}>
+      <h4 class="text-[10px] uppercase tracking-wider text-gray-400 font-bold mb-1.5">Worker payout</h4>
+      <div class="bg-gray-50 rounded-lg p-3 text-xs">
+        <.info label="Worker" value={@worker} />
+        <.info label="Base pay" value={"$" <> Udo.Payments.cents_to_money(@base)} />
+        <.info label="Tip" value={"$" <> Udo.Payments.cents_to_money(@tip)} />
+        <.info label="Total" value={"$" <> Udo.Payments.cents_to_money(@pay)} />
+        <div class="flex items-start gap-2 py-1">
+          <span class="text-xs text-gray-500 w-28 flex-shrink-0">State</span>
+          <span class={["text-[10px] font-semibold px-2 py-0.5 rounded-full", payout_color(@o.payout_status)]}>
+            {payout_label(@o.payout_status)}
+          </span>
+        </div>
+        <div :if={@o.transfer_id} class="flex items-start gap-2 py-1">
+          <span class="text-xs text-gray-500 w-28 flex-shrink-0">Stripe transfer</span>
+          <a href={stripe_url("connect/transfers/" <> @o.transfer_id)} target="_blank" rel="noopener"
+            class="text-xs text-orange-700 underline break-all">{@o.transfer_id}</a>
+        </div>
+        <.info :if={@d["attempts"]} label="Tries" value={@d["attempts"]} />
+        <.info :if={@d["last_error"]} label="Last problem" value={Payouts.error_text(@d["last_error"])} />
+        <.info :if={@o.payout_status == "failed" && @d["next_try_at"]} label="Next try" value={@d["next_try_at"]} />
+        <p :if={(@d["short_cents"] || 0) > 0} class="my-1 rounded bg-red-50 p-2 text-red-700">
+          Paid ${Udo.Payments.cents_to_money(@d["paid_cents"] || 0)}, short ${Udo.Payments.cents_to_money(@d["short_cents"])}. Top up by hand.
+        </p>
+
+        <div class="mt-2 flex flex-wrap gap-2">
+          <.money_button :if={@o.payout_status == "on_hold"} action="approve" id={@o.id} label="Approve & pay" main />
+          <.money_button :if={@o.payout_status in ["failed", "waiting_for_account"]} action="retry" id={@o.id} label="Retry now" main />
+          <.money_button :if={@o.payout_status == "needs_review"} action="pay_now" id={@o.id} label="Pay now" main />
+          <.money_button :if={@o.payout_status == "needs_review"} action="resolve" id={@o.id} label="Mark resolved" />
+          <.money_button :if={@o.payout_status in ["paid", "needs_review", "resolved"]} action="top_up" id={@o.id} label="Top up worker" />
+          <.money_button :if={@o.transfer_id} action="take_back" id={@o.id} label="Take back from worker" />
+        </div>
+
+        <div :if={@history != []} class="mt-3 border-t border-gray-200 pt-2">
+          <p class="font-semibold text-gray-700 mb-1">History</p>
+          <ul class="space-y-1">
+            <li :for={e <- @history} class="text-gray-700">
+              <span class="text-gray-400">{format_time(e.inserted_at)}</span>
+              · {event_label(e)}
+              <span :if={e.cents}>· ${Udo.Payments.cents_to_money(e.cents)}</span>
+              · {if e.actor == "system", do: "system", else: "admin " <> String.slice(e.actor, 0, 8)}
+              <span :if={e.reason}>· “{e.reason}”</span>
+              <span :if={e.result && e.result != "ok"} class="text-red-600">· {Payouts.error_text(e.result)}</span>
+              <button
+                :if={is_nil(e.result) and e.type in ["top_up", "take_back", "refund"]}
+                type="button"
+                phx-click="check_stripe"
+                phx-value-id={e.id}
+                class="ml-1 rounded border border-gray-300 px-1.5 py-0.5 font-semibold hover:bg-white"
+              >
+                Check Stripe
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  attr :action, :string, required: true
+  attr :id, :string, required: true
+  attr :label, :string, required: true
+  attr :main, :boolean, default: false
+
+  defp money_button(assigns) do
+    ~H"""
+    <button
+      type="button"
+      phx-click="money_ask"
+      phx-value-action={@action}
+      phx-value-id={@id}
+      class={[
+        "rounded px-2 py-1 font-semibold",
+        if(@main, do: "bg-orange-500 text-white hover:bg-orange-600", else: "border border-gray-300 text-gray-700 hover:bg-white")
+      ]}
+    >
+      {@label}
+    </button>
+    """
+  end
+
+  attr :box, :map, required: true
+
+  # The confirm box for every money button: what will happen, the amount (top up, take back,
+  # refund) and a reason. Its token makes a second submit do nothing.
+  defp money_box(assigns) do
+    amount? = assigns.box.action in ["top_up", "take_back", "refund"]
+    assigns = assign(assigns, amount?: amount?, o: assigns.box.order)
+
+    ~H"""
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+      phx-window-keydown="money_cancel"
+      phx-key="Escape"
+    >
+      <form
+        id="money-confirm"
+        phx-submit="money_confirm"
+        phx-click-away="money_cancel"
+        class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
+        role="dialog"
+        aria-modal="true"
+      >
+        <h2 class="text-lg font-bold text-gray-900">{money_title(@box.action)}</h2>
+        <p class="mt-2 text-sm text-gray-600">
+          {@o.brand_name || "Order"} #{@o.order_number || @o.id}.
+          {money_explain(@box.action, @o, @box.worker)}
+        </p>
+        <p :if={@box.note} class="mt-2 text-sm font-semibold text-gray-800">{@box.note}</p>
+        <input
+          :if={@amount?}
+          type="text"
+          name="amount"
+          inputmode="decimal"
+          required
+          value={@box.max_cents && @box.action != "top_up" && Udo.Payments.cents_to_money(@box.max_cents)}
+          placeholder="Amount, like 12.50"
+          class="mt-3 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+        />
+        <textarea
+          name="reason"
+          required
+          maxlength="500"
+          rows="2"
+          placeholder={if @box.action == "resolve", do: "Note: what you did (required)", else: "Reason (required)"}
+          class="mt-3 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+        ></textarea>
+        <div class="mt-5 flex gap-2">
+          <button
+            type="button"
+            phx-click="money_cancel"
+            class="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100"
+          >
+            Keep as is
+          </button>
+          <button
+            type="submit"
+            phx-disable-with="Working…"
+            class="flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-white bg-orange-600 hover:bg-orange-700"
+          >
+            {money_title(@box.action)}
+          </button>
+        </div>
+      </form>
+    </div>
+    """
+  end
+
+  defp money_title("approve"), do: "Approve & pay"
+  defp money_title("retry"), do: "Retry now"
+  defp money_title("pay_now"), do: "Pay now"
+  defp money_title("resolve"), do: "Mark resolved"
+  defp money_title("top_up"), do: "Top up worker"
+  defp money_title("take_back"), do: "Take back from worker"
+  defp money_title("refund"), do: "Refund customer"
+
+  defp money_explain(action, o, worker) do
+    pay = "$" <> Udo.Payments.cents_to_money(o.worker_pay_cents || 0)
+    who = worker || "the worker"
+
+    case action do
+      "approve" -> "#{who} gets #{pay} now."
+      "retry" -> "Tries to send #{who}'s #{pay} again now."
+      "pay_now" -> "Sends #{who}'s #{pay} now (from what's left of the customer's charge)."
+      "resolve" -> "Closes this payout. Nothing is sent. Say what you did."
+      "top_up" -> "Sends extra money to #{who} from U-DO's own Stripe balance."
+      "take_back" -> "Takes money back from #{who}'s Stripe balance."
+      "refund" -> "Gives the customer money back. The worker's pay is not touched."
+    end
+  end
+
+  defp event_label(%{type: "setting_changed", details: d}), do: "#{d["setting"]}: #{d["old"]} → #{d["new"]}"
+  defp event_label(%{type: "payout_on_hold", details: d}), do: "on hold (#{hold_why(d["why"])})"
+  defp event_label(%{type: "payout_pending"}), do: "set to pay automatically"
+  defp event_label(%{type: "approve"}), do: "approved"
+  defp event_label(%{type: "retry"}), do: "retried"
+  defp event_label(%{type: "pay_now"}), do: "pay now"
+  defp event_label(%{type: "resolve"}), do: "marked resolved"
+  defp event_label(%{type: "top_up"}), do: "top-up"
+  defp event_label(%{type: "take_back"}), do: "take-back"
+  defp event_label(%{type: "refund"}), do: "customer refund"
+  defp event_label(%{type: "restaurant_no_driver"}), do: "food made, no driver (alert sent)"
+  defp event_label(%{type: type}), do: payout_label(type) || String.replace(type, "_", " ")
+
+  defp hold_why("autopay_off"), do: "auto-pay off"
+  defp hold_why("no_photo"), do: "no photo"
+  defp hold_why("new_worker"), do: "new worker"
+  defp hold_why(other), do: other
+
   attr :title, :string, required: true
   slot :inner_block, required: true
 
@@ -893,7 +1366,36 @@ defmodule UdoWeb.AdminOrdersLive do
   # ---------------------------------------------------------------------------
 
   # Delivered without a photo (driver's "Can't take a photo?"): admins check these.
-  defp needs_review?(order), do: order.status == "completed" and order.delivery_no_photo_reason != nil
+  defp no_photo?(order), do: order.status == "completed" and order.delivery_no_photo_reason != nil
+
+  defp worker_name(row) do
+    case Enum.reject([row[:worker_first_name], row[:worker_last_name]], &(&1 in [nil, ""])) do
+      [] -> row[:worker_name]
+      parts -> Enum.join(parts, " ")
+    end
+  end
+
+  defp payout_label("on_hold"), do: "On hold"
+  defp payout_label(s) when s in ["pending", "processing"], do: "Paying"
+  defp payout_label("paid"), do: "Paid"
+  defp payout_label("waiting_for_account"), do: "Waiting for worker's bank setup"
+  defp payout_label("failed"), do: "Failed, will retry"
+  defp payout_label("needs_review"), do: "Needs review"
+  defp payout_label("resolved"), do: "Resolved"
+  defp payout_label(_), do: nil
+
+  defp payout_color("on_hold"), do: "bg-amber-100 text-amber-800"
+  defp payout_color(s) when s in ["pending", "processing"], do: "bg-blue-100 text-blue-800"
+  defp payout_color("paid"), do: "bg-green-100 text-green-800"
+  defp payout_color("failed"), do: "bg-orange-100 text-orange-800"
+  defp payout_color("needs_review"), do: "bg-red-100 text-red-700"
+  defp payout_color(_), do: "bg-gray-100 text-gray-700"
+
+  # A link into the Stripe Dashboard (test mode while the key is a test key).
+  defp stripe_url(path) do
+    test? = String.starts_with?(to_string(Application.get_env(:udo, :stripe, [])[:secret_key]), "sk_test")
+    "https://dashboard.stripe.com/" <> if(test?, do: "test/", else: "") <> path
+  end
 
   defp customer_name(row) do
     case Enum.reject([row.customer_first_name, row.customer_last_name], &(&1 in [nil, ""])) do

@@ -101,6 +101,8 @@ defmodule UdoWeb.OrderDetailLive do
           </div>
         </div>
 
+        <OrderLive.delivery_proof order={@order} />
+
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
           <button
             id="toggle-tracking-map"

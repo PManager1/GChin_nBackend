@@ -123,6 +123,11 @@ end
 
     # Stripe → us. Authenticated by its signature, not a session.
     post "/stripe/webhook", StripeWebhookController, :create
+    # Stripe's onboarding page sends the worker back here (signed token, never an account id).
+    get "/stripe/connect/refresh", PaymentController, :connect_refresh
+    get "/stripe/connect/return", PaymentController, :connect_return
+    # Private delivery photos: the signed token in the link is the permission (10 minutes).
+    get "/delivery_photos/*key", UdoWeb.UploadImageController, :delivery_photo, alias: false
 
     # Supabase Auth → us: deliver the OTP it generated, via AWS SNS. Signed, no session.
     post "/auth/sms-hook", SmsHookController, :create
@@ -364,6 +369,10 @@ end
     get   "/worker/offers/:id", WorkerOrderController, :offer
     post  "/worker/offers/:id/decline", WorkerOrderController, :decline
     post  "/worker/offers/:id/route", WorkerOrderController, :offer_route
+    # Worker pay (Stripe Connect Express): earnings, bank setup, the worker's Stripe dashboard.
+    get   "/worker/earnings", PaymentController, :earnings
+    post  "/worker/payouts/onboard", PaymentController, :onboard
+    post  "/worker/payouts/dashboard", PaymentController, :payouts_dashboard
     # FIX: temporary mock orders for testers. Remove before launch.
     post   "/worker/mock_order", WorkerOrderController, :mock_order
     delete "/worker/mock_orders", WorkerOrderController, :delete_mock_orders

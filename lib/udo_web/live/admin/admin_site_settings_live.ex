@@ -6,7 +6,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
   # The ↑/↓ buttons reorder the cards; the order is saved for every admin in
   # Udo.Personalize under "adminSiteSettings" => "rowOrder".
 
-  alias Udo.Payments.Tax
+  alias Udo.Payments.{Payouts, Tax}
   alias Udo.SiteVariables
 
   on_mount {UdoWeb.AdminLive, :require_admin}
@@ -49,9 +49,10 @@ defmodule UdoWeb.AdminSiteSettingsLive do
   @rows_by_id Map.new(@rows, fn {title, _about, _fields} = row ->
                 {title |> String.downcase() |> String.replace(" ", "-"), row}
               end)
-  # Default order: the Checkout switches card, then the rows above.
+  # Default order: the Checkout switches card, the Worker payouts card, then the rows above.
   @row_ids [
-    "checkout"
+    "checkout",
+    "payouts"
     | Enum.map(@rows, fn {title, _, _} ->
         title |> String.downcase() |> String.replace(" ", "-")
       end)
@@ -70,6 +71,9 @@ defmodule UdoWeb.AdminSiteSettingsLive do
        form: form_values(SiteVariables.get()),
        errors: %{},
        switches: SiteVariables.switches(),
+       payout_settings: SiteVariables.payout_settings(),
+       payout_changes: Payouts.setting_changes(),
+       payout_errors: %{},
        # The "Pause checkout" confirm step: %{orders, days_left} while it's open.
        pause_confirm: nil
      ), layout: {UdoWeb.Layouts, :admin}}
@@ -128,6 +132,26 @@ defmodule UdoWeb.AdminSiteSettingsLive do
   def handle_event("content_remove", %{"i" => i}, socket) do
     rows = List.delete_at(socket.assigns.form["content"], String.to_integer(i))
     {:noreply, assign(socket, form: Map.put(socket.assigns.form, "content", rows))}
+  end
+
+  # Worker payouts card: its own small form (not the site settings form). Every change is a
+  # money_events row with the admin, the old and the new value (Udo.Payments.Payouts.set_number/3).
+  def handle_event("save_payouts", %{"p" => params}, socket) do
+    admin_only(socket, fn admin ->
+      errors =
+        for key <- ["payout_hold_hours", "new_worker_held_jobs"], Map.has_key?(params, key),
+            {:error, reason} <- [Payouts.set_number(key, params[key], admin)],
+            into: %{},
+            do: {key, reason}
+
+      socket =
+        assign(socket, payout_settings: SiteVariables.payout_settings(), payout_changes: Payouts.setting_changes(),
+          payout_errors: errors)
+
+      if errors == %{},
+        do: put_flash(socket, :info, "Payout settings saved. They apply to the next finished job."),
+        else: put_flash(socket, :error, "Fix the boxes in red. The others were saved.")
+    end)
   end
 
   def handle_event("save", %{"v" => params}, socket) do
@@ -259,8 +283,14 @@ defmodule UdoWeb.AdminSiteSettingsLive do
             </button>
           </div>
           <.checkout_card :if={id == "checkout"} switches={@switches} pause_confirm={@pause_confirm} />
+          <.payouts_card
+            :if={id == "payouts"}
+            settings={@payout_settings}
+            changes={@payout_changes}
+            errors={@payout_errors}
+          />
           <.settings_card
-            :if={id != "checkout"}
+            :if={id not in ["checkout", "payouts"]}
             row={@rows_by_id[id]}
             page_choices={@page_choices}
             form={@form}
@@ -276,6 +306,74 @@ defmodule UdoWeb.AdminSiteSettingsLive do
           Save site settings
         </button>
       </form>
+      <%!-- The Worker payouts card's inputs belong to this form (form="payouts-form"), so they're
+           saved on their own, not with the site settings. --%>
+      <form id="payouts-form" phx-submit="save_payouts"></form>
+    </div>
+    """
+  end
+
+  attr :settings, :map, required: true
+  attr :changes, :list, default: []
+  attr :errors, :map, default: %{}
+
+  # Worker payouts (Udo.Payments.Payouts): the auto-pay switch (on /a/orders), the hold window
+  # and the new-worker trial, and who changed what.
+  defp payouts_card(assigns) do
+    ~H"""
+    <div class="rounded-2xl border border-gray-200 bg-white p-5 pr-24">
+      <h2 class="font-semibold text-gray-900">Worker payouts</h2>
+      <p class="text-sm text-gray-500 mb-4">
+        Auto-pay workers is <span class="font-semibold">{if @settings.autopay, do: "ON", else: "OFF"}</span>
+        (switch it on <.link navigate={~p"/a/orders"} class="text-orange-600 underline">Orders</.link>).
+        With it ON, a delivered job with a photo pays the worker automatically, after the hold window.
+        The numbers apply to the next finished job. 0 = off.
+      </p>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block text-sm">
+          <span class="font-medium text-gray-700">Hold window (hours after the job finishes)</span>
+          <input
+            type="number"
+            min="0"
+            max="720"
+            name="p[payout_hold_hours]"
+            form="payouts-form"
+            value={@settings.hold_hours}
+            class={["mt-1 w-full rounded-lg border px-3 py-2", @errors["payout_hold_hours"] && "border-red-500"]}
+          />
+          <span :if={@errors["payout_hold_hours"]} class="text-xs text-red-600">{@errors["payout_hold_hours"]}</span>
+        </label>
+        <label class="block text-sm">
+          <span class="font-medium text-gray-700">New workers: first N jobs always held</span>
+          <input
+            type="number"
+            min="0"
+            max="50"
+            name="p[new_worker_held_jobs]"
+            form="payouts-form"
+            value={@settings.trial_jobs}
+            class={["mt-1 w-full rounded-lg border px-3 py-2", @errors["new_worker_held_jobs"] && "border-red-500"]}
+          />
+          <span :if={@errors["new_worker_held_jobs"]} class="text-xs text-red-600">{@errors["new_worker_held_jobs"]}</span>
+        </label>
+      </div>
+      <button
+        type="submit"
+        form="payouts-form"
+        id="save-payouts"
+        class="mt-3 px-4 py-2 rounded-lg bg-gray-800 text-white text-sm font-semibold hover:bg-gray-900"
+      >
+        Save payout settings
+      </button>
+
+      <div :if={@changes != []} class="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-600">
+        <p class="font-semibold text-gray-700 mb-1">Latest changes</p>
+        <p :for={e <- @changes}>
+          {Calendar.strftime(e.inserted_at, "%b %-d, %Y %I:%M %p")} UTC · {e.details["setting"]}:
+          {e.details["old"]} → {e.details["new"]} · admin {String.slice(e.actor, 0, 8)}
+        </p>
+      </div>
     </div>
     """
   end

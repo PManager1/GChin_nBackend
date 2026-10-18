@@ -45,6 +45,8 @@ config :udo, :sweeper, false
 config :udo, :site_variables_refresh, false
 # Tax counters are written in the background, outside the test's database sandbox.
 config :udo, :count_tax_events, false
+# Payout alerts (Udo.Payments.Payouts.alert/3) are logged in tests; the email/text is skipped.
+config :udo, :payout_alerts, false
 
 # SMS (Udo.Auth.SnsClient / Supabase SMS hook): AWS SNS is stubbed with Req.Test.
 config :udo, :sns_req_options, plug: {Req.Test, Udo.Auth.SnsClient}, retry: false

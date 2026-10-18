@@ -58,6 +58,12 @@ defmodule UdoWeb.Admin.AdminOrderController do
 
   defp error(conn, :use_admin_cancel),
     do: send_error(conn, :conflict, "Order is in progress; cancel it before deleting")
+
+  defp error(conn, :has_money_records),
+    do: send_error(conn, :conflict, "This order has money records. It can't be deleted.")
+
+  defp error(conn, :not_charged_yet),
+    do: send_error(conn, :conflict, "The card isn't charged yet (Stripe tax pending or the charge failed). Get it charged first, then cancel.")
   defp error(conn, :needs_shopper),
     do: send_error(conn, :conflict, "No shopper on this order; a shopper must claim it in the app first")
 

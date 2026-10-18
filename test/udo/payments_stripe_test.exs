@@ -54,6 +54,47 @@ defmodule Udo.Payments.StripeTest do
     assert Stripe.attach_card("pm_1", "cus_other_account") == {:error, :not_found}
   end
 
+  describe "worker payouts" do
+    test "a transfer from the order's charge sends the source; a top-up doesn't" do
+      test_pid = self()
+
+      Req.Test.stub(Stripe, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:req, conn.request_path, URI.decode_query(body), Plug.Conn.get_req_header(conn, "idempotency-key")})
+        Req.Test.json(conn, %{"id" => "tr_1", "amount" => 950})
+      end)
+
+      transfer = %{amount_cents: 950, destination: "acct_1", source_transaction: "ch_1", transfer_group: "order_1",
+                   metadata: %{"order_id" => "1"}}
+
+      assert {:ok, %{id: "tr_1", amount: 950}} = Stripe.create_transfer(transfer, "payout:1")
+      assert_received {:req, "/v1/transfers", form, ["payout:1"]}
+      assert form["source_transaction"] == "ch_1"
+      assert form["metadata[order_id]"] == "1"
+
+      assert {:ok, _} = Stripe.create_transfer(%{transfer | source_transaction: nil}, "topup:1:t")
+      assert_received {:req, "/v1/transfers", form, ["topup:1:t"]}
+      refute Map.has_key?(form, "source_transaction")
+    end
+
+    test "a worker's balance is read as their account; U-DO's own without the header" do
+      test_pid = self()
+
+      Req.Test.stub(Stripe, fn conn ->
+        send(test_pid, {:account, Plug.Conn.get_req_header(conn, "stripe-account")})
+
+        Req.Test.json(conn, %{"available" => [%{"amount" => 300, "currency" => "usd"}, %{"amount" => 9, "currency" => "eur"}],
+                              "pending" => [%{"amount" => 50, "currency" => "usd"}]})
+      end)
+
+      assert {:ok, %{available_cents: 300, pending_cents: 50}} = Stripe.account_balance("acct_1")
+      assert_received {:account, ["acct_1"]}
+
+      assert {:ok, _} = Stripe.account_balance(nil)
+      assert_received {:account, []}
+    end
+  end
+
   describe "tax" do
     @address %{line1: "1600 Pennsylvania Ave NW", city: "Washington", state: "DC", postal_code: "20500", country: "US"}
 

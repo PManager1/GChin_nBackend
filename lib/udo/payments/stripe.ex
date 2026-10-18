@@ -40,8 +40,10 @@ defmodule Udo.Payments.Stripe do
   def cancel_intent(id, key), do: request(:post, "/payment_intents/#{encode(id)}/cancel", form: [], idempotency_key: key)
 
   @impl true
-  def refund(id, amount_cents, key) do
-    case raw_request(:post, "/refunds", form: [{"payment_intent", id}, {"amount", amount_cents}], idempotency_key: key) do
+  def refund(id, amount_cents, key, metadata) do
+    form = [{"payment_intent", id}, {"amount", amount_cents}] ++ metadata_form(metadata)
+
+    case raw_request(:post, "/refunds", form: form, idempotency_key: key) do
       {:ok, body} -> {:ok, body}
       error -> error
     end
@@ -232,6 +234,116 @@ defmodule Udo.Payments.Stripe do
       "type" => rate["tax_type"]}
   end
 
+  # MARK: Worker payouts (Connect Express)
+  #
+  # Calls made "as" a worker's account (its balance, its payouts) send the `Stripe-Account`
+  # header (`stripe_account:` option). Everything else is on the platform account.
+
+  @impl true
+  def create_account(metadata, key) do
+    form =
+      [{"type", "express"}, {"country", "US"}, {"capabilities[transfers][requested]", "true"},
+       {"business_type", "individual"}] ++ Enum.map(metadata, fn {k, v} -> {"metadata[#{k}]", to_string(v)} end)
+
+    with {:ok, body} <- raw_request(:post, "/accounts", form: form, idempotency_key: key), do: {:ok, %{id: body["id"]}}
+  end
+
+  @impl true
+  def retrieve_account(id) do
+    with {:ok, body} <- raw_request(:get, "/accounts/#{encode(id)}", []) do
+      {:ok, %{id: body["id"], payouts_enabled: body["payouts_enabled"] == true,
+              details_submitted: body["details_submitted"] == true,
+              disabled_reason: get_in(body, ["requirements", "disabled_reason"])}}
+    end
+  end
+
+  @impl true
+  def create_account_link(id, refresh_url, return_url) do
+    form = [{"account", id}, {"refresh_url", refresh_url}, {"return_url", return_url}, {"type", "account_onboarding"}]
+
+    with {:ok, body} <- raw_request(:post, "/account_links", form: form), do: {:ok, %{url: body["url"]}}
+  end
+
+  @impl true
+  def create_login_link(id) do
+    with {:ok, body} <- raw_request(:post, "/accounts/#{encode(id)}/login_links", form: []), do: {:ok, %{url: body["url"]}}
+  end
+
+  @impl true
+  def create_transfer(transfer, key) do
+    form =
+      [{"amount", transfer.amount_cents}, {"currency", "usd"}, {"destination", transfer.destination},
+       {"transfer_group", transfer.transfer_group}] ++
+        if(transfer[:source_transaction], do: [{"source_transaction", transfer.source_transaction}], else: []) ++
+        metadata_form(transfer[:metadata])
+
+    with {:ok, body} <- raw_request(:post, "/transfers", form: form, idempotency_key: key),
+         do: {:ok, %{id: body["id"], amount: body["amount"] || 0}}
+  end
+
+  # One order has at most a few transfers: one page is enough.
+  @impl true
+  def list_transfers(group) do
+    case raw_request(:get, "/transfers", params: [transfer_group: group, limit: 10]) do
+      {:ok, %{"data" => data}} ->
+        {:ok, Enum.map(data, &%{id: &1["id"], amount: &1["amount"] || 0, destination: &1["destination"],
+                                 reversed: &1["reversed"] == true, metadata: &1["metadata"] || %{}})}
+
+      {:ok, _other} ->
+        {:error, {:stripe, "bad_response", nil}}
+
+      error ->
+        error
+    end
+  end
+
+  @impl true
+  def reverse_transfer(id, amount_cents, key, metadata) do
+    form = [{"amount", amount_cents}] ++ metadata_form(metadata)
+
+    with {:ok, body} <- raw_request(:post, "/transfers/#{encode(id)}/reversals", form: form, idempotency_key: key),
+         do: {:ok, %{id: body["id"], amount: body["amount"] || 0}}
+  end
+
+  @impl true
+  def list_reversals(id) do
+    case raw_request(:get, "/transfers/#{encode(id)}/reversals", params: [limit: 100]) do
+      {:ok, %{"data" => data}} -> {:ok, Enum.map(data, &%{id: &1["id"], amount: &1["amount"] || 0, metadata: &1["metadata"] || %{}})}
+      {:ok, _other} -> {:error, {:stripe, "bad_response", nil}}
+      error -> error
+    end
+  end
+
+  # nil: U-DO's own balance (no Stripe-Account header).
+  @impl true
+  def account_balance(id) do
+    with {:ok, body} <- raw_request(:get, "/balance", stripe_account: id) do
+      {:ok, %{available_cents: usd(body["available"]), pending_cents: usd(body["pending"])}}
+    end
+  end
+
+  @impl true
+  def list_payouts(id, limit) do
+    case raw_request(:get, "/payouts", params: [limit: limit], stripe_account: id) do
+      {:ok, %{"data" => data}} ->
+        {:ok, Enum.map(data, &%{id: &1["id"], amount: &1["amount"] || 0, status: &1["status"],
+                                 arrival_date: &1["arrival_date"]})}
+
+      {:ok, _other} ->
+        {:error, {:stripe, "bad_response", nil}}
+
+      error ->
+        error
+    end
+  end
+
+  defp metadata_form(metadata), do: Enum.map(metadata || %{}, fn {k, v} -> {"metadata[#{k}]", to_string(v)} end)
+
+  defp usd(amounts) when is_list(amounts),
+    do: amounts |> Enum.filter(&(&1["currency"] == "usd")) |> Enum.map(&(&1["amount"] || 0)) |> Enum.sum()
+
+  defp usd(_amounts), do: 0
+
   # MARK: HTTP
 
   defp request(method, path, opts \\ []) do
@@ -241,7 +353,8 @@ defmodule Udo.Payments.Stripe do
   defp raw_request(method, path, opts) do
     with {:ok, secret} <- secret_key() do
       {key, opts} = Keyword.pop(opts, :idempotency_key)
-      headers = if key, do: [{"idempotency-key", key}], else: []
+      {account, opts} = Keyword.pop(opts, :stripe_account)
+      headers = if(key, do: [{"idempotency-key", key}], else: []) ++ if(account, do: [{"stripe-account", account}], else: [])
 
       [method: method, url: @base_url <> path, auth: {:bearer, secret}, headers: headers, receive_timeout: 15_000]
       |> Keyword.merge(opts)
@@ -285,9 +398,15 @@ defmodule Udo.Payments.Stripe do
       amount_received: body["amount_received"] || 0,
       metadata: body["metadata"] || %{},
       client_secret: body["client_secret"],
-      created: body["created"] || 0
+      created: body["created"] || 0,
+      latest_charge: charge_id(body["latest_charge"])
     }
   end
+
+  # Stripe sends the id, or the whole charge when it's expanded.
+  defp charge_id(%{"id" => id}), do: id
+  defp charge_id(id) when is_binary(id), do: id
+  defp charge_id(_), do: nil
 
   defp encode(id), do: URI.encode_www_form(to_string(id))
 end

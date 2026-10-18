@@ -37,10 +37,24 @@ defmodule UdoWeb.CheckoutLive do
       item_count: summary.item_count,
       cart_count: summary.item_count,
       # Lines the store no longer sells: checkout waits until they're removed.
-      unavailable_items: unavailable_items(cart)
+      unavailable_items: unavailable_items(cart),
+      # Food stores: the customer is told the cancel rule before paying (Udo.Picking.can_cancel?/1).
+      food_store?: food_store?(socket.assigns[:brand_id], brand_id, socket.assigns[:food_store?])
     )
     |> with_fees()
   end
+
+  # Looked up once per store, not on every cart change.
+  defp food_store?(same, same, known) when is_boolean(known), do: known
+
+  defp food_store?(_old, brand_id, _known) when is_binary(brand_id) and brand_id != "" do
+    case Udo.Repo.get(Udo.Brands.Brand, brand_id) do
+      %{brand_type: type} -> Udo.Brands.food_store?(type)
+      nil -> false
+    end
+  end
+
+  defp food_store?(_old, _brand_id, _known), do: false
 
   defp unavailable_items(nil), do: []
 
@@ -646,6 +660,9 @@ defmodule UdoWeb.CheckoutLive do
                 >
                   {if @paying, do: "Processing…", else: "Pay & place order"}
                 </button>
+                <p :if={@food_store?} id="restaurant-cancel-rule" class="mt-2 text-center text-xs text-gray-500">
+                  You can cancel until the restaurant starts your order.
+                </p>
 
                 <h2 class="text-base font-bold text-black mb-4 pt-4">Order Summary</h2>
 

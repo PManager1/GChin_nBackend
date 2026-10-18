@@ -58,6 +58,15 @@ defmodule Udo.Orders.Order do
     field :delivery_photo_url, :string
     field :delivery_proof_note, :string
     field :delivery_no_photo_reason, :string
+    # The worker's pay and its Stripe transfer (Udo.Payments.Payouts). Set when the order becomes
+    # "completed"; nil on older orders (never paid by the payout job).
+    field :worker_pay_cents, :integer
+    field :payout_status, :string
+    field :transfer_id, :string
+    field :payout_details, :map
+    # When U-DO placed the order at the restaurant (the Stagehand step, not built yet). After it,
+    # the customer can't cancel (Udo.Picking.can_cancel?/1).
+    field :restaurant_ordered_at, :utc_datetime
 
     belongs_to :user, Udo.Accounts.User
     belongs_to :shopper, Udo.Accounts.User
@@ -97,6 +106,10 @@ defmodule Udo.Orders.Order do
     :delivery_photo_url,
     :delivery_proof_note,
     :delivery_no_photo_reason,
+    # Set when the order finishes (Udo.Payments.Payouts.on_finished/2); later moves are Payouts' own.
+    :worker_pay_cents,
+    :payout_status,
+    :payout_details,
     # Picking writes the final Stripe tax, or "tax pending", here (Udo.Picking.finish).
     :tax_details
   ]

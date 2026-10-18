@@ -264,12 +264,48 @@ defmodule Udo.SiteVariables do
   # (`checkout_paused` / `day5_stopped`, each `%{"at", "by"}` or absent), but read fresh from the
   # database, never from the 1-minute copy: a pause must stop every server at once.
 
-  @switches ~w(checkout_paused day5_stopped)
+  # "Auto-pay workers" (`worker_autopay`, Udo.Payments.Payouts) is a switch too: OFF means every
+  # finished job's pay waits for an admin's Approve.
+  @switches ~w(checkout_paused day5_stopped worker_autopay)
 
   @doc "`%{\"checkout_paused\" => %{\"at\", \"by\"} | nil, \"day5_stopped\" => ...}`, from the database."
   def switches do
     data = (Repo.get(Metadata, @row_id) || %{data: %{}}).data || %{}
     Map.new(@switches, &{&1, data[&1]})
+  end
+
+  ## Payout settings (Udo.Payments.Payouts)
+  #
+  # Whole numbers in the same row, read fresh like the switches (a change applies to the next
+  # finished job on every server). Absent = 0 = off. Only Payouts writes them (it logs every
+  # change in money_events).
+
+  @payout_numbers %{"payout_hold_hours" => 0..720, "new_worker_held_jobs" => 0..50}
+
+  @doc "`%{autopay: bool, hold_hours: n, trial_jobs: n}`, from the database."
+  def payout_settings do
+    data = (Repo.get(Metadata, @row_id) || %{data: %{}}).data || %{}
+
+    %{autopay: data["worker_autopay"] != nil, hold_hours: whole(data["payout_hold_hours"]),
+      trial_jobs: whole(data["new_worker_held_jobs"])}
+  end
+
+  defp whole(n) when is_integer(n) and n >= 0, do: n
+  defp whole(_), do: 0
+
+  @doc "Checks a payout number from the form: `{:ok, n}` or `{:error, reason}`."
+  def parse_payout_number(key, raw) when is_map_key(@payout_numbers, key) do
+    range = @payout_numbers[key]
+
+    case Integer.parse(String.trim(to_string(raw))) do
+      {n, ""} -> if n in range, do: {:ok, n}, else: {:error, "a whole number from #{range.first} to #{range.last}"}
+      _ -> {:error, "a whole number from #{range.first} to #{range.last}"}
+    end
+  end
+
+  @doc "Saves one payout number. One atomic write: never overwrites the other values."
+  def put_payout_number(key, n) when is_map_key(@payout_numbers, key) and is_integer(n) do
+    put_key(key, n)
   end
 
   @doc "Turns a switch on (with who and when) or off. One atomic write: never overwrites the other values."
@@ -278,6 +314,10 @@ defmodule Udo.SiteVariables do
       if on?,
         do: %{"at" => DateTime.utc_now() |> DateTime.to_iso8601(), "by" => to_string(admin_id)}
 
+    put_key(key, value)
+  end
+
+  defp put_key(key, value) do
     Repo.query!(
       """
       INSERT INTO metadata (id, type, data, inserted_at, updated_at)

@@ -202,6 +202,8 @@ defmodule UdoWeb.OrderLive do
                         </div>
                       </div>
 
+                      <.delivery_proof order={order} />
+
                       <div class="mb-4">
                         <div class="flex items-center gap-2 mb-2">
                           <p class="text-sm text-black">
@@ -654,6 +656,35 @@ end
             end)
         end)
     end
+  end
+
+  attr :order, :map, required: true
+
+  @doc """
+  "Where your order was left": the driver's photo (a 10-minute private link, only rendered for
+  the order's own customer) and note, once the order is delivered. The box has a fixed size, so
+  the page doesn't jump while the photo loads. Used here and on /orders/:id.
+  """
+  def delivery_proof(assigns) do
+    assigns = assign(assigns, photo: Udo.Upload.UploadImage.signed_photo_url(assigns.order.delivery_photo_url))
+
+    ~H"""
+    <div
+      :if={@order.status == "completed" and (@photo || @order.delivery_proof_note)}
+      id={"delivery-proof-#{@order.id}"}
+      class="mb-4 rounded-xl border border-gray-100 bg-gray-50/60 p-3"
+    >
+      <p class="text-sm font-semibold text-gray-900 mb-2">📦 Where your order was left</p>
+      <a :if={@photo} href={@photo} target="_blank" rel="noopener" class="block">
+        <img
+          src={@photo}
+          alt="Photo of where your order was left"
+          class="w-full max-w-sm aspect-[4/3] object-cover rounded-lg bg-gray-100"
+        />
+      </a>
+      <p :if={@order.delivery_proof_note} class="mt-2 text-sm text-gray-700">“{@order.delivery_proof_note}”</p>
+    </div>
+    """
   end
 
   @doc false

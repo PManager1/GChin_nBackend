@@ -64,9 +64,9 @@ defmodule UdoWeb.AdminOrdersLiveTest do
     |> Repo.update!()
 
     {:ok, view, html} = live(conn, ~p"/a/orders")
-    assert html =~ "No photo – needs review"
+    assert html =~ "No photo"
 
-    html = view |> element("form") |> render_change(%{"status" => "needs_review", "type" => ""})
+    html = view |> element(~s|form[phx-change="filter"]|) |> render_change(%{"status" => "no_photo", "type" => ""})
     assert html =~ "Fresh Mart"
 
     html = view |> element(~s|[phx-click="toggle"][phx-value-id="#{order.id}"]|, "Fresh Mart") |> render_click()

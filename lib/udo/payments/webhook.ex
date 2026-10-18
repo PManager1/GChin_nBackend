@@ -37,7 +37,7 @@ defmodule Udo.Payments.Webhook do
 
   @doc "Applies one event. Always `:ok` unless the event can't be read."
   def handle(%{"type" => type, "data" => %{"object" => object}}) do
-    intent_id = if type == "charge.refunded", do: object["payment_intent"], else: object["id"]
+    intent_id = if type in ["charge.refunded", "charge.dispute.created"], do: object["payment_intent"], else: object["id"]
 
     case Payments.order_for_intent(intent_id) do
       nil ->
@@ -55,9 +55,20 @@ defmodule Udo.Payments.Webhook do
   defp apply_event("payment_intent.succeeded", order), do: put(order, "captured")
   defp apply_event("payment_intent.payment_failed", order), do: put(order, "failed")
   # The tax goes back too (a reversal, recorded on the tax tick by Udo.Payments.Tax).
+  # The worker keeps a payout already sent: U-DO absorbs it (Jay is alerted).
   defp apply_event("charge.refunded", order) do
     Udo.Payments.Tax.refunded(order)
+
+    if order.payout_status == "paid",
+      do: Udo.Payments.Payouts.alert(:refund_after_paid, order, "the customer was refunded after the worker was paid. U-DO covers it.")
+
     put(order, "refunded")
+  end
+
+  # A chargeback: the refund and Stripe's dispute fee are U-DO's (email + text to Jay).
+  defp apply_event("charge.dispute.created", order) do
+    Udo.Payments.Payouts.alert(:dispute, order, "the customer disputed the charge with their bank. Answer it in the Stripe Dashboard.")
+    :ok
   end
 
   # The hold is gone: an order not yet picked can't be paid for anymore.

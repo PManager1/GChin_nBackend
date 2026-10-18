@@ -27,6 +27,8 @@ defmodule Udo.Admin.AdminOrders do
       on: p.id == o.user_id,
       left_join: u in User,
       on: u.id == o.user_id,
+      left_join: w in AdminProfile,
+      on: w.id == o.shopper_id,
       order_by: [desc: o.inserted_at],
       select: %{
         order: o,
@@ -36,7 +38,10 @@ defmodule Udo.Admin.AdminOrders do
         customer_last_name: p.last_name,
         customer_name: p.name,
         customer_email: coalesce(p.email, u.email),
-        customer_phone: u.phone
+        customer_phone: u.phone,
+        worker_first_name: w.first_name,
+        worker_last_name: w.last_name,
+        worker_name: w.name
       }
     )
     |> Repo.all()
@@ -47,7 +52,9 @@ defmodule Udo.Admin.AdminOrders do
 
   Only for orders no shopper ever claimed, or ones that are finished
   (cancelled / completed). An order in progress must be cancelled first
-  (`Udo.Picking.admin_cancel/2`): `{:error, :use_admin_cancel}`.
+  (`Udo.Picking.admin_cancel/2`): `{:error, :use_admin_cancel}`. An order with money records
+  (the card was charged, or a worker payout exists) is never deleted:
+  `{:error, :has_money_records}`. Mock orders have neither.
   """
   def delete_order(id) do
     with {:ok, uuid} <- Ecto.UUID.cast(id),
@@ -70,8 +77,14 @@ defmodule Udo.Admin.AdminOrders do
   end
 
   defp deletable(%Order{} = order) do
-    if is_nil(order.claimed_at) or Udo.Orders.Status.terminal?(order.status),
-      do: :ok,
-      else: {:error, :use_admin_cancel}
+    cond do
+      money_records?(order) -> {:error, :has_money_records}
+      is_nil(order.claimed_at) or Udo.Orders.Status.terminal?(order.status) -> :ok
+      true -> {:error, :use_admin_cancel}
+    end
   end
+
+  @doc "The card was charged (or refunded) or a worker payout exists: the order can't be deleted."
+  def money_records?(%Order{} = order),
+    do: order.payment_status in ["captured", "refunded"] or not is_nil(order.payout_status)
 end

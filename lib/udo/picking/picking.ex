@@ -9,7 +9,8 @@ defmodule Udo.Picking do
 
   Customer rules read the current state, never a sticky flag:
 
-    * `can_cancel?/1`: no shopper yet, or a shopper who hasn't picked anything
+    * `can_cancel?/1`: no driver has the order yet, and (restaurants) it isn't placed at the
+      restaurant yet
     * `can_edit_item?/2`: a pending line, before any shopper holds the order
     * `shopper_state/1`: "assigned" | "finding" (released, waiting) | "none"
   """
@@ -33,8 +34,27 @@ defmodule Udo.Picking do
   def picked_any?(%Order{items_snapshot: items}),
     do: Enum.any?(items || [], &(Items.stringify(&1)["pick_status"] in ["found", "short"]))
 
+  @doc """
+  The customer may cancel: the order is open and no driver has it. Once U-DO has placed it at
+  the restaurant (`restaurant_ordered_at`, set by the Stagehand step) it can't be cancelled
+  either: the food is being made. After that only an admin cancels (`admin_cancel/2`).
+  A dropped order (no driver again) can be cancelled.
+  """
   def can_cancel?(%Order{status: status} = order) do
-    Status.claimable?(status) or (Status.pickable?(status) and not picked_any?(order))
+    Status.claimable?(status) and is_nil(order.shopper_id) and is_nil(order.restaurant_ordered_at)
+  end
+
+  @doc """
+  Why the customer can't cancel (the apps and the web show a message for it), nil when they can:
+  "restaurant_started" | "driver_assigned" | "finished".
+  """
+  def cancel_blocked_reason(%Order{} = order) do
+    cond do
+      Status.terminal?(order.status) -> "finished"
+      order.restaurant_ordered_at -> "restaurant_started"
+      not can_cancel?(order) -> "driver_assigned"
+      true -> nil
+    end
   end
 
   @doc "Where the customer goes when they can't cancel: nil when they can."
@@ -111,17 +131,30 @@ defmodule Udo.Picking do
 
   @doc """
   Admin cancel, from any non-terminal status. The caller checks the admin role.
-  Releases the card hold after commit (refunds after capture are next phase).
+  Before the driver shopped, the card hold is released after commit. After it (`late_cancel/2`),
+  the customer stays charged and the worker is paid.
   """
   def admin_cancel(order_id, reason \\ nil) do
     mutate(order_id, :cancelled, fn order ->
       cond do
         Status.cancelled?(order.status) -> :noop
         Status.terminal?(order.status) -> {:error, :not_cancellable}
-        true -> {:ok, cancel_attrs("admin", reason)}
+        true -> late_cancel(order, cancel_attrs("admin", reason))
       end
     end)
     |> release_hold()
+  end
+
+  # A cancel after the driver shopped (picked / on the way): the customer pays (the card was
+  # charged at "picked") and the worker gets full pay (Udo.Payments.Payouts). Refused while the
+  # card is still only held (Stripe's final tax pending, or a failed charge): the tax jobs and
+  # the capture retries skip cancelled orders, so get it charged first, then cancel.
+  defp late_cancel(order, attrs) do
+    cond do
+      (Status.rank(order.status) || 0) < 3 -> {:ok, attrs, nil}
+      order.payment_intent_id && order.payment_status != "captured" -> {:error, :not_charged_yet}
+      true -> {:ok, Udo.Payments.Payouts.on_finished(order, attrs), &Udo.Payments.Payouts.after_finished/1}
+    end
   end
 
   @doc """
@@ -167,11 +200,14 @@ defmodule Udo.Picking do
       Status.cancelled?(from) and Status.cancelled?(to) -> :noop
       from == to -> :noop
       not Status.advance?(from, to) -> {:error, {:invalid_move, from, to}}
-      to == "cancelled" -> {:ok, cancel_attrs("admin", reason), nil}
+      to == "cancelled" -> late_cancel(order, cancel_attrs("admin", reason))
       Status.pickable?(from) and Status.claimable?(to) -> {:ok, release_changes(order, "admin"), nil}
       to == "picking" and is_nil(order.shopper_id) -> {:error, :needs_shopper}
       to == "picked" -> finish(order, order.items_snapshot, now(), tax)
-      to == "completed" -> {:ok, %{status: "completed", delivered_at: now()}, &Udo.Payments.capture/1}
+      to == "completed" ->
+        {:ok, Udo.Payments.Payouts.on_finished(order, %{status: "completed", delivered_at: now()}),
+         &Udo.Payments.Payouts.after_finished/1}
+
       true -> {:ok, %{status: to}, nil}
     end
   end
@@ -203,7 +239,8 @@ defmodule Udo.Picking do
     end)
   end
 
-  defp release_hold({:ok, %Order{status: "cancelled"} = order} = result) do
+  # A late cancel (payout set up) keeps the charge: nothing to release.
+  defp release_hold({:ok, %Order{status: "cancelled", payout_status: nil} = order} = result) do
     Udo.Payments.release(order)
     result
   end
@@ -586,7 +623,8 @@ defmodule Udo.Picking do
 
   @doc """
   Handed to the customer (`picked` or `in_transit` → `completed`). The chat goes
-  read-only from here. Retries the capture if it hasn't gone through yet.
+  read-only from here. Retries the capture if it hasn't gone through yet, and sets up the
+  worker's payout (`Udo.Payments.Payouts.on_finished/2`).
   """
   def deliver(order_id, worker, opts \\ []) do
     now = now(opts)
@@ -600,7 +638,8 @@ defmodule Udo.Picking do
         match?({:error, _}, proof) -> proof
         true ->
           {:ok, changes} = proof
-          {:ok, Map.merge(%{status: "completed", delivered_at: now}, changes), &Udo.Payments.capture/1}
+          changes = Udo.Payments.Payouts.on_finished(order, Map.merge(%{status: "completed", delivered_at: now}, changes))
+          {:ok, changes, &Udo.Payments.Payouts.after_finished/1}
       end
     end)
   end
@@ -615,12 +654,12 @@ defmodule Udo.Picking do
   #   :no_photo_reason  - camera_broken | no_signal | other
   #   :no_photo_details - free text, required for "other"
   defp delivery_proof(opts) do
-    photo = blank_to_nil(opts[:photo_url])
+    photo = opts[:photo_url] |> blank_to_nil() |> Udo.Upload.UploadImage.stored_photo_url()
     reason = blank_to_nil(opts[:no_photo_reason])
     details = opts[:no_photo_details] |> blank_to_nil() |> cap(200)
 
     cond do
-      photo && not Udo.Upload.UploadImage.r2_url?(photo) ->
+      photo && not Udo.Upload.UploadImage.delivery_photo?(photo) ->
         {:error, :invalid_photo}
 
       reason && reason not in @no_photo_reasons ->

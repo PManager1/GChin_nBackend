@@ -6,7 +6,7 @@ defmodule Udo.Payments.Adapter do
   idempotency key, so a retry is applied at most once.
 
   Intents come back as plain maps:
-  `%{id, status, amount, amount_received, metadata, client_secret, created}`.
+  `%{id, status, amount, amount_received, metadata, client_secret, created, latest_charge}`.
 
   Errors: `{:declined, message}` (the card said no),
   `{:unexpected_state, status}` (e.g. capturing an intent that's already
@@ -21,7 +21,8 @@ defmodule Udo.Payments.Adapter do
           amount_received: non_neg_integer(),
           metadata: %{optional(String.t()) => String.t()},
           client_secret: String.t() | nil,
-          created: integer()
+          created: integer(),
+          latest_charge: String.t() | nil
         }
 
   @type error ::
@@ -41,7 +42,8 @@ defmodule Udo.Payments.Adapter do
               {:ok, intent()} | {:error, error()}
   @callback cancel_intent(id :: String.t(), idempotency_key :: String.t()) ::
               {:ok, intent()} | {:error, error()}
-  @callback refund(id :: String.t(), amount_cents :: pos_integer(), idempotency_key :: String.t()) ::
+  @doc "Refunds part of an intent's charge. `metadata` goes on the refund (e.g. `event_id`)."
+  @callback refund(id :: String.t(), amount_cents :: pos_integer(), idempotency_key :: String.t(), metadata :: map()) ::
               {:ok, map()} | {:error, error()}
   @callback search_intents(query :: String.t()) :: {:ok, [intent()]} | {:error, error()}
 
@@ -89,4 +91,44 @@ defmodule Udo.Payments.Adapter do
 
   @doc "A payment intent's refunds, all pages: `[%{id, amount, status, created, metadata}]`."
   @callback list_refunds(intent_id :: String.t()) :: {:ok, [map()]} | {:error, error()}
+
+  # Worker payouts (Stripe Connect Express, `Udo.Payments.Payouts`). Workers get their own
+  # Express account; their pay is a transfer from the order's charge to that account.
+
+  @doc "A new Express account for a worker: `{:ok, %{id}}`."
+  @callback create_account(metadata :: map(), idempotency_key :: String.t()) :: {:ok, %{id: String.t()}} | {:error, error()}
+
+  @doc "`{:ok, %{id, payouts_enabled, details_submitted, disabled_reason}}`."
+  @callback retrieve_account(account_id :: String.t()) :: {:ok, map()} | {:error, error()}
+
+  @doc "Stripe's onboarding page for the account: `{:ok, %{url}}`."
+  @callback create_account_link(account_id :: String.t(), refresh_url :: String.t(), return_url :: String.t()) ::
+              {:ok, %{url: String.t()}} | {:error, error()}
+
+  @doc "A one-time link to the worker's Express dashboard: `{:ok, %{url}}`."
+  @callback create_login_link(account_id :: String.t()) :: {:ok, %{url: String.t()}} | {:error, error()}
+
+  @doc """
+  Sends `amount_cents` to `destination`. From the charge `source_transaction` when given;
+  without it, from U-DO's own Stripe balance (a top-up).
+  `transfer` is `%{amount_cents, destination, source_transaction, transfer_group, metadata}`.
+  """
+  @callback create_transfer(transfer :: map(), idempotency_key :: String.t()) ::
+              {:ok, %{id: String.t(), amount: non_neg_integer()}} | {:error, error()}
+
+  @doc "Transfers in a transfer group (`[%{id, amount, destination, reversed, metadata}]`)."
+  @callback list_transfers(transfer_group :: String.t()) :: {:ok, [map()]} | {:error, error()}
+
+  @doc "Takes `amount_cents` of a transfer back from the worker's account: `{:ok, %{id, amount}}`."
+  @callback reverse_transfer(transfer_id :: String.t(), amount_cents :: pos_integer(), idempotency_key :: String.t(), metadata :: map()) ::
+              {:ok, %{id: String.t(), amount: non_neg_integer()}} | {:error, error()}
+
+  @doc "A transfer's reversals (`[%{id, amount, metadata}]`)."
+  @callback list_reversals(transfer_id :: String.t()) :: {:ok, [map()]} | {:error, error()}
+
+  @doc "A Stripe balance in USD, a worker's account or (nil) U-DO's own: `{:ok, %{available_cents, pending_cents}}`."
+  @callback account_balance(account_id :: String.t() | nil) :: {:ok, map()} | {:error, error()}
+
+  @doc "The account's latest payouts to its bank (`[%{id, amount, status, arrival_date}]`)."
+  @callback list_payouts(account_id :: String.t(), limit :: pos_integer()) :: {:ok, [map()]} | {:error, error()}
 end

@@ -112,6 +112,89 @@ defmodule Udo.Upload.UploadImage do
     with {:ok, cfg} <- private_config(bucket), do: delete_object(cfg, key)
   end
 
+  ## Delivery photos (private)
+  #
+  # A delivery photo shows someone's door, so with `config :udo, :delivery_photos, bucket:`
+  # (CLOUDFLARE_R2_DELIVERY_BUCKET, public access off) it's stored privately. The order keeps
+  # `<site>/api/v1/delivery_photos/<key>`; that link only opens with a signed token (10 minutes,
+  # `signed_photo_url/1`), and only the order's customer, its driver and admins are given one.
+  # Without the bucket set, delivery photos stay public as before. Old photos stay where they are.
+
+  @photo_path "/api/v1/delivery_photos/"
+  @photo_salt "delivery photo"
+  @photo_link_s 600
+
+  def delivery_bucket, do: Application.get_env(:udo, :delivery_photos, [])[:bucket]
+
+  @doc "A delivery photo upload: private when the bucket is set (`{:ok, signed_url}`), else public."
+  def upload_delivery_photo(upload, opts \\ [])
+
+  def upload_delivery_photo(%Plug.Upload{content_type: "image/" <> _} = upload, opts) do
+    case delivery_bucket() do
+      bucket when is_binary(bucket) and bucket != "" ->
+        key = build_key(upload.filename, "Deliveries", opts[:filename])
+
+        with :ok <- check_type(upload.content_type, opts[:allowed_types]),
+             :ok <- check_size(upload.path, opts[:max_bytes]),
+             {:ok, body} <- File.read(upload.path),
+             :ok <- put_private(bucket, key, body, upload.content_type) do
+          {:ok, signed_photo_url(photo_url(key))}
+        end
+
+      _ ->
+        upload(upload, "Deliveries", opts)
+    end
+  end
+
+  def upload_delivery_photo(upload, opts), do: upload(upload, "Deliveries", opts)
+
+  @doc "A delivery photo the driver can send with /deliver: ours (public R2, or the private link)."
+  def delivery_photo?(url), do: r2_url?(url) or private_photo_key(url) != nil
+
+  @doc "What the order keeps: the private link without its token (a public URL as is)."
+  def stored_photo_url(url) do
+    case private_photo_key(url) do
+      nil -> url
+      key -> photo_url(key)
+    end
+  end
+
+  @doc "The link to give a viewer: a private photo gets a fresh 10-minute token; others as stored."
+  def signed_photo_url(nil), do: nil
+
+  def signed_photo_url(url) do
+    case private_photo_key(url) do
+      nil -> url
+      key -> photo_url(key) <> "?" <> URI.encode_query(t: Phoenix.Token.sign(UdoWeb.Endpoint, @photo_salt, key))
+    end
+  end
+
+  @doc "The photo's bytes when the token is for this key and still fresh."
+  def fetch_delivery_photo(key, token) do
+    with {:ok, ^key} <- Phoenix.Token.verify(UdoWeb.Endpoint, @photo_salt, token, max_age: @photo_link_s),
+         true <- String.starts_with?(key, "Deliveries/") and not String.contains?(key, "..") || {:error, :bad_key} do
+      get_private(delivery_bucket(), key)
+    else
+      {:ok, _other_key} -> {:error, :bad_token}
+      {:error, _} = error -> error
+    end
+  end
+
+  defp photo_url(key), do: UdoWeb.Endpoint.url() <> @photo_path <> key
+
+  # "<site>/api/v1/delivery_photos/Deliveries/x.jpeg?t=..." -> "Deliveries/x.jpeg"
+  defp private_photo_key(url) when is_binary(url) do
+    case URI.parse(url) do
+      %URI{path: @photo_path <> key} when key != "" ->
+        if String.starts_with?(key, "Deliveries/") and not String.contains?(key, ".."), do: key
+
+      _ ->
+        nil
+    end
+  end
+
+  defp private_photo_key(_url), do: nil
+
   @doc """
   Folder name from the client, made safe for an object key.
   Letters, digits, _, - and / only; no "..". Anything else falls back to "Brands".

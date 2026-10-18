@@ -16,6 +16,8 @@ defmodule Udo.Accounts.Profile do
     # Saved card (Udo.Payments.save_card/2). Not in changeset/2: only payments writes these.
     field :stripe_customer_id, :string
     field :saved_payment_method, :map
+    # The worker's Stripe Connect Express account (Udo.Payments.Payouts). Only payouts writes it.
+    field :stripe_connected_acct_id, :string
 
     # belongs_to :user, Udo.Accounts.User, foreign_key: :user_id
     belongs_to :user, Udo.Accounts.User, define_field: false

@@ -332,7 +332,7 @@ defmodule UdoWeb.Api.WorkerOrderControllerTest do
       Mox.stub(Udo.PaymentsMock, :retrieve_intent, fn _ -> flunk(touched) end)
       Mox.stub(Udo.PaymentsMock, :cancel_intent, fn _, _ -> flunk(touched) end)
       Mox.stub(Udo.PaymentsMock, :capture_intent, fn _, _, _ -> flunk(touched) end)
-      Mox.stub(Udo.PaymentsMock, :refund, fn _, _, _ -> flunk(touched) end)
+      Mox.stub(Udo.PaymentsMock, :refund, fn _, _, _, _ -> flunk(touched) end)
 
       {:ok, mock} = Udo.Orders.create_mock_order(tester, "grocery")
       {:ok, order} = Udo.Picking.claim(mock.id, tester)

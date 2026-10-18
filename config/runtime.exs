@@ -154,6 +154,13 @@ if config_env() != :test do
     bucket: System.get_env("CLOUDFLARE_R2_VOICE_BUCKET")
 end
 
+# Delivery photos (Udo.Upload.UploadImage): a separate R2 bucket with public access OFF, so
+# only the order's customer, driver and admins can open them (10-minute signed links). The
+# same API token must reach it. Not set = delivery photos stay public as before.
+if config_env() != :test do
+  config :udo, :delivery_photos, bucket: System.get_env("CLOUDFLARE_R2_DELIVERY_BUCKET")
+end
+
 # Push notifications (Udo.Push). Each side is only started when its keys are set.
 # Keys can be given inline (APNS_KEY with "\n" for newlines, FCM_SERVICE_ACCOUNT_JSON on one line)
 # or as file paths (APNS_KEY_PATH, FCM_SERVICE_ACCOUNT_PATH).
