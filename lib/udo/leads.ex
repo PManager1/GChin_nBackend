@@ -26,13 +26,20 @@ defmodule Udo.Leads do
   and the texts consent (`consent`, `consent_at`, ISO 8601 UTC). No text. Linked to the restaurant
   later, when the person becomes a driver (Udo.Referrals.attach_driver_ref/1).
 
+  Creator application (`creator_apply/1`, /influencer): a food creator asks to talk. Saved with
+  source "creator_apply", kind "other" (the leads_kind check allows no new kinds); `data` has
+  their handles, city and what they said about restaurant owners. Emails the admin
+  (Udo.Mailer.notify_admin/4, reply-to = the creator) in the background. A filled honeypot box
+  (`website`) is a bot: answered OK, nothing saved or sent.
+
   Spam / cost limits live in memory (ETS table, created at boot), so a restart
   resets them and each server counts on its own:
     * same phone: one request per 10 minutes (a repeat is answered OK, nothing saved)
     * same IP: 3 requests per 10 minutes
     * everyone: 30 requests per hour; the first time it's hit, one alert text to the admin
     * restaurant requests: 3 per IP per 10 minutes (counted apart from Talk to Jay)
-    * restaurant claims, owner waitlist and driver invites: 3 per IP per 10 minutes each
+    * restaurant claims, owner waitlist, driver invites and creator applications: 3 per IP
+      per 10 minutes each
 
   Never logs names, phone numbers or `data`.
   """
@@ -596,6 +603,98 @@ defmodule Udo.Leads do
         Logger.error("[leads] driver_ref save failed")
         {:error, :unavailable}
     end
+  end
+
+  # ── Creator application (/influencer) ──
+
+  @doc """
+  A food creator asks to talk. `attrs`: `name`, `email`, `handles`, `city`, `knows_owners`
+  (optional), `website` (the honeypot: people leave it empty), `ip`. Returns `{:ok, lead}`,
+  `{:ok, :ignored}` (honeypot filled), `{:error, :invalid, message}`, `{:error, :limited}` or
+  `{:error, :unavailable}`. The email to the admin is sent after this returns.
+  """
+  def creator_apply(attrs) do
+    with :ok <- honeypot(attrs[:website]),
+         {:ok, fields} <- validate_creator(attrs),
+         :ok <- hit_ip(attrs[:ip], :creator_apply) do
+      save_creator(fields, attrs[:ip])
+    else
+      :bot ->
+        Logger.info("[leads] creator_apply ignored")
+        {:ok, :ignored}
+
+      :limited ->
+        Logger.info("[leads] creator_apply limited")
+        {:error, :limited}
+
+      error ->
+        error
+    end
+  end
+
+  defp honeypot(value), do: if(clip(value, 200) == "", do: :ok, else: :bot)
+
+  defp validate_creator(attrs) do
+    name = clean_name(attrs[:name])
+    email = attrs[:email] |> to_string() |> String.trim()
+    # clean_name stops at 60; handles can be longer ("@a, @b on TikTok").
+    handles = attrs[:handles] |> to_string() |> String.replace(~r/[[:cntrl:]\s]+/u, " ") |> clip(120)
+    city = attrs[:city] |> clean_name() |> String.slice(0, 80)
+
+    cond do
+      name == "" ->
+        {:error, :invalid, "Please add your name."}
+
+      not (String.length(email) <= 160 and Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, email)) ->
+        {:error, :invalid, "Enter a valid email."}
+
+      handles == "" ->
+        {:error, :invalid, "Add your Instagram or TikTok handle."}
+
+      city == "" ->
+        {:error, :invalid, "Add your city."}
+
+      true ->
+        knows_owners = clip(attrs[:knows_owners], 1_000)
+        {:ok, %{name: name, email: email, handles: handles, city: city, knows_owners: knows_owners}}
+    end
+  end
+
+  defp save_creator(fields, ip) do
+    attrs = %{
+      source: "creator_apply",
+      kind: "other",
+      name: fields.name,
+      email: fields.email,
+      data:
+        %{
+          "handles" => fields.handles,
+          "city" => fields.city,
+          "knows_owners" => fields.knows_owners,
+          "page" => "/influencer"
+        }
+        |> Map.reject(fn {_k, v} -> v == "" end)
+    }
+
+    case %Lead{} |> Lead.changeset(attrs) |> Repo.insert() do
+      {:ok, lead} ->
+        Logger.info("[leads] creator_apply saved")
+        Task.Supervisor.start_child(Udo.TaskSupervisor, fn -> email_creator(fields, ip) end)
+        {:ok, lead}
+
+      {:error, _changeset} ->
+        Logger.error("[leads] creator_apply save failed")
+        {:error, :unavailable}
+    end
+  end
+
+  # The lead is already saved, so a failed email only means Jay finds it on /a/leads instead.
+  defp email_creator(fields, ip) do
+    text =
+      "A creator asked to talk.\n\nName: #{fields.name}\nEmail: #{fields.email}\nHandles: #{fields.handles}\n" <>
+        "City: #{fields.city}\nKnows restaurant owners: #{fields.knows_owners}\n\nLeads: #{leads_url()}?source=creator_apply\n"
+
+    Udo.Mailer.notify_admin("Creator application: #{fields.name}", text, fields.email, ip)
   end
 
   defp clip(value, max), do: value |> to_string() |> String.trim() |> String.slice(0, max)

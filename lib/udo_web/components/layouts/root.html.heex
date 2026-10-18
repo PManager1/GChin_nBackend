@@ -15,6 +15,8 @@
     <%!-- Company name from Udo.SiteVariables (in memory, no DB call on page load). --%>
     <% company = Udo.SiteVariables.company_name() %>
     <.live_title default={company <> " "} suffix="-0% commission. Every order." phx-no-format>{assigns[:page_title]}</.live_title>
+    <%!-- Invite-only pages (assign noindex: true in mount) stay out of search results. --%>
+    <meta :if={assigns[:noindex]} name="robots" content="noindex" />
     <meta name="description" content={company <> " - 0% commission. Every order."} />
     <meta property="og:site_name" content={company} />
     <meta property="og:title" content={assigns[:page_title] || company} />

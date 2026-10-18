@@ -85,14 +85,14 @@ defmodule UdoWeb.Layouts do
 
   A page picks its footer in its mount:
     * `show_footer: true` (or `:main`) → this footer. On /, /grocery, /about,
-      /owner, /contact, /journey, /how.
+      /owner, /influencer, /contact, /journey, /how.
     * `show_footer: :simple` → the one-line `simple_footer/1`. On /claimstore.
     * not set → no footer.
   New page? Add it to one of the lists in test/udo_web/live/owner_live_test.exs
   (the test fails until you do), and here if it gets a footer.
 
   `show_header: false` hides the site header (pages with their own header bar):
-  /owner, /contact, /journey, /claimstore, /how.
+  /owner, /influencer, /contact, /journey, /claimstore, /how.
   """
   def footer(assigns) do
     assigns =

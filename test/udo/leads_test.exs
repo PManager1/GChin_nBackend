@@ -465,6 +465,68 @@ defmodule Udo.LeadsTest do
     end
   end
 
+  describe "creator_apply/1 (/influencer)" do
+    import Swoosh.TestAssertions
+
+    setup do
+      Udo.Mailer.reset_limits()
+      on_exit(&Udo.Mailer.reset_limits/0)
+      {:ok, _} = SiteVariables.update(%{"notify_email" => "jay@acme.com"})
+      :ok
+    end
+
+    defp apply_creator(overrides \\ %{}) do
+      Map.merge(
+        %{name: " Ana Ruiz ", email: "ana@eats.com", handles: "@anaeats, @ana.tok", city: "Washington", knows_owners: "Two taco shops", ip: "7.7.7.7"},
+        overrides
+      )
+      |> Leads.creator_apply()
+    end
+
+    test "saves the creator (kind other: the database allows no new kinds) and emails Jay" do
+      assert {:ok, lead} = apply_creator()
+      assert %{source: "creator_apply", kind: "other", name: "Ana Ruiz", email: "ana@eats.com"} = lead
+
+      assert lead.data == %{
+               "handles" => "@anaeats, @ana.tok",
+               "city" => "Washington",
+               "knows_owners" => "Two taco shops",
+               "page" => "/influencer"
+             }
+
+      assert_email_sent(fn email ->
+        assert email.subject == "Creator application: Ana Ruiz"
+        assert email.reply_to == {"", "ana@eats.com"}
+        assert email.text_body =~ "@anaeats, @ana.tok"
+      end)
+
+      refute_receive {:sns, _}, 50
+    end
+
+    test "knows_owners is optional" do
+      assert {:ok, lead} = apply_creator(%{knows_owners: ""})
+      refute Map.has_key?(lead.data, "knows_owners")
+    end
+
+    test "a filled honeypot is a bot: answered OK, nothing saved or sent" do
+      assert {:ok, :ignored} = apply_creator(%{website: "http://spam.example"})
+      assert Repo.aggregate(from(l in Lead, where: l.source == "creator_apply"), :count) == 0
+      assert_no_email_sent()
+    end
+
+    test "name, a valid email, a handle and a city are required" do
+      assert {:error, :invalid, "Please add your name."} = apply_creator(%{name: " "})
+      assert {:error, :invalid, "Enter a valid email."} = apply_creator(%{email: "nope"})
+      assert {:error, :invalid, "Add your Instagram or TikTok handle."} = apply_creator(%{handles: ""})
+      assert {:error, :invalid, "Add your city."} = apply_creator(%{city: ""})
+    end
+
+    test "3 per IP per 10 minutes" do
+      for _ <- 1..3, do: assert({:ok, _} = apply_creator())
+      assert {:error, :limited} = apply_creator()
+    end
+  end
+
   # ── The claim after /owner or /claimstore ──
 
   defp digits, do: "202" <> (System.unique_integer([:positive]) |> rem(10_000_000) |> Integer.to_string() |> String.pad_leading(7, "0"))

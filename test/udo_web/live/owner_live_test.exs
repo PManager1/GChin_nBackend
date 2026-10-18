@@ -210,7 +210,7 @@ defmodule UdoWeb.OwnerLiveTest do
   # The site footers (UdoWeb.Layouts.footer/1 and simple_footer/1). Pages opt in with
   # show_footer: true (main) or :simple, so every web page (not /a) must be on one of these
   # lists: a new page fails the "every page is on a list" test until someone decides its footer.
-  @with_footer ~w(/ /grocery /about /owner /contact /journey /how)
+  @with_footer ~w(/ /grocery /about /owner /influencer /contact /journey /how)
   @with_simple_footer ~w(/claimstore)
   @without_footer ~w(/settings /profile /availability /orders /orders/:id /chat /gstore/:id
                      /gstore/:brand_id/category/:slug /store/:id /checkout /checkout/complete)
@@ -241,7 +241,7 @@ defmodule UdoWeb.OwnerLiveTest do
   end
 
   # Pages with their own header bar set show_header: false, so the site header is skipped.
-  @without_header ~w(/owner /contact /journey /claimstore /how)
+  @without_header ~w(/owner /influencer /contact /journey /claimstore /how)
 
   test "the site header is hidden on pages with their own header bar, shown elsewhere", %{conn: conn} do
     for path <- @without_header do
