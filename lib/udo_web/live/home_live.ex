@@ -367,6 +367,9 @@ defmodule UdoWeb.HomeLive do
               <p class="eyebrow text-o-accentink">For customers</p>
               <h3 class="font-o-display font-bold text-[40px] sm:text-[56px] leading-[1.02] tracking-[-0.02em] mt-5">Watch it come to your door.</h3>
               <p class="text-lg leading-[1.8] text-o-muted mt-6 max-w-md">Live tracking from the kitchen to your street. You see your driver, your time, and exactly where your money goes.</p>
+              <div class="mt-8 flex flex-wrap gap-3">
+                    <a href="YOUR_IOS_CUSTOMER_LINK" class="cursor-pointer rounded-full bg-o-accent text-o-accentfg px-6 py-3 font-semibold">Get the app</a>
+                  </div>
             </div>
           </div>
        </section>
