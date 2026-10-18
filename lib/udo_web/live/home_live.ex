@@ -77,7 +77,7 @@ defmodule UdoWeb.HomeLive do
         --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
         --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --good: #1E6E47;
         --paper: #FBFAF4; --tint: #E3EEE6;
-        --night: #0F1A14; --night-fg: #EEF3EF; --night-muted: #9AABA1; --night-accent: #5ED19A; --night-line: #26362D;
+        --night: #1B3A2D; --night-fg: #F1F5F2; --night-muted: #B4C4BA; --night-accent: #6EDBA6; --night-line: #34513F;
         --map: #EEF2EA; --road: #FFFFFF; --block: #E1E8DD; --park: #CFE3D3; --water: #CFE0E6;
         --shadow: rgba(21,33,27,.16);
       }
@@ -125,10 +125,11 @@ defmodule UdoWeb.HomeLive do
             <header class="bg-o-tint text-o-ink px-4 sm:px-6">
 
         <section id="top" class="max-w-7xl mx-auto pt-16 sm:pt-28 pb-20 sm:pb-28">
-          <h1 class="font-o-display font-bold text-[44px] sm:text-[76px] lg:text-[80px] leading-[0.98] tracking-[-0.03em] max-w-[1100px]">
+          <h1 class="font-o-display font-bold text-[44px] sm:text-[64px] lg:text-[80px] leading-[0.98] tracking-[-0.03em] max-w-[1100px]">
             0% commission. $1 flat. <span class="text-o-accentink"><br/> No billionaires in the middle.</span>
           </h1>
-          <p class="mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] text-o-muted max-w-[620px]">
+          
+          <p class="hero-lede mt-10 font-o-mono text-[15px] sm:text-base leading-[1.85] max-w-[620px]">
             {@company} is food delivery for independent restaurants. Restaurants pay <span class="text-o-ink">0% commission</span>. Customers pay real menu prices (no markups) plus a <span class="text-o-ink">flat $1</span> service fee,  and drivers  keep <span class="text-o-ink">every dollar</span> of the delivery fee and tip.
           </p>
           <div class="mt-16 sm:mt-24 flex flex-col sm:flex-row sm:items-end gap-10 sm:gap-16">
