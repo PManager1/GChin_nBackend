@@ -64,7 +64,9 @@ defmodule Udo.Admin.AdminProfile do
     field :saved_bank_account, :map
     field :recent_searches, :map
     field :recently_visited_brands, :map
-    field :verification_photos, :map
+    # ID photos (front/left/right) and the worker's selfie list (Udo.Orders.Selfie). Not loaded by
+    # default, so everyday profile loads stay small: Udo.Admin.AdminUsers asks for it.
+    field :verification_photos, :map, load_in_query: false
     field :current_location, :map
     field :notifications, :map
     field :privacy, :map

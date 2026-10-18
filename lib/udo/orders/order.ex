@@ -224,6 +224,10 @@ defmodule Udo.Orders do
 
   def subscribe_offers, do: Phoenix.PubSub.subscribe(@pubsub, @offers_topic)
 
+  @doc "Tells the worker's open lobby channel that a selfie is needed (Udo.Orders.Selfie): no more offers."
+  def broadcast_selfie_required(user_id),
+    do: Phoenix.PubSub.broadcast(@pubsub, @offers_topic, {:selfie_required, user_id})
+
   @doc """
   The order as workers see it before claiming. `type` picks the popup ("grocery",
   "restaurant"; apps skip types they don't know). Never the street address: only the

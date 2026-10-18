@@ -111,6 +111,7 @@ defmodule UdoWeb.Router do
         live "/a/calls", AdminCallsLive, :index
         live "/a/pricing", AdminPricingLive, :index
         live "/a/sitesettings", AdminSiteSettingsLive, :index
+        live "/a/selfie", AdminSelfieLive, :index
         live "/a/todo", AdminTodoLive, :index
         live "/a/finmodel", AdminFinModelLive, :index
         live "/a/refer", AdminReferralsLive, :index
@@ -367,6 +368,7 @@ end
     # New-order offers (live: channel "offers:lobby"). Accept = the claim above.
     get   "/worker/online", WorkerOrderController, :online
     post  "/worker/online", WorkerOrderController, :set_online
+    post  "/worker/selfie", WorkerOrderController, :selfie
     get   "/worker/offers/:id", WorkerOrderController, :offer
     post  "/worker/offers/:id/decline", WorkerOrderController, :decline
     post  "/worker/offers/:id/route", WorkerOrderController, :offer_route

@@ -1034,16 +1034,17 @@ defmodule Udo.Picking do
         order = %{order | items_snapshot: Items.normalize_all(order.items_snapshot)}
 
         case fun.(order) do
-          {:ok, changes} -> {:changed, save(order, changes), nil}
-          {:ok, changes, after_commit} -> {:changed, save(order, changes), after_commit}
+          {:ok, changes} -> {:changed, save(order, changes), nil, order}
+          {:ok, changes, after_commit} -> {:changed, save(order, changes), after_commit, order}
           :noop -> {:unchanged, order}
           {:error, reason} -> Repo.rollback(reason)
         end
       end)
       |> case do
-        {:ok, {:changed, order, after_commit}} ->
+        {:ok, {:changed, order, after_commit, before}} ->
           broadcast(order, kind, Keyword.get(opts, :notify, true))
           if after_commit, do: after_commit.(order)
+          if left_worker?(before, order), do: Udo.Orders.Selfie.after_order_left(before.shopper_id)
           {:ok, order}
 
         {:ok, {:unchanged, order}} ->
@@ -1058,6 +1059,13 @@ defmodule Udo.Picking do
   end
 
   defp lock(id), do: Order |> where([o], o.id == ^id) |> lock("FOR UPDATE") |> Repo.one()
+
+  # The order no longer keeps its worker busy: delivered, cancelled, released or reassigned.
+  # (A worker asked for a selfie mid-delivery goes offline then, Udo.Orders.Selfie.)
+  defp left_worker?(%Order{shopper_id: nil}, _after), do: false
+
+  defp left_worker?(before, after_order),
+    do: after_order.shopper_id != before.shopper_id or after_order.status not in Udo.Orders.busy_statuses()
 
   # Locks the worker's profile row (serializes one worker's claims, see claim/2), then
   # checks for an active order.

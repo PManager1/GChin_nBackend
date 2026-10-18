@@ -112,6 +112,45 @@ defmodule Udo.Upload.UploadImage do
     with {:ok, cfg} <- private_config(bucket), do: delete_object(cfg, key)
   end
 
+  @doc """
+  Every key in a private bucket that starts with `prefix` (e.g. "Selfie/<user_id>/"), following
+  Cloudflare's pages. `{:ok, [key]}` or `{:error, reason}`.
+  """
+  def list_private(bucket, prefix) do
+    with {:ok, cfg} <- private_config(bucket), do: list_page(cfg, prefix, nil, [])
+  end
+
+  defp list_page(cfg, prefix, cursor, acc) do
+    params = [prefix: prefix, per_page: 1000] ++ if(cursor, do: [cursor: cursor], else: [])
+
+    case Req.get(
+           "#{@api_base}/accounts/#{cfg[:account_id]}/r2/buckets/#{cfg[:bucket]}/objects",
+           Keyword.merge([auth: {:bearer, cfg[:api_token]}, params: params, retry: :transient], req_options())
+         ) do
+      {:ok, %Req.Response{status: status, body: %{"result" => objects} = body}} when status in 200..299 ->
+        acc = acc ++ for(%{"key" => key} <- objects, do: key)
+
+        case body["result_info"] do
+          %{"cursor" => next, "is_truncated" => true} when is_binary(next) and next != "" -> list_page(cfg, prefix, next, acc)
+          _ -> {:ok, acc}
+        end
+
+      {:ok, %Req.Response{status: status, body: resp_body}} ->
+        {:error, {:cloudflare, status, resp_body}}
+
+      {:error, exception} ->
+        {:error, {:cloudflare, exception}}
+    end
+  end
+
+  @doc "Checks an upload's type and size (`:allowed_types`, `:max_bytes`): :ok or {:error, reason}."
+  def check_file(%Plug.Upload{content_type: "image/" <> _} = upload, opts) do
+    with :ok <- check_type(upload.content_type, opts[:allowed_types]), do: check_size(upload.path, opts[:max_bytes])
+  end
+
+  def check_file(%Plug.Upload{}, _opts), do: {:error, :not_an_image}
+  def check_file(_, _opts), do: {:error, :no_file}
+
   ## Delivery photos (private)
   #
   # A delivery photo shows someone's door, so with `config :udo, :delivery_photos, bucket:`
@@ -169,10 +208,19 @@ defmodule Udo.Upload.UploadImage do
     end
   end
 
-  @doc "The photo's bytes when the token is for this key and still fresh."
+  @doc """
+  A 10-minute signed link to a private photo by its key. Worker selfies ("Selfie/...",
+  Udo.Orders.Selfie) are shown this way on /a/selfie; the profile keeps only the key.
+  """
+  def signed_key_url(key) when is_binary(key),
+    do: photo_url(key) <> "?" <> URI.encode_query(t: Phoenix.Token.sign(UdoWeb.Endpoint, @photo_salt, key))
+
+  @doc "The photo's bytes when the token is for this key and still fresh (delivery photos and selfies)."
   def fetch_delivery_photo(key, token) do
     with {:ok, ^key} <- Phoenix.Token.verify(UdoWeb.Endpoint, @photo_salt, token, max_age: @photo_link_s),
-         true <- String.starts_with?(key, "Deliveries/") and not String.contains?(key, "..") || {:error, :bad_key} do
+         true <-
+           (String.starts_with?(key, "Deliveries/") or String.starts_with?(key, "Selfie/")) and
+             not String.contains?(key, "..") || {:error, :bad_key} do
       get_private(delivery_bucket(), key)
     else
       {:ok, _other_key} -> {:error, :bad_token}

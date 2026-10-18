@@ -195,11 +195,14 @@ defmodule UdoWeb.AdminUsersLive do
 
   defp find_user(socket, id), do: Enum.find(socket.assigns.users, &(&1.profile.id == id))
 
-  # Swap in the saved profile so the card shows the new roles/status right away.
+  # Swap in the saved profile so the card shows the new roles/status right away. The saved
+  # profile has no ID photos (not loaded by default), so the row keeps its own.
   defp put_profile(socket, profile) do
     update(socket, :users, fn rows ->
       Enum.map(rows, fn
-        %{profile: %{id: id}} = row when id == profile.id -> %{row | profile: profile}
+        %{profile: %{id: id} = old} = row when id == profile.id ->
+          %{row | profile: %{profile | verification_photos: old.verification_photos}}
+
         row -> row
       end)
     end)

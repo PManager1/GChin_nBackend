@@ -308,6 +308,28 @@ defmodule Udo.SiteVariables do
     put_key(key, n)
   end
 
+  ## Selfie mode (Udo.Orders.Selfie, /a/selfie)
+  #
+  # When workers must take a selfie to go online: "off" | "first_time" | "every_time", saved as
+  # `%{"mode", "at", "by"}`. Read fresh like the switches: a change applies on every server at once.
+
+  @selfie_modes ~w(off first_time every_time)
+
+  @doc "`%{\"mode\" => mode, \"at\" => iso | nil, \"by\" => admin_id | nil}`, from the database."
+  def selfie_mode do
+    data = (Repo.get(Metadata, @row_id) || %{data: %{}}).data || %{}
+
+    case data["selfie_mode"] do
+      %{"mode" => mode} = saved when mode in @selfie_modes -> saved
+      _ -> %{"mode" => "off", "at" => nil, "by" => nil}
+    end
+  end
+
+  @doc "Saves the selfie mode (with who and when). One atomic write: never overwrites the other values."
+  def put_selfie_mode(mode, admin_id) when mode in @selfie_modes do
+    put_key("selfie_mode", %{"mode" => mode, "at" => DateTime.utc_now() |> DateTime.to_iso8601(), "by" => to_string(admin_id)})
+  end
+
   @doc "Turns a switch on (with who and when) or off. One atomic write: never overwrites the other values."
   def put_switch(key, on?, admin_id) when key in @switches do
     value =

@@ -28,6 +28,11 @@ defmodule UdoWeb.OrderChannel do
   with an order, `Udo.Orders.busy?/1`, and none they declined, `Udo.Orders.declined?/2`); then each new or re-sent
   order arrives as `"offer"` (`Udo.Orders.offer/1`), and `"offer_taken"`
   `%{offer_id, reason: "claimed" | "cancelled"}` closes it. Accepting is the normal claim.
+
+  Selfies (`Udo.Orders.Selfie`): a worker who needs one can't join (`"selfie_required"`),
+  unless they're busy with an order (then they join with no offers, so a reconnect never
+  breaks a delivery). When an admin asks for one, the worker's lobby gets `"selfie_required"`
+  `%{reason}` and no more offers; a free worker's channel then closes.
   """
   use Phoenix.Channel
 
@@ -45,12 +50,21 @@ defmodule UdoWeb.OrderChannel do
       # A worker busy with an order gets no offers, and none they declined (✕) in the last
       # 15 minutes. New ones are skipped in handle_info the same way.
       me = socket.assigns.current_user.id
+      busy? = Udo.Orders.busy?(me)
+      selfie = Udo.Orders.Selfie.needed(me, :reconnect)
 
-      offers =
-        if Udo.Orders.busy?(me),
-          do: [],
-          else: Enum.filter(Udo.Orders.open_offers_for(me), &(tester? or not &1.mock))
-      {:ok, %{offers: offers}, assign(socket, role: :offers, tester?: tester?)}
+      cond do
+        selfie != nil and not busy? ->
+          {:error, %{reason: "selfie_required"}}
+
+        true ->
+          offers =
+            if busy? or selfie != nil,
+              do: [],
+              else: Enum.filter(Udo.Orders.open_offers_for(me), &(tester? or not &1.mock))
+
+          {:ok, %{offers: offers}, assign(socket, role: :offers, tester?: tester?, selfie_needed: selfie != nil)}
+      end
     else
       {:error, %{reason: "unauthorized"}}
     end
@@ -127,10 +141,29 @@ defmodule UdoWeb.OrderChannel do
     # FIX: mock orders go only to testers.
     me = socket.assigns.current_user.id
 
-    if (socket.assigns.tester? or not offer.mock) and not Udo.Orders.busy?(me) and
+    if not socket.assigns.selfie_needed and (socket.assigns.tester? or not offer.mock) and not Udo.Orders.busy?(me) and
          not Udo.Orders.declined?(offer.offer_id, me),
        do: push(socket, "offer", offer)
     {:noreply, socket}
+  end
+
+  # An admin asked this worker for a selfie: no more offers. A free worker's lobby closes (they
+  # were set offline); a busy one stays joined until the order leaves them.
+  def handle_info({:selfie_required, user_id}, socket) do
+    me = socket.assigns.current_user.id
+
+    cond do
+      user_id != me ->
+        {:noreply, socket}
+
+      Udo.Orders.busy?(me) ->
+        push(socket, "selfie_required", %{reason: "requested"})
+        {:noreply, assign(socket, :selfie_needed, true)}
+
+      true ->
+        push(socket, "selfie_required", %{reason: "requested"})
+        {:stop, :normal, assign(socket, :selfie_needed, true)}
+    end
   end
 
   def handle_info({:offer_taken, taken}, socket) do

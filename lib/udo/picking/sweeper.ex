@@ -20,6 +20,8 @@ defmodule Udo.Picking.Sweeper do
       history rows whose Stripe answer was lost are checked in Stripe, restaurant orders with
       the food made and no driver after 30 minutes alert Jay; once an hour, workers waiting for
       their Stripe bank setup are checked and paid when ready
+    * old worker selfies (once a day, with the old delivery paths): files older than a year
+      are removed from R2 (`Udo.Orders.Selfie.purge_old/1`)
     * old voice files (every hour): removed from R2 after the voice
       `retention_days`, except reported messages and orders with evidence_hold
       (`Udo.Messages.delete_expired_voice/1`)
@@ -99,13 +101,14 @@ defmodule Udo.Picking.Sweeper do
     declines = Udo.Orders.prune_declines(now)
     orphans = if Keyword.get(opts, :orphans, true), do: release_orphans(now), else: 0
     pruned = if Keyword.get(opts, :prune, false), do: Udo.Tracking.prune(Udo.Tracking.retention_days(), now), else: 0
+    selfies = if Keyword.get(opts, :prune, false), do: Udo.Orders.Selfie.purge_old(now), else: 0
     voice = if Keyword.get(opts, :voice, false), do: Udo.Messages.delete_expired_voice(now), else: 0
     tax = if Keyword.get(opts, :tax, false), do: Payments.Tax.run(now), else: %{taxed: 0}
     payouts = if Keyword.get(opts, :payouts, false), do: payout_jobs(now), else: 0
     waiting = if Keyword.get(opts, :waiting, false), do: Payments.Payouts.retry_waiting(now), else: 0
 
     %{expired: expired, voids: voids, captures: captures, offers: offers, declines: declines, orphans: orphans, pruned: pruned,
-      voice: voice, taxed: tax.taxed, tax: tax, payouts: payouts, waiting_paid: waiting}
+      voice: voice, taxed: tax.taxed, tax: tax, payouts: payouts, waiting_paid: waiting, selfies: selfies}
   end
 
   # Due payouts first; the history check and the restaurant alert never stop them.

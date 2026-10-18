@@ -64,11 +64,17 @@ defmodule Udo.Admin.AdminUsers do
       select: p.id
   end
 
+  # `verification_photos` isn't loaded by default (it also holds the selfie list, Udo.Orders.Selfie):
+  # these admin views ask for it, without the selfie keys, for the ID photos.
   defp base_query do
     from p in AdminProfile,
       left_join: u in User,
       on: u.id == p.id,
-      select: {p, u.phone}
+      select:
+        {merge(p, %{
+           verification_photos:
+             fragment("? - 'selfies' - 'selfie_requested_at' - 'selfie_requested_by'", p.verification_photos)
+         }), u.phone}
   end
 
   @doc """
@@ -207,7 +213,10 @@ defmodule Udo.Admin.AdminUsers do
       |> Multi.delete_all(:user, from(u in User, where: u.id == ^uuid))
       |> Repo.transaction()
       |> case do
-        {:ok, _} -> :ok
+        {:ok, _} ->
+          # Their selfie files in R2 (Udo.Orders.Selfie) go with the account.
+          Udo.Orders.Selfie.delete_all(uuid)
+          :ok
         {:error, _step, reason, _} -> {:error, reason}
       end
     else

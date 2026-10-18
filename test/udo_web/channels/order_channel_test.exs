@@ -217,6 +217,38 @@ defmodule UdoWeb.OrderChannelTest do
       assert id == order.id
     end
 
+    test "a worker who needs a selfie can't join, unless busy with an order (then no offers)", ctx do
+      %{customer: customer, worker: worker, order: order} = ctx
+      admin = admin!()
+      :ok = Udo.Orders.Selfie.request(worker.id, admin.id)
+      assert {:error, %{reason: "selfie_required"}} = subscribe_and_join(socket_for(worker), "offers:lobby", %{})
+
+      {:ok, _} = Picking.claim(order.id, worker)
+      :ok = Udo.Orders.send_offer(order!(customer), push: false)
+      assert {:ok, %{offers: []}, _socket} = subscribe_and_join(socket_for(worker), "offers:lobby", %{})
+    end
+
+    test "every-time mode never stops a reconnect (already online)", %{worker: worker} do
+      :ok = Udo.Orders.Selfie.put_mode("every_time", worker.id)
+      :ok = Udo.Orders.set_online(worker.id, true)
+      assert {:ok, _reply, _socket} = subscribe_and_join(socket_for(worker), "offers:lobby", %{})
+    end
+
+    test "an admin's request reaches the worker's lobby: told, then no more offers", ctx do
+      %{customer: customer} = ctx
+      ana = provider!("Ana")
+      {:ok, _reply, socket} = subscribe_and_join(socket_for(ana), "offers:lobby", %{})
+      Process.unlink(socket.channel_pid)
+      ref = Process.monitor(socket.channel_pid)
+
+      :ok = Udo.Orders.Selfie.request(ana.id, admin!().id)
+      assert_push "selfie_required", %{reason: "requested"}
+      assert_receive {:DOWN, ^ref, _, _, _}
+
+      :ok = Udo.Orders.send_offer(order!(customer), push: false)
+      refute_push "offer", _
+    end
+
     test "a new offer pops up live; a claim closes it everywhere", ctx do
       %{worker: worker, order: order} = ctx
       {:ok, _reply, _socket} = subscribe_and_join(socket_for(provider!("Ana")), "offers:lobby", %{})
