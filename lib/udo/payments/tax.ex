@@ -208,6 +208,7 @@ defmodule Udo.Payments.Tax do
 
   def paused?, do: SiteVariables.switches()["checkout_paused"] != nil
   def day5_stopped?, do: SiteVariables.switches()["day5_stopped"] != nil
+  def strict_tax_check?, do: SiteVariables.switches()["tax_check_strict"] != nil
 
   @doc "What the \"Pause checkout\" confirm step shows: open orders with a held card, and the oldest hold's days left."
   def pause_preview(now \\ DateTime.utc_now()) do
@@ -218,11 +219,11 @@ defmodule Udo.Payments.Tax do
   @pause_id "pause_incident"
 
   @doc """
-  Turns "Pause checkout" (`"checkout_paused"`) or "Also stop day-5 charges" (`"day5_stopped"`)
-  on or off. The caller checks the admin role. Logged with the admin id. Unpausing lets every
+  Turns "Pause checkout" (`"checkout_paused"`), "Also stop day-5 charges" (`"day5_stopped"`)
+  or "Strict tax check" (`"tax_check_strict"`) on or off. The caller checks the admin role. Logged with the admin id. Unpausing lets every
   waiting order be asked again right away.
   """
-  def set_switch(key, on?, admin) when key in ["checkout_paused", "day5_stopped"] do
+  def set_switch(key, on?, admin) when key in ["checkout_paused", "day5_stopped", "tax_check_strict"] do
     :ok = SiteVariables.put_switch(key, on?, admin.id)
     Logger.info("[admin] #{key} #{if on?, do: "on", else: "off"} by admin #{admin.id}")
 

@@ -45,16 +45,34 @@ defmodule Udo.Accounts do
 
 
 
-  def get_user_by_session_token(token) do
-  query =
+  def get_user_by_session_token(token) when is_binary(token) do
+    now = DateTime.utc_now()
+
+    query =
       from t in UserToken,
         join: u in assoc(t, :user),
-        where: t.token == ^token and t.expires_at > ^DateTime.utc_now(),
-        select: u
+        where: t.token == ^token and t.expires_at > ^now,
+        select: {u, t}
 
-    query
-    |> Repo.one()
-    |> Repo.preload(:profile)
+    case Repo.one(query) do
+      nil ->
+        nil
+
+      {user, user_token} ->
+        extend_session(user_token, now)
+        Repo.preload(user, :profile)
+    end
+  end
+
+  def get_user_by_session_token(_), do: nil
+
+  # Push the expiry back to 90 days out. Written at most once a day, not on every request.
+  defp extend_session(%UserToken{id: id, expires_at: expires_at}, now) do
+    new_expiry = UserToken.session_expiry(now)
+
+    if DateTime.diff(new_expiry, expires_at, :day) >= 1 do
+      Repo.update_all(from(t in UserToken, where: t.id == ^id), set: [expires_at: new_expiry])
+    end
   end
 
 
@@ -74,11 +92,6 @@ defmodule Udo.Accounts do
 
 
 
-  def update_user(user, attrs) do
-    user
-    |> User.changeset(attrs)
-    |> Repo.update()
-  end
 
   # def upsert_profile(user_id, attrs) do
   #   %Udo.Accounts.Profile{}

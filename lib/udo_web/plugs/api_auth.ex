@@ -7,6 +7,7 @@ defmodule UdoWeb.Plugs.ApiAuth do
   import Plug.Conn
   alias Udo.Accounts
 
+  # `plug UdoWeb.Plugs.ApiAuth, admin: true` also requires an admin (403 otherwise).
   def init(opts), do: opts
 
   def call(conn, opts) do
@@ -15,14 +16,26 @@ defmodule UdoWeb.Plugs.ApiAuth do
       conn
       |> assign(:current_user, user)
       |> assign(:session_token, token)
+      |> require_admin(opts[:admin])
       |> require_admin(opts[:admin], user)
     else
-      _ ->
-        conn
-        |> put_status(:unauthorized)
-        |> Phoenix.Controller.json(%{success: false, message: "Not authenticated."})
-        |> halt()
+      _ -> deny(conn, :unauthorized, "Not authenticated.")
     end
+  end
+
+  defp require_admin(conn, true) do
+    if Udo.Admin.AdminUsers.admin?(conn.assigns.current_user),
+      do: conn,
+      else: deny(conn, :forbidden, "Admins only.")
+  end
+
+  defp require_admin(conn, _), do: conn
+
+  defp deny(conn, status, message) do
+    conn
+    |> put_status(status)
+    |> Phoenix.Controller.json(%{success: false, message: message})
+    |> halt()
   end
 
   defp require_admin(conn, true, user) do

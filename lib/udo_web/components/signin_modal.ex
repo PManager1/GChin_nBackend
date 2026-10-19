@@ -30,6 +30,9 @@ defmodule UdoWeb.SigninModal do
             <form id="login-form" action={~p"/session"} method="post" phx-trigger-action={@trigger_submit}>
               <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
               <input type="hidden" name="login_token" value={@pending_login_token} />
+              <input type="hidden" name="method" value="phone" />
+              <%!-- Filled in by the LoginMethods hook: come back to the page they were on. --%>
+              <input type="hidden" name="return_to" value="/" data-return-to />
             </form>
 
             <%= if @message do %>
@@ -68,9 +71,12 @@ defmodule UdoWeb.SigninModal do
 
             <%= if @auth_stage == :entry do %>
               <%= if @auth_mode == :phone do %>
+                <div id="signin-methods" phx-hook="LoginMethods">
                 <.form for={%{}} phx-submit="send_code" phx-target={@myself}>
                   <div class="space-y-1">
-                    <label class="block text-sm font-medium text-gray-700">Phone Number</label>
+                    <label class="flex items-center justify-between text-sm font-medium text-gray-700">
+                      Phone Number <.last_used method="phone" />
+                    </label>
                     <input
                       type="tel"
                       name="phone"
@@ -91,17 +97,19 @@ defmodule UdoWeb.SigninModal do
                   </button>
                 </.form>
 
-                <div class="mt-6 flex items-center gap-3">
-                  <div class="flex-1 h-px bg-gray-200"></div>
-                  <span class="text-gray-400 text-sm font-medium">OR</span>
-                  <div class="flex-1 h-px bg-gray-200"></div>
-                </div>
+                <.social_buttons />
 
                 <div class="mt-4 text-center">
                   <button type="button" phx-click="switch_mode" phx-value-mode="email" phx-target={@myself} class="inline-flex items-center gap-2 text-orange-500 hover:text-orange-600 font-semibold text-sm transition cursor-pointer">
                     <.icon name="hero-envelope" class="size-4" />
                     Lost your phone? Send login code to your email
                   </button>
+                </div>
+
+                <details class="mt-3 text-center text-sm text-gray-600">
+                  <summary class="cursor-pointer font-medium text-gray-500 hover:text-gray-700">Can't find your account?</summary>
+                  <p class="mt-2">Try logging in with your phone number. If you've ordered before, it opens your account.</p>
+                </details>
                 </div>
               <% else %>
                 <.form for={%{}} phx-submit="send_code" phx-target={@myself}>
@@ -180,6 +188,58 @@ defmodule UdoWeb.SigninModal do
     """
   end
 
+  @doc """
+  "or" line + Continue with Apple / Google. One link per provider to the browser flow
+  (UdoWeb.SessionController.oauth_start/2); the same button signs up and signs in.
+  The LoginMethods hook adds `return_to` and shows the "Last used" label.
+  Hidden while the /admin switch is off.
+  """
+  def social_buttons(assigns) do
+    ~H"""
+    <div :if={Udo.Auth.social_enabled?()}>
+      <div class="mt-6 flex items-center gap-3">
+        <div class="flex-1 h-px bg-gray-200"></div>
+        <span class="text-gray-400 text-sm font-medium">or</span>
+        <div class="flex-1 h-px bg-gray-200"></div>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <a
+          href={~p"/auth/oauth/apple"}
+          data-oauth-link
+          class="relative flex w-full items-center justify-center gap-2 rounded-lg bg-black py-3 px-6 text-base font-semibold text-white transition hover:bg-gray-900"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.54 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.5zM14.2 6.17c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.69-.92 2.68.97.08 1.96-.49 2.56-1.23z"/></svg>
+          Continue with Apple
+          <.last_used method="apple" class="absolute right-3" />
+        </a>
+
+        <a
+          href={~p"/auth/oauth/google"}
+          data-oauth-link
+          class="relative flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white py-3 px-6 text-base font-semibold text-gray-800 transition hover:bg-gray-50"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Continue with Google
+          <.last_used method="google" class="absolute right-3" />
+        </a>
+      </div>
+    </div>
+    """
+  end
+
+  attr :method, :string, required: true
+  attr :class, :string, default: nil
+
+  # Hidden until the LoginMethods hook finds this method in localStorage.
+  defp last_used(assigns) do
+    ~H"""
+    <span data-last-used={@method} class={["hidden rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-bold text-orange-700", @class]}>
+      Last used
+    </span>
+    """
+  end
+
   @impl true
   def handle_event("close", _params, socket) do
     send_update(UdoWeb.HeaderComponent, id: "global-header", show_signin_modal: false)
@@ -201,7 +261,9 @@ defmodule UdoWeb.SigninModal do
       {:ok, :sent} ->
         {:noreply, assign(socket, phone: phone, auth_stage: :otp, message: nil, notice: nil)}
       {:error, :rate_limited} ->
-        {:noreply, assign(socket, message: "Please wait a moment before requesting another code.")}
+        {:noreply, assign(socket, message: "Too many codes. Please try again in an hour.")}
+      {:error, :unsupported_phone} ->
+        {:noreply, assign(socket, message: "Please use a US phone number.")}
       {:error, _reason} ->
         {:noreply, assign(socket, message: "Couldn't send code. Check the number and try again.")}
     end
@@ -212,7 +274,7 @@ defmodule UdoWeb.SigninModal do
       {:ok, :sent} ->
         {:noreply, assign(socket, email: email, auth_stage: :otp, message: nil, notice: nil)}
       {:error, :rate_limited} ->
-        {:noreply, assign(socket, message: "Please wait a moment before requesting another code.")}
+        {:noreply, assign(socket, message: "Too many codes. Please try again in an hour.")}
       {:error, _reason} ->
         {:noreply, assign(socket, message: "Couldn't send code. Check the address and try again.")}
     end
@@ -229,7 +291,7 @@ defmodule UdoWeb.SigninModal do
          |> assign(message: nil, notice: "New code sent!")
          |> push_event("otp-reset", %{})}
       {:error, :rate_limited} ->
-        {:noreply, assign(socket, message: "Please wait a moment before requesting another code.", notice: nil)}
+        {:noreply, assign(socket, message: "Too many codes. Please try again in an hour.", notice: nil)}
       {:error, _reason} ->
         {:noreply, assign(socket, message: "Failed to resend. Try again.", notice: nil)}
     end
@@ -244,6 +306,8 @@ defmodule UdoWeb.SigninModal do
         {:noreply, assign(socket, trigger_submit: true, pending_login_token: login_token, message: nil)}
       {:error, :rate_limited} ->
         {:noreply, assign(socket, message: "Too many attempts. Please request a new code.")}
+      {:error, :too_many_attempts} ->
+        {:noreply, assign(socket, message: "Too many wrong codes. Please try again in an hour.")}
       {:error, :expired} ->
         {:noreply, assign(socket, message: "That code expired. Please request a new one.")}
       {:error, _reason} ->

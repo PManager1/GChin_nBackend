@@ -11,6 +11,11 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
 
   @path "/api/v1/auth/sms-hook"
 
+  setup do
+    Udo.Auth.reset_rate_limits()
+    :ok
+  end
+
   # Signed the way Supabase does it: HMAC-SHA256 with the base64 key after "v1,whsec_".
   defp sign(content) do
     "v1,whsec_" <> b64 = Application.get_env(:udo, :sms)[:hook_secret]
@@ -113,5 +118,15 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
   test "an SNS failure is a 500 so Supabase reports it" do
     stub_sns(403)
     assert json_response(post_hook(payload()), 500)["error"]["message"] == "Failed to send SMS"
+  end
+
+  test "after 5 texts to one phone in an hour, the hook refuses with 429 and sends nothing" do
+    stub_sns()
+
+    for _ <- 1..5, do: assert(post_hook(payload()).status == 200)
+    for _ <- 1..5, do: assert_received({:sns, _, _})
+
+    assert json_response(post_hook(payload()), 429)["error"]["http_code"] == 429
+    refute_received {:sns, _, _}
   end
 end

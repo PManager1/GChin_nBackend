@@ -35,29 +35,4 @@ defmodule UdoWeb.ProfileLiveTest do
     end
   end
 
-  describe "maybe_save_phone/2" do
-    alias UdoWeb.ProfileLive
-
-    setup do
-      user = Udo.Repo.insert!(%Udo.Accounts.User{id: Ecto.UUID.generate(), phone: "+12025550100"})
-      %{user: user}
-    end
-
-    test "the dashed box value is saved as +1...", %{user: user} do
-      assert {:ok, saved} = ProfileLive.maybe_save_phone(user.id, "202-555-0147")
-      assert saved.phone == "+12025550147"
-    end
-
-    test "with or without dashes gives the same saved value", %{user: user} do
-      assert {:ok, saved} = ProfileLive.maybe_save_phone(user.id, "2025550147")
-      assert saved.phone == "+12025550147"
-    end
-
-    test "too few digits is refused and nothing changes", %{user: user} do
-      assert {:error, "Please enter a 10-digit phone number."} =
-               ProfileLive.maybe_save_phone(user.id, "202-555")
-
-      assert Udo.Accounts.get_user!(user.id).phone == "+12025550100"
-    end
-  end
 end

@@ -41,6 +41,12 @@ defmodule UdoWeb.Api.PaymentController do
           message: "We'll hold up to $#{hold.hold_amount} on your card. You're only charged for what we deliver."
         })
 
+      # Google/Apple account without a phone yet: the app shows the phone step, then retries.
+      {:error, :phone_required} ->
+        conn
+        |> put_status(:conflict)
+        |> json(%{error: "phone_required", message: "Add your phone number so your shopper can reach you."})
+
       {:error, reason} ->
         refusal(conn, reason)
     end

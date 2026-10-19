@@ -1,5 +1,4 @@
 defmodule UdoWeb.SessionControllerTest do
-  # Not async: the login-text limits table is shared.
   use UdoWeb.ConnCase, async: false
 
   alias UdoWeb.SessionController
@@ -24,22 +23,22 @@ defmodule UdoWeb.SessionControllerTest do
 
   test "a restaurant owner lands on /merchant, everyone else on the home page", %{conn: conn} do
     customer = user!()
-    assert conn |> post(~p"/session", %{login_token: login_token!(customer)}) |> redirected_to() == "/"
+    assert conn |> post(~p"/session", %{login_token: login_token!(customer)}) |> redirected_to() == "/?signed_in=phone"
 
     owner = user!()
 
     Repo.insert!(%Udo.Brands.Brand{id: Udo.Brands.Brand.new_id(), name: "Pho", brand_type: "restaurant", is_active: false, owner_user_id: owner.id})
 
-    assert build_conn() |> post(~p"/session", %{login_token: login_token!(owner)}) |> redirected_to() == "/merchant"
+    assert build_conn() |> post(~p"/session", %{login_token: login_token!(owner)}) |> redirected_to() == "/merchant?signed_in=phone"
   end
 
   test "return_to wins when it stays on this site", %{conn: conn} do
     user = user!()
     conn = post(conn, ~p"/session", %{login_token: login_token!(user), return_to: "/merchant?claim=abc"})
-    assert redirected_to(conn) == "/merchant?claim=abc"
+    assert redirected_to(conn) == "/merchant?claim=abc&signed_in=phone"
 
     conn = build_conn() |> post(~p"/session", %{login_token: login_token!(user), return_to: "//evil.com"})
-    assert redirected_to(conn) == "/"
+    assert redirected_to(conn) == "/?signed_in=phone"
   end
 
   test "safe_return_to/1 refuses anything that could leave the site" do
@@ -53,15 +52,5 @@ defmodule UdoWeb.SessionControllerTest do
   test "logging out can come back to the same link (Switch account)", %{conn: conn} do
     assert conn |> delete(~p"/session", %{return_to: "/merchant?claim=abc"}) |> redirected_to() == "/merchant?claim=abc"
     assert build_conn() |> delete(~p"/session", %{return_to: "//evil.com"}) |> redirected_to() == "/"
-  end
-
-  test "login texts: 1 a minute and 5 an hour per phone" do
-    Udo.Auth.reset_otp_limits()
-    on_exit(&Udo.Auth.reset_otp_limits/0)
-
-    assert Udo.Auth.hit_otp_limit("+12025550100") == :ok
-    assert Udo.Auth.hit_otp_limit("+12025550100") == :limited
-    # Another phone has its own count.
-    assert Udo.Auth.hit_otp_limit("+12025550101") == :ok
   end
 end

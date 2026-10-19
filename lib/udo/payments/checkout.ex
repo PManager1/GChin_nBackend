@@ -590,7 +590,9 @@ defmodule Udo.Payments.Checkout do
   from the order contents, so a changed cart, tip or address gets a new key.
   """
   def start(user, attrs, extra_metadata \\ %{}, opts \\ []) do
-    with :ok <- open_for_orders(),
+    # Phone step first (it may switch accounts), so a hold is never made for the wrong account.
+    with :ok <- verified_phone(user),
+         :ok <- open_for_orders(),
          {:ok, attrs} <- from_server_cart(user, Map.delete(attrs, "tax_details")),
          attrs = put_location(user, attrs),
          attrs = put_road_miles(attrs, hold_miles(attrs, opts[:miles])),
@@ -639,11 +641,19 @@ defmodule Udo.Payments.Checkout do
   defp open_for_orders, do: if(Udo.Payments.Tax.paused?(), do: {:error, :paused}, else: :ok)
 
   # The tax gate: the hold must say which tax the customer saw (`shown_tax_cents`, from the
-  # quote). None: an app build that worked tax out on the phone, asked to update (426). A
-  # different number: the customer saw another tax, so they get the new price first (409).
+  # quote). None: an app build that worked tax out on the phone, asked to update (426) once
+  # "Strict tax check" is on; until then the hold just uses Stripe's tax. A different number:
+  # the customer saw another tax, so they get the new price first (409).
   defp shown_tax_ok(attrs, q, user_id) do
     case parse_cents(attrs["shown_tax_cents"]) do
-      nil -> {:error, :update_app}
+      nil ->
+        if Udo.Payments.Tax.strict_tax_check?() do
+          {:error, :update_app}
+        else
+          Logger.info("[tax] hold without shown tax (old app); using Stripe's")
+          :ok
+        end
+
       shown when shown == q.tax_result.tax_cents -> :ok
       _other -> {:error, {:price_changed, Map.put(q, :tax_quote, sign_quote(user_id, q, attrs))}}
     end
@@ -659,6 +669,9 @@ defmodule Udo.Payments.Checkout do
   end
 
   defp parse_cents(_n), do: nil
+
+  defp verified_phone(%{phone: phone}) when is_binary(phone) and phone != "", do: :ok
+  defp verified_phone(_), do: {:error, :phone_required}
 
   # Stripe keys are account-wide: scoping them to the user means one customer's key
   # can never return another customer's intent. Anything that doesn't look like a

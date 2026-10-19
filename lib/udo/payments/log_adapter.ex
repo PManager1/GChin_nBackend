@@ -126,6 +126,12 @@ defmodule Udo.Payments.LogAdapter do
   @impl true
   def list_payouts(_id, _limit), do: {:ok, []}
 
+  @impl true
+  def delete_customer(customer_id) do
+    log(:delete_customer, id: customer_id)
+    :ok
+  end
+
   defp intent(id, status, amount, metadata, secret) do
     %{id: id, status: status, amount: amount, amount_received: 0, metadata: metadata, client_secret: secret,
       created: System.os_time(:second), latest_charge: nil}

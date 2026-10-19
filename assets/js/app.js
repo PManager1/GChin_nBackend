@@ -86,6 +86,44 @@ document.addEventListener("beforeinput", (e) => {
   el.dispatchEvent(new Event("input", {bubbles: true}));
 });
 
+// ---- Login: "Last used" label + come back to the same page ----
+// Only the method name is stored ("phone" | "google" | "apple"), never anything private.
+// It stays after logout on purpose: that's when the hint is needed.
+const LAST_LOGIN_KEY = "last_login_method";
+
+function readLastLogin() {
+  try { return localStorage.getItem(LAST_LOGIN_KEY) } catch (_) { return null }
+}
+
+// After any login the server redirects with ?signed_in=<method>: remember it, then tidy the URL.
+(function rememberLogin() {
+  const url = new URL(window.location.href)
+  const method = url.searchParams.get("signed_in")
+  if (!["phone", "google", "apple"].includes(method)) return
+  try { localStorage.setItem(LAST_LOGIN_KEY, method) } catch (_) {}
+  url.searchParams.delete("signed_in")
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+})()
+
+Hooks.LoginMethods = {
+  mounted() { this.apply() },
+  updated() { this.apply() },
+  apply() {
+    const last = readLastLogin()
+    this.el.querySelectorAll("[data-last-used]").forEach(badge => {
+      badge.classList.toggle("hidden", badge.dataset.lastUsed !== last)
+    })
+
+    const returnTo = window.location.pathname + window.location.search
+    this.el.querySelectorAll("a[data-oauth-link]").forEach(link => {
+      const url = new URL(link.getAttribute("href"), window.location.origin)
+      url.searchParams.set("return_to", returnTo)
+      link.setAttribute("href", url.pathname + url.search)
+    })
+    document.querySelectorAll("input[data-return-to]").forEach(input => { input.value = returnTo })
+  }
+};
+
 // For phone boxes that start with a value (profile, admin settings): shows it with dashes.
 // Also shows the sign-in "10 digits" message when #phone-error-msg is on the page.
 Hooks.PhoneMask = {

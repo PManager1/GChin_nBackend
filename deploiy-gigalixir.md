@@ -22,6 +22,12 @@ git push gigalixir new-branch:main
 git push gigalixir auth-social:main
 
 
+<!-- if pushing another branch -->
+git push gigalixir new-branch:main
+
+git push gigalixir auth-social:main
+
+
 
 <!-- LOGS -->
 

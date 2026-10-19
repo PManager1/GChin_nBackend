@@ -185,6 +185,9 @@ defmodule UdoWeb.CheckoutLive do
   #   {:ok, assign(socket, cart_count: summary.item_count, current_address: nil), layout: {UdoWeb.Layouts, :app}}
   # end
 
+  # How long "Continue with that account" stays usable after the phone check.
+  @switch_window_s 10 * 60
+
   @impl true
   def mount(params, _session, socket) do
     user = socket.assigns[:current_user]
@@ -215,7 +218,18 @@ defmodule UdoWeb.CheckoutLive do
         payment_error: nil,
         # current_address: nil,
         address: display_address,
-        current_address: display_address
+        current_address: display_address,
+        # Phone step (login → phone → payment). :done once the account has a verified phone.
+        phone_stage: if(user && user.phone, do: :done, else: :enter),
+        phone_input: nil,
+        phone_message: nil,
+        merge_token: nil,
+        # "Continue with that account": the id stays here on the server (never from the
+        # browser) and expires; the login token is only made when they tap.
+        other_account: nil,
+        # Switching to the account that owns the phone: a one-time login posted to /session.
+        switch_token: nil,
+        link_pending: nil
       )
       |> put_address(default_address, brand_id)
       |> load_cart(brand_id)
@@ -283,12 +297,17 @@ defmodule UdoWeb.CheckoutLive do
   defp cart_error?(reason), do: reason in [:cart_changed, :cart_not_found] or match?({:items_unavailable, _}, reason)
 
   defp start_error_message(:paused), do: Udo.ServiceArea.Copy.paused_message()
+  defp start_error_message(:phone_required), do: "Add your phone number first so your shopper can reach you."
 
   defp start_error_message(reason) do
     if cart_error?(reason) or reason in [:no_address, :bad_address, :tax_unavailable, :nothing_to_tax, :too_many_tax_checks, :update_app],
       do: UdoWeb.Api.PaymentErrors.message(reason),
       else: "Payments are unavailable right now. Please try again shortly."
   end
+
+  defp phone_error(:rate_limited), do: "Too many codes. Please try again in an hour."
+  defp phone_error(:unsupported_phone), do: "Please use a US phone number."
+  defp phone_error(_), do: "Couldn't send the code. Check the number and try again."
 
 
   @impl true
@@ -359,6 +378,75 @@ defmodule UdoWeb.CheckoutLive do
     {:noreply, assign(socket, :share_consent, not socket.assigns.share_consent)}
   end
 
+  # ---- Login + phone step (before any payment) ----
+
+  def handle_event("open_signin", _, socket) do
+    send_update(UdoWeb.HeaderComponent, id: "global-header", show_signin_modal: true)
+    {:noreply, socket}
+  end
+
+  def handle_event("phone_send", %{"phone" => phone}, socket) do
+    case Udo.Auth.send_phone_code(socket.assigns.current_user, phone) do
+      {:ok, e164} ->
+        {:noreply, assign(socket, phone_stage: :code, phone_input: e164, phone_message: nil)}
+
+      {:error, reason} ->
+        {:noreply, assign(socket, phone_message: phone_error(reason))}
+    end
+  end
+
+  def handle_event("phone_verify", %{"code" => code}, socket) do
+    %{current_user: user, phone_input: phone} = socket.assigns
+
+    case Udo.Auth.verify_phone_code(user, phone, String.trim(code), :checkout) do
+      {:ok, :saved, user} ->
+        {:noreply, assign(socket, current_user: Udo.Repo.preload(user, :profile), phone_stage: :done, phone_message: nil)}
+
+      {:ok, :belongs_to_other, token} ->
+        {:noreply, assign(socket, phone_stage: :other_account, merge_token: token, phone_message: nil)}
+
+      {:error, :too_many_attempts} ->
+        {:noreply, assign(socket, phone_message: "Too many wrong codes. Please try again in an hour.")}
+
+      {:error, _} ->
+        {:noreply, assign(socket, phone_message: "That code didn't match. Try again.")}
+    end
+  end
+
+  def handle_event("phone_back", _, socket), do: {:noreply, assign(socket, phone_stage: :enter, phone_message: nil)}
+
+  # "We'll use that one": move into the account that owns the phone, then reload checkout as it.
+  def handle_event("use_other_account", _, socket) do
+    case Udo.Auth.merge_accounts(socket.assigns.current_user, socket.assigns.merge_token, new_session: false) do
+      {:ok, :merged, account, _} ->
+        {:noreply, assign(socket, switch_token: Udo.Auth.web_login_token(account))}
+
+      {:ok, :kept_both, account, _} ->
+        until = DateTime.add(DateTime.utc_now(), @switch_window_s, :second)
+        {:noreply, assign(socket, phone_stage: :kept_both, merge_token: nil, other_account: %{id: account.id, until: until})}
+
+      {:error, _} ->
+        {:noreply, assign(socket, phone_stage: :enter, phone_message: "That took too long. Please enter your phone again.")}
+    end
+  end
+
+  # Ignores anything the browser sends: only the account id held on the server counts.
+  def handle_event("switch_account", _params, socket) do
+    with %{id: id, until: until} <- socket.assigns.other_account,
+         true <- DateTime.compare(DateTime.utc_now(), until) == :lt,
+         %Udo.Accounts.User{} = account <- Udo.Repo.get(Udo.Accounts.User, id) do
+      {:noreply, assign(socket, other_account: nil, switch_token: Udo.Auth.web_login_token(account))}
+    else
+      _ ->
+        {:noreply,
+         assign(socket,
+           other_account: nil,
+           phone_stage: :enter,
+           phone_message: "That took too long. Please verify your phone again."
+         )}
+    end
+  end
+
   # Step 1: price the order on the server and hold the card for total + buffer.
   def handle_event("start_payment", _, socket) do
     user = socket.assigns.current_user
@@ -398,7 +486,8 @@ defmodule UdoWeb.CheckoutLive do
     case Checkout.place_order(socket.assigns.current_user, order_attrs(socket), intent_id) do
       {:ok, _order} ->
         # The ordered lines left the cart with the order; show what's left (usually nothing).
-        {:noreply, socket |> load_cart(socket.assigns.brand_id) |> assign(placed: true, paying: false)}
+        link = Udo.Auth.link_pending(socket.assigns.current_user.id)
+        {:noreply, socket |> load_cart(socket.assigns.brand_id) |> assign(placed: true, paying: false, link_pending: link)}
 
       {:error, reason} ->
         socket = if cart_error?(reason), do: load_cart(socket, socket.assigns.brand_id), else: socket
@@ -451,7 +540,8 @@ defmodule UdoWeb.CheckoutLive do
 
   defp stripe_email(email) when is_binary(email) do
     email = String.trim(email)
-    if String.contains?(email, "@"), do: email
+    # Apple relay addresses aren't useful to Stripe Link: leave them out.
+    if String.contains?(email, "@") and not String.ends_with?(email, "@privaterelay.appleid.com"), do: email
   end
 
   defp stripe_email(_), do: nil
@@ -528,6 +618,17 @@ defmodule UdoWeb.CheckoutLive do
             >
               View Your Orders
             </.link>
+
+            <%!-- After a checkout merge: connect the login they used, now that the order is in. --%>
+            <div :if={@link_pending} class="mt-8 w-full rounded-2xl border border-gray-200 bg-white p-5 text-left">
+              <p class="text-sm font-semibold text-gray-900">Connect {String.capitalize(@link_pending)} so it opens this account next time.</p>
+              <a
+                href={"/auth/oauth/#{@link_pending}?" <> URI.encode_query(%{mode: "link", ticket: Udo.Auth.oauth_ticket(@current_user, "link"), return_to: "/orders"})}
+                class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-gray-300 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+              >
+                Connect {String.capitalize(@link_pending)}
+              </a>
+            </div>
           </div>
         <% else %>
 
@@ -606,6 +707,66 @@ defmodule UdoWeb.CheckoutLive do
 
 
 
+              <form id="checkout-switch-form" action={~p"/session"} method="post" phx-trigger-action={not is_nil(@switch_token)}>
+                <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
+                <input type="hidden" name="login_token" value={@switch_token} />
+                <input type="hidden" name="method" value="phone" />
+                <input type="hidden" name="return_to" value="/checkout" />
+              </form>
+
+              <div :if={is_nil(@current_user)} class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+                <p class="text-sm font-semibold text-black">Log in to check out</p>
+                <p class="mt-1 text-sm text-gray-600">Use your phone, Google or Apple.</p>
+                <button type="button" phx-click="open_signin" class="mt-3 w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer">
+                  Log in
+                </button>
+              </div>
+
+              <div :if={@current_user && @phone_stage != :done} class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
+                <p class="text-sm font-semibold text-black">Your phone number</p>
+                <p class="mt-1 text-sm text-gray-600">Your shopper uses it to reach you about this order.</p>
+
+                <.form :if={@phone_stage == :enter} for={%{}} phx-submit="phone_send" class="mt-3 flex gap-2">
+                  <input type="tel" name="phone" id="checkout-phone" phx-hook="PhoneMask" maxlength="12" placeholder="202-334-3333"
+                    class="flex-1 rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-black" />
+                  <button type="submit" class="rounded-xl bg-orange-500 px-5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer">Send code</button>
+                </.form>
+
+                <.form :if={@phone_stage == :code} for={%{}} phx-submit="phone_verify" class="mt-3">
+                  <p class="text-xs text-gray-500">Code sent to {@phone_input}.
+                    <button type="button" phx-click="phone_back" class="font-semibold text-orange-600 cursor-pointer">Change</button>
+                  </p>
+                  <div class="mt-2 flex gap-2">
+                    <input type="text" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456"
+                      class="flex-1 rounded-xl border border-gray-300 px-4 py-3 tracking-widest outline-none focus:border-black" />
+                    <button type="submit" class="rounded-xl bg-orange-500 px-5 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer">Verify</button>
+                  </div>
+                </.form>
+
+                <div :if={@phone_stage == :other_account} class="mt-3">
+                  <p class="text-sm text-gray-900">You already have an account with this number. We'll use that one.</p>
+                  <button type="button" phx-click="use_other_account" class="mt-3 w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer">
+                    Continue
+                  </button>
+                </div>
+
+                <div :if={@phone_stage == :kept_both} class="mt-3">
+                  <p class="text-sm text-gray-900">
+                    Your other account has data.
+                    <%= if email = Udo.support_email() do %>
+                      Please <a href={"mailto:" <> email} class="font-semibold text-orange-600 underline">email us</a> to join them.
+                    <% else %>
+                      Please contact us to join them.
+                    <% end %>
+                  </p>
+                  <button type="button" phx-click="switch_account" class="mt-3 w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-600 cursor-pointer">
+                    Continue with that account
+                  </button>
+                </div>
+
+                <p :if={@phone_message} class="mt-3 text-sm font-medium text-red-600">{@phone_message}</p>
+              </div>
+
               <div class="rounded-2xl bg-white p-4 sm:p-6 shadow-sm border border-gray-100">
                 <p class="mb-3 text-sm font-semibold text-black">Payment</p>
                 <%= if @payment do %>
@@ -647,7 +808,7 @@ defmodule UdoWeb.CheckoutLive do
                <button
                   :if={is_nil(@payment)}
                   phx-click="start_payment"
-                  disabled={@unavailable_items != [] or @tax_status != :ready}
+                  disabled={@unavailable_items != [] or @tax_status != :ready or is_nil(@current_user) or @phone_stage != :done}
                   class="mt-0 w-full rounded-xl bg-orange-500 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Continue to payment

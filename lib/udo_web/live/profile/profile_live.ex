@@ -90,6 +90,12 @@ defmodule UdoWeb.ProfileLive do
       |> assign(:delete_modal_open, false)
       # true submits the hidden DELETE /session form (log out)
       |> assign(:trigger_logout, false)
+      # Login & security: connected logins, change phone, delete account (Udo.Auth)
+      |> assign(:logins, nil)
+      |> assign(:sec_stage, nil)
+      |> assign(:sec_phone, nil)
+      |> assign(:sec_message, nil)
+      |> assign(:sec_confirmed, false)
       |> assign(:profile_loading, true)
       |> assign(:not_logged_in, false)
       |> assign(:toast, %{show: false, message: "", type: "success"})
@@ -158,14 +164,11 @@ defmodule UdoWeb.ProfileLive do
             home_address: Map.get(params, "home_address", "")
           })
 
-        phone_number = Map.get(params, "phone_number")
-
-        with {:ok, profile} <- ProfileAPI.save_profile(user_id, profile_attrs),
-              {:ok, phone_result} <- maybe_save_phone(user_id, phone_number) do
+        # Phone is not saved here: changing it needs a code (phone step, Ticket 2).
+        with {:ok, profile} <- ProfileAPI.save_profile(user_id, profile_attrs) do
             socket =
               socket
               |> assign(:profile, profile)
-              |> merge_updated_user(phone_result)
               |> toast_notification("Profile updated successfully!")
 
             {:noreply, socket}
@@ -175,6 +178,10 @@ defmodule UdoWeb.ProfileLive do
           end
     end
   end
+
+
+
+
 
   def handle_event("save_security", _params, socket) do
     {:noreply, toast_notification(socket, "Password change will be available soon.")}
@@ -253,31 +260,80 @@ defmodule UdoWeb.ProfileLive do
     {:noreply, assign(socket, :delete_modal_open, false) |> assign(:delete_confirm, "")}
   end
 
+  def handle_event("delete_confirm_input", %{"confirm" => text}, socket),
+    do: {:noreply, assign(socket, :delete_confirm, text)}
+
   def handle_event("confirm_delete", _, socket) do
     if socket.assigns.delete_confirm == "DELETE" do
-      case ProfileAPI.delete_account(socket.assigns.user_token) do
-        {:ok, msg} ->
-          socket =
-            socket
-            |> assign(:delete_modal_open, false)
-            |> assign(:delete_confirm, "")
-            |> toast_notification(msg)
-            |> assign(:trigger_logout, true)
+      case Udo.Auth.delete_account(socket.assigns.current_user) do
+        :ok ->
+          # The session went with the account; the next page is signed out.
+          {:noreply, socket |> put_flash(:info, "Your account has been deleted.") |> redirect(to: ~p"/")}
 
-          {:noreply, socket}
-
-        {:error, msg} ->
-          socket =
-            socket
-            |> assign(:delete_modal_open, false)
-            |> assign(:delete_confirm, "")
-            |> toast_notification(msg, "error")
-
-          {:noreply, socket}
+        {:error, :active_order} ->
+          {:noreply, assign(socket, sec_message: "You can delete your account after your current order is delivered.")}
+        {:error, :delete_failed} ->
+          {:noreply, assign(socket, sec_message: "We couldn't delete your account. Please try again.")}
       end
     else
-      {:noreply,
-       toast_notification(socket, "Please type \"DELETE\" to confirm account deletion.", "error")}
+      {:noreply, assign(socket, sec_message: "Please type DELETE to confirm.")}
+    end
+  end
+
+  # ---- Login & security ----
+
+  # Adding or removing a login first re-checks the phone with a code.
+  def handle_event("sec_confirm_start", _, socket) do
+    user = socket.assigns.current_user
+
+    case Udo.Auth.send_phone_code(user, user.phone) do
+      {:ok, phone} -> {:noreply, assign(socket, sec_stage: :confirm_code, sec_phone: phone, sec_message: nil)}
+      {:error, reason} -> {:noreply, assign(socket, sec_message: sec_error(reason))}
+    end
+  end
+
+  def handle_event("change_phone_start", _, socket),
+    do: {:noreply, assign(socket, sec_stage: :change_enter, sec_message: nil)}
+
+  def handle_event("sec_cancel", _, socket), do: {:noreply, assign(socket, sec_stage: nil, sec_message: nil)}
+
+  def handle_event("change_phone_send", %{"phone" => phone}, socket) do
+    case Udo.Auth.send_phone_code(socket.assigns.current_user, phone) do
+      {:ok, phone} -> {:noreply, assign(socket, sec_stage: :change_code, sec_phone: phone, sec_message: nil)}
+      {:error, reason} -> {:noreply, assign(socket, sec_message: sec_error(reason))}
+    end
+  end
+
+  def handle_event("sec_code", %{"code" => code}, socket) do
+    %{current_user: user, sec_phone: phone, sec_stage: stage} = socket.assigns
+
+    case Udo.Auth.verify_phone_code(user, phone, String.trim(code), :change) do
+      {:ok, :saved, user} ->
+        message = if stage == :change_code, do: "Phone number updated.", else: nil
+
+        {:noreply,
+         socket
+         |> assign(current_user: Udo.Repo.preload(user, :profile), sec_stage: nil, sec_message: message)
+         |> assign(sec_confirmed: stage == :confirm_code)
+         |> load_data()}
+
+      {:error, :phone_taken} ->
+        {:noreply, assign(socket, sec_message: "This number is used by another account.")}
+
+      {:error, :too_many_attempts} ->
+        {:noreply, assign(socket, sec_message: "Too many wrong codes. Please try again in an hour.")}
+
+      {:error, _} ->
+        {:noreply, assign(socket, sec_message: "That code didn't match. Try again.")}
+    end
+  end
+
+  def handle_event("unlink", %{"provider" => provider}, socket) do
+    case Udo.Auth.unlink_login(socket.assigns.current_user, provider) do
+      :ok -> {:noreply, socket |> assign(sec_message: "#{String.capitalize(provider)} removed.") |> load_data()}
+      {:error, :last_login} -> {:noreply, assign(socket, sec_message: "This is your only way to log in, so it can't be removed.")}
+      {:error, :needs_phone_check} -> {:noreply, assign(socket, sec_confirmed: false, sec_message: "Please confirm it's you first.")}
+      {:error, _} -> {:noreply, assign(socket, sec_message: "Couldn't remove it right now. Please try again.")}
     end
   end
 
@@ -330,35 +386,7 @@ defmodule UdoWeb.ProfileLive do
     {:noreply, assign(socket, :trigger_logout, true)}
   end
 
-  @doc """
-  Saves the profile phone box. The box shows 202-555-0147; `users.phone` is stored as
-  +12025550147 (login looks it up that way). Public for tests.
-  """
-  def maybe_save_phone(_user_id, nil), do: {:ok, :skipped}
-  def maybe_save_phone(_user_id, ""), do: {:ok, :skipped}
-
-  def maybe_save_phone(user_id, phone_number) do
-    if String.length(String.replace(phone_number, ~r/\D/, "")) < 10 do
-      {:error, "Please enter a 10-digit phone number."}
-    else
-      user = Udo.Accounts.get_user!(user_id)
-
-      case Udo.Accounts.update_user(user, %{phone: Udo.Auth.SupabaseClient.format_phone(phone_number)}) do
-        {:ok, updated_user} -> {:ok, updated_user}
-        {:error, _changeset} -> {:error, "Could not update phone number."}
-      end
-    end
-  end
-
-
-  defp merge_updated_user(socket, :skipped), do: socket
-  # defp merge_updated_user(socket, %Udo.Accounts.User{} = user), do: assign(socket, :current_user, user)
-
-  defp merge_updated_user(socket, %Udo.Accounts.User{} = user),
-  do: assign(socket, :current_user, Udo.Repo.preload(user, :profile, force: true))
-
-
-@impl true
+  @impl true
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-[#F3F5EF] py-4 sm:py-8">
@@ -481,13 +509,9 @@ defmodule UdoWeb.ProfileLive do
                 <label class="block text-sm font-medium text-[#15211B] mb-2">Phone Number</label>
                 <input
                   type="tel"
-                  id="profile-phone"
-                  name="phone_number"
                   value={@current_user && @current_user.phone || ""}
-                  data-phone
-                  phx-hook="PhoneMask"
-                  autocomplete="tel"
-                  class="w-full px-4 py-3 border border-[#D6DDD3] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6E47]"
+                  readonly
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-500"
                 />
               </div>
 
@@ -498,6 +522,84 @@ defmodule UdoWeb.ProfileLive do
                 Save Changes
               </button>
             </form>
+            </div>
+
+            <div :if={@current_user} class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+              <h2 class="text-xl font-bold text-gray-900 mb-4">Login & security</h2>
+
+              <p :if={@sec_message} class="mb-4 rounded-lg bg-orange-50 px-4 py-3 text-sm font-medium text-gray-800">{@sec_message}</p>
+
+              <ul class="divide-y divide-gray-100">
+                <li class="flex items-center justify-between py-3">
+                  <div>
+                    <p class="text-sm font-semibold text-gray-900">Phone</p>
+                    <p class="text-xs text-gray-500">{(@current_user.phone && format_phone_display(@current_user.phone)) || "Not added"}</p>
+                  </div>
+                  <button type="button" phx-click="change_phone_start" class="text-sm font-semibold text-orange-600 hover:text-orange-700">
+                    {if @current_user.phone, do: "Change", else: "Add"}
+                  </button>
+                </li>
+
+                <li :for={provider <- ["google", "apple"]} :if={@logins} class="flex items-center justify-between py-3">
+                  <div>
+                    <p class="text-sm font-semibold text-gray-900">{String.capitalize(provider)}</p>
+                    <p class="text-xs text-gray-500">{if @logins[String.to_existing_atom(provider)], do: "Connected", else: "Not connected"}</p>
+                  </div>
+                  <%= cond do %>
+                    <% not @sec_confirmed and is_nil(@current_user.phone) -> %>
+                      <span class="text-xs text-gray-400">Add a phone first</span>
+                    <% not @sec_confirmed -> %>
+                      <button type="button" phx-click="sec_confirm_start" class="text-sm font-semibold text-orange-600 hover:text-orange-700">
+                        {if @logins[String.to_existing_atom(provider)], do: "Remove", else: "Add"}
+                      </button>
+                    <% @logins[String.to_existing_atom(provider)] -> %>
+                      <button type="button" phx-click="unlink" phx-value-provider={provider} class="text-sm font-semibold text-red-600 hover:text-red-700">Remove</button>
+                    <% true -> %>
+                      <a href={oauth_href(@current_user, provider, "link")} class="text-sm font-semibold text-orange-600 hover:text-orange-700">Add</a>
+                  <% end %>
+                </li>
+              </ul>
+
+              <p :if={@logins && @logins.link_pending} class="mt-2 text-xs text-gray-500">
+                Tip: connect {String.capitalize(@logins.link_pending)} so it opens this account next time.
+              </p>
+
+              <%!-- Code steps: confirm it's you (before add/remove) or change phone --%>
+              <div :if={@sec_stage} class="mt-4 rounded-xl border border-gray-200 p-4">
+                <.form :if={@sec_stage == :change_enter} for={%{}} phx-submit="change_phone_send" class="flex gap-2">
+                  <input type="tel" name="phone" id="profile-new-phone" phx-hook="PhoneMask" maxlength="12" placeholder="New number, e.g. 202-334-3333"
+                    class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-black" />
+                  <button type="submit" class="rounded-lg bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600">Send code</button>
+                </.form>
+
+                <.form :if={@sec_stage in [:confirm_code, :change_code]} for={%{}} phx-submit="sec_code">
+                  <p class="text-xs text-gray-500">Enter the code we sent to {format_phone_display(@sec_phone || "")}.</p>
+                  <div class="mt-2 flex gap-2">
+                    <input type="text" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456"
+                      class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 tracking-widest outline-none focus:border-black" />
+                    <button type="submit" class="rounded-lg bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600">Verify</button>
+                  </div>
+                </.form>
+
+                <button type="button" phx-click="sec_cancel" class="mt-3 text-xs font-semibold text-gray-500 hover:text-gray-700">Cancel</button>
+              </div>
+
+              <div class="mt-6 border-t border-gray-100 pt-4">
+                <p class="text-sm font-semibold text-gray-900">Delete account</p>
+                <p class="mt-1 text-xs text-gray-500">This removes your account and saved details. It can't be undone.</p>
+                <.form for={%{}} phx-change="delete_confirm_input" phx-submit="confirm_delete" class="mt-3 flex gap-2">
+                  <input type="text" name="confirm" value={@delete_confirm} placeholder="Type DELETE"
+                    class="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-black" />
+                  <button type="submit" disabled={@delete_confirm != "DELETE"}
+                    class="rounded-lg bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-40">
+                    Delete
+                  </button>
+                </.form>
+                <a :if={@logins && @logins.apple} href={oauth_href(@current_user, "apple", "delete")}
+                  class="mt-3 inline-block text-xs font-semibold text-gray-700 underline">
+                  Signed up with Apple? Confirm with Apple instead
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -522,11 +624,19 @@ defmodule UdoWeb.ProfileLive do
 
     # Inject the phone directly from current_user
     profile = Map.put(profile, :phone_number, (socket.assigns.current_user && socket.assigns.current_user.phone) || "")
-
     profile = Map.put(profile, :email, shown_email(profile, socket.assigns.current_user))
+
+    logins =
+      with true <- Udo.Auth.social_enabled?() and not is_nil(user_id),
+           {:ok, logins} <- Udo.Auth.list_logins(socket.assigns.current_user) do
+        logins
+      else
+        _ -> nil
+      end
 
     socket
     |> assign(:profile, profile)
+    |> assign(:logins, logins)
     |> assign(:profile_loading, false)
   end
 
@@ -540,6 +650,13 @@ defmodule UdoWeb.ProfileLive do
       _ -> (user && user.email) || ""
     end
   end
+
+  defp sec_error(:rate_limited), do: "Too many codes. Please try again in an hour."
+  defp sec_error(:unsupported_phone), do: "Please use a US phone number."
+  defp sec_error(_), do: "Couldn't send the code. Please try again."
+
+  defp oauth_href(user, provider, mode),
+    do: "/auth/oauth/#{provider}?" <> URI.encode_query(%{mode: mode, ticket: Udo.Auth.oauth_ticket(user, mode), return_to: "/profile"})
 
   defp toast_notification(socket, message, kind \\ "success") do
     kind_atom =

@@ -56,6 +56,9 @@ defmodule UdoWeb.Router do
     pipe_through :browser
 
     post "/session", SessionController, :create
+    # Google / Apple browser flow (callback first: it must not match :provider)
+    get "/auth/oauth/callback", SessionController, :oauth_callback
+    get "/auth/oauth/:provider", SessionController, :oauth_start
     # Web chat voice player (session login; range requests for Safari)
     get "/chat/audio/:id", Api.MessageController, :web_audio
     delete "/session", SessionController, :delete
@@ -139,6 +142,9 @@ end
 
     post "/auth/send-otp", AuthControllerM, :send_otp
     post "/auth/verify-otp", AuthControllerM, :verify_otp
+    # Google / Apple for the apps (same reply as verify-otp)
+    post "/auth/id-token", AuthControllerM, :id_token
+    post "/auth/exchange", AuthControllerM, :exchange
 
     # iOS home screen feed (All / Food / Drinks tabs)
     get "/homefeed", HomeFeedController, :index
@@ -188,7 +194,12 @@ end
     delete "/tag-parents/:id", TagParentController, :delete
 
 
-    # FOR ADMINS
+  end
+
+  # Users and orders hold customer data: signed-in admins only.
+  scope "/api/v1/admin", UdoWeb.Admin do
+    pipe_through [:api, :admin_api]
+
     get "/users", AdminUserController, :index
     get "/users/:id", AdminUserController, :show
     get "/users/:id/addresses", AdminUserController, :addresses
@@ -284,6 +295,15 @@ end
 
     # Push notifications: apps register their device token after login
     post "/saveDeviceToken", DeviceTokenController, :create
+
+    # Phone step, connected logins, delete account (Udo.Auth)
+    post "/auth/phone/send", AuthControllerM, :phone_send
+    post "/auth/phone/verify", AuthControllerM, :phone_verify
+    post "/auth/phone/merge", AuthControllerM, :phone_merge
+    get "/auth/logins", AuthControllerM, :logins
+    delete "/auth/logins/:provider", AuthControllerM, :unlink
+    post "/auth/oauth-ticket", AuthControllerM, :oauth_ticket
+    delete "/account", AuthControllerM, :delete_account
 
     get "/profile", ProfileController, :show
     patch "/profile", ProfileController, :update

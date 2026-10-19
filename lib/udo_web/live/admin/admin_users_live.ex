@@ -227,9 +227,6 @@ defmodule UdoWeb.AdminUsersLive do
   defp error_text(:invalid_roles), do: "Pick at least one valid role"
   defp error_text(:invalid_status), do: "Unknown account status"
 
-  defp error_text(:has_linked_data),
-    do: "This user has orders or messages, so they can't be deleted. Deactivate them instead."
-
   defp error_text(%Ecto.Changeset{} = cs), do: inspect(cs.errors)
   defp error_text(reason) when is_binary(reason), do: reason
   defp error_text(reason), do: inspect(reason)

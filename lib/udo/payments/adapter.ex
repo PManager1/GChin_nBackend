@@ -131,4 +131,6 @@ defmodule Udo.Payments.Adapter do
 
   @doc "The account's latest payouts to its bank (`[%{id, amount, status, arrival_date}]`)."
   @callback list_payouts(account_id :: String.t(), limit :: pos_integer()) :: {:ok, [map()]} | {:error, error()}
+  @doc "Deletes a customer and its saved cards (account deletion)."
+  @callback delete_customer(customer_id :: String.t()) :: :ok | {:error, error()}
 end

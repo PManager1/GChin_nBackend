@@ -207,6 +207,15 @@ defmodule Udo.Orders.SelfieTest do
       assert prefix == "Selfie/#{gone.id}/"
       assert_received {:r2, "DELETE", ^key}
     end
+
+    test "a user deleting their own account also deletes their selfie files" do
+      gone = user!("Self", "Delete")
+      key = "Selfie/#{gone.id}/1-a.jpg"
+      stub_bucket!([key])
+
+      assert :ok = Udo.Auth.delete_account(Udo.Repo.get!(Udo.Accounts.User, gone.id))
+      assert_received {:r2, "DELETE", ^key}
+    end
   end
 
   test "signed links open selfie files only with a valid token" do

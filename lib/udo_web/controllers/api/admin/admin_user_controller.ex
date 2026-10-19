@@ -63,7 +63,7 @@ defmodule UdoWeb.Admin.AdminUserController do
 
   @doc """
   DELETE /api/v1/admin/users/:id
-  Permanently removes the user's addresses, profile and user record.
+  Permanently deletes the user, like "Delete account" (refused while an order is in progress).
   """
   def delete(conn, %{"id" => id}) do
     case AdminUsers.delete_user(id) do
@@ -75,7 +75,6 @@ defmodule UdoWeb.Admin.AdminUserController do
   defp error(conn, :not_found), do: send_error(conn, :not_found, "User not found")
   defp error(conn, :invalid_roles), do: send_error(conn, :unprocessable_entity, "roles must be a non-empty list of strings")
   defp error(conn, :invalid_status), do: send_error(conn, :unprocessable_entity, "status must be one of: active, account_under_review, deactivated")
-  defp error(conn, :has_linked_data), do: send_error(conn, :conflict, "User has orders or messages and can't be deleted. Deactivate them instead.")
   defp error(conn, %Ecto.Changeset{} = cs), do: send_error(conn, :unprocessable_entity, inspect(cs.errors))
   defp error(conn, reason) when is_binary(reason), do: send_error(conn, :unprocessable_entity, reason)
   defp error(conn, reason), do: send_error(conn, :unprocessable_entity, inspect(reason))

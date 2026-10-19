@@ -825,7 +825,8 @@ defmodule Udo.Orders do
   """
   def create_mock_order(user, type) when type in ~w(grocery restaurant) do
     with :ok <- mock_cooldown(user.id),
-         {brand, location} <- mock_store(type) || {:error, :no_store},
+         # Matches only a found store: a bare `{brand, location}` also matched {:error, :no_store}.
+         {%Udo.Brands.Brand{} = brand, location} <- mock_store(type) || {:error, :no_store},
          [_ | _] = lines <- mock_lines(type, brand) do
       subtotal = lines |> Enum.map(& &1["line_total"]) |> Udo.Money.sum()
       # A stubbed tax calculation: $0, marked "mock". No Stripe call and never a rate; mock

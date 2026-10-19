@@ -1,6 +1,11 @@
 **_Big ones _**
 
 
+>  Big (small) - users to elixir from 5000.md
+
+>  Big (small) - finish the mobiel resposive ticket. 
+
+
 > Big - IP - we want the worker to be hooked on stipe ie as he keep on accepting the offers, his money in the stripe account shoudl keep on going up and it shoudl be reflected on the IP's Earnings tab. 
 
 

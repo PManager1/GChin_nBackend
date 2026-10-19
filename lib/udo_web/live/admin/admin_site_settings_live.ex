@@ -91,7 +91,7 @@ defmodule UdoWeb.AdminSiteSettingsLive do
     do: {:noreply, assign(socket, pause_confirm: nil)}
 
   def handle_event("switch", %{"key" => key, "on" => on}, socket)
-      when key in ["checkout_paused", "day5_stopped"] do
+      when key in ["checkout_paused", "day5_stopped", "tax_check_strict"] do
     admin_only(socket, fn admin ->
       :ok = Tax.set_switch(key, on == "true", admin)
 
@@ -187,6 +187,8 @@ defmodule UdoWeb.AdminSiteSettingsLive do
   defp switch_message("checkout_paused", false), do: "Checkout is back on."
   defp switch_message("day5_stopped", true), do: "Day-5 charges are stopped."
   defp switch_message("day5_stopped", false), do: "Day-5 charges are back on."
+  defp switch_message("tax_check_strict", true), do: "Strict tax check is on. Old app builds must update to check out."
+  defp switch_message("tax_check_strict", false), do: "Strict tax check is off. Old app builds can check out (Stripe's tax)."
 
   # Saved ids that still exist, then any card added since (at the end).
   defp row_order(saved) when is_list(saved) do
@@ -468,6 +470,32 @@ defmodule UdoWeb.AdminSiteSettingsLive do
       <p class="mt-1 text-xs text-gray-500">
         Only for a bug in the charging code. Day 5: an order still without its final Stripe tax 5 days into its card hold
         is charged with the tax Stripe gave at checkout.
+      </p>
+
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <span class="text-sm font-semibold">
+          Strict tax check: {if @switches["tax_check_strict"],
+            do: "ON since #{@switches["tax_check_strict"]["at"]}",
+            else: "off"}
+        </span>
+        <button
+          id="tax-strict-switch"
+          type="button"
+          phx-click="switch"
+          phx-value-key="tax_check_strict"
+          phx-value-on={to_string(!@switches["tax_check_strict"])}
+          data-confirm={
+            if !@switches["tax_check_strict"],
+              do: "Turn on? App builds that don't send the tax they showed will be asked to update. Only do this after the new apps are out and the min version is raised."
+          }
+          class="px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-semibold hover:bg-gray-50"
+        >
+          {if @switches["tax_check_strict"], do: "Turn strict check off", else: "Turn strict check on"}
+        </button>
+      </div>
+      <p class="mt-1 text-xs text-gray-500">
+        Off: an old app that doesn't send the tax it showed can still check out; the card hold uses Stripe's tax.
+        On: those builds are asked to update. Turn on after the new iOS and Android customer apps are out and the min version is raised.
       </p>
     </div>
     """

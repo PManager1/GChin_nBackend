@@ -38,6 +38,8 @@ config :udo, :google_maps_browser_key, "browser-test-key"
 # Payments: tests set expectations on the mock (stubbed with LogAdapter by default);
 # the Stripe adapter's HTTP is stubbed with Req.Test.
 config :udo, :payments_adapter, Udo.PaymentsMock
+# Login codes: 1 a minute on prod (Udo.Auth); off here so the hourly tests can send in a row.
+config :udo, :otp_per_minute, 100
 config :udo, :stripe_req_options, plug: {Req.Test, Udo.Payments.Stripe}, retry: false
 config :udo, :stripe, secret_key: "sk_test_fake", publishable_key: "pk_test_fake", webhook_secret: "whsec_test"
 config :udo, :sweeper, false
@@ -50,6 +52,11 @@ config :udo, :payout_alerts, false
 
 # SMS (Udo.Auth.SnsClient / Supabase SMS hook): AWS SNS is stubbed with Req.Test.
 config :udo, :sns_req_options, plug: {Req.Test, Udo.Auth.SnsClient}, retry: false
+# Supabase Auth (Udo.Auth.SupabaseClient) is stubbed the same way.
+config :udo, :supabase_req_options, plug: {Req.Test, Udo.Auth.SupabaseClient}, retry: false
+config :udo, :social_auth, service_role_key: "service-role-test"
+# Apple's token/revoke endpoints (account deletion).
+config :udo, :apple_req_options, plug: {Req.Test, Udo.Auth.Apple}, retry: false
 
 config :udo, :sms,
   hook_secret: "v1,whsec_" <> Base.encode64("test-hook-secret"),

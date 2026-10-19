@@ -12,7 +12,7 @@ defmodule UdoWeb.Api.DeviceTokenController do
     user = conn.assigns.current_user
 
     Logger.info(
-      "[push] saveDeviceToken from user #{user.id} (#{user.phone || user.email}): " <>
+      "[push] saveDeviceToken from user #{user.id}: " <>
         "platform=#{platform} app=#{app} token=#{String.slice(token, 0, 8)}… (#{String.length(token)} chars)"
     )
 

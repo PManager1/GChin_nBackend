@@ -60,11 +60,23 @@ defmodule UdoWeb.Api.PaymentControllerTest do
     assert message =~ "update U-DO"
   end
 
-  test "a build that didn't show Stripe's tax (it worked tax out on the phone): 426, asked to update, no hold", %{conn: conn} do
+  test "strict tax check on: a build that didn't show Stripe's tax (it worked tax out on the phone): 426, asked to update, no hold", %{conn: conn} do
     expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+    user = user!()
+    :ok = Udo.SiteVariables.put_switch("tax_check_strict", true, user.id)
 
     assert %{"error" => "update_app"} =
-             conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", Map.delete(@body, "shownTaxCents")) |> json_response(426)
+             conn |> authed(user) |> post(~p"/api/v1/payments/intents", Map.delete(@body, "shownTaxCents")) |> json_response(426)
+  end
+
+  test "strict tax check off (until the new apps are out): that build still checks out, held with Stripe's tax", %{conn: conn} do
+    test = self()
+    expect(Udo.PaymentsMock, :create_intent, fn cents, meta, _ -> send(test, {:meta, meta}); held(cents) end)
+
+    assert %{"paymentIntentId" => "pi_app"} =
+             conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", Map.delete(@body, "shownTaxCents")) |> json_response(200)
+
+    assert_received {:meta, %{"tax_source" => "stripe", "tax_cents" => "56"}}
   end
 
   test "a build that showed another tax: 409 price_changed with the new numbers, no hold", %{conn: conn} do

@@ -18,7 +18,9 @@ defmodule Udo.Application do
     Udo.Payments.check_tax_behavior!()
     # In-memory spam/cost limits for the Talk to Jay widget (Udo.Leads).
     Udo.Leads.init_limits()
-    Udo.Auth.init_otp_limits()
+    # In-memory SMS rate limits (Udo.Auth); old windows dropped every 10 minutes.
+    Udo.Auth.init_rate_limits()
+    {:ok, _} = :timer.apply_interval(:timer.minutes(10), Udo.Auth, :sweep_rate_limits, [])
     # In-memory spam limits for contact emails (Udo.Mailer.notify_admin/4).
     Udo.Mailer.init_limits()
     # "Already tried" marks for linking drivers when they go online (Udo.Referrals).

@@ -60,6 +60,27 @@ if config_env() != :test do
     aws_access_key_id: System.get_env("AWS_ACCESS_KEY_ID"),
     aws_secret_access_key: System.get_env("AWS_SECRET_ACCESS_KEY"),
     origination_number: System.get_env("SNS_ORIGINATION_NUMBER", "+12704861230")
+
+  # Key for hashing phone/email/IP in the SMS rate limits (Udo.Auth). Unset: falls back to
+  # SECRET_KEY_BASE. Prod: gigalixir config:set OTP_HASH_SECRET=$(mix phx.gen.secret)
+  config :udo, :otp_hash_secret, System.get_env("OTP_HASH_SECRET")
+end
+
+# Google + Apple sign-in. Server-only secrets; never sent to an app or logged.
+# Prod: gigalixir config:set SUPABASE_SERVICE_ROLE_KEY=… APPLE_TEAM_ID=…
+#   APPLE_KEY_ID=… APPLE_SERVICES_ID=… APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"
+# The buttons' on/off switch is on /admin (Udo.Auth.social_enabled?/0).
+if config_env() != :test do
+  config :udo, :social_auth,
+    service_role_key: System.get_env("SUPABASE_SERVICE_ROLE_KEY")
+
+  # Sign in with Apple key (.p8), used to revoke Apple access when an account is deleted.
+  config :udo, :apple,
+    team_id: System.get_env("APPLE_TEAM_ID"),
+    key_id: System.get_env("APPLE_KEY_ID"),
+    private_key: (System.get_env("APPLE_PRIVATE_KEY") || "") |> String.replace("\\n", "\n"),
+    services_id: System.get_env("APPLE_SERVICES_ID"),
+    bundle_ids: System.get_env("APPLE_BUNDLE_IDS", "com.udonowapp.app,com.udopro.udopro") |> String.split(",", trim: true)
 end
 
 # config/runtime.exs is executed for all environments, including

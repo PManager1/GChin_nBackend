@@ -240,9 +240,10 @@ defmodule Udo.PaymentsTaxCheckoutTest do
       assert Repo.aggregate(Order, :count) == 0
     end
 
-    test "the tax gate: a hold without the shown tax is asked to update; another tax gets the new price", %{user: user, attrs: attrs} do
+    test "the tax gate: a hold without the shown tax is asked to update (strict check on); another tax gets the new price", %{user: user, attrs: attrs} do
       expect(Udo.PaymentsMock, :calculate_tax, fn _, _ -> {:ok, calc()} end)
       expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
+      :ok = Tax.set_switch("tax_check_strict", true, admin!())
 
       assert Checkout.start(user, Map.delete(attrs, "shown_tax_cents")) == {:error, :update_app}
       assert {:error, {:price_changed, %{tax_result: %{tax_cents: 64}, tax_quote: quote}}} = Checkout.start(user, %{attrs | "shown_tax_cents" => 80})

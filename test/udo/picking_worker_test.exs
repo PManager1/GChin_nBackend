@@ -273,6 +273,10 @@ defmodule Udo.PickingWorkerTest do
       assert offer.dropoff == %{lat: 38.9, lng: -77.0}
     end
 
+    test "a mock order with no matching store says no_store (no crash)" do
+      assert Udo.Orders.create_mock_order(tester!(), "grocery") == {:error, :no_store}
+    end
+
     test "a mock order's customer pin is exact (it's a fake place)" do
       mock_store!("grocery")
       Udo.ZoneFixtures.stub_google()

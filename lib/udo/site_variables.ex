@@ -266,7 +266,9 @@ defmodule Udo.SiteVariables do
 
   # "Auto-pay workers" (`worker_autopay`, Udo.Payments.Payouts) is a switch too: OFF means every
   # finished job's pay waits for an admin's Approve.
-  @switches ~w(checkout_paused day5_stopped worker_autopay)
+  # "Strict tax check" (`tax_check_strict`, Udo.Payments.Checkout): ON means an app build that
+  # doesn't send the tax it showed must update (426). OFF until new IC/AC builds send it.
+  @switches ~w(checkout_paused day5_stopped worker_autopay tax_check_strict)
 
   @doc "`%{\"checkout_paused\" => %{\"at\", \"by\"} | nil, \"day5_stopped\" => ...}`, from the database."
   def switches do

@@ -11,7 +11,11 @@ defmodule UdoWeb.Api.ProfileJSON do
         phone_number: user.phone || Map.get(user, :phone_number) || "",
         profile_image_url: profile.profile_image_url || "",
         # Tester role: the worker apps show the test tools (mock orders, after-Accept options).
-        is_tester: Udo.Admin.AdminUsers.tester?(user)
+        is_tester: Udo.Admin.AdminUsers.tester?(user),
+        # Checkout/onboarding phone step is skipped when true.
+        has_phone: is_binary(user.phone) and user.phone != "",
+        # "google"/"apple" after a checkout merge: offer "Connect Google" once.
+        link_pending: Udo.Auth.link_pending(user.id)
       }
     }
   end
