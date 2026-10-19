@@ -573,16 +573,17 @@ defmodule Udo.Payments.Payouts do
   stale processing. Returns how many ended paid.
   """
   def retry_due(now \\ DateTime.utc_now()) do
-    stale = now |> DateTime.add(-@stale_s) |> DateTime.to_iso8601()
-    window = now |> DateTime.add(-SiteVariables.payout_settings().hold_hours * 3600) |> DateTime.to_iso8601()
-    now_iso = DateTime.to_iso8601(now)
+    # DateTimes, not ISO strings: `?::timestamptz` makes Postgres type the parameter as
+    # timestamptz, and Postgrex refuses a string there.
+    stale = DateTime.add(now, -@stale_s)
+    window = DateTime.add(now, -SiteVariables.payout_settings().hold_hours * 3600)
 
     Order
     |> where(
       [o],
       (o.payout_status == "pending" and o.payment_status in ["captured", "refunded", "failed", "canceled"] and
          fragment("coalesce((?->>'finished_at')::timestamptz, '-infinity') <= ?::timestamptz", o.payout_details, ^window)) or
-        (o.payout_status == "failed" and fragment("(?->>'next_try_at')::timestamptz <= ?::timestamptz", o.payout_details, ^now_iso)) or
+        (o.payout_status == "failed" and fragment("(?->>'next_try_at')::timestamptz <= ?::timestamptz", o.payout_details, ^now)) or
         (o.payout_status == "processing" and fragment("(?->>'started_at')::timestamptz < ?::timestamptz", o.payout_details, ^stale))
     )
     |> select([o], o.id)
