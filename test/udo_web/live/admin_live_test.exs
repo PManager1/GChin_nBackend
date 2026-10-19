@@ -30,6 +30,13 @@ defmodule UdoWeb.AdminLiveTest do
            )
   end
 
+  test "Customer Service links to /a/customerService, at the top and on its card", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/a")
+
+    assert has_element?(view, ~s|#customer-service-link[href="/a/customerService"]|)
+    assert has_element?(view, ~s|a[href="/a/customerService"]|, "Open Customer Service")
+  end
+
   test "admin pages have no site header", %{conn: conn} do
     for path <-
           ~w(/a /a/orders /a/users /a/zone-interests /a/pricing /a/sitesettings /a/refer /a/todo) do

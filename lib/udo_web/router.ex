@@ -95,6 +95,7 @@ defmodule UdoWeb.Router do
         live "/a/zone-interests", AdminZoneInterestsLive, :index
         live "/a/leads", AdminLeadsLive, :index
         live "/a/calls", AdminCallsLive, :index
+        live "/a/customerService", AdminCustomerServiceLive, :index
         live "/a/pricing", AdminPricingLive, :index
         live "/a/sitesettings", AdminSiteSettingsLive, :index
         live "/a/selfie", AdminSelfieLive, :index

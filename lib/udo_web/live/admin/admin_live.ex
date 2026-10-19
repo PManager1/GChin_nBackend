@@ -28,7 +28,7 @@ defmodule UdoWeb.AdminLive do
     %{icon: "🗺️", title: "Zone Interests", description: "View user signups for neighborhoods not yet in delivery zones.", badge: "PAGE", links: [{"Open Zone Interests →", "/a/zone-interests", :here}]},
     %{icon: "📇", title: "Leads", description: "Talk to Jay call requests and other leads. Call, then check off.", badge: "PAGE", links: [{"Open Leads →", "/a/leads", :here}]},
     %{icon: "☎️", title: "Calls", description: "Restaurant call log: status, priority, follow-ups and notes for every restaurant you call.", badge: "PAGE", links: [{"Open Calls →", "/a/calls", :here}]},
-    %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/customerService"}]},
+    %{icon: "🛟", title: "Customer Service", description: "Customer service management and support tools.", badge: "PAGE", links: [{"Open Customer Service →", "/a/customerService", :here}]},
     %{icon: "💲", title: "Fin Models", description: "Internal financial modeling — DD comparison, profit calculator, driver perspective.", badge: "PAGE", links: [{"Open Fin Model →", "/a/finmodel", :here},]},
     %{icon: "💵", title: "Pricing", description: "Grocery prices: delivery per mile, service fee, min fees per order and driver pay per item.", badge: "PAGE", links: [{"Open Pricing →", "/a/pricing", :here}]},
     %{icon: "🌐", title: "Site Settings", description: "Site-wide info: company name on every page, Contact Us phone and email, Talk to Jay phone and hours.", badge: "PAGE", links: [{"Open Site Settings →", "/a/sitesettings", :here}]},
@@ -377,6 +377,10 @@ defmodule UdoWeb.AdminLive do
             class="text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline">
             Admin (5000) ↗
           </a>
+          <.link id="customer-service-link" navigate={~p"/a/customerService"}
+            class="text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline">
+            🛟 Customer Service
+          </.link>
         </div>
         <p class="text-sm text-gray-500 mt-1">Click a card to see more details. Drag a card to move it.</p>
         <form id="card-search" phx-change="search_cards" phx-submit="search_cards" class="mt-4">

@@ -4,11 +4,14 @@ defmodule UdoWeb.Api.AppConfigControllerTest do
 
   @path "/api/v1/appconfig"
   @allowlist ~w(configVersion stripePublishableKey googleMapsKeyIos googleMapsKeyAndroid
-                 mapboxPublicToken cloudinaryCloud cloudinaryUploadPreset socialLogin)
+                 mapboxPublicToken cloudinaryCloud cloudinaryUploadPreset socialLogin supportEmail)
 
   setup do
     saved = for key <- [:stripe, :app_config, :mapbox_public_token], do: {key, Application.get_env(:udo, key)}
     on_exit(fn -> Enum.each(saved, fn {key, value} -> Application.put_env(:udo, key, value) end) end)
+    # Udo.SiteVariables keeps one in-memory copy for everyone: start and end on the defaults.
+    Udo.SiteVariables.clear_cache()
+    on_exit(&Udo.SiteVariables.clear_cache/0)
 
     Application.put_env(:udo, :app_config,
       google_maps_key_ios: "ios-maps-key",
@@ -49,6 +52,13 @@ defmodule UdoWeb.Api.AppConfigControllerTest do
     body = conn |> get(@path) |> json_response(200)
     for field <- ~w(googleMapsKeyIos googleMapsKeyAndroid mapboxPublicToken cloudinaryCloud cloudinaryUploadPreset),
         do: assert(body[field] == nil, field)
+  end
+
+  test "supportEmail is the Contact email from /a/sitesettings, null when not set", %{conn: conn} do
+    assert %{"supportEmail" => nil} = conn |> get(@path) |> json_response(200)
+
+    {:ok, _} = Udo.SiteVariables.update(%{"contact_email" => "help@acme.com"})
+    assert %{"supportEmail" => "help@acme.com"} = build_conn() |> get(@path) |> json_response(200)
   end
 
   test "a secret (sk.) Mapbox token is never served", %{conn: conn} do

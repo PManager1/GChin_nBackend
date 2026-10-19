@@ -55,7 +55,9 @@ defmodule UdoWeb.Api.AppConfigController do
       cloudinaryCloud: present(app[:cloudinary_cloud]),
       cloudinaryUploadPreset: present(app[:cloudinary_upload_preset]),
       # Show "Continue with Google/Apple" (the switch on /admin).
-      socialLogin: Udo.Auth.social_enabled?()
+      socialLogin: Udo.Auth.social_enabled?(),
+      # iOS Help page email: the Contact email on /a/sitesettings (already public on /contact).
+      supportEmail: present(Udo.SiteVariables.contact()["contact_email"])
     }
   end
 
