@@ -30,10 +30,12 @@ defmodule UdoWeb.AdminLiveTest do
            )
   end
 
-  test "Customer Service links to /a/customerService, at the top and on its card", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/a")
+  test "Customer Service card shows open tickets by category and links to its page", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/a")
 
-    assert has_element?(view, ~s|#customer-service-link[href="/a/customerService"]|)
+    assert html =~ "6 open"
+    assert html =~ "🚨 Safety / Accident: 2"
+    assert html =~ "🍕 Missing Items: 2"
     assert has_element?(view, ~s|a[href="/a/customerService"]|, "Open Customer Service")
   end
 

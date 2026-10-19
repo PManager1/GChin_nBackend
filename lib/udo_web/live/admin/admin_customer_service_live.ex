@@ -328,6 +328,13 @@ defmodule UdoWeb.AdminCustomerServiceLive do
 
   def handle_info({:auto_reply, _chat_id}, socket), do: {:noreply, socket}
 
+  # For the Customer Service card on /a: [{category, open count}], highest priority first.
+  def open_by_category do
+    Enum.map(@categories, fn cat ->
+      {cat, Enum.count(@tickets, &(&1.category == cat.id and &1.status != "closed"))}
+    end)
+  end
+
   defp add_message(chat, from, text),
     do: %{chat | messages: chat.messages ++ [%{from: from, text: text}]}
 

@@ -377,10 +377,6 @@ defmodule UdoWeb.AdminLive do
             class="text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline">
             Admin (5000) ↗
           </a>
-          <.link id="customer-service-link" navigate={~p"/a/customerService"}
-            class="text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline">
-            🛟 Customer Service
-          </.link>
         </div>
         <p class="text-sm text-gray-500 mt-1">Click a card to see more details. Drag a card to move it.</p>
         <form id="card-search" phx-change="search_cards" phx-submit="search_cards" class="mt-4">
@@ -490,6 +486,8 @@ defmodule UdoWeb.AdminLive do
       "abandoned-carts" -> ~H"<.abandoned_carts_card expanded_id={@expanded_id} />"
       "zones" -> ~H"<.zones_card expanded_id={@expanded_id} />"
       "social-login" -> ~H"<.social_login_card expanded_id={@expanded_id} on={@social_login} />"
+      # Was a SUS-this link card; keeps its id so saved card orders still place it.
+      "sus-customer-service" -> ~H"<.customer_service_card expanded_id={@expanded_id} />"
       sus_id ->
         alert = if sus_id == "sus-leads" and assigns.open_leads > 0, do: "#{assigns.open_leads} open"
         assigns = assign(assigns, :sus, Map.put(@sus_by_id[sus_id], :alert, alert))
@@ -842,6 +840,25 @@ defmodule UdoWeb.AdminLive do
     <.card id="support" icon="💬" title={card_title("support")} expanded_id={@expanded_id}>
       <:summary><p class="text-2xl font-bold text-gray-900">34</p></:summary>
       <.rows items={["Open: 7", "Resolved: 27", "Avg response: 2 min"]} />
+    </.card>
+    """
+  end
+
+  # Open tickets per category, from /a/customerService (mock tickets for now).
+  defp customer_service_card(assigns) do
+    counts = UdoWeb.AdminCustomerServiceLive.open_by_category()
+    assigns = assign(assigns, counts: counts, total: counts |> Enum.map(&elem(&1, 1)) |> Enum.sum())
+
+    ~H"""
+    <.card id="sus-customer-service" icon="🛟" title="Customer Service" expanded_id={@expanded_id}>
+      <:summary><p class="text-2xl font-bold text-gray-900">{@total} open</p></:summary>
+      <.rows items={Enum.map(@counts, fn {cat, n} -> "#{cat.icon} #{cat.title}: #{n}" end)} />
+      <.link
+        navigate={~p"/a/customerService"}
+        class="inline-block text-sm font-semibold text-orange-600 hover:text-orange-700 hover:underline"
+      >
+        Open Customer Service →
+      </.link>
     </.card>
     """
   end
