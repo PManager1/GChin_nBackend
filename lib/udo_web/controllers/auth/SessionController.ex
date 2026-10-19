@@ -52,6 +52,11 @@ defmodule UdoWeb.SessionController do
          {:ok, user_id} <- ticket_user(mode, params["ticket"]),
          verifier = Auth.new_pkce_verifier(),
          {:ok, url} <- start_url(mode, user_id, provider, Auth.pkce_challenge(verifier)) do
+      # Only the address Supabase should send the browser back to. If it isn't in Supabase's
+      # Redirect URLs list, Supabase falls back to its Site URL (that's how logins once
+      # ended up on localhost:3000).
+      Logger.info("[oauth] #{mode} #{provider} start, callback #{callback_url()}")
+
       conn
       |> put_session(:oauth, %{
         "v" => verifier,

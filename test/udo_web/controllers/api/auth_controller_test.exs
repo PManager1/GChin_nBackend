@@ -329,6 +329,9 @@ defmodule UdoWeb.Api.AuthControllerMTest do
       assert location =~ "/auth/v1/authorize?"
       assert location =~ "provider=google"
       assert location =~ "code_challenge_method=s256"
+      # Must be our own callback: Supabase only honours it if it's in its Redirect URLs list.
+      query = location |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      assert query["redirect_to"] == UdoWeb.Endpoint.url() <> "/auth/oauth/callback"
 
       conn = conn |> recycle() |> get("/auth/oauth/callback?code=abc")
       assert redirected_to(conn) == "/checkout?signed_in=google"
