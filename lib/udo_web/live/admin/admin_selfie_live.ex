@@ -126,10 +126,7 @@ defmodule UdoWeb.AdminSelfieLive do
         Workers take a selfie in the Pro app before they can go online, so we know who is working.
       </p>
 
-      <div :if={not @bucket?} class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-        The private photo bucket isn't set (CLOUDFLARE_R2_DELIVERY_BUCKET), so selfies can't be saved.
-        Workers who need one can't go online until it is.
-      </div>
+
 
       <section class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
         <h2 class="font-semibold text-gray-900 mb-1">When is a selfie needed to go online?</h2>
