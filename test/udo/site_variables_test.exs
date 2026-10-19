@@ -10,7 +10,7 @@ defmodule Udo.SiteVariablesTest do
   end
 
   test "defaults before anything is saved" do
-    assert SiteVariables.company_name() == "U-DO"
+    assert SiteVariables.company_name() == "BigShift"
     assert SiteVariables.contact() == %{"contact_phone" => nil, "contact_email" => nil}
   end
 
@@ -56,7 +56,7 @@ defmodule Udo.SiteVariablesTest do
            }
 
     assert Repo.get(Metadata, "site_variables") == nil
-    assert SiteVariables.company_name() == "U-DO"
+    assert SiteVariables.company_name() == "BigShift"
   end
 
   test "company name is at most 60 characters" do
@@ -153,7 +153,7 @@ defmodule Udo.SiteVariablesTest do
              })
 
     assert SiteVariables.content() == %{"footer-note" => "Bye"}
-    assert SiteVariables.company_name() == "U-DO"
+    assert SiteVariables.company_name() == "BigShift"
 
     for {rows, reason} <- [
           {%{"0" => %{"name" => "", "value" => "x"}}, "every value needs a name"},

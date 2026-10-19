@@ -57,7 +57,7 @@ defmodule UdoWeb.Api.PaymentControllerTest do
     assert %{"error" => "update_app", "message" => message} =
              conn |> authed(user!()) |> post(~p"/api/v1/payments/intents", body) |> json_response(426)
 
-    assert message =~ "update U-DO"
+    assert message =~ "update BigShift"
   end
 
   test "strict tax check on: a build that didn't show Stripe's tax (it worked tax out on the phone): 426, asked to update, no hold", %{conn: conn} do

@@ -672,7 +672,7 @@ defmodule Udo.PaymentsTest do
       # Showed 3.00 in fees, the server charges 6.50: asked to update, no hold.
       expect(Udo.PaymentsMock, :create_intent, 0, fn _, _, _ -> flunk("no hold") end)
       assert Checkout.start(user, Map.merge(sent, %{"delivery_fee" => "2.00", "service_fee" => "1.00"})) == {:error, :update_app}
-      assert UdoWeb.Api.PaymentErrors.message(:update_app) =~ "update U-DO"
+      assert UdoWeb.Api.PaymentErrors.message(:update_app) =~ "update BigShift"
 
       # Showed more than the server's fees: charged the server's.
       expect(Udo.PaymentsMock, :create_intent, fn cents, _meta, [] -> {:ok, intent(%{status: "requires_payment_method", amount: cents})} end)

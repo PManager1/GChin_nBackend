@@ -4,7 +4,7 @@ defmodule UdoWeb.Api.AppConfigControllerTest do
 
   @path "/api/v1/appconfig"
   @allowlist ~w(configVersion stripePublishableKey googleMapsKeyIos googleMapsKeyAndroid
-                 mapboxPublicToken cloudinaryCloud cloudinaryUploadPreset socialLogin supportEmail)
+                 mapboxPublicToken cloudinaryCloud cloudinaryUploadPreset socialLogin supportEmail companyName)
 
   setup do
     saved = for key <- [:stripe, :app_config, :mapbox_public_token], do: {key, Application.get_env(:udo, key)}
@@ -59,6 +59,13 @@ defmodule UdoWeb.Api.AppConfigControllerTest do
 
     {:ok, _} = Udo.SiteVariables.update(%{"contact_email" => "help@acme.com"})
     assert %{"supportEmail" => "help@acme.com"} = build_conn() |> get(@path) |> json_response(200)
+  end
+
+  test "companyName is the Company Name from /a/sitesettings", %{conn: conn} do
+    assert %{"companyName" => "BigShift"} = conn |> get(@path) |> json_response(200)
+
+    {:ok, _} = Udo.SiteVariables.update(%{"company_name" => "Acme Eats"})
+    assert %{"companyName" => "Acme Eats"} = build_conn() |> get(@path) |> json_response(200)
   end
 
   test "a secret (sk.) Mapbox token is never served", %{conn: conn} do

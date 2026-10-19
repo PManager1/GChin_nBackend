@@ -24,7 +24,7 @@ defmodule Udo.SiteVariables do
   @content_value_max 5_000
 
   @defaults %{
-    "company_name" => "U-DO",
+    "company_name" => "BigShift",
     # Website address shown and shared on pages, like "bigshiftco.com" (nil = the server's host).
     "site_domain" => nil,
     "contact_phone" => nil,

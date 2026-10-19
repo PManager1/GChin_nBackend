@@ -37,7 +37,7 @@ defmodule UdoWeb.MerchantLive do
   ]
   @store %{name: "Ben's Pho House", address: "412 H St NE, Washington, DC 20002", zip: "20002"}
   @code "K7P2"
-  # Printed cards say BigShift, not Udo.SiteVariables.company_name() (its default is "U-DO"):
+  # Printed cards say BigShift, not Udo.SiteVariables.company_name() (its default is also "BigShift"):
   # a card stays on a counter for months, so it can't follow a site setting.
   @print_brand "BigShift"
 

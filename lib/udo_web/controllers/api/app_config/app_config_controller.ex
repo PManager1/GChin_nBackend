@@ -1,7 +1,8 @@
 defmodule UdoWeb.Api.AppConfigController do
   @moduledoc """
   GET /api/v1/appconfig (public): every client-safe key the apps need, in one response:
-  Stripe publishable key, Google Maps keys (iOS / Android), Mapbox public token, Cloudinary.
+  Stripe publishable key, Google Maps keys (iOS / Android), Mapbox public token, Cloudinary,
+  the company name.
 
   The apps fetch it once at launch, cache it, and fall back to the cache and then to
   their baked-in keys. A field is `null` when it isn't configured; the apps then keep
@@ -57,7 +58,9 @@ defmodule UdoWeb.Api.AppConfigController do
       # Show "Continue with Google/Apple" (the switch on /admin).
       socialLogin: Udo.Auth.social_enabled?(),
       # iOS Help page email: the Contact email on /a/sitesettings (already public on /contact).
-      supportEmail: present(Udo.SiteVariables.contact()["contact_email"])
+      supportEmail: present(Udo.SiteVariables.contact()["contact_email"]),
+      # Company name on /a/sitesettings (already on every web page): the apps show it in place of "U-DO".
+      companyName: Udo.SiteVariables.company_name()
     }
   end
 

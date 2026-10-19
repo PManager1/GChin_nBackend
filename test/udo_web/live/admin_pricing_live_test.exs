@@ -87,7 +87,7 @@ defmodule UdoWeb.AdminPricingLiveTest do
 
     html = view |> form("#pricing-form", p: %{"driver_base_cents" => "50.00"}) |> render_submit()
     assert html =~ "Grocery prices saved."
-    assert has_element?(view, "#sample-losses", "U-DO loses")
+    assert has_element?(view, "#sample-losses", "BigShift loses")
     assert Checkout.pricing()["driver_base_cents"] == 5000
   end
 

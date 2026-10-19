@@ -59,7 +59,7 @@ defmodule UdoWeb.Api.SmsHookControllerTest do
     assert_received {:sns, form, [auth]}
     assert form["Action"] == "Publish"
     assert form["PhoneNumber"] == "+15551234567"
-    assert form["Message"] =~ ~r/^U-DO: Your verification code is 571350\./
+    assert form["Message"] =~ ~r/^BigShift: Your verification code is 571350\./
     assert form["MessageAttributes.entry.1.Value.StringValue"] == "Transactional"
     assert form["MessageAttributes.entry.2.Value.StringValue"] == "+12704861230"
     assert auth =~ "AWS4-HMAC-SHA256"

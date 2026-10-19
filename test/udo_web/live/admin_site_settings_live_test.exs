@@ -101,7 +101,7 @@ defmodule UdoWeb.AdminSiteSettingsLiveTest do
 
     assert html =~ "enter a valid phone number"
     assert html =~ "enter a valid email"
-    assert SiteVariables.company_name() == "U-DO"
+    assert SiteVariables.company_name() == "BigShift"
   end
 
   test "Website Address saves, and a bad one shows the error in red", %{conn: conn} do
