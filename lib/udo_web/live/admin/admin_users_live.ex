@@ -378,6 +378,7 @@ defmodule UdoWeb.AdminUsersLive do
             <span :if={@p.created_at} class="text-xs text-gray-400">Joined {format_date(@p.created_at)}</span>
           </div>
         </div>
+        <span :if={!@self and !@expanded} class="text-xs font-medium text-gray-400 flex-shrink-0">Manage</span>
         <svg
           class={["w-5 h-5 text-gray-400 flex-shrink-0 transition-transform", @expanded && "rotate-180"]}
           fill="none"
@@ -389,26 +390,6 @@ defmodule UdoWeb.AdminUsersLive do
       </div>
 
       <div :if={@expanded}>
-        <div class="border-t border-gray-100 mt-4 pt-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <.field label="User ID" value={@p.id} mono />
-            <.field label="Role" value={@p.role} />
-            <.field label="Email" value={@p.email} />
-            <.field label="Phone" value={@row.phone} />
-            <.field label="First Name" value={@p.first_name} />
-            <.field label="Last Name" value={@p.last_name} />
-            <.field :for={{key, label} <- @detail_fields} label={label} value={Map.get(@p, key)} />
-            <.field label="Created" value={format_date(@p.created_at)} />
-            <.field label="Updated" value={format_date(@p.updated_at)} />
-          </div>
-          <div :if={@json_fields != []} class="mt-4 space-y-2">
-            <details :for={{key, label} <- @json_fields} class="bg-gray-50 border border-gray-200 rounded-lg">
-              <summary class="cursor-pointer px-3 py-2 text-xs font-medium text-gray-600">{label}</summary>
-              <pre class="px-3 pb-3 text-xs text-gray-700 whitespace-pre-wrap break-all">{Jason.encode!(Map.get(@p, key), pretty: true)}</pre>
-            </details>
-          </div>
-        </div>
-
         <div :if={@self} class="border-t border-gray-100 mt-4 pt-4">
           <p class="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
             This is your own account. You can't change your own roles or status, or delete yourself, from this page.
@@ -416,7 +397,7 @@ defmodule UdoWeb.AdminUsersLive do
         </div>
 
         <div :if={!@self} class="border-t border-gray-100 mt-4 pt-4">
-          <p class="text-xs font-medium text-gray-400 mb-2">Roles</p>
+          <p class="text-xs font-medium text-black mb-2">Change role</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <.role_box
               :for={role <- @allowed_roles}
@@ -434,6 +415,45 @@ defmodule UdoWeb.AdminUsersLive do
             >
               Save Roles
             </button>
+          </div>
+        </div>
+
+        <div :if={!@self} class="border-t border-gray-100 mt-4 pt-4">
+          <p class="text-xs font-medium text-black mb-2">Account Status</p>
+          <div class="inline-flex flex-wrap rounded-lg border border-gray-200 bg-gray-50 p-1">
+            <button
+              :for={{id, label} <- @statuses}
+              type="button"
+              phx-click="set_status"
+              phx-value-id={@p.id}
+              phx-value-status={id}
+              class={[
+                "px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
+                if(@p.account_status == id, do: status_button(id), else: "text-gray-500 hover:text-gray-700")
+              ]}
+            >
+              {label}
+            </button>
+          </div>
+        </div>
+
+        <div class="border-t border-gray-100 mt-4 pt-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <.field label="User ID" value={@p.id} mono />
+            <.field label="Role" value={@p.role} />
+            <.field label="Email" value={@p.email} />
+            <.field label="Phone" value={@row.phone} />
+            <.field label="First Name" value={@p.first_name} />
+            <.field label="Last Name" value={@p.last_name} />
+            <.field :for={{key, label} <- @detail_fields} label={label} value={Map.get(@p, key)} />
+            <.field label="Created" value={format_date(@p.created_at)} />
+            <.field label="Updated" value={format_date(@p.updated_at)} />
+          </div>
+          <div :if={@json_fields != []} class="mt-4 space-y-2">
+            <details :for={{key, label} <- @json_fields} class="bg-gray-50 border border-gray-200 rounded-lg">
+              <summary class="cursor-pointer px-3 py-2 text-xs font-medium text-gray-600">{label}</summary>
+              <pre class="px-3 pb-3 text-xs text-gray-700 whitespace-pre-wrap break-all">{Jason.encode!(Map.get(@p, key), pretty: true)}</pre>
+            </details>
           </div>
         </div>
 
@@ -469,25 +489,6 @@ defmodule UdoWeb.AdminUsersLive do
               <p class="text-xs text-gray-500 mb-1">{label}</p>
               <img src={src} alt={label} class="w-full h-24 object-contain rounded-lg border border-gray-200" loading="lazy" />
             </div>
-          </div>
-        </div>
-
-        <div :if={!@self} class="border-t border-gray-100 mt-4 pt-4">
-          <p class="text-xs font-medium text-black mb-2">Account Status</p>
-          <div class="inline-flex flex-wrap rounded-lg border border-gray-200 bg-gray-50 p-1">
-            <button
-              :for={{id, label} <- @statuses}
-              type="button"
-              phx-click="set_status"
-              phx-value-id={@p.id}
-              phx-value-status={id}
-              class={[
-                "px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
-                if(@p.account_status == id, do: status_button(id), else: "text-gray-500 hover:text-gray-700")
-              ]}
-            >
-              {label}
-            </button>
           </div>
         </div>
 

@@ -49,6 +49,17 @@ defmodule UdoWeb.AdminUsersLiveTest do
     assert html =~ "No saved addresses"
   end
 
+  test "closed cards say Manage (not on your own) and the role box is easy to find",
+       %{conn: conn, admin: admin, customer: customer} do
+    {:ok, view, _html} = live(conn, ~p"/a/users")
+
+    assert has_element?(view, ~s|[phx-value-id="#{customer.id}"]|, "Manage")
+    refute has_element?(view, ~s|[phx-value-id="#{admin.id}"]|, "Manage")
+
+    html = open_card(view, customer.id)
+    assert html =~ "Change role"
+  end
+
   test "saved addresses are folded behind a count", %{conn: conn, customer: customer} do
     Udo.ZoneFixtures.legacy_address!(customer, "123 Fold St")
     {:ok, view, _html} = live(conn, ~p"/a/users")
