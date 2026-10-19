@@ -2,7 +2,6 @@ defmodule UdoWeb.Router do
   use UdoWeb, :router
 
   pipeline :browser do
-    plug :redirect_old_domain
     plug :accepts, ["html"]
     plug :fetch_session
     plug :fetch_live_flash
@@ -17,22 +16,6 @@ defmodule UdoWeb.Router do
   pipeline :api do
     plug :accepts, ["json"]
   end
-
-  # udonow.com was the old web address. Web pages there move to bigshiftco.com for good (301),
-  # same path and query. Only the :browser pipeline: the API and the app-link files
-  # (/.well-known) still answer on both domains, so old app builds keep working.
-  @old_hosts ~w(udonow.com www.udonow.com)
-
-  def redirect_old_domain(%Plug.Conn{host: host} = conn, _opts) when host in @old_hosts do
-    query = if conn.query_string == "", do: "", else: "?" <> conn.query_string
-
-    conn
-    |> put_status(:moved_permanently)
-    |> redirect(external: "https://bigshiftco.com" <> conn.request_path <> query)
-    |> halt()
-  end
-
-  def redirect_old_domain(conn, _opts), do: conn
 
   pipeline :api_auth do
     plug UdoWeb.Plugs.ApiAuth

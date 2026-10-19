@@ -116,6 +116,8 @@ defmodule UdoWeb.CheckoutLive do
 
   # No Stripe answer: no number at all, and checkout can't start.
   def handle_async(:tax, {:ok, {:error, reason}}, socket) do
+    # Only the reason's name: the full reason can carry the address.
+    Logger.info("[checkout] no tax quote: #{inspect(if is_tuple(reason), do: elem(reason, 0), else: reason)}")
     {:noreply, assign(socket, taxes: nil, total: nil, tax_cents: nil, tax_status: :error, payment_error: start_error_message(reason))}
   end
 
@@ -846,6 +848,7 @@ defmodule UdoWeb.CheckoutLive do
                     <span>Tax</span>
                     <span id="checkout-tax">{money_or_status(@taxes, @tax_status)}</span>
                   </div>
+                  <p :if={@tax_status == :error and @payment_error} id="checkout-tax-error" class="text-xs text-red-600">{@payment_error}</p>
                 </div>
 
                 <!-- Tip Your Shopper Section -->

@@ -181,17 +181,6 @@ defmodule UdoWeb.OwnerLiveTest do
     assert build_conn() |> get("/storeclaim?ref=ABC") |> redirected_to(301) == "/claimstore?ref=ABC"
   end
 
-  test "web pages on old udonow.com move to bigshiftco.com; the API and app links don't" do
-    conn = %{build_conn() | host: "udonow.com"} |> get("/owner?x=1")
-    assert redirected_to(conn, 301) == "https://bigshiftco.com/owner?x=1"
-
-    conn = %{build_conn() | host: "www.udonow.com"} |> get("/storeclaim")
-    assert redirected_to(conn, 301) == "https://bigshiftco.com/storeclaim"
-
-    conn = %{build_conn() | host: "udonow.com"} |> get("/.well-known/assetlinks.json")
-    refute conn.status == 301
-  end
-
   test "/owner logo goes to the home page", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/owner")
 

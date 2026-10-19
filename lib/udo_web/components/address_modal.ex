@@ -646,7 +646,7 @@ defmodule UdoWeb.AddressModal do
 
     {attrs, opts} =
       if meta && meta.display == socket.assigns.pending_address do
-        {Map.merge(attrs, %{"latitude" => meta.lat, "longitude" => meta.lng}), [trusted_coords: true]}
+        {Map.merge(attrs, %{"latitude" => meta.lat, "longitude" => meta.lng, "zip" => meta[:zip]}), [trusted_coords: true]}
       else
         {attrs, []}
       end

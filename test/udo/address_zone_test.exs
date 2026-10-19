@@ -117,6 +117,39 @@ defmodule Udo.AddressZoneTest do
     end
   end
 
+  describe "ZIP for tax" do
+    test "Google's suggestion text gets the place's ZIP when saved (API and web modal)", %{user: user} do
+      attrs = %{"display" => "1600 Pennsylvania Ave NW, Washington, DC, USA", "address_type" => "house"}
+      assert {:ok, address} = Addresses.create_address(user.id, attrs)
+      assert address.display == "1600 Pennsylvania Ave NW, Washington, DC 20500, USA"
+
+      {lat, lng} = white_house()
+      web = Map.merge(attrs, %{"latitude" => lat, "longitude" => lng, "zip" => "20500"})
+      assert {:ok, address} = Addresses.create_address(user.id, web, trusted_coords: true)
+      assert address.display == "1600 Pennsylvania Ave NW, Washington, DC 20500, USA"
+    end
+
+    test "an old saved address without a ZIP gets it once, then Google isn't asked again", %{user: user} do
+      address = legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC, USA")
+
+      fixed = Addresses.add_missing_zip(address)
+      assert fixed.display == "1600 Pennsylvania Ave NW, Washington, DC 20500, USA"
+      assert Repo.reload!(address).display == fixed.display
+      assert_received {:google_called, "geocode", _}
+
+      Addresses.add_missing_zip(fixed)
+      refute_received {:google_called, _, _}
+    end
+
+    test "text with no state, or a lookup that fails, stays as it is", %{user: user} do
+      assert Addresses.with_zip("1600 Pennsylvania Ave NW", "20500") == "1600 Pennsylvania Ave NW"
+      assert Addresses.with_zip("5 Main St, Silver Spring, MD", nil) == "5 Main St, Silver Spring, MD"
+
+      address = legacy_address!(user, "1 Nowhere Rd, Springfield, ZZ")
+      assert Addresses.add_missing_zip(address).display == "1 Nowhere Rd, Springfield, ZZ"
+    end
+  end
+
   describe "legacy addresses without coordinates" do
     test "ensure_coordinates geocodes and saves them", %{user: user} do
       address = legacy_address!(user, "1600 Pennsylvania Ave NW, Washington, DC 20500")

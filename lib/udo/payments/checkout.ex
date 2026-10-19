@@ -405,7 +405,7 @@ defmodule Udo.Payments.Checkout do
       branch && Addresses.tax_address(branch)
     else
       case saved_address(user_id, attrs) do
-        %Udo.Address{display: display} -> Addresses.tax_address(display)
+        %Udo.Address{} = address -> Addresses.add_missing_zip(address).display |> Addresses.tax_address()
         nil -> attrs["delivery_address"] |> Orders.full_address() |> Addresses.tax_address()
       end
     end

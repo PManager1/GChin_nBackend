@@ -229,8 +229,10 @@ defmodule Udo.Addresses do
     end
   end
 
+  # Google's suggestion text has no ZIP ("..., Washington, DC, USA"); the place has it, and tax needs it.
   defp put_coordinates(attrs, place) do
     attrs
+    |> then(fn a -> if is_binary(a["display"]), do: Map.update!(a, "display", &with_zip(&1, place[:zip])), else: a end)
     |> drop_coordinates()
     |> Map.merge(%{"latitude" => place.lat, "longitude" => place.lng})
   end
@@ -340,6 +342,40 @@ defmodule Udo.Addresses do
   end
 
   def tax_address(_other), do: nil
+
+  @doc """
+  A saved address whose text has no ZIP (picked from Google's suggestions before the ZIP was
+  kept) gets it once: its text is looked up and the ZIP saved into it, so later checkouts
+  don't ask Google again. The address as it was when there's nothing to add or the lookup fails.
+  """
+  def add_missing_zip(%Address{display: display} = address) do
+    with nil <- tax_address(display),
+         {:ok, %{zip: zip}} when is_binary(zip) <- Geocoding.geocode_text(display),
+         fixed when fixed != display <- with_zip(display, zip),
+         {:ok, updated} <- address |> Address.changeset(%{"display" => fixed}) |> Repo.update() do
+      updated
+    else
+      _ -> address
+    end
+  end
+
+  @doc false
+  # Puts the ZIP after the state ("Washington, DC, USA" -> "Washington, DC 20003, USA") when
+  # the text has a state but no ZIP. Any other text stays as it is.
+  def with_zip(display, zip) when is_binary(display) and is_binary(zip) do
+    parts = String.split(display, ",")
+
+    state_at =
+      if tax_address(display) == nil and zip =~ ~r/^\d{5}(-\d{4})?$/,
+        do: Enum.find_index(Enum.reverse(parts), &(String.trim(&1) =~ ~r/^[A-Za-z]{2}$/ and String.downcase(String.trim(&1)) not in @countries))
+
+    case state_at do
+      nil -> display
+      i -> parts |> List.update_at(length(parts) - 1 - i, &(&1 <> " " <> zip)) |> Enum.join(",")
+    end
+  end
+
+  def with_zip(display, _zip), do: display
 
   # Branch rows say "US", "USA" or nothing.
   defp us_country(nil), do: "US"

@@ -210,6 +210,7 @@ defmodule UdoWeb.CheckoutPaymentTest do
 
     assert html =~ "We can&#39;t calculate tax right now. Please try again in a minute."
     assert has_element?(view, "#checkout-tax", "Not available")
+    assert has_element?(view, "#checkout-tax-error", "We can&#39;t calculate tax right now")
     assert has_element?(view, "#checkout-total", "Not available")
     assert has_element?(view, ~s(button[phx-click="start_payment"][disabled]))
 
