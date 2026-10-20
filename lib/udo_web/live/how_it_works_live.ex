@@ -14,7 +14,7 @@ defmodule UdoWeb.HowItWorksLive do
   def mount(_params, _session, socket) do
     {:ok,
      assign(socket,
-       page_title: "How it works",
+       page_title: "What DoorDash Really Costs a Restaurant (Calculator)",
        cart_count: 0,
        current_address: nil,
        full_bleed: true,
