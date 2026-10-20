@@ -20,7 +20,7 @@ defmodule UdoWeb.JourneyLive do
       tag: "California , Silicon Valley",
       title: "Building Addiction to code",
       text:
-        "In the 2010s I have worked on severla projects at varoius companies like Apple, Walmart Labs (ecommmerce platform not the grocery aisle, people do confuse me with that. haha ) 
+        "In the 2010s I have worked on several projects at various companies like Apple, Walmart Labs (ecommmerce platform not the grocery aisle, people do confuse me with that. haha )
 
         "
     },
@@ -29,15 +29,15 @@ defmodule UdoWeb.JourneyLive do
       tag: "Move to Miami, Florida ",
       title: "First time outside of Silicon Valley",
       text:
-        "They say REal estate is where its it.  I moved there not knowing what the process is going to be , <br/> 
-        I thought it woudl be like somebody will send me to the client and i will collect the payment , not knowing that , Its mostly cold calling, & pre-sale work and very little collectign the payment. 
+        "They say REal estate is where its it.  I moved there not knowing what the process is going to be , <br/>
+        I thought it would be like somebody will send me to the client and i will collect the payment , not knowing that , Its mostly cold calling, & pre-sale work and very little collectign the payment.
         <br/>
-        I had to work from the website CRM,  so i build  my own mobile app which was a big thing at then. 
+        I had to work from the website CRM,  so i build  my own mobile app which was a big thing at then.
         <br/>
-        The guy does mutliple deals a day offered me to partner up with him, I dont have busienss mind and built the thing for other people to use it, only to find out later he chnaged his mind. 
+        The guy does mutliple deals a day offered me to partner up with him, I dont have busienss mind and built the thing for other people to use it, only to find out later he chnaged his mind.
         <br/>
-        Hindsight I learned i wasn't a good businessman. 
-        
+        Hindsight I learned i wasn't a good businessman.
+
         "
     },
     %{
@@ -79,7 +79,7 @@ defmodule UdoWeb.JourneyLive do
 
         <br/> I learned that so many other people are also ADHD.
 
-        <br/> At one point I even thought of selling food to students the DC area, atleast i'll be able to make decent money than what the rideshare companies pay. 
+        <br/> At one point I even thought of selling food to students the DC area, atleast i'll be able to make decent money than what the rideshare companies pay.
 
         "
     },
@@ -88,12 +88,12 @@ defmodule UdoWeb.JourneyLive do
       tag: "On the road",
       title: "Driving Uber - 2",
       text:
-        "I had no experience in customer service, I'd ask all riders what do you think of a this app / company name , 
-        with time i learned first get teh vibe if the person is willing to talk to you. LOL. 
-        
-        <br/>. I learned there are few jobs types that can make you $500 to $800 net a day. 
+        "I had no experience in customer service, I'd ask all riders what do you think of a this app / company name ,
+        with time i learned first get teh vibe if the person is willing to talk to you. LOL.
+
+        <br/>. I learned there are few jobs types that can make you $500 to $800 net a day.
         <br/>
-        For women its hair / beauty related enterprenuership and for men go into the trade jobs. 
+        For women its hair / beauty related enterprenuership and for men go into the trade jobs.
 
         "
     },
@@ -102,9 +102,9 @@ defmodule UdoWeb.JourneyLive do
       tag: "People are special",
       title: "AI",
       text:
-        "This AI thing is taking jobs from so many people. I deeply worry about it, more than many others , maybe bc of my astrology planetary combination. 
+        "This AI thing is taking jobs from so many people. I deeply worry about it, more than many others , maybe bc of my astrology planetary combination.
         <br/>
-        
+
 
         "
     },
@@ -113,23 +113,23 @@ defmodule UdoWeb.JourneyLive do
       tag: "Listening",
       title: "I gave up in Mid 2026",
       text:
-        " My long time investor who offered funding left me, Not havin someone to talk to who understand business was isolating expeirence. 
+        " My long time investor who offered funding left me, Not havin someone to talk to who understand business was isolating expeirence.
           <br/><br/>
           Looking at how the large firms are using robots & flying robots for delivery is depressing, if they have done in it in one city they will be able to do it in other cities as well.
           <br/><br/>
-          Yes they are profiting on the backs of people by exploiting them because economy is tough. 
+          Yes they are profiting on the backs of people by exploiting them because economy is tough.
           <br/><br/>
-          Why I'm putting so much work into this when nobody may may not ues it at all. 
+          Why I'm putting so much work into this when nobody may may not ues it at all.
           <br/><br/>
-          The silicon valley companies have Billions or dollars and im nothing they can crush me. 
+          The silicon valley companies have Billions or dollars and im nothing they can crush me.
           <br/><br/>
 
-          By this time i hvae figured out some decent jobs / work that im confident that will put decent food on the table. 
+          By this time i hvae figured out some decent jobs / work that im confident that will put decent food on the table.
           <br/><br/>
-          Even if this is build it wont significatly make a change in someone (driver's ) life. 
-          Yes it could make a change in the restaurant owners life , and the customer's life. 
+          Even if this is build it wont significatly make a change in someone (driver's ) life.
+          Yes it could make a change in the restaurant owners life , and the customer's life.
           <br/><br/>
-          I almost gave up , but then I had to keep going bc who knows that few dollars extra in someones pocket could make a differnce in his / her life.  Some single mom who can only work few hours in the evening when his /her kid is not awake. 
+          I almost gave up , but then I had to keep going bc who knows that few dollars extra in someones pocket could make a differnce in his / her life.  Some single mom who can only work few hours in the evening when his /her kid is not awake.
 
 "
     },
@@ -159,7 +159,7 @@ defmodule UdoWeb.JourneyLive do
       title: "Coding at night ",
       text: "Nights and weekends, one tutorial at a time, until I could build the thing myself.
       <br/>
-      I now think that God exists, he has his own plans. 
+      I now think that God exists, he has his own plans.
       "
     },
     %{
@@ -202,14 +202,14 @@ defmodule UdoWeb.JourneyLive do
       First conversations with owners across DC. Add a story or a quote from one of them."
     },
 
-    
+
 
     %{
       date: "Today",
       tag: "Now",
       title: "Founding seats are open",
       text:
-        "The first 15 restaurants per neighborhood lock in 50¢ per order for life. Come build this with me."
+        "The first 15 restaurants per neighborhood get Jay's direct number. Lets help each other"
     }
   ]
 
@@ -429,7 +429,7 @@ defmodule UdoWeb.JourneyLive do
                 Be one of the first 15.
               </h2>
               <p class="mt-3 opacity-80 max-w-lg mx-auto">
-                $0 per order for 12 months, then 50¢ for life. Written in your contract.
+                Be the first few founding member in your area.
               </p>
               <.link
                 navigate={~p"/owner"}
