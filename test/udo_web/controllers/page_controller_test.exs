@@ -18,4 +18,9 @@ defmodule UdoWeb.PageControllerTest do
     assert get(build_conn(), "/favicon/site.webmanifest").status == 200
     assert get(build_conn(), "/favicon.ico").status == 200
   end
+
+  # Google can pick up /favicon.ico at the root, so it must be the same icon the page links to.
+  test "root /favicon.ico is the same file as /favicon/favicon.ico", %{conn: conn} do
+    assert get(conn, "/favicon.ico").resp_body == get(build_conn(), "/favicon/favicon.ico").resp_body
+  end
 end
