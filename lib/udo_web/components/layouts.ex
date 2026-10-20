@@ -88,6 +88,8 @@ defmodule UdoWeb.Layouts do
       /owner, /influencer, /contact, /journey, /how.
     * `show_footer: :simple` → the one-line `simple_footer/1`. On /claimstore.
     * not set → no footer.
+  Plain controller pages call it themselves under their content: /legal, /blog and the
+  priv/pages files (UdoWeb.PageController.static_page/2).
   New page? Add it to one of the lists in test/udo_web/live/owner_live_test.exs
   (the test fails until you do), and here if it gets a footer.
 
@@ -164,6 +166,7 @@ defmodule UdoWeb.Layouts do
             <h3 class="bs-col-title">Company</h3>
             <ul class="bs-links">
               <li><a href="/about">Why {@company} exists</a></li>
+              <li><a href="/blog">Blog</a></li>
               <li><a href="/contact">Contact</a></li>
               <%!-- <li><a href="/help">Help center</a></li> --%>
               <%!-- <li><a href="/terms">Terms</a></li> --%>
@@ -199,6 +202,28 @@ defmodule UdoWeb.Layouts do
         </div>
       </div>
     </footer>
+    """
+  end
+
+  @doc """
+  Header bar for plain controller pages (/blog and the priv/pages files). The site header is a
+  live component, which needs LiveView, so these pages use this one: logo and the claim button,
+  same look as the bar on /how, same width as /owner (max-w-6xl). Uses the "o-" page tokens (inside #plain-page in app.css).
+  """
+  def public_header(assigns) do
+    ~H"""
+    <header class="max-w-6xl mx-auto flex items-center justify-between py-6">
+      <a href="/" class="font-o-display font-extrabold text-2xl tracking-tight"><UdoWeb.HeaderComponent.logo
+          first_class="text-o-accentink"
+          rest_class=""
+        /></a>
+      <nav class="flex items-center gap-5 text-sm">
+        <a href="/blog" class="hidden sm:inline text-o-muted hover:text-o-ink">Blog</a>
+        <a href="/claimstore" class="rounded-full bg-o-accent text-o-accentfg px-4 py-2 font-semibold">
+          Claim your restaurant
+        </a>
+      </nav>
+    </header>
     """
   end
 

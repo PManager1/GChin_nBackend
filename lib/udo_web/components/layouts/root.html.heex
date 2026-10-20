@@ -16,10 +16,14 @@
     <meta name="csrf-token" content={get_csrf_token()} />
     <%!-- Company name from Udo.SiteVariables (in memory, no DB call on page load). --%>
     <% company = Udo.SiteVariables.company_name() %>
-    <.live_title default={company <> " "} suffix="-0% commission. Every order." phx-no-format>{assigns[:page_title]}</.live_title>
+    <%!-- Plain pages (blog, priv/pages) set title_suffix: " | <company>"; the rest keep this one. --%>
+    <.live_title default={company <> " "} suffix={assigns[:title_suffix] || "-0% commission. Every order."} phx-no-format>{assigns[:page_title]}</.live_title>
     <%!-- Invite-only pages (assign noindex: true in mount) stay out of search results. --%>
     <meta :if={assigns[:noindex]} name="robots" content="noindex" />
-    <meta name="description" content={company <> " - 0% commission. Every order."} />
+    <meta name="description" content={assigns[:meta_description] || company <> " - 0% commission. Every order."} />
+    <meta :if={assigns[:meta_description]} property="og:description" content={assigns[:meta_description]} />
+    <%!-- Always the live address (config :udo, :public_url), set by the plain pages. --%>
+    <link :if={assigns[:canonical_url]} rel="canonical" href={assigns[:canonical_url]} />
     <meta property="og:site_name" content={company} />
     <meta property="og:title" content={assigns[:page_title] || company} />
     <%!-- The only place fonts load (no per-page font links or @imports): found early here, so text

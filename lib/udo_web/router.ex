@@ -59,6 +59,12 @@ defmodule UdoWeb.Router do
     get "/legal/:section", LegalController, :show
     # The old /privacy page moved to /legal/privacy-policy (old links, texts and app builds).
     get "/privacy", LegalController, :old_privacy
+    # Blog and landing pages: one priv/pages file per URL (UdoWeb.PageController.Pages).
+    get "/blog", PageController, :blog_index
+
+    for path <- UdoWeb.PageController.page_paths() do
+      get path, PageController, :static_page
+    end
 
     # Place the live route here
 
@@ -107,6 +113,11 @@ defmodule UdoWeb.Router do
 end
 
 # Place this outside of the browser scope, right before the final `end` of the module
+  # For Google: built from the public pages + priv/pages (UdoWeb.PageController.sitemap/2).
+  scope "/", UdoWeb do
+    get "/sitemap.xml", PageController, :sitemap
+  end
+
   scope "/api/v1", UdoWeb.Api do
     pipe_through :api
 

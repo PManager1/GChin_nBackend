@@ -1,0 +1,22 @@
+<%!-- /blog (UdoWeb.PageController.blog_index/2): the priv/pages/blog articles, newest first. --%>
+<main id="page">
+  <div id="plain-page" class="bg-o-bg text-o-ink px-4 sm:px-6">
+    <UdoWeb.Layouts.public_header />
+    <div class="max-w-6xl mx-auto pb-16 pt-4 sm:pt-8">
+      <h1 class="font-o-display text-4xl sm:text-5xl font-extrabold tracking-tight">Blog</h1>
+      <p :if={@posts == []} class="mt-8 text-o-muted">No articles yet.</p>
+      <ul id="blog-posts" class="mt-8 divide-y divide-o-line border-t border-o-line">
+        <li :for={post <- @posts} class="py-6">
+          <p :if={post.date} class="text-sm text-o-muted">
+            <time datetime={Date.to_iso8601(post.date)}>{Calendar.strftime(post.date, "%B %-d, %Y")}</time>
+          </p>
+          <h2 class="mt-1 text-2xl font-bold">
+            <a href={post.path} class="hover:text-o-accentink">{post.title}</a>
+          </h2>
+          <p :if={post.description} class="mt-2 text-o-muted">{post.description}</p>
+        </li>
+      </ul>
+    </div>
+  </div>
+</main>
+<UdoWeb.Layouts.footer />

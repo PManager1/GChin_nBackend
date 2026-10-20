@@ -1,0 +1,19 @@
+<%!-- One priv/pages file (UdoWeb.PageController.static_page/2). Root layout only, no LiveView:
+     header, content and the real site footer are all in the first HTML. --%>
+<main id="page">
+  <%!-- Same width as /owner: side padding outside, max-w-6xl inside. A bare page runs edge to edge. --%>
+  <div id="plain-page" class="bg-o-bg text-o-ink">
+    <div class="px-4 sm:px-6"><UdoWeb.Layouts.public_header /></div>
+    <div :if={@page.layout == :article} class="px-4 sm:px-6">
+      <article class="max-w-6xl mx-auto pb-16 pt-4 sm:pt-8">
+        <p :if={@page.date} class="text-sm text-o-muted">
+          <time datetime={Date.to_iso8601(@page.date)}>{Calendar.strftime(@page.date, "%B %-d, %Y")}</time>
+        </p>
+        <h1 class="mt-2 font-o-display text-4xl sm:text-5xl font-extrabold tracking-tight">{@page.title}</h1>
+        <div class="legal-prose mt-8">{@content}</div>
+      </article>
+    </div>
+    <div :if={@page.layout == :bare}>{@content}</div>
+  </div>
+</main>
+<UdoWeb.Layouts.footer />

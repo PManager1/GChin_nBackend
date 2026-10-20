@@ -16,6 +16,8 @@
 
 @import "phoenix-colocated/udo/colocated.css";
 @source "../../_build/*/phoenix-colocated/udo/*/";
+/* Blog and landing pages (UdoWeb.PageController.Pages) can use Tailwind classes too. */
+@source "../../priv/pages";
 @source "../css";
 @source "../js";
 @source "../../lib/udo_web";
@@ -143,8 +145,8 @@
   --shadow-lift: 0 2px 4px rgb(26 26 26 / 0.05), 0 16px 32px rgb(26 26 26 / 0.1);
 }
 
-/* / (HomeLive), /owner (OwnerLive), /merchant (MerchantLive), /contact (ContactLive), /journey (JourneyLive), /claimstore (ClaimStoreLive), /howitworks (HowItWorksLive) and /legal (LegalController) page tokens. "o-" prefix so they don't clash with the names above or daisyUI.
-   The --bg/--ink/... vars only have values inside #home-page, #owner-page, #merchant-page, #contact-page, #journey-page, #claim-page, #how-page and #legal-page. */
+/* / (HomeLive), /owner (OwnerLive), /merchant (MerchantLive), /contact (ContactLive), /journey (JourneyLive), /claimstore (ClaimStoreLive), /how (HowItWorksLive), /legal (LegalController) and the /blog + priv/pages (PageController) page tokens. "o-" prefix so they don't clash with the names above or daisyUI.
+   The --bg/--ink/... vars only have values inside #home-page, #owner-page, #merchant-page, #contact-page, #journey-page, #claim-page, #how-page, #legal-page and #plain-page. */
 @theme inline {
   --color-o-bg: var(--bg);
   --color-o-surface: var(--surface);
@@ -302,8 +304,13 @@ body {
    border-o-line work inside #legal-page. */
 #legal-page { --bg: #F3F5EF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3; --accent-ink: #1E6E47; }
 [data-theme="dark"] #legal-page { --bg: #101713; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32; --accent-ink: #4CC08A; color-scheme: dark; }
+/* /blog and the priv/pages files (UdoWeb.PageController): the same palette, plus the accent for the header button. */
+#plain-page { --bg: #F3F5EF; --surface: #FFFFFF; --ink: #15211B; --muted: #5A6A61; --line: #D6DDD3;
+  --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; }
+[data-theme="dark"] #plain-page { --bg: #101713; --surface: #16201A; --ink: #E8EEE9; --muted: #9AABA1; --line: #2C3A32;
+  --accent: #4CC08A; --accent-fg: #0C1510; --accent-ink: #4CC08A; color-scheme: dark; }
 
-/* Text of the /legal pages (priv/legal/*.md). Markdown output has no styling, so this gives every
+/* Text of the /legal pages (priv/legal/*.md) and the blog articles (priv/pages/*.md). Markdown output has no styling, so this gives every
    section the same headings, lists, bold notices and links. Colors are the page tokens above. */
 .legal-prose { color: var(--ink); font-size: 1rem; line-height: 1.75; }
 .legal-prose > * + * { margin-top: 1.25em; }

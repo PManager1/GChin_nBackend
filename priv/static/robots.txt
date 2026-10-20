@@ -18,5 +18,8 @@ Disallow: /open-app
 # Store pages: keep out of Google
 Disallow: /gstore/
 Disallow: /store/
-# Everything else (/, /about, /contact, /howitworks, /privacy, /owner,
-# /journey, /storeclaim,) is allowed.
+# Everything else (/, /about, /contact, /how, /owner, /claimstore, /legal,
+# /blog and the priv/pages landing pages) is allowed.
+
+# The full list of public pages (UdoWeb.PageController.sitemap/2).
+Sitemap: https://bigshiftco.com/sitemap.xml

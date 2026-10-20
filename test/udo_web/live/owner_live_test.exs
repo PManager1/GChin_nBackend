@@ -219,6 +219,7 @@ defmodule UdoWeb.OwnerLiveTest do
     for path <- @with_footer do
       {:ok, view, _html} = live(conn, path)
       assert has_element?(view, "footer.bs-footer a[href='/claimstore']"), path
+      assert has_element?(view, "footer.bs-footer a[href='/blog']"), path
       refute has_element?(view, "footer.bs-footer-simple"), path
       # Links to pages that don't exist yet are commented out.
       refute has_element?(view, "footer.bs-footer a[href='/drive']"), path
