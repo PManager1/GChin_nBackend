@@ -322,3 +322,10 @@ body {
 .legal-prose li + li { margin-top: .5em; }
 .legal-prose a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
 .legal-prose em { color: var(--muted); }
+/* Big button inside an article (priv/pages): <a class="page-cta">. Beats the .legal-prose link style. */
+.legal-prose a.page-cta { display: block; width: fit-content; margin: 2.5rem auto; padding: 1.25rem 2.5rem;
+  border-radius: 9999px; background: var(--accent); color: var(--accent-fg); text-decoration: none;
+  font-size: 1.5rem; font-weight: 800; line-height: 1.2; text-align: center;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.15); transition: transform .15s; }
+.legal-prose a.page-cta:hover { transform: translateY(-2px); }
+@media (min-width: 640px) { .legal-prose a.page-cta { font-size: 1.875rem; padding: 1.5rem 3rem; } }
