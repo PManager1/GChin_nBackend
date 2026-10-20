@@ -8,6 +8,7 @@ Disallow: /a$
 Disallow: /a/
 Disallow: /api/
 Disallow: /journey
+Disallow: /grocery
 Disallow: /profile
 Disallow: /orders
 Disallow: /chat
@@ -18,4 +19,4 @@ Disallow: /open-app
 Disallow: /gstore/
 Disallow: /store/
 # Everything else (/, /about, /contact, /howitworks, /privacy, /owner,
-# /journey, /storeclaim, /grocery) is allowed.
+# /journey, /storeclaim,) is allowed.
