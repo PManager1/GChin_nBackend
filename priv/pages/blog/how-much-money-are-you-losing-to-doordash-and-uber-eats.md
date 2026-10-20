@@ -2,7 +2,6 @@
 title: How Much Money Are You Losing to DoorDash and Uber Eats?
 description: What DoorDash and Uber Eats really take from a restaurant: commission, other fees, and what's left from a $30 order.
 date: 2026-10-20
-draft: true
 ---
 If you own a restaurant and sell on DoorDash or Uber Eats, this is for you. Here's the number to remember: on a $30 delivery order, the top plan on either app keeps **$9**. At 20 delivery orders a day, that's about **$5,475 a month**.
 

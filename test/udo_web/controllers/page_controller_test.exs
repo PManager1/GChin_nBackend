@@ -29,25 +29,34 @@ defmodule UdoWeb.PageControllerTest do
   end
 
   describe "plain pages from priv/pages (blog, landing pages)" do
-    # The starter article is a draft: shown here (test) and on localhost, never on the live site.
-    @article "/blog/how-much-doordash-charges"
+    alias UdoWeb.PageController.Pages
 
-    test "an article is a plain page with its own title, description, header and the real footer",
-         %{conn: conn} do
-      html = html_response(get(conn, @article), 200)
+    # The real files, so renaming or editing an article never breaks these tests.
+    defp real_pages, do: Pages.load(Path.expand("priv/pages"), true) |> Map.values()
+    defp blog_posts, do: Enum.filter(real_pages(), &(&1.blog and not &1.draft))
+    defp esc(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
-      assert html =~ "How Much DoorDash Really Charges a Restaurant | "
-      assert html =~ ~s(name="description" content="The real cost of DoorDash)
-      assert html =~ ~s(rel="canonical" href="https://bigshiftco.com#{@article}")
-      # The real site footer (UdoWeb.Layouts.footer/1) is in the first HTML, not loaded later.
-      assert html =~ ~s(class="bs-footer")
-      assert html =~ ~s(href="/claimstore" class="bs-btn bs-btn-primary")
-      assert html =~ ~s(href="/blog">Blog</a>)
-      # Markdown became HTML; no LiveView on the page.
-      assert html =~ ~r{<h2>\s*The commission\s*</h2>}
-      refute html =~ "data-phx-main"
-      # Drafts stay out of Google.
-      assert html =~ ~s(name="robots" content="noindex")
+    test "every page is a plain page with its own title, description, header and the real footer" do
+      assert real_pages() != []
+
+      for page <- real_pages() do
+        html = html_response(get(build_conn(), page.path), 200)
+
+        assert html =~ esc(page.title) <> " | ", page.path
+
+        if page.description,
+          do: assert(html =~ ~s(name="description" content="#{esc(page.description)}"))
+
+        assert html =~ ~s(rel="canonical" href="https://bigshiftco.com#{page.path}")
+        assert html =~ page.html
+        # The real site footer (UdoWeb.Layouts.footer/1) is in the first HTML, not loaded later.
+        assert html =~ ~s(class="bs-footer")
+        assert html =~ ~s(href="/claimstore" class="bs-btn bs-btn-primary")
+        assert html =~ ~s(href="/blog">Blog</a>)
+        refute html =~ "data-phx-main"
+        # Drafts stay out of Google.
+        assert html =~ ~s(name="robots" content="noindex") == page.draft
+      end
     end
 
     test "every page URL is served by the page controller (no other route hides it)" do
@@ -60,28 +69,83 @@ defmodule UdoWeb.PageControllerTest do
       end
     end
 
-    test "/blog lists the articles with title, date and description", %{conn: conn} do
+    test "/blog lists every article with title, date and description", %{conn: conn} do
       html = html_response(get(conn, ~p"/blog"), 200)
 
-      assert html =~ ~s(href="#{@article}")
-      assert html =~ "How Much DoorDash Really Charges a Restaurant"
-      assert html =~ "October 20, 2026"
+      for post <- blog_posts() do
+        assert html =~ ~s(href="#{post.path}")
+        assert html =~ esc(post.title)
+        if post.date, do: assert(html =~ Calendar.strftime(post.date, "%B %-d, %Y"))
+      end
+
       assert html =~ ~s(rel="canonical" href="https://bigshiftco.com/blog")
       assert html =~ ~s(class="bs-footer")
     end
 
-    test "sitemap.xml lists the public pages with the live address, never drafts", %{conn: conn} do
+    test "sitemap.xml lists the public pages and every blog article, with the live address", %{
+      conn: conn
+    } do
       conn = get(conn, "/sitemap.xml")
       xml = response(conn, 200)
 
       assert response_content_type(conn, :xml)
       assert xml =~ "<loc>https://bigshiftco.com/owner</loc>"
       assert xml =~ "<loc>https://bigshiftco.com/blog</loc>"
-      refute xml =~ "how-much-doordash-charges"
-      refute "/blog/how-much-doordash-charges" in UdoWeb.PageController.sitemap_paths()
+
+      for post <- blog_posts() do
+        assert xml =~ "<loc>https://bigshiftco.com#{post.path}</loc>"
+      end
+
+      for page <- real_pages(), page.draft do
+        refute page.path in UdoWeb.PageController.sitemap_paths()
+      end
 
       locs = Regex.scan(~r{<loc>([^<]+)</loc>}, xml, capture: :all_but_first) |> List.flatten()
       assert locs != [] and Enum.all?(locs, &String.starts_with?(&1, "https://bigshiftco.com/"))
+    end
+
+    test "reading files: front matter, markdown, drafts and bad files" do
+      dir = Path.join(System.tmp_dir!(), "udo-pages-#{System.unique_integer([:positive])}")
+      File.mkdir_p!(Path.join(dir, "blog"))
+      on_exit(fn -> File.rm_rf!(dir) end)
+
+      File.write!(Path.join(dir, "blog/live-post.md"), """
+      ---
+      title: Live post
+      description: Short.   # a note
+      date: 2026-10-20
+      ---
+      ## Hello
+      """)
+
+      File.write!(
+        Path.join(dir, "landing.html"),
+        "---\ntitle: Landing\nlayout: bare\ndraft: true\n---\n<p>Hi</p>\n"
+      )
+
+      pages = Pages.load(dir, true)
+      post = pages["/blog/live-post"]
+
+      assert %{
+               title: "Live post",
+               description: "Short.",
+               date: ~D[2026-10-20],
+               blog: true,
+               draft: false
+             } = post
+
+      assert post.html =~ ~r{<h2>\s*Hello\s*</h2>}
+      assert %{layout: :bare, draft: true, blog: false, html: "<p>Hi</p>\n"} = pages["/landing"]
+
+      # Live site: drafts are dropped.
+      assert Map.keys(Pages.load(dir, false)) == ["/blog/live-post"]
+
+      File.write!(Path.join(dir, "no-title.md"), "---\ndescription: x\n---\nHi\n")
+      assert_raise RuntimeError, ~r/add a title/, fn -> Pages.load(dir, true) end
+      File.rm!(Path.join(dir, "no-title.md"))
+
+      File.write!(Path.join(dir, "Bad-Name?.md"), "---\ntitle: x\n---\n")
+      assert_raise RuntimeError, ~r/small letters/, fn -> Pages.load(dir, true) end
     end
 
     # A broken link in the sitemap looks bad to Google.
