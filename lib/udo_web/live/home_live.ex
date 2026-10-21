@@ -70,6 +70,7 @@ defmodule UdoWeb.HomeLive do
   end
 
   @impl true
+  @spec render(any()) :: Phoenix.LiveView.Rendered.t()
   def render(assigns) do
     ~H"""
     <style>
@@ -78,7 +79,8 @@ defmodule UdoWeb.HomeLive do
         --accent: #1E6E47; --accent-fg: #FFFFFF; --accent-ink: #1E6E47; --hot: #D9482B; --good: #1E6E47;
         --paper: #FBFAF4; --tint: #E3EEE6;
         /* Home page boxes green color */
-        --night: #245240; --night-fg: #F1F5F2; --night-muted: #B4C4BA; --night-accent: #6EDBA6; --night-line: #34513F;
+        /* --night: #245240; --night-fg: #F1F5F2; --night-muted: #B4C4BA; --night-accent: #6EDBA6; --night-line: #34513F; */
+        --night: #004D47; --night-fg: #F1F5F2; --night-muted: #9BB0A8; --night-accent: #4DE8B2; --night-line: #0A615A;
         --map: #EEF2EA; --road: #FFFFFF; --block: #E1E8DD; --park: #CFE3D3; --water: #CFE0E6;
         --shadow: rgba(21,33,27,.16);
       }
