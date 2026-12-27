@@ -192,7 +192,7 @@ def render(assigns) do
         <!-- For restaurants: wide screens only; narrower screens get it as the first item in the side menu -->
         <.link navigate={~p"/owner"}
           class="hidden flex-shrink-0 items-center rounded-full border border-gray-300 px-4 h-10 text-sm font-semibold text-gray-800 whitespace-nowrap transition hover:border-gray-500 cursor-pointer xl:inline-flex">
-          For restaurants
+          Start Cooking
         </.link>
 
         <!-- Cart -->

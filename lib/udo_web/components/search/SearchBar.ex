@@ -36,7 +36,7 @@ defmodule UdoWeb.SearchBar do
         <input type="text" name="q" value={@query} phx-debounce="300"
           phx-focus="focus" phx-target={@myself}
           maxlength={Search.max_query_length()}
-          placeholder="Search stores, or items..." autocomplete="off"
+          placeholder="Search foods, or items..." autocomplete="off"
           class="w-full pl-9 pr-4 py-2 text-sm bg-gray-100 border border-transparent rounded-full focus:outline-none focus:border-orange-400 focus:bg-white transition" />
       </form>
 
